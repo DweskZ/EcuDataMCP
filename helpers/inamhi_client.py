@@ -62,12 +62,12 @@ capped sample, matching the "easy" scope this integration was picked for.
 from __future__ import annotations
 
 import asyncio
-import json
 import logging
 from typing import Any
 from urllib.parse import urlencode
 from xml.etree import ElementTree as ET
 
+from helpers import wfs_common
 from helpers.cache import TtlCache
 from helpers.csv_reader import download_bytes
 from helpers.logging import MAIN_LOGGER_NAME
@@ -95,54 +95,13 @@ _catalog_cache = TtlCache(ttl_seconds=21600.0, max_entries=1)
 _fetch_lock = asyncio.Lock()
 
 
-def _local(tag: str) -> str:
-    """Strip a `{namespace}tag` qualified name down to its local part."""
-    return tag.rsplit("}", 1)[-1]
-
-
 def _parse_wms_layers(xml_bytes: bytes) -> dict[str, dict[str, Any]]:
     """Parse WMS GetCapabilities XML into {layer_name: catalog entry}."""
-    root = ET.fromstring(xml_bytes)
-    capability = root.find("wms:Capability", _WMS_NS)
-    if capability is None:
-        return {}
-    top_layer = capability.find("wms:Layer", _WMS_NS)
-    if top_layer is None:
-        return {}
-
-    layers: dict[str, dict[str, Any]] = {}
-    for layer_el in top_layer.findall("wms:Layer", _WMS_NS):
-        name_el = layer_el.find("wms:Name", _WMS_NS)
-        if name_el is None or not (name_el.text and name_el.text.strip()):
-            continue
-        name = name_el.text.strip()
-
-        title_el = layer_el.find("wms:Title", _WMS_NS)
-        title = title_el.text.strip() if title_el is not None and title_el.text else name
-
-        abstract_el = layer_el.find("wms:Abstract", _WMS_NS)
-        abstract = (
-            abstract_el.text.strip() if abstract_el is not None and abstract_el.text else None
-        )
-
-        crs_list = sorted({c.text.strip() for c in layer_el.findall("wms:CRS", _WMS_NS) if c.text})
-
-        bbox_el = layer_el.find("wms:EX_GeographicBoundingBox", _WMS_NS)
-        bbox = None
-        if bbox_el is not None:
-            bbox = {
-                _local(child.tag): float(child.text) for child in bbox_el if child.text is not None
-            }
-
-        layers[name] = {
-            "name": name,
-            "title": title,
-            "abstract": abstract,
-            "crs": crs_list,
-            "bbox_geografico": bbox,
-            "wfs_disponible": False,  # filled in by _fetch_catalog once WFS is parsed
-        }
-    return layers
+    # wfs_disponible is filled in by _fetch_catalog once WFS is parsed.
+    return {
+        layer["name"]: {**layer, "wfs_disponible": False}
+        for layer in wfs_common.parse_wms_layers(xml_bytes)
+    }
 
 
 def _parse_wfs_type_names(xml_bytes: bytes) -> set[str]:
@@ -150,7 +109,7 @@ def _parse_wfs_type_names(xml_bytes: bytes) -> set[str]:
     root = ET.fromstring(xml_bytes)
     feature_type_list = None
     for child in root:
-        if _local(child.tag) == "FeatureTypeList":
+        if wfs_common.local(child.tag) == "FeatureTypeList":
             feature_type_list = child
             break
     if feature_type_list is None:
@@ -158,10 +117,10 @@ def _parse_wfs_type_names(xml_bytes: bytes) -> set[str]:
 
     names: set[str] = set()
     for feature_type in feature_type_list:
-        if _local(feature_type.tag) != "FeatureType":
+        if wfs_common.local(feature_type.tag) != "FeatureType":
             continue
         for child in feature_type:
-            if _local(child.tag) == "Name" and child.text:
+            if wfs_common.local(child.tag) == "Name" and child.text:
                 names.add(child.text.strip())
                 break
     return names
@@ -288,50 +247,5 @@ async def get_layer_features(
     logger.info(
         "Consultando GetFeature de INAMHI para la capa %s (count=%d)", layer_name, capped_count
     )
-    raw, truncated = await download_bytes(url)
-    if truncated:
-        raise ValueError(
-            f"La respuesta GetFeature de '{layer_name}' superó el límite de descarga; "
-            "reduce el parámetro count."
-        )
-
-    try:
-        payload = json.loads(raw.decode("utf-8", errors="replace"))
-    except json.JSONDecodeError as exc:
-        # GeoServer reports errors (even for outputFormat=json requests) as
-        # an XML ows:ExceptionReport, not JSON.
-        message = raw.decode("utf-8", errors="replace")
-        try:
-            error_root = ET.fromstring(raw)
-            text_el = next(
-                (el for el in error_root.iter() if _local(el.tag) == "ExceptionText"), None
-            )
-            if text_el is not None and text_el.text:
-                message = text_el.text.strip()
-        except ET.ParseError:
-            pass
-        raise ValueError(f"GetFeature falló para '{layer_name}': {message}") from exc
-
-    features = payload.get("features") or []
-    # Geometry coordinate arrays can be tens of KB per feature (matches the
-    # WKT/geometry-stripping rationale in helpers/csv_reader.py) -- keep only
-    # the geometry type, drop the coordinates, and surface attributes.
-    atributos = []
-    for feature in features:
-        geometry = feature.get("geometry") or {}
-        atributos.append(
-            {
-                "id": feature.get("id"),
-                "tipo_geometria": geometry.get("type"),
-                "propiedades": feature.get("properties") or {},
-            }
-        )
-
-    return {
-        "capa": layer_name,
-        "titulo": entry["title"],
-        "total_features_en_capa": payload.get("totalFeatures") or payload.get("numberMatched"),
-        "features_devueltas": len(atributos),
-        "features": atributos,
-        "url_consulta": url,
-    }
+    sample = await wfs_common.feature_attributes(url, layer_name)
+    return {"capa": layer_name, "titulo": entry["title"], **sample}

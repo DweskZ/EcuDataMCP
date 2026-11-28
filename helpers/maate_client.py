@@ -27,12 +27,10 @@ catalog is cached on disk and served stale when the host is down.
 from __future__ import annotations
 
 import asyncio
-import json
 import logging
 from typing import Any
-from urllib.parse import urlencode
-from xml.etree import ElementTree as ET
 
+from helpers import wfs_common
 from helpers.cache import TtlCache
 from helpers.csv_reader import download_bytes
 from helpers.logging import MAIN_LOGGER_NAME
@@ -42,6 +40,7 @@ logger = logging.getLogger(MAIN_LOGGER_NAME)
 
 _PORTAL = "http://ide.ambiente.gob.ec/mapainteractivo/"
 _WFS_URL = "http://ide.ambiente.gob.ec:8080/geoserver/ows"
+_WHO = "Ministerio de Ambiente"
 # GeoServer ships a demo workspace; it is not the ministry's data.
 _EXCLUDED_WORKSPACES = ("tiger:",)
 
@@ -52,41 +51,9 @@ _catalog_cache = TtlCache(ttl_seconds=43200.0, max_entries=1, persist="maate_cat
 _fetch_lock = asyncio.Lock()
 
 
-def _local(tag: str) -> str:
-    return tag.rsplit("}", 1)[-1]
-
-
 def parse_feature_types(xml_bytes: bytes) -> list[dict[str, Any]]:
     """WFS 2.0 GetCapabilities → catalog entries, the demo workspace dropped."""
-    root = ET.fromstring(xml_bytes)
-    entries = []
-    for feature_type in root.iter():
-        if _local(feature_type.tag) != "FeatureType":
-            continue
-        fields: dict[str, Any] = {}
-        bbox = None
-        for child in feature_type:
-            tag = _local(child.tag)
-            if tag in ("Name", "Title", "Abstract") and child.text:
-                fields[tag] = child.text.strip()
-            elif tag == "WGS84BoundingBox":
-                corners = {_local(c.tag): [float(v) for v in (c.text or "").split()] for c in child}
-                lower, upper = corners.get("LowerCorner"), corners.get("UpperCorner")
-                if lower and upper and len(lower) == 2 and len(upper) == 2:
-                    bbox = {"minx": lower[0], "miny": lower[1], "maxx": upper[0], "maxy": upper[1]}
-        name = fields.get("Name")
-        if not name or name.startswith(_EXCLUDED_WORKSPACES):
-            continue
-        entries.append(
-            {
-                "name": name,
-                "title": fields.get("Title") or name,
-                "abstract": fields.get("Abstract") or None,
-                "bbox_geografico": bbox,
-                "wfs_disponible": True,
-            }
-        )
-    return entries
+    return wfs_common.parse_feature_types(xml_bytes, _EXCLUDED_WORKSPACES)
 
 
 async def _fetch_catalog_fresh() -> list[dict[str, Any]]:
@@ -97,11 +64,8 @@ async def _fetch_catalog_fresh() -> list[dict[str, Any]]:
         cached = _catalog_cache.get("catalog")
         if cached is not None:
             return cached
-        url = f"{_WFS_URL}?" + urlencode(
-            {"service": "WFS", "version": "2.0.0", "request": "GetCapabilities"}
-        )
         logger.info("Descargando GetCapabilities WFS del Ministerio de Ambiente")
-        raw, truncated = await download_bytes(url)
+        raw, truncated = await download_bytes(wfs_common.capabilities_url(_WFS_URL))
         if truncated:
             raise ValueError(
                 "El GetCapabilities WFS del Ministerio de Ambiente superó el límite de descarga."
@@ -113,14 +77,7 @@ async def _fetch_catalog_fresh() -> list[dict[str, Any]]:
 
 
 async def _fetch_catalog() -> list[dict[str, Any]]:
-    """Fresh fetch, or the last good copy when the source fails (see TtlCache.serve_stale)."""
-    try:
-        return await _fetch_catalog_fresh()
-    except Exception as exc:
-        stale = _catalog_cache.serve_stale("catalog", exc)
-        if stale is None:
-            raise
-        return stale
+    return await wfs_common.or_stale(_catalog_cache, _fetch_catalog_fresh)
 
 
 async def search_capas(query: str = "") -> dict[str, Any]:
@@ -147,31 +104,6 @@ async def search_capas(query: str = "") -> dict[str, Any]:
     }
 
 
-def _exception_text(raw: bytes) -> str:
-    message = raw.decode("utf-8", errors="replace")[:300]
-    try:
-        root = ET.fromstring(raw)
-        text = next(
-            (el.text for el in root.iter() if _local(el.tag) == "ExceptionText" and el.text), None
-        )
-        return text.strip() if text else message
-    except ET.ParseError:
-        return message
-
-
-async def _get_json(url: str, what: str) -> dict[str, Any]:
-    raw, truncated = await download_bytes(url)
-    if truncated:
-        raise ValueError(
-            f"La respuesta {what} del Ministerio de Ambiente superó el límite de descarga; reduce count."
-        )
-    try:
-        return json.loads(raw.decode("utf-8", errors="replace"))
-    except json.JSONDecodeError as exc:
-        # GeoServer reports errors as an XML ows:ExceptionReport even when JSON was asked for.
-        raise ValueError(f"{what} falló: {_exception_text(raw)}") from exc
-
-
 async def get_layer_features(
     layer_name: str, count: int = _DEFAULT_FEATURE_COUNT
 ) -> dict[str, Any]:
@@ -183,56 +115,14 @@ async def get_layer_features(
             f"Capa '{layer_name}' no encontrada en el catálogo del Ministerio de Ambiente. "
             "Usa search_capas_geo(fuente='maate') para ver los nombres (con su prefijo mae_ide:)."
         )
-    describe = await _get_json(
-        f"{_WFS_URL}?"
-        + urlencode(
-            {
-                "service": "WFS",
-                "version": "2.0.0",
-                "request": "DescribeFeatureType",
-                "typeNames": layer_name,
-                "outputFormat": "application/json",
-            }
-        ),
-        "DescribeFeatureType",
+    sample = await wfs_common.feature_sample(
+        _WFS_URL, layer_name, max(1, min(count, MAX_FEATURE_COUNT)), _WHO
     )
-    props = ((describe.get("featureTypes") or [{}])[0]).get("properties") or []
-    geometry = next((p for p in props if str(p.get("type", "")).startswith("gml:")), None)
-    campos = [p["name"] for p in props if p is not geometry and p.get("name")]
-
-    capped = max(1, min(count, MAX_FEATURE_COUNT))
-    params = {
-        "service": "WFS",
-        "version": "2.0.0",
-        "request": "GetFeature",
-        "typeNames": layer_name,
-        "count": capped,
-        "outputFormat": "application/json",
-        "srsName": "EPSG:4326",
-    }
-    if campos:
-        params["propertyName"] = ",".join(campos)
-    url = f"{_WFS_URL}?" + urlencode(params)
-    logger.info(
-        "Consultando GetFeature del Ministerio de Ambiente para la capa %s (count=%d)",
-        layer_name,
-        capped,
-    )
-    payload = await _get_json(url, "GetFeature")
-
-    tipo = geometry.get("localType") if geometry else None
-    features = [
-        {"id": f.get("id"), "tipo_geometria": tipo, "propiedades": f.get("properties") or {}}
-        for f in payload.get("features") or []
-    ]
+    url = sample.pop("url_consulta")
     return {
         "capa": layer_name,
         "titulo": entry["title"],
-        "tipo_geometria": tipo,
-        "campos": campos,
-        "total_features_en_capa": payload.get("numberMatched") or payload.get("totalFeatures"),
-        "features_devueltas": len(features),
-        "features": features,
+        **sample,
         "nota": (
             "Solo atributos: la geometría se omite (las capas de cobertura y deforestación "
             "tienen cientos de miles de polígonos). Para la geometría usa el WFS directamente "
