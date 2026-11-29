@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Fuentes – EcuDataMCP</title>
-<meta name="description" content="Las 85 fuentes oficiales de EcuDataMCP, agrupadas por tema e institución.">
+<meta name="description" content="Las 88 fuentes oficiales de EcuDataMCP, agrupadas por tema e institución.">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="canonical" href="https://dweskz.github.io/EcuDataMCP/fuentes.html">
 <link rel="alternate" hreflang="es" href="https://dweskz.github.io/EcuDataMCP/fuentes.html">
 <link rel="alternate" hreflang="en" href="https://dweskz.github.io/EcuDataMCP/en/fuentes.html">
 <link rel="alternate" hreflang="x-default" href="https://dweskz.github.io/EcuDataMCP/fuentes.html">
 <meta property="og:title" content="Fuentes – EcuDataMCP">
-<meta property="og:description" content="Las 85 fuentes oficiales de EcuDataMCP, agrupadas por tema e institución.">
+<meta property="og:description" content="Las 88 fuentes oficiales de EcuDataMCP, agrupadas por tema e institución.">
 <meta property="og:url" content="https://dweskz.github.io/EcuDataMCP/fuentes.html">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="es_EC">
@@ -76,7 +76,7 @@
 <section class="landing hero">
 <div class="container-page">
 <p class="kicker">Fuentes</p>
-<h1>Las <span class="accent">85 fuentes</span>, agrupadas por tema.</h1>
+<h1>Las <span class="accent">88 fuentes</span>, agrupadas por tema.</h1>
 <p class="hero-sub">EcuDataMCP no copia ni almacena estos catálogos: cada consulta va en vivo contra el portal de origen. Cuando una institución tiene más de una integración, aparece agrupada bajo su propio subtítulo.</p>
 <div class="source-theme-nav">
 <a class="tool-chip" href="#catalogos">Catálogos de datos abiertos</a><a class="tool-chip" href="#tramites-contratacion">Trámites, regulaciones y contratación pública</a><a class="tool-chip" href="#riesgos">Riesgos y desastres naturales</a><a class="tool-chip" href="#economia-finanzas">Economía y finanzas</a><a class="tool-chip" href="#estadisticas-demografia">Estadísticas y demografía</a><a class="tool-chip" href="#agricultura">Agricultura</a><a class="tool-chip" href="#energia">Energía</a><a class="tool-chip" href="#trabajo-empleo">Trabajo y empleo</a><a class="tool-chip" href="#control-transparencia">Control y transparencia</a><a class="tool-chip" href="#justicia">Justicia</a><a class="tool-chip" href="#transporte-aviacion">Transporte y aviación civil</a><a class="tool-chip" href="#salud">Salud</a><a class="tool-chip" href="#telecomunicaciones">Telecomunicaciones</a><a class="tool-chip" href="#fuentes-internacionales">Fuentes internacionales con foco Ecuador</a>
@@ -118,6 +118,19 @@
 <h3>Data Mashca (Latacunga)<span class="tag">CKAN</span></h3>
 <p>Tercer portal municipal CKAN (15 datasets: catastro predial, ordenanzas vigentes, rutas de recolección); mismos tools con source=&#34;latacunga&#34;</p>
 <div class="source-coverage"><a href="https://datosabiertos.latacunga.gob.ec" target="_blank" rel="noopener">datosabiertos.latacunga.gob.ec</a></div>
+</div>
+
+</div>
+</div>
+
+<div class="source-institution">
+<h3 class="institution-heading">Municipio de Guayaquil</h3>
+<div class="card-grid">
+
+<div class="data-card">
+<h3>Capas ArcGIS del Municipio de Guayaquil<span class="tag">ArcGIS</span></h3>
+<p>15 capas curadas: límites de parroquias urbanas, uso de suelo urbano, rural y de cabeceras parroquiales, clasificación del suelo urbano, susceptibilidad a deslizamientos, eventos de inundación, puntos vulnerables a inundación por basura, amenaza de incendios forestales, aceleración máxima del suelo (PGA), equipamientos de salud y educativos, cuarteles de bomberos, mercados municipales y estructura vial urbana; sin las capas con datos personales; tools search_capas_geo y get_capa_geo_datos con fuente=&#34;guayaquil&#34;</p>
+<div class="source-coverage"><a href="https://www.guayaquil.gob.ec/" target="_blank" rel="noopener">services7.arcgis.com</a></div>
 </div>
 
 </div>
@@ -212,13 +225,19 @@
 </div>
 
 <div class="source-institution">
-<h3 class="institution-heading">INAMHI</h3>
+<h3 class="institution-heading">INAMHI<span class="tag">2</span></h3>
 <div class="card-grid">
 
 <div class="data-card">
 <h3>Geoportal INAMHI<span class="tag">INAMHI</span></h3>
 <p>222 capas meteorológicas e hidrológicas vía WMS/WFS</p>
 <div class="source-coverage"><a href="https://geoservicios.inamhi.gob.ec" target="_blank" rel="noopener">geoservicios.inamhi.gob.ec</a></div>
+</div>
+
+<div class="data-card">
+<h3>Tiempo actual INAMHI<span class="tag">INAMHI</span></h3>
+<p>Lluvia en las estaciones automáticas a menos de 15 km de un cantón o coordenada, pronóstico oficial del día para la localidad más cercana y advertencias activas; solo el momento actual, de una API sin documentar</p>
+<div class="source-coverage"><a href="https://www.inamhi.gob.ec/" target="_blank" rel="noopener">servicios.inamhi.gob.ec</a></div>
 </div>
 
 </div>
@@ -350,13 +369,19 @@
 </div>
 
 <div class="source-institution">
-<h3 class="institution-heading">Ministerio de Economía y Finanzas (MEF)</h3>
+<h3 class="institution-heading">Ministerio de Economía y Finanzas (MEF)<span class="tag">2</span></h3>
 <div class="card-grid">
 
 <div class="data-card">
 <h3>Estadística fiscal SPNF<span class="tag">MEF</span></h3>
 <p>Cuentas fiscales del Sector Público No Financiero bajo metodología FMI/GFSM, más el archivo histórico de SENAE</p>
 <div class="source-coverage"><a href="https://www.economicoproductivo.gob.ec/estadistica-nueva-metodologia-2017-2022/" target="_blank" rel="noopener">economicoproductivo.gob.ec</a></div>
+</div>
+
+<div class="data-card">
+<h3>Boletín de Deuda Pública<span class="tag">MEF</span></h3>
+<p>Boletín mensual en XLSX (saldos, desembolsos, amortizaciones, intereses y atrasos de la deuda externa e interna) y presentación en PPTX, 2025 en adelante y 2019; la copia en CKAN quedó en 2021</p>
+<div class="source-coverage"><a href="https://www.economicoproductivo.gob.ec/deuda-publica/" target="_blank" rel="noopener">economicoproductivo.gob.ec</a></div>
 </div>
 
 </div>
@@ -974,9 +999,9 @@
 </div>
 
 <div class="data-card">
-<h3>Series internacionales (WDI, IRENA, Ember, XM, Comtrade, FMI, OMS, OIT, ACNUR)<span class="tag">Internacional</span></h3>
-<p>Banco Mundial WDI, IRENA, el mix eléctrico mensual de Ember, flujos Colombia-Ecuador de XM, comercio bilateral de UN Comtrade, series del FMI, salud de la OMS, empleo de la OIT y refugio del ACNUR; Ecuador por defecto</p>
-<div class="source-coverage"><a href="https://databank.worldbank.org/source/world-development-indicators" target="_blank" rel="noopener">api.worldbank.org, pxweb.irena.org, servapibi.xm.com.co, comtradeapi.un.org, api.imf.org, ghoapi.azureedge.net, sdmx.ilo.org, api.unhcr.org</a></div>
+<h3>Series internacionales (WDI, PIP, IRENA, Ember, XM, Comtrade, FMI, OMS, OIT, ACNUR, UNICEF, UIS)<span class="tag">Internacional</span></h3>
+<p>Banco Mundial WDI (y otras de sus 71 bases, como gobernanza), su Plataforma de Pobreza y Desigualdad (PIP: pobreza y Gini por año con encuesta), IRENA, el mix eléctrico mensual de Ember, flujos Colombia-Ecuador de XM, comercio bilateral de UN Comtrade, series del FMI, salud de la OMS, empleo de la OIT, refugio del ACNUR, infancia de UNICEF (mortalidad infantil, nutrición, vacunación, agua y saneamiento) y educación, ciencia y cultura del Instituto de Estadística de la UNESCO; Ecuador por defecto</p>
+<div class="source-coverage"><a href="https://databank.worldbank.org/source/world-development-indicators" target="_blank" rel="noopener">api.worldbank.org, pxweb.irena.org, servapibi.xm.com.co, comtradeapi.un.org, api.imf.org, ghoapi.azureedge.net, sdmx.ilo.org, api.unhcr.org, sdmx.data.unicef.org, api.uis.unesco.org</a></div>
 </div>
 
 </div>
