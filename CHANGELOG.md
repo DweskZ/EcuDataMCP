@@ -2,7 +2,29 @@
 
 ## Unreleased
 
-88 tools in the default profile (none new). Fixes from a review of 0.15.3.
+89 tools in the default profile (one new, `get_tiempo_inamhi`). Fixes from a
+review of 0.15.3.
+
+- **New tool `get_tiempo_inamhi`: weather now from INAMHI's own API.** For a
+  canton (its centroid, from the same table as `get_clima_nasa_power`) or a
+  latitude/longitude it returns the INAMHI automatic stations within 15 km with
+  a reading from the last ~20 minutes (rain in the last 15 minutes, rate in
+  mm/h, an accumulated rain whose period the API does not document, time of the
+  reading), the near stations without a current reading listed apart, INAMHI's
+  official daily forecast for the nearest of its 30 localities (with the
+  distance to it) and the active warnings. It reads three GET routes of
+  `servicios.inamhi.gob.ec/wp-json/inamhi/v1` (`tiempo-real`, `pronostico`,
+  `advertencias`); the API is undocumented, so every field is read defensively,
+  and a route that fails is reported while the others are still returned. When
+  no station is near, the API borrows a temperature from a farther one and the
+  output says so (Taisha: 86 km). The server reads the warnings from a PDF and
+  on 2026-11-29 could not parse either one, so an empty list is flagged as not
+  proof of no warning. Not used: `tiempo-real-horario` (every station
+  `sin_series`, an upstream 403, in Quito and Guayaquil) and `proyeccion` (a
+  model projection marked as not the official forecast); the maintenance routes
+  `registro`, `redes/actualizar` and `inconsistencias` are never called.
+  Checked live on 2026-11-29 for Quito (17-19 stations), Guayaquil (5), Loja (14)
+  and Taisha (none). Now only; for past rain, `get_clima_nasa_power`.
 
 - **`get_serie_internacional`: UNESCO Institute for Statistics (`fuente="uis"`).**
   Reads `api.uis.unesco.org/api/public`, no key. Without `indicador` it
