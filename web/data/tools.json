@@ -2741,6 +2741,43 @@
           }
         ],
         "long_description": "Serie de clima de NASA POWER para un cantón o un punto de Ecuador. NASA POWER calcula la meteorología con satélites y modelos sobre una rejilla de celdas de decenas de kilómetros, así que un cantón recibe el valor de la celda que rodea su centroide, no la lectura de una estación. El centroide es el centro geométrico del polígono del cantón: en uno costero puede caer en el mar, y un cantón con valle y páramo recibe un solo valor para ambos; para un lugar preciso pasa latitud y longitud. Sirve para tendencias, estacionalidad y comparar regiones. La frecuencia mensual da un valor por mes (la lluvia en mm/día, un promedio mensual, con el total del período en resumen.acumulado_mm); la diaria da un valor por día, hasta 366 días por consulta, y omite al final los días que NASA aún no publica (el último con dato figura en ultimo_periodo_con_dato). Los datos empiezan el 1981-01-01. Sevilla Don Bosco y Juval no tienen centroide en la tabla local: se consultan por coordenadas."
+      },
+      {
+        "name": "get_tiempo_inamhi",
+        "description": "Tiempo actual en un cantón o unas coordenadas según el INAMHI: lluvia en las estaciones automáticas cercanas, pronóstico oficial del día y advertencias activas.",
+        "params": [
+          {
+            "name": "canton",
+            "type": "str",
+            "default": "''",
+            "description": "Nombre del cantón o código INEC de 4 dígitos (p. ej. \"Quito\", \"1701\"). Usa este o latitud/longitud."
+          },
+          {
+            "name": "provincia",
+            "type": "str",
+            "default": "''",
+            "description": "Provincia opcional para distinguir cantones con el mismo nombre (Bolívar, Sucre...)."
+          },
+          {
+            "name": "latitud",
+            "type": "float | None",
+            "default": "None",
+            "description": "Latitud en grados decimales (el sur es negativo), junto con longitud, en lugar de canton."
+          },
+          {
+            "name": "longitud",
+            "type": "float | None",
+            "default": "None",
+            "description": "Longitud en grados decimales (el oeste es negativo), junto con latitud, en lugar de canton."
+          },
+          {
+            "name": "format",
+            "type": "Literal['text', 'json']",
+            "default": "'text'",
+            "description": "Formato de salida: `text` (default) o `json`."
+          }
+        ],
+        "long_description": "Tiempo actual cerca de un cantón (su centroide) o de un punto, desde la API del sitio del INAMHI. tiempo_real.estaciones son las estaciones automáticas a menos de 15 km con lectura de los últimos ~20 minutos: lluvia de los últimos 15 minutos, intensidad (mm/h), un acumulado cuyo período la API no documenta y la hora de la lectura; las cercanas sin dato reciente van en estaciones_sin_dato. La cobertura es densa en Quito (19 estaciones) y menor en otras ciudades (Guayaquil 5, Loja 14); un punto rural puede no tener ninguna, y entonces la temperatura viene de una estación lejana y se marca como aproximada. pronostico es el pronóstico oficial del día para la más cercana de las 30 localidades del INAMHI (mínima, máxima y cielo por período), con su distancia al punto. advertencias son las activas; el servidor las lee de un PDF y a veces no lo consigue, así que una lista vacía no prueba que no haya. Sin historia: para lluvia pasada usa get_clima_nasa_power. Si una parte falla, las demás se devuelven y errores la nombra."
       }
     ]
   },

@@ -2741,6 +2741,43 @@
           }
         ],
         "long_description": "A NASA POWER climate series for a canton or a point in Ecuador. NASA POWER computes meteorology from satellites and weather models on a grid with cells of tens of kilometres, so a canton gets the value of the cell around its centroid, not a station reading. The centroid is the geometric centre of the canton's polygon: for a coastal canton it can fall in the sea, and a canton with a valley and a páramo gets one value for both; for a precise place pass latitud and longitud. Use it for trends, seasonality and comparing regions. Monthly frequency gives one value per month (rain in mm/day, a monthly mean, with the period's total in resumen.acumulado_mm); daily gives one value per day, up to 366 days per call, and drops from the end the days NASA has not published yet (the last one with data is in ultimo_periodo_con_dato). Data starts on 1981-01-01. Sevilla Don Bosco and Juval have no centroid in the local table: query them by coordinates."
+      },
+      {
+        "name": "get_tiempo_inamhi",
+        "description": "Current weather in a canton or at coordinates from INAMHI: rain at nearby automatic stations, the official forecast of the day and active warnings.",
+        "params": [
+          {
+            "name": "canton",
+            "type": "str",
+            "default": "''",
+            "description": "Canton name or 4-digit INEC code (e.g. \"Quito\", \"1701\"). Use this or latitud/longitud."
+          },
+          {
+            "name": "provincia",
+            "type": "str",
+            "default": "''",
+            "description": "Optional province to tell apart cantons that share a name (Bolívar, Sucre...)."
+          },
+          {
+            "name": "latitud",
+            "type": "float | None",
+            "default": "None",
+            "description": "Latitude in decimal degrees (south is negative), with longitud, instead of canton."
+          },
+          {
+            "name": "longitud",
+            "type": "float | None",
+            "default": "None",
+            "description": "Longitude in decimal degrees (west is negative), with latitud, instead of canton."
+          },
+          {
+            "name": "format",
+            "type": "Literal['text', 'json']",
+            "default": "'text'",
+            "description": "Output format: `text` (default) or `json`."
+          }
+        ],
+        "long_description": "Weather now near a canton (its centroid) or a point, from INAMHI's own website API. tiempo_real.estaciones are the automatic stations within 15 km with a reading from the last ~20 minutes: rain in the last 15 minutes, rate (mm/h), an accumulated rain whose period the API does not document and the time of the reading; near stations without a current reading go in estaciones_sin_dato. Coverage is dense in Quito (19 stations) and thinner in other cities (Guayaquil 5, Loja 14); a rural point may have none, and then the temperature comes from a farther station and is marked approximate. pronostico is INAMHI's official forecast of the day for the nearest of its 30 localities (min, max and sky by period), with its distance to the point. advertencias are the active warnings; the server reads them from a PDF and sometimes fails, so an empty list is not proof there is none. No history: for past rain use get_clima_nasa_power. If one part fails, the others are returned and errores names it."
       }
     ]
   },

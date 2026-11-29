@@ -160,6 +160,15 @@
             "coverage": "geoservicios.inamhi.gob.ec",
             "url": "https://geoservicios.inamhi.gob.ec",
             "status": "live"
+          },
+          {
+            "id": "inamhi-tiempo",
+            "name": "Tiempo actual INAMHI",
+            "tag": "INAMHI",
+            "description": "Lluvia en las estaciones automáticas a menos de 15 km de un cantón o coordenada, pronóstico oficial del día para la localidad más cercana y advertencias activas; solo el momento actual, de una API sin documentar",
+            "coverage": "servicios.inamhi.gob.ec",
+            "url": "https://www.inamhi.gob.ec/",
+            "status": "live"
           }
         ]
       }

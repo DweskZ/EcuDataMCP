@@ -3,7 +3,7 @@
 Generado por `scripts/generate_catalog.py` desde `resources/catalog.py` y las
 descripciones de `tools/*.py`; no editar a mano.
 
-61 fuentes, 88 tools públicas.
+62 fuentes, 89 tools públicas.
 
 ## Datos Abiertos CKAN
 
@@ -544,6 +544,13 @@ descripciones de `tools/*.py`; no editar a mano.
 - Base: https://power.larc.nasa.gov/api/temporal
 
 - `get_clima_nasa_power`: Daily or monthly rainfall, temperature, humidity, wind and solar radiation for an Ecuadorian canton (its centroid) or a latitude/longitude, 1981 to a few days ago, from NASA POWER. A satellite and model grid, not weather stations.
+
+## INAMHI — tiempo actual (lluvia en estaciones automáticas, pronóstico oficial y advertencias, por cantón o coordenada)
+
+- Id: `inamhi_tiempo`
+- Base: https://servicios.inamhi.gob.ec/wp-json/inamhi/v1
+
+- `get_tiempo_inamhi`: Current rain at INAMHI automatic stations within 15 km of an Ecuadorian canton (its centroid) or a latitude/longitude, the official INAMHI forecast for the nearest locality, and active warnings. Now only, no history.
 
 ## Utilidades transversales (búsqueda global, archivos, orientación)
 

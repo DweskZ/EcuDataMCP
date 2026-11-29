@@ -572,6 +572,12 @@ def _all_fuentes() -> dict:
                 "tools": ["get_clima_nasa_power"],
             },
             {
+                "id": "inamhi_tiempo",
+                "nombre": "INAMHI — tiempo actual (lluvia en estaciones automáticas, pronóstico oficial y advertencias, por cantón o coordenada)",
+                "base": "https://servicios.inamhi.gob.ec/wp-json/inamhi/v1",
+                "tools": ["get_tiempo_inamhi"],
+            },
+            {
                 "id": "utilidades",
                 "nombre": "Utilidades transversales (búsqueda global, archivos, orientación)",
                 "tools": [

@@ -7863,6 +7863,39 @@ mostró antes de escribir el analizador.
 - No se leyeron los términos de uso de la API ni se compararon sus series con
   las de educación de WDI y CEPALSTAT.
 
+### API REST del INAMHI
+
+Unas diez GET con un cliente genérico, ninguna a `registro`, `redes/actualizar`
+ni `inconsistencias`, y sin el parámetro `refresh` de `advertencias`.
+
+- **Índice.** `/wp-json/inamhi/v1` lista 23 rutas, todas GET; ninguna declara
+  argumentos salvo `tiempo-real` (lat, lon) y `advertencias` (refresh).
+- **`tiempo-real/{lat}/{lon}`.** Estaciones a menos de `near_km` (15) con
+  `codigo`, `nombre`, `distancia_km`, `precipitacion_mm`, `lluvia_15min_mm`,
+  `mm_h`, `observado_local` y `antiguedad_minutos`, más un resumen (`status`,
+  `rt5`, `temp`, `rad`). Quito: 19 estaciones (después 17 y una sin dato
+  reciente desde el centroide del cantón), Guayaquil 5, Loja 14, el centroide de
+  Taisha ninguna. `mm_h` es una intensidad, y `precipitacion_mm` un acumulado de
+  período no documentado: Izobamba mostraba 1,5 mm con 0 en los últimos 15
+  minutos. Sin estaciones cerca, la respuesta cambia a `source: horario` con
+  `max_age_minutes` 190 y toma la temperatura de una estación lejana
+  (`temp.aproximada: true`, `km: 86` en Taisha).
+- **`pronostico`.** 30 localidades (16.203 bytes) del pronóstico oficial,
+  reenviado desde `inamhi.gob.ec/api_pronos/forecast/daily_forecast/list_by_date_now/`:
+  nombre, provincia, fecha, coordenadas, temperatura mínima y máxima (como
+  texto) y la condición de cada período (madrugada, mañana, tarde, noche).
+- **`advertencias`.** `alerts` vacío el 2026-11-29; `sources` muestra que el
+  servidor descargó `advertencia.pdf` (2 MB) y `nowcasting.pdf` (3 MB) y no
+  encontró "la vigencia o el fenómeno" en ninguno. Una lista vacía no prueba
+  que no haya advertencias.
+- **Descartadas.** `tiempo-real-horario` respondió con `status: unknown` y las
+  25 (Guayaquil) y 43 (Quito) estaciones `sin_series`, casi todas con `http: 403`
+  del servicio de origen. `proyeccion/{lat}/{lon}` mezcla el modelo WRF con las
+  estaciones y declara `pronostico_oficial: no`; no se expone. `lluvia-horas`
+  devolvió `{"ok":true,"mostrar":false}` para Quito.
+- Sin términos de uso publicados. No se midió la cobertura del país completo ni
+  si el servidor limita la tasa.
+
 ## Archivo del roadmap (2026-11-24)
 
 El 2026-11-24 se limpió [ROADMAP.md](ROADMAP.md). Las filas de ese archivo que ya

@@ -569,6 +569,7 @@ async def main() -> int:
                 {"canton": "Quito", "desde": "2024-01", "hasta": "2024-03", "format": "json"},
                 ["lluvia"],
             ),
+            ("get_tiempo_inamhi", {"canton": "Quito", "format": "json"}, ["tiempo_real"]),
             ("search_cortes", {"distribuidora": "eeq", "format": "json"}, []),
             ("search_cortes", {"distribuidora": "centrosur", "format": "json"}, []),
             ("search_infomies_bases_mensuales", {"serie": "anc", "format": "json"}, []),
