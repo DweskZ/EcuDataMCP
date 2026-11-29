@@ -7743,6 +7743,44 @@ forma de resultado. MAATE (`ide.ambiente.gob.ec:8080`) y Educación Superior
 Render, el 28 y el 29 de noviembre; las dos caídas ya están clasificadas en
 `helpers/smoke_status.py`.
 
+## Quincuagésima segunda pasada — fuentes candidatas construidas (2026-11-29)
+
+Se construyeron las fuentes de la lista anterior una por una, cada una con sus
+propias peticiones de comprobación: unas pocas GET por host, con un cliente
+genérico, sin tocar los servidores alojados. Lo que sigue es lo que cada una
+mostró antes de escribir el analizador.
+
+### Boletín de deuda pública del MEF
+
+- **`search=deuda` no basta.** La API de medios
+  (`economicoproductivo.gob.ec/wp-json/wp/v2/media?search=deuda&per_page=100`)
+  devolvió 44 elementos en una página (`X-WP-Total: 44`), pero faltan los libros
+  de enero, febrero y abril de 2026, cuyo nombre no menciona la deuda:
+  `BOLETIN-ENERO-2026_final_PUB.xlsx`, `BOLETIN-FEBRERO-2026_PUBLICACION.xlsx` y
+  `BOLETIN-ABRIL-2026_final.xlsx`. Aparecen con `search=boletin&media_type=application`
+  (56 elementos), junto con boletines de otro tipo: `Boletin-PGE-*` (PDF del
+  presupuesto), `Boletin-Nro-*` (PDF de un consejo) y un boletín estadístico
+  semestral. El cliente une las dos búsquedas y acepta un libro o una presentación
+  si el nombre dice "deuda" o empieza por `BOLETIN-<MES>-<AÑO>`.
+- **El libro de abril de 2026 es el boletín de deuda.** Se descargó una vez
+  (864.144 bytes): 21 hojas (`INDICE` y 20 cuadros numerados), "Deuda pública
+  agregada del sector público total / no financiero", "Saldo al 30 de abril de
+  2026", cifras en miles de USD, con columnas de saldo inicial, desembolsos,
+  amortizaciones, intereses, comisiones, otros flujos económicos y atrasos. Los
+  de enero y febrero de 2026 no se abrieron: se aceptan por tener el mismo patrón
+  de nombre y el mismo día de subida que su presentación.
+- **Contenido de la lista (2026-11-29).** Presentaciones PPTX y libros XLSX por
+  mes desde junio de 2025 hasta abril de 2026 (la última subida es del
+  2026-07-01), más el acumulado de 2019 (`ENE-SEP`, `ENE-OCT`, `ENE-DIC`). Hay
+  dos archivos para marzo de 2026 (el original del 2026-05-29 y una revisión con
+  `17.06.2026` en el nombre, subida el 2026-06-18) y varias presentaciones subidas
+  dos veces con distinta carpeta (`NOV-2025`, `AGO-2025`, `JUN-2025`). Los PDF de
+  las presentaciones de 2019 y los documentos sueltos (términos de referencia,
+  plan anual de endeudamiento, imágenes) no se listan. No hay boletín posterior a
+  abril de 2026 en la API.
+- Los nombres traen acentos sin codificar (`Boletín`); el cliente devuelve el
+  enlace con el camino codificado.
+
 ## Archivo del roadmap (2026-11-24)
 
 El 2026-11-24 se limpió [ROADMAP.md](ROADMAP.md). Las filas de ese archivo que ya

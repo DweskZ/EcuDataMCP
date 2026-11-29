@@ -333,6 +333,15 @@
             "coverage": "economicoproductivo.gob.ec",
             "url": "https://www.economicoproductivo.gob.ec/estadistica-nueva-metodologia-2017-2022/",
             "status": "live"
+          },
+          {
+            "id": "mef-deuda",
+            "name": "Boletín de Deuda Pública",
+            "tag": "MEF",
+            "description": "Boletín mensual en XLSX (saldos, desembolsos, amortizaciones, intereses y atrasos de la deuda externa e interna) y presentación en PPTX, 2025 en adelante y 2019; la copia en CKAN quedó en 2021",
+            "coverage": "economicoproductivo.gob.ec",
+            "url": "https://www.economicoproductivo.gob.ec/deuda-publica/",
+            "status": "live"
           }
         ]
       },
