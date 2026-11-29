@@ -27,14 +27,11 @@ from html import unescape
 from typing import Any
 from urllib.parse import urlparse
 
+from helpers import download_monitor
 from helpers.cache import TtlCache
 from helpers.csv_reader import download_bytes
 from helpers.logging import MAIN_LOGGER_NAME
-from helpers.senescyt_biblioteca_client import (
-    _CAT_HEADER_RE,
-    _ROOT_UL_RE,
-    _top_level_categorias,
-)
+from helpers.senescyt_biblioteca_client import _top_level_categorias
 from helpers.text_utils import strip_accents as _strip
 
 logger = logging.getLogger(MAIN_LOGGER_NAME)
@@ -65,45 +62,15 @@ def _is_cenace_url(url: str) -> bool:
 
 
 def _categoria_archivos(html: str, categoria: dict[str, Any]) -> list[dict[str, Any]]:
-    """Entries in one top-level category, tagged with the nearest nested
-    header (usually the year) as `subgrupo`."""
-    chunk_start, chunk_end = categoria["start"], categoria["end"]
-    events: list[tuple[int, str, Any]] = []
-    for cm in _CAT_HEADER_RE.finditer(html, chunk_start, chunk_end):
-        if cm.start() == chunk_start:
-            continue
-        events.append((cm.start(), "cat", _clean(cm.group("name"))))
-    for em in _ENTRY_RE.finditer(html, chunk_start, chunk_end):
-        events.append((em.start(), "entry", em))
-    events.sort(key=lambda e: e[0])
-
-    archivos: list[dict[str, Any]] = []
-    seen: set[str] = set()
-    subgrupo: str | None = None
-    for _, kind, data in events:
-        if kind == "cat":
-            subgrupo = data
-            continue
-        entry_id = data.group("id")
-        url = unescape(data.group("url"))
-        if entry_id in seen:
-            continue
-        seen.add(entry_id)
-        if not _is_cenace_url(url):
-            logger.warning("CENACE Biblioteca: descartado link con dominio inesperado (%s).", url)
-            continue
-
-        # download.php carries no extension; the files checked are all PDFs.
-        archivos.append(
-            {
-                "id": entry_id,
-                "subgrupo": subgrupo,
-                "titulo": _clean(data.group("label")),
-                "url": url,
-                "formato": "DESCONOCIDO",
-            }
-        )
-    return archivos
+    return download_monitor.categoria_archivos(
+        html,
+        categoria,
+        _ENTRY_RE,
+        _clean,
+        is_own_url=_is_cenace_url,
+        label="CENACE Biblioteca",
+        unescape_url=True,
+    )
 
 
 async def _fetch_biblioteca_html() -> str:
@@ -124,7 +91,7 @@ async def _fetch_biblioteca_html() -> str:
 
         # A page without the library root is a maintenance or error page:
         # don't pin it for the TTL.
-        if _ROOT_UL_RE.search(html):
+        if download_monitor.ROOT_UL_RE.search(html):
             _page_cache.set("html", html)
         return html
 

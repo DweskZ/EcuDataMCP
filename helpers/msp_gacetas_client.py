@@ -372,11 +372,6 @@ def _series_candidatas(tokens: list[str]) -> set[str]:
     return candidatas or set(_SERIES_BY_KEY)
 
 
-def list_series() -> list[dict[str, str]]:
-    """The series this client knows, without fetching anything."""
-    return [{"serie": s["serie"], "nombre": s["nombre"]} for s in _SERIES]
-
-
 async def search_gacetas(query: str = "") -> dict[str, Any]:
     """
     List MSP's epidemiological gazette PDFs, every series, 2013-present.
