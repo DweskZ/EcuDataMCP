@@ -7743,6 +7743,186 @@ forma de resultado. MAATE (`ide.ambiente.gob.ec:8080`) y Educación Superior
 Render, el 28 y el 29 de noviembre; las dos caídas ya están clasificadas en
 `helpers/smoke_status.py`.
 
+## Quincuagésima segunda pasada — fuentes candidatas construidas (2026-11-29)
+
+Se construyeron las fuentes de la lista anterior una por una, cada una con sus
+propias peticiones de comprobación: unas pocas GET por host, con un cliente
+genérico, sin tocar los servidores alojados. Lo que sigue es lo que cada una
+mostró antes de escribir el analizador.
+
+### Boletín de deuda pública del MEF
+
+- **`search=deuda` no basta.** La API de medios
+  (`economicoproductivo.gob.ec/wp-json/wp/v2/media?search=deuda&per_page=100`)
+  devolvió 44 elementos en una página (`X-WP-Total: 44`), pero faltan los libros
+  de enero, febrero y abril de 2026, cuyo nombre no menciona la deuda:
+  `BOLETIN-ENERO-2026_final_PUB.xlsx`, `BOLETIN-FEBRERO-2026_PUBLICACION.xlsx` y
+  `BOLETIN-ABRIL-2026_final.xlsx`. Aparecen con `search=boletin&media_type=application`
+  (56 elementos), junto con boletines de otro tipo: `Boletin-PGE-*` (PDF del
+  presupuesto), `Boletin-Nro-*` (PDF de un consejo) y un boletín estadístico
+  semestral. El cliente une las dos búsquedas y acepta un libro o una presentación
+  si el nombre dice "deuda" o empieza por `BOLETIN-<MES>-<AÑO>`.
+- **El libro de abril de 2026 es el boletín de deuda.** Se descargó una vez
+  (864.144 bytes): 21 hojas (`INDICE` y 20 cuadros numerados), "Deuda pública
+  agregada del sector público total / no financiero", "Saldo al 30 de abril de
+  2026", cifras en miles de USD, con columnas de saldo inicial, desembolsos,
+  amortizaciones, intereses, comisiones, otros flujos económicos y atrasos. Los
+  de enero y febrero de 2026 no se abrieron: se aceptan por tener el mismo patrón
+  de nombre y el mismo día de subida que su presentación.
+- **Contenido de la lista (2026-11-29).** Presentaciones PPTX y libros XLSX por
+  mes desde junio de 2025 hasta abril de 2026 (la última subida es del
+  2026-07-01), más el acumulado de 2019 (`ENE-SEP`, `ENE-OCT`, `ENE-DIC`). Hay
+  dos archivos para marzo de 2026 (el original del 2026-05-29 y una revisión con
+  `17.06.2026` en el nombre, subida el 2026-06-18) y varias presentaciones subidas
+  dos veces con distinta carpeta (`NOV-2025`, `AGO-2025`, `JUN-2025`). Los PDF de
+  las presentaciones de 2019 y los documentos sueltos (términos de referencia,
+  plan anual de endeudamiento, imágenes) no se listan. No hay boletín posterior a
+  abril de 2026 en la API.
+- Los nombres traen acentos sin codificar (`Boletín`); el cliente devuelve el
+  enlace con el camino codificado.
+
+### Banco Mundial: otras bases y PIP
+
+- **71 bases.** `api.worldbank.org/v2/sources?format=json&per_page=100` devolvió
+  71 (WDI 2, gobernanza 3, deuda internacional 6, género 14, salud y nutrición
+  16, deuda pública trimestral 20, Findex 28...). Algunos nombres traen un espacio
+  inicial.
+- **Gobernanza (3) responde por la ruta de siempre.** El catálogo
+  (`/v2/indicator?source=3`, 36 indicadores) usa ids como `GOV_WGI_CC.EST`, no los
+  `CC.EST` que se esperaban (con ese id la API contestó "The provided parameter
+  value is not valid"). `/v2/country/ECU/indicator/GOV_WGI_CC.EST?source=3&date=2020:2024`
+  devolvió cinco años (2024: -0,774) y la cabecera trae `sourceid`. Sin `source`
+  la API encontró el mismo id, así que el parámetro sirve para desambiguar.
+- **Deuda internacional (6) no sirve por esta ruta.** Su catálogo se lista
+  (577 indicadores, `BN.CAB.XOKA.CD` entre ellos), pero un id de ese catálogo con
+  `source=6` devolvió "The indicator was not found. It may have been deleted or
+  archived" (también `DT.DOD.DECT.CD`). Tiene una dimensión de área contraparte
+  que esta ruta no expresa; no se probó la ruta `/sources/6/...`. La deuda
+  externa sigue en WDI.
+- **Deuda pública trimestral (20).** El catálogo lista 564 indicadores
+  (`DP.DOD.DECD.CR.BC` ...); la serie probada (`DP.DOD.DECD.CR.CG.Z1`) no trajo
+  filas para Ecuador en 2023-2026, así que no se vio el formato de período
+  trimestral de esta base. El cliente ya conserva etiquetas como `2020Q1`.
+- No se probaron género (14), salud (16) ni Findex (28).
+- **PIP.** `api.worldbank.org/pip/v1/pip?country=ECU&year=all` devolvió 29 filas
+  (26.128 bytes, JSON, sin llave): años de encuesta 1987-2025, ENEMDU desde 2003
+  (antes EPED y ECV), bienestar siempre `income`. La línea de pobreza es 3 en
+  todas las filas. `headcount` y `gini` son fracciones. 1987, 1995 y 1998 son
+  solo urbanos; `comparable_spell` separa 1987, 1994, 1995, 1998, 1999, 2000,
+  2003-2006 y 2007-2025. `pip-info` lista versiones de datos con PPA 2021 y
+  2017 (la más nueva `20260922_2021_01_02_PROD`); no se pidió una versión, así
+  que la fila trae lo que la API da por defecto, y no se confirmó contra la
+  documentación de PIP que `mean` y `median` sean por persona al día (así se
+  informan). No se comparó con las series `SI.POV.*` de WDI, que son un
+  solapamiento probable.
+- No se expuso la línea de pobreza (`povline`) ni `fill_gaps`: la herramienta
+  devuelve solo las estimaciones de años con encuesta a la línea por defecto.
+
+### UNICEF (SDMX)
+
+- **Catálogo.** `sdmx.data.unicef.org/ws/public/sdmxapi/rest/dataflow/UNICEF?detail=allstubs&format=sdmx-json`
+  devolvió 46 flujos (24.825 bytes): CME, NUTRITION, IMMUNISATION,
+  WASH_HOUSEHOLDS, EDUCATION, PT, CHLD_PVTY, GLOBAL_DATAFLOW, DM y otros, varios
+  marcados `[DRAFT]` (HAZARD_*). Todos en versión 1.0 salvo SDG_PROG_ASSESSMENT
+  (1.1).
+- **Formato.** La respuesta de datos es SDMX-JSON 1.0 (`structure` y
+  `dataSets`) pero dentro de un objeto `data`, a diferencia del FMI (sin
+  envoltura) y de la OIT (2.0, con `structures`). Cada observación es
+  `[valor, REF_PERIOD, LOWER_BOUND, UPPER_BOUND, OBS_STATUS]`; el valor llega como
+  texto.
+- **Claves.** La versión puede omitirse (`UNICEF,CME/...` toma la última) y una
+  clave corta funciona: `UNICEF,CME/ECU?lastNObservations=1` devolvió las 78
+  series de Ecuador (34 indicadores por sexo; 19.521 bytes). REF_AREA fue la
+  primera dimensión en CME y en GLOBAL_DATAFLOW, los dos flujos probados. Una
+  clave sin datos (`XYZ.CME_MRY0T4`) es un 404 con
+  `{"errors":[{"code":404,"message":"No data for data query ..."}]}`.
+- **Valor comprobado.** Mortalidad de menores de cinco años de Ecuador
+  (`ECU.CME_MRY0T4._T._T`): 13,05 en 2023 y 12,88 en 2024 por 1.000 nacidos
+  vivos.
+- No se comparó con las series de la OMS y del WDI que cubren mortalidad
+  infantil, vacunación y nutrición, ni se leyeron los términos de uso.
+
+### UNESCO UIS
+
+- **Catálogo.** `api.uis.unesco.org/api/public/definitions/indicators` devolvió
+  5.302 indicadores (2.008.271 bytes, servidos desde CloudFront) en cuatro temas:
+  EDUCATION, SCIENCE_TECHNOLOGY_INNOVATION, CULTURE y
+  DEMOGRAPHIC_SOCIOECONOMIC. Cada uno trae código, nombre, tema, fecha de la
+  última publicación ("November 2026 Data Release") y los años que cubre.
+- **Datos.** `/data/indicators?indicator=CR.1&geoUnit=ECU&start=2018&end=2022&indicatorMetadata=true`
+  devolvió cinco registros (`year`, `value`, `magnitude`, `qualifier`; los dos
+  últimos nulos) y, con `indicatorMetadata`, el nombre y una definición larga
+  del glosario. Sin `start`/`end` la serie empieza en 2000. Los valores son de
+  precisión simple (98.19999694824219 por 98,2); el cliente los recorta a seis
+  cifras significativas.
+- **Código inexistente.** `indicator=NOPE.X` responde 200 con `records` vacío y
+  `{"code":"UIS::HINT::001","message":"The indicator could not be found, NOPE.X"}`
+  en `hints`; el cliente muestra ese mensaje.
+- **Valor comprobado.** Tasa de finalización de primaria de Ecuador (`CR.1`):
+  98,8 % en 2023.
+- No se leyeron los términos de uso de la API ni se compararon sus series con
+  las de educación de WDI y CEPALSTAT.
+
+### API REST del INAMHI
+
+Unas diez GET con un cliente genérico, ninguna a `registro`, `redes/actualizar`
+ni `inconsistencias`, y sin el parámetro `refresh` de `advertencias`.
+
+- **Índice.** `/wp-json/inamhi/v1` lista 23 rutas, todas GET; ninguna declara
+  argumentos salvo `tiempo-real` (lat, lon) y `advertencias` (refresh).
+- **`tiempo-real/{lat}/{lon}`.** Estaciones a menos de `near_km` (15) con
+  `codigo`, `nombre`, `distancia_km`, `precipitacion_mm`, `lluvia_15min_mm`,
+  `mm_h`, `observado_local` y `antiguedad_minutos`, más un resumen (`status`,
+  `rt5`, `temp`, `rad`). Quito: 19 estaciones (después 17 y una sin dato
+  reciente desde el centroide del cantón), Guayaquil 5, Loja 14, el centroide de
+  Taisha ninguna. `mm_h` es una intensidad, y `precipitacion_mm` un acumulado de
+  período no documentado: Izobamba mostraba 1,5 mm con 0 en los últimos 15
+  minutos. Sin estaciones cerca, la respuesta cambia a `source: horario` con
+  `max_age_minutes` 190 y toma la temperatura de una estación lejana
+  (`temp.aproximada: true`, `km: 86` en Taisha).
+- **`pronostico`.** 30 localidades (16.203 bytes) del pronóstico oficial,
+  reenviado desde `inamhi.gob.ec/api_pronos/forecast/daily_forecast/list_by_date_now/`:
+  nombre, provincia, fecha, coordenadas, temperatura mínima y máxima (como
+  texto) y la condición de cada período (madrugada, mañana, tarde, noche).
+- **`advertencias`.** `alerts` vacío el 2026-11-29; `sources` muestra que el
+  servidor descargó `advertencia.pdf` (2 MB) y `nowcasting.pdf` (3 MB) y no
+  encontró "la vigencia o el fenómeno" en ninguno. Una lista vacía no prueba
+  que no haya advertencias.
+- **Descartadas.** `tiempo-real-horario` respondió con `status: unknown` y las
+  25 (Guayaquil) y 43 (Quito) estaciones `sin_series`, casi todas con `http: 403`
+  del servicio de origen. `proyeccion/{lat}/{lon}` mezcla el modelo WRF con las
+  estaciones y declara `pronostico_oficial: no`; no se expone. `lluvia-horas`
+  devolvió `{"ok":true,"mostrar":false}` para Quito.
+- Sin términos de uso publicados. No se midió la cobertura del país completo ni
+  si el servidor limita la tasa.
+
+### Municipio de Guayaquil en ArcGIS Online
+
+- **Lista.** `services7.arcgis.com/NWWHhu45fOJtCgG3/arcgis/rest/services?f=json`
+  devolvió 331 servicios (58.118 bytes), casi todos FeatureServer, con
+  duplicados y vistas de prueba (`EQUIPAMIENTOS_URBANOS_view_PRUEBA`) y unas
+  quince capas de puntos wifi distintas.
+- **Revisión de campos.** Para 14 candidatas se leyó `FeatureServer/layers?f=json`
+  y el conteo (`returnCountOnly`). 13 solo traen atributos de lugar, zonificación,
+  amenaza o equipamiento y entraron (el uso de suelo tiene tres capas, así que
+  son 15 claves). `PUNTOS_WIFI` (8.649 puntos) tiene un campo `LOGIN`, que parece
+  el usuario de quien cargó el punto, y quedó fuera.
+- **Conteos y fechas (2026-11-29).** Parroquias urbanas 16; uso de suelo 2.666
+  (cabecera), 3.037 (rural) y 214 (cabeceras parroquiales); clasificación del
+  suelo urbano 18 (2021); susceptibilidad a deslizamientos 25.100 (capa 20 del
+  servicio, editada en 2025); eventos de inundación 291 (editada en 2025);
+  puntos vulnerables por basura 101 (2025, capa 1); amenaza de incendios
+  forestales 511; PGA 31; equipamientos de salud 18; educativos 1.582;
+  cuarteles de bomberos 46; mercados 40; estructura vial urbana 441 (última
+  edición 2018). El texto llega en UTF-8 limpio.
+- **Excluidas a propósito.** `PROPIETARIOS_PREDIOS_URBANOS`, `Deudas_Predios_gdb`,
+  las capas de cámaras (`PARQUES_VIDEO_VIGILANCIA` y otras), los formularios de
+  Survey123 y sus resultados, y `PUNTOS_WIFI`. El cliente solo resuelve claves de
+  su lista curada, así que esos nombres, o una URL de la organización, se
+  rechazan sin hacer ninguna petición.
+- No se revisaron los otros ~300 servicios uno por uno; el catálogo puede
+  crecer con la misma revisión de campos.
+
 ## Archivo del roadmap (2026-11-24)
 
 El 2026-11-24 se limpió [ROADMAP.md](ROADMAP.md). Las filas de ese archivo que ya

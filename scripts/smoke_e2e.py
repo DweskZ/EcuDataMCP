@@ -513,6 +513,7 @@ async def main() -> int:
             ("search_archivos", {"fuente": "arcotel_series", "query": "1.1.1"}, ["Lineas activas"]),
             ("search_archivos", {"fuente": "msp_precios", "limit": 2}, ["precios"]),
             ("search_archivos", {"fuente": "mit_vias"}, ["mit.gob.ec"]),
+            ("search_archivos", {"fuente": "mef_deuda", "limit": 3}, ["Deuda Pública"]),
             (
                 "search_archivos",
                 {"fuente": "sni_evaluaciones", "query": "agropecuaria", "limit": 3},
@@ -568,6 +569,12 @@ async def main() -> int:
                 {"canton": "Quito", "desde": "2024-01", "hasta": "2024-03", "format": "json"},
                 ["lluvia"],
             ),
+            ("get_tiempo_inamhi", {"canton": "Quito", "format": "json"}, ["tiempo_real"]),
+            (
+                "get_capa_geo_datos",
+                {"fuente": "guayaquil", "capa": "cuarteles_bomberos", "count": 1, "format": "json"},
+                ["CAPACIDAD"],
+            ),
             ("search_cortes", {"distribuidora": "eeq", "format": "json"}, []),
             ("search_cortes", {"distribuidora": "centrosur", "format": "json"}, []),
             ("search_infomies_bases_mensuales", {"serie": "anc", "format": "json"}, []),
@@ -579,6 +586,38 @@ async def main() -> int:
                 "get_serie_internacional",
                 {"fuente": "wdi", "indicador": "NY.GDP.MKTP.CD", "ultimos": 3, "format": "json"},
                 [],
+            ),
+            (
+                "get_serie_internacional",
+                {
+                    "fuente": "wdi",
+                    "base": "3",
+                    "indicador": "GOV_WGI_CC.EST",
+                    "desde": "2022",
+                    "format": "json",
+                },
+                ["Worldwide Governance Indicators"],
+            ),
+            (
+                "get_serie_internacional",
+                {"fuente": "pip", "desde": "2020", "format": "json"},
+                ["ENEMDU"],
+            ),
+            (
+                "get_serie_internacional",
+                {
+                    "fuente": "unicef",
+                    "indicador": "CME",
+                    "clave": "ECU.CME_MRY0T4",
+                    "ultimos": "1",
+                    "format": "json",
+                },
+                ["Under-five mortality rate"],
+            ),
+            (
+                "get_serie_internacional",
+                {"fuente": "uis", "indicador": "CR.1", "desde": "2020", "format": "json"},
+                ["Completion rate"],
             ),
             ("get_sipa_resumen_indicadores", {"anio": 2024, "format": "json"}, []),
             # -- fixed public RUC (Corporación Favorita, a large company that

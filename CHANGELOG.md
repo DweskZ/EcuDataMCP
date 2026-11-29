@@ -2,7 +2,103 @@
 
 ## Unreleased
 
-88 tools in the default profile (none new). Fixes from a review of 0.15.3.
+89 tools in the default profile (one new, `get_tiempo_inamhi`). Fixes from a
+review of 0.15.3.
+
+- **`search_capas_geo` / `get_capa_geo_datos`: the Municipality of Guayaquil's
+  ArcGIS Online layers (`fuente="guayaquil"`).** 15 curated layers of the 331
+  public services in the municipal organisation (`services7.arcgis.com`, org
+  `NWWHhu45fOJtCgG3`): urban parish boundaries, urban, rural and parish-seat land use, urban land classification, landslide susceptibility, flood events, points prone to flooding from piled-up garbage, wildfire hazard, peak ground acceleration (PGA), health and education facilities, fire stations, municipal markets and the urban road network. They use the same ArcGIS
+  query path as `arconel`, `celec` and `msp` (SQL `filtro`, `offset`,
+  server-side `sumar`/`agrupar`, geometry dropped). Each layer's fields were
+  read before listing it. A layer is reachable only by its key in the curated
+  list, so the services with personal or sensitive data are not, by key, by
+  service name or by URL: owners of urban plots (`PROPIETARIOS_PREDIOS_URBANOS`),
+  plot debts (`Deudas_Predios_gdb`), the camera layers, the Survey123 forms and
+  `PUNTOS_WIFI` (its `LOGIN` field looks like an editor's user name); a test
+  checks that these names are refused without any request. Checked live on
+  2026-11-29 (counts in the layer titles; the road network was last edited in
+  2018). No new tool.
+
+- **New tool `get_tiempo_inamhi`: weather now from INAMHI's own API.** For a
+  canton (its centroid, from the same table as `get_clima_nasa_power`) or a
+  latitude/longitude it returns the INAMHI automatic stations within 15 km with
+  a reading from the last ~20 minutes (rain in the last 15 minutes, rate in
+  mm/h, an accumulated rain whose period the API does not document, time of the
+  reading), the near stations without a current reading listed apart, INAMHI's
+  official daily forecast for the nearest of its 30 localities (with the
+  distance to it) and the active warnings. It reads three GET routes of
+  `servicios.inamhi.gob.ec/wp-json/inamhi/v1` (`tiempo-real`, `pronostico`,
+  `advertencias`); the API is undocumented, so every field is read defensively,
+  and a route that fails is reported while the others are still returned. When
+  no station is near, the API borrows a temperature from a farther one and the
+  output says so (Taisha: 86 km). The server reads the warnings from a PDF and
+  on 2026-11-29 could not parse either one, so an empty list is flagged as not
+  proof of no warning. Not used: `tiempo-real-horario` (every station
+  `sin_series`, an upstream 403, in Quito and Guayaquil) and `proyeccion` (a
+  model projection marked as not the official forecast); the maintenance routes
+  `registro`, `redes/actualizar` and `inconsistencias` are never called.
+  Checked live on 2026-11-29 for Quito (17-19 stations), Guayaquil (5), Loja (14)
+  and Taisha (none). Now only; for past rain, `get_clima_nasa_power`.
+
+- **`get_serie_internacional`: UNESCO Institute for Statistics (`fuente="uis"`).**
+  Reads `api.uis.unesco.org/api/public`, no key. Without `indicador` it
+  searches the 5,302-indicator catalog by code, name or theme (education,
+  science and technology, culture, demography; each entry with the years it
+  covers); with a code such as `CR.1` (primary completion rate) it returns the
+  yearly series for the country, filtered by `desde`/`hasta`, with the
+  source's qualifier when present. The API stores single-precision floats, so
+  values are trimmed to six significant digits (98.2, not 98.19999694824219).
+  An unknown code is reported with the API's own hint. Checked live on
+  2026-11-29 (Ecuador's primary completion rate, 98.8% in 2023). The terms of
+  use were not read, and the series were not compared with the education
+  indicators in WDI and CEPALSTAT. No new tool: still 88.
+
+- **`get_serie_internacional`: UNICEF's data warehouse (`fuente="unicef"`).**
+  Reads `sdmx.data.unicef.org` over SDMX, no key, with the same pattern as
+  `imf` and `ilo`: without `indicador` it lists the 46 dataflows (child
+  mortality `CME`, `NUTRITION`, `IMMUNISATION`, `WASH_HOUSEHOLDS`,
+  `EDUCATION`, child protection `PT`, `CHLD_PVTY`, `GLOBAL_DATAFLOW`...);
+  with a flow id and no `clave` it returns every indicator of the flow for the
+  country, and `clave` narrows it (`ECU.CME_MRY0T4`, under-five mortality).
+  The service sends SDMX-JSON 1.0 inside a `data` object, which
+  `helpers/sdmx_json.py` now reads. A key with no data is reported as such.
+  Checked live on 2026-11-29 (Ecuador's under-five mortality, 12.9 per 1,000
+  in 2024). Not compared with the WHO and WDI series that cover some of the
+  same indicators. No new tool: still 88.
+
+- **`get_serie_internacional`: other World Bank databases (`base`) and the
+  Poverty and Inequality Platform (`fuente="pip"`).** The World Bank client
+  hardcoded database 2 (WDI). `base` now takes a database id or code
+  (`3` or `WGI`) and reads it through the same v2 route, and `base="lista"` lists
+  the 71 databases (filter with `query`). Worldwide Governance Indicators
+  answered for Ecuador (`GOV_WGI_CC.EST`, 2020-2024); International Debt
+  Statistics (6) lists its catalog but answers "indicator not found" to a series
+  on this route, so external debt stays in WDI. The other databases are listed
+  but were not tried. A catalog longer than one page is read to the end, and
+  each database keeps its own cache. `fuente="pip"` reads
+  `api.worldbank.org/pip/v1/pip`: 29 survey years for Ecuador (1987-2025) with
+  the poverty rate at the API's international poverty line, poverty gap and
+  severity, Gini, mean and median, plus coverage (urban or national), survey and
+  comparable spell; the 1987, 1995 and 1998 rows are urban only. `desde` and
+  `hasta` filter years; `pais="all"` is refused. A smoke check was added for each.
+  Checked live on 2026-11-29. No new tool: still 88.
+
+- **`search_archivos`: new source `fuente="mef_deuda"`, the Finance Ministry's
+  monthly public-debt bulletin.** The bulletin is still published on the
+  ministry's own site; what stopped in August 2021 is the copy in CKAN. Each
+  month has an XLSX workbook (`tipo` base_datos: balances, disbursements,
+  amortizations, interest and arrears of external and internal debt, in
+  thousands of USD) and a PPTX deck (`tipo` presentacion); files carry
+  `periodo` (YYYY-MM) and the upload `fecha`, and a revised month has two files
+  of the same type. They are listed from the WordPress media API of
+  economicoproductivo.gob.ec: `search=deuda` alone misses the January, February
+  and April 2026 workbooks (named `BOLETIN-<MES>-2026`, no mention of debt), so
+  a second search on "boletin" is merged in. Only XLSX and PPTX are listed. The
+  April 2026 workbook was opened (21 sheets, balances at 30-04-2026) and
+  `read_zip_member(url, member='', sheet=...)` reads its sheets. Cached for six
+  hours and served stale if the site goes down. Checked live on 2026-11-29. No
+  new tool: still 88.
 
 - **Documentation: four notes corrected after a review of candidate sources.**
   INAMHI does have a REST API with station data, the Finance Ministry still

@@ -40,6 +40,20 @@
             "status": "live"
           }
         ]
+      },
+      {
+        "name": "Municipio de Guayaquil",
+        "sources": [
+          {
+            "id": "guayaquil-arcgis",
+            "name": "Capas ArcGIS del Municipio de Guayaquil",
+            "tag": "ArcGIS",
+            "description": "15 capas curadas: límites de parroquias urbanas, uso de suelo urbano, rural y de cabeceras parroquiales, clasificación del suelo urbano, susceptibilidad a deslizamientos, eventos de inundación, puntos vulnerables a inundación por basura, amenaza de incendios forestales, aceleración máxima del suelo (PGA), equipamientos de salud y educativos, cuarteles de bomberos, mercados municipales y estructura vial urbana; sin las capas con datos personales; tools search_capas_geo y get_capa_geo_datos con fuente=\"guayaquil\"",
+            "coverage": "services7.arcgis.com",
+            "url": "https://www.guayaquil.gob.ec/",
+            "status": "live"
+          }
+        ]
       }
     ],
     "color": "#334155"
@@ -159,6 +173,15 @@
             "description": "222 capas meteorológicas e hidrológicas vía WMS/WFS",
             "coverage": "geoservicios.inamhi.gob.ec",
             "url": "https://geoservicios.inamhi.gob.ec",
+            "status": "live"
+          },
+          {
+            "id": "inamhi-tiempo",
+            "name": "Tiempo actual INAMHI",
+            "tag": "INAMHI",
+            "description": "Lluvia en las estaciones automáticas a menos de 15 km de un cantón o coordenada, pronóstico oficial del día para la localidad más cercana y advertencias activas; solo el momento actual, de una API sin documentar",
+            "coverage": "servicios.inamhi.gob.ec",
+            "url": "https://www.inamhi.gob.ec/",
             "status": "live"
           }
         ]
@@ -332,6 +355,15 @@
             "description": "Cuentas fiscales del Sector Público No Financiero bajo metodología FMI/GFSM, más el archivo histórico de SENAE",
             "coverage": "economicoproductivo.gob.ec",
             "url": "https://www.economicoproductivo.gob.ec/estadistica-nueva-metodologia-2017-2022/",
+            "status": "live"
+          },
+          {
+            "id": "mef-deuda",
+            "name": "Boletín de Deuda Pública",
+            "tag": "MEF",
+            "description": "Boletín mensual en XLSX (saldos, desembolsos, amortizaciones, intereses y atrasos de la deuda externa e interna) y presentación en PPTX, 2025 en adelante y 2019; la copia en CKAN quedó en 2021",
+            "coverage": "economicoproductivo.gob.ec",
+            "url": "https://www.economicoproductivo.gob.ec/deuda-publica/",
             "status": "live"
           }
         ]
@@ -1071,10 +1103,10 @@
           },
           {
             "id": "series-internacionales",
-            "name": "Series internacionales (WDI, IRENA, Ember, XM, Comtrade, FMI, OMS, OIT, ACNUR)",
+            "name": "Series internacionales (WDI, PIP, IRENA, Ember, XM, Comtrade, FMI, OMS, OIT, ACNUR, UNICEF, UIS)",
             "tag": "Internacional",
-            "description": "Banco Mundial WDI, IRENA, el mix eléctrico mensual de Ember, flujos Colombia-Ecuador de XM, comercio bilateral de UN Comtrade, series del FMI, salud de la OMS, empleo de la OIT y refugio del ACNUR; Ecuador por defecto",
-            "coverage": "api.worldbank.org, pxweb.irena.org, servapibi.xm.com.co, comtradeapi.un.org, api.imf.org, ghoapi.azureedge.net, sdmx.ilo.org, api.unhcr.org",
+            "description": "Banco Mundial WDI (y otras de sus 71 bases, como gobernanza), su Plataforma de Pobreza y Desigualdad (PIP: pobreza y Gini por año con encuesta), IRENA, el mix eléctrico mensual de Ember, flujos Colombia-Ecuador de XM, comercio bilateral de UN Comtrade, series del FMI, salud de la OMS, empleo de la OIT, refugio del ACNUR, infancia de UNICEF (mortalidad infantil, nutrición, vacunación, agua y saneamiento) y educación, ciencia y cultura del Instituto de Estadística de la UNESCO; Ecuador por defecto",
+            "coverage": "api.worldbank.org, pxweb.irena.org, servapibi.xm.com.co, comtradeapi.un.org, api.imf.org, ghoapi.azureedge.net, sdmx.ilo.org, api.unhcr.org, sdmx.data.unicef.org, api.uis.unesco.org",
             "url": "https://databank.worldbank.org/source/world-development-indicators",
             "status": "live"
           }

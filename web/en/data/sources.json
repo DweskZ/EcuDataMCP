@@ -40,6 +40,20 @@
             "status": "live"
           }
         ]
+      },
+      {
+        "name": "Municipality of Guayaquil",
+        "sources": [
+          {
+            "id": "guayaquil-arcgis",
+            "name": "Municipality of Guayaquil ArcGIS layers",
+            "tag": "ArcGIS",
+            "description": "15 curated layers: urban parish boundaries, urban, rural and parish-seat land use, urban land classification, landslide susceptibility, flood events, points prone to flooding from piled-up garbage, wildfire hazard, peak ground acceleration (PGA), health and education facilities, fire stations, municipal markets and the urban road network; layers with personal data left out; tools search_capas_geo and get_capa_geo_datos with fuente=\"guayaquil\"",
+            "coverage": "services7.arcgis.com",
+            "url": "https://www.guayaquil.gob.ec/",
+            "status": "live"
+          }
+        ]
       }
     ],
     "color": "#334155"
@@ -159,6 +173,15 @@
             "description": "222 meteorology and hydrology layers via WMS/WFS",
             "coverage": "geoservicios.inamhi.gob.ec",
             "url": "https://geoservicios.inamhi.gob.ec",
+            "status": "live"
+          },
+          {
+            "id": "inamhi-tiempo",
+            "name": "INAMHI current weather",
+            "tag": "INAMHI",
+            "description": "Rain at the automatic stations within 15 km of a canton or coordinate, the official forecast of the day for the nearest locality and active warnings; current conditions only, from an undocumented API",
+            "coverage": "servicios.inamhi.gob.ec",
+            "url": "https://www.inamhi.gob.ec/",
             "status": "live"
           }
         ]
@@ -332,6 +355,15 @@
             "description": "Non-financial public sector fiscal accounts under IMF GFSM methodology, plus SENAE's historical archive",
             "coverage": "economicoproductivo.gob.ec",
             "url": "https://www.economicoproductivo.gob.ec/estadistica-nueva-metodologia-2017-2022/",
+            "status": "live"
+          },
+          {
+            "id": "mef-deuda",
+            "name": "Public Debt Bulletin",
+            "tag": "MEF",
+            "description": "Monthly bulletin as an XLSX workbook (balances, disbursements, amortizations, interest and arrears of external and internal debt) and a PPTX deck, 2025 onward and 2019; the CKAN copy stopped in 2021",
+            "coverage": "economicoproductivo.gob.ec",
+            "url": "https://www.economicoproductivo.gob.ec/deuda-publica/",
             "status": "live"
           }
         ]
@@ -1071,10 +1103,10 @@
           },
           {
             "id": "series-internacionales",
-            "name": "International series (WDI, IRENA, Ember, XM, Comtrade, IMF, WHO, ILO, UNHCR)",
+            "name": "International series (WDI, PIP, IRENA, Ember, XM, Comtrade, IMF, WHO, ILO, UNHCR, UNICEF, UIS)",
             "tag": "International",
-            "description": "World Bank WDI, IRENA, Ember's monthly power mix, XM Colombia-Ecuador flows, UN Comtrade bilateral trade, IMF series, WHO health, ILO labour and UNHCR displacement; Ecuador by default",
-            "coverage": "api.worldbank.org, pxweb.irena.org, servapibi.xm.com.co, comtradeapi.un.org, api.imf.org, ghoapi.azureedge.net, sdmx.ilo.org, api.unhcr.org",
+            "description": "World Bank WDI (and other of its 71 databases, such as governance), its Poverty and Inequality Platform (PIP: poverty and Gini per survey year), IRENA, Ember's monthly power mix, XM Colombia-Ecuador flows, UN Comtrade bilateral trade, IMF series, WHO health, ILO labour, UNHCR displacement, UNICEF child data (child mortality, nutrition, immunisation, water and sanitation) and education, science and culture from the UNESCO Institute for Statistics; Ecuador by default",
+            "coverage": "api.worldbank.org, pxweb.irena.org, servapibi.xm.com.co, comtradeapi.un.org, api.imf.org, ghoapi.azureedge.net, sdmx.ilo.org, api.unhcr.org, sdmx.data.unicef.org, api.uis.unesco.org",
             "url": "https://databank.worldbank.org/source/world-development-indicators",
             "status": "live"
           }
