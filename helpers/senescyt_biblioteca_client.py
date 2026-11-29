@@ -63,6 +63,7 @@ from html import unescape
 from typing import Any
 from urllib.parse import urlparse
 
+from helpers import download_monitor
 from helpers.cache import TtlCache
 from helpers.csv_reader import download_bytes
 from helpers.logging import MAIN_LOGGER_NAME
@@ -97,12 +98,6 @@ def _is_edusuperior_url(url: str) -> bool:
 # helpers/arcsa_client.py — see those modules' docstrings for the full
 # rationale of the depth-tracking approach.
 
-_ROOT_UL_RE = re.compile(r'<ul class="ul-downloads">')
-_UL_TOKEN_RE = re.compile(r"<ul\b[^>]*>|</ul>")
-_CAT_HEADER_RE = re.compile(
-    r'<li class="li-gray1" id="cat-(?P<id>\d+)"[^>]*>\s*'
-    r'<a[^>]*><span class="ico">\+</span>(?P<name>[^<]+)</a>'
-)
 _ENTRY_RE = re.compile(
     r'href="(?P<url>https?://[^"]*educacion\.gob\.ec/[^"]*/wp-content/plugins/'
     r'download-monitor/download\.php\?id=(?P<id>\d+)&(?:amp;)?force=1)"\s+'
@@ -111,96 +106,18 @@ _ENTRY_RE = re.compile(
 
 
 def _top_level_categorias(html: str) -> list[dict[str, Any]]:
-    """Find the categories that are direct children of `ul.ul-downloads`,
-    as opposed to a nested sub-category sharing the exact same markup —
-    identical technique to
-    helpers/sgr_publicaciones_client.py's _top_level_categorias."""
-    root_m = _ROOT_UL_RE.search(html)
-    if root_m is None:
-        return []
-    start = root_m.end()
-
-    events: list[tuple[int, str, Any]] = []
-    depth = 1
-    for tm in _UL_TOKEN_RE.finditer(html, start):
-        if tm.group().startswith("</ul"):
-            events.append((tm.start(), "close", tm.end()))
-        else:
-            events.append((tm.start(), "open", None))
-    for cm in _CAT_HEADER_RE.finditer(html, start):
-        events.append((cm.start(), "cat", cm))
-    events.sort(key=lambda e: e[0])
-
-    cats: list[dict[str, Any]] = []
-    pending: dict[str, Any] | None = None
-    for _, kind, extra in events:
-        if kind == "open":
-            depth += 1
-        elif kind == "close":
-            depth -= 1
-            if depth == 0:
-                if pending is not None:
-                    pending["end"] = extra
-                    cats.append(pending)
-                    pending = None
-                break
-        elif kind == "cat" and depth == 1:
-            if pending is not None:
-                pending["end"] = extra.start()
-                cats.append(pending)
-            pending = {
-                "id": extra.group("id"),
-                "nombre": _clean(extra.group("name")),
-                "start": extra.start(),
-                "end": len(html),
-            }
-    if pending is not None:
-        cats.append(pending)
-    return cats
+    return download_monitor.top_level_categorias(html, _clean)
 
 
 def _categoria_archivos(html: str, categoria: dict[str, Any]) -> list[dict[str, Any]]:
-    """Entries within one top-level category's subtree, tagged with the
-    nearest preceding *nested* category header (if any) as "subgrupo" — see
-    the module docstring for why a 3-level-deep path (confirmed live under
-    Normativa/Acuerdos) still collapses to just the innermost header rather
-    than a full breadcrumb."""
-    chunk_start, chunk_end = categoria["start"], categoria["end"]
-    events: list[tuple[int, str, Any]] = []
-    for cm in _CAT_HEADER_RE.finditer(html, chunk_start, chunk_end):
-        if cm.start() == chunk_start:
-            continue  # the category's own header, not a nested sub-category
-        events.append((cm.start(), "cat", _clean(cm.group("name"))))
-    for em in _ENTRY_RE.finditer(html, chunk_start, chunk_end):
-        events.append((em.start(), "entry", em))
-    events.sort(key=lambda e: e[0])
-
-    archivos: list[dict[str, Any]] = []
-    seen: set[str] = set()
-    subgrupo: str | None = None
-    for _, kind, data in events:
-        if kind == "cat":
-            subgrupo = data
-            continue
-        entry_id = data.group("id")
-        if entry_id in seen:
-            continue
-        seen.add(entry_id)
-        url = data.group("url")
-        if not _is_edusuperior_url(url):
-            logger.warning("SENESCYT Biblioteca: descartado link con dominio inesperado (%s).", url)
-            continue
-        archivos.append(
-            {
-                "id": entry_id,
-                "subgrupo": subgrupo,
-                "titulo": _clean(data.group("label")),
-                "url": url,
-                # See module docstring: download.php carries no extension.
-                "formato": "DESCONOCIDO",
-            }
-        )
-    return archivos
+    return download_monitor.categoria_archivos(
+        html,
+        categoria,
+        _ENTRY_RE,
+        _clean,
+        is_own_url=_is_edusuperior_url,
+        label="SENESCYT Biblioteca",
+    )
 
 
 async def _fetch_biblioteca_html() -> str:
@@ -218,7 +135,7 @@ async def _fetch_biblioteca_html() -> str:
         if truncated:
             raise ValueError(f"La página de {_BIBLIOTECA_URL} superó el límite de descarga.")
         html = content.decode("utf-8", errors="replace")
-        if _ROOT_UL_RE.search(html):
+        if download_monitor.ROOT_UL_RE.search(html):
             # Same "don't cache an apparently-broken/empty scrape" rationale
             # as helpers/sgr_publicaciones_client.py.
             _page_cache.set("html", html)

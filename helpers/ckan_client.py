@@ -236,23 +236,6 @@ async def search_datasets_by_filter(
     )
 
 
-async def recent_datasets(
-    rows: int = 20,
-    start: int = 0,
-    source: str = "nacional",
-    session: httpx.AsyncClient | None = None,
-) -> dict[str, Any]:
-    """Newest packages by metadata_modified."""
-    return await search_datasets(
-        query="*:*",
-        rows=rows,
-        start=start,
-        sort="metadata_modified desc",
-        source=source,
-        session=session,
-    )
-
-
 async def get_dataset(
     dataset_id: str, source: str = "nacional", session: httpx.AsyncClient | None = None
 ) -> dict[str, Any]:
