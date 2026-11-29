@@ -1,5 +1,5 @@
-"""Flatten an SDMX-JSON data message (IMF SDMX 2.1 JSON v1 and the ILO's
-sdmx-json 2.0) into one list of series.
+"""Flatten an SDMX-JSON data message (IMF SDMX 2.1 JSON v1, UNICEF's v1
+inside a `data` object, and the ILO's sdmx-json 2.0) into one list of series.
 
 Both formats key each series by dimension-value positions ("0:3:1") and each
 observation by a time-value position, so the structure block is needed to
@@ -29,6 +29,10 @@ def parse(payload: dict[str, Any], max_series: int = 100) -> dict[str, Any]:
     if "structure" in payload:  # IMF (SDMX-JSON 1.0)
         structure = payload["structure"]
         dataset = (payload.get("dataSets") or [{}])[0]
+        title = structure.get("name")
+    elif "structure" in (payload.get("data") or {}):  # UNICEF: 1.0 inside a `data` wrapper
+        structure = payload["data"]["structure"]
+        dataset = (payload["data"].get("dataSets") or [{}])[0]
         title = structure.get("name")
     else:  # ILO (SDMX-JSON 2.0)
         data = payload.get("data") or {}

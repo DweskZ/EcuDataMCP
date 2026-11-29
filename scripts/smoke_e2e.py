@@ -597,6 +597,17 @@ async def main() -> int:
                 {"fuente": "pip", "desde": "2020", "format": "json"},
                 ["ENEMDU"],
             ),
+            (
+                "get_serie_internacional",
+                {
+                    "fuente": "unicef",
+                    "indicador": "CME",
+                    "clave": "ECU.CME_MRY0T4",
+                    "ultimos": "1",
+                    "format": "json",
+                },
+                ["Under-five mortality rate"],
+            ),
             ("get_sipa_resumen_indicadores", {"anio": 2024, "format": "json"}, []),
             # -- fixed public RUC (Corporación Favorita, a large company that
             # is in every registry these tools read), so the lookups never

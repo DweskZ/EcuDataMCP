@@ -561,7 +561,7 @@ def _all_fuentes() -> dict:
             },
             {
                 "id": "series_internacionales",
-                "nombre": "Series internacionales con Ecuador: Banco Mundial (WDI, otras bases y PIP de pobreza y desigualdad), IRENA, Ember, XM Colombia, UN Comtrade, FMI, OMS, OIT, ACNUR",
+                "nombre": "Series internacionales con Ecuador: Banco Mundial (WDI, otras bases y PIP de pobreza y desigualdad), IRENA, Ember, XM Colombia, UN Comtrade, FMI, OMS, OIT, ACNUR, UNICEF",
                 "base": "https://api.worldbank.org/v2",
                 "tools": ["get_serie_internacional"],
             },

@@ -22,6 +22,7 @@ from helpers import (
     irena_client,
     pip_client,
     unhcr_client,
+    unicef_client,
     wdi_client,
     who_client,
     xm_client,
@@ -31,7 +32,9 @@ from helpers.logging import log_tool
 from helpers.result_types import ResultadoSerie
 from helpers.tool_meta import READ_ONLY
 
-Fuente = Literal["wdi", "pip", "irena", "ember", "xm", "comtrade", "imf", "who", "ilo", "unhcr"]
+Fuente = Literal[
+    "wdi", "pip", "irena", "ember", "xm", "comtrade", "imf", "who", "ilo", "unhcr", "unicef"
+]
 
 
 def _year(value: str, name: str) -> int | None:
@@ -133,6 +136,8 @@ async def _run(fuente: str, p: dict[str, Any]) -> dict[str, Any]:
         return await _sdmx(imf_client, "imf", p)
     if fuente == "ilo":
         return await _sdmx(ilo_client, "ilo", p)
+    if fuente == "unicef":
+        return await _sdmx(unicef_client, "unicef", p)
     if fuente == "who":
         if p["indicador"]:
             return {
@@ -165,7 +170,7 @@ async def _run(fuente: str, p: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-_SDMX_NAME = {"imf": "FMI", "ilo": "OIT ILOSTAT"}
+_SDMX_NAME = {"imf": "FMI", "ilo": "OIT ILOSTAT", "unicef": "UNICEF"}
 
 
 def _pct(value: float | None) -> str:
@@ -259,7 +264,7 @@ def _to_text(data: dict) -> str:
             f"USD {r['valor_usd']}"
             for r in data["registros"][:300]
         ]
-    elif src in ("imf", "ilo") and "flujos" in data:
+    elif src in _SDMX_NAME and "flujos" in data:
         parts = [
             (
                 f"{_SDMX_NAME[src]} — {data['total']} flujo(s) de {data['total_catalogo']} "
@@ -268,7 +273,7 @@ def _to_text(data: dict) -> str:
             "",
         ]
         parts += [f"- {f['flujo']}: {f['nombre']}" for f in data["flujos"]]
-    elif src in ("imf", "ilo"):
+    elif src in _SDMX_NAME:
         dims = ".".join(d["id"] for d in data["dimensiones"])
         parts = [
             (
@@ -338,12 +343,12 @@ def _to_text(data: dict) -> str:
 
 def register_serie_internacional_tools(mcp: MCPServer) -> None:
     @mcp.tool(
-        title="Series internacionales con datos de Ecuador (WDI, PIP, IRENA, Ember, XM, Comtrade, FMI, OMS, OIT, ACNUR)",
+        title="Series internacionales con datos de Ecuador (WDI, PIP, IRENA, Ember, XM, Comtrade, FMI, OMS, OIT, ACNUR, UNICEF)",
         description=(
-            "International series for Ecuador via `fuente`: wdi (World Bank; `base` picks another "
-            "of its databases), pip (poverty and Gini), irena (electricity), ember (power mix), xm "
-            "(Colombia flows), comtrade (UN trade), imf, who (health), ilo (labour), unhcr "
-            "(refugees). Without indicador/flow, wdi/who/imf/ilo list their catalog (set query)."
+            "International series for Ecuador via `fuente`: wdi (World Bank; `base` = its other "
+            "databases), pip (poverty, Gini), irena, ember (power), xm (Colombia flows), comtrade "
+            "(trade), imf, who (health), ilo (labour), unhcr (refugees), unicef (children). "
+            "Without indicador, wdi/who/imf/ilo/unicef list their catalog (set query)."
         ),
         annotations=READ_ONLY,
     )
@@ -425,19 +430,26 @@ def register_serie_internacional_tools(mcp: MCPServer) -> None:
           year (Venezuelans are the largest group), from `desde`/`hasta`.
           `socio` = origin ISO3 (VEN) or `todos` for a row per origin;
           empty = totals.
+        - unicef: UNICEF Data Warehouse SDMX (46 flows: CME child mortality,
+          NUTRITION, IMMUNISATION, WASH_HOUSEHOLDS, EDUCATION, PT child
+          protection, CHLD_PVTY, GLOBAL_DATAFLOW cross-sector...).
+          `indicador` = flow id (empty + `query` lists flows). Empty clave
+          returns every indicator of the flow for the country (CME: 34
+          indicators by sex); narrow with `clave`, e.g. ECU.CME_MRY0T4
+          (under-five mortality). Last `ultimos` observations (default 3).
 
         Args:
-            fuente: wdi, pip, irena, ember, xm, comtrade, imf, who, ilo or unhcr.
-            indicador: wdi/who: indicator code. imf/ilo: dataflow id.
+            fuente: wdi, pip, irena, ember, xm, comtrade, imf, who, ilo, unhcr or unicef.
+            indicador: wdi/who: indicator code. imf/ilo/unicef: dataflow id.
                 ember: metric/source (generation/hydro, by_source/total...).
-                Empty with `query` searches (wdi/who) or lists flows (imf/ilo).
-            query: wdi/who/imf/ilo/ember: catalog search text, used when
+                Empty with `query` searches (wdi/who) or lists flows (imf/ilo/unicef).
+            query: wdi/who/imf/ilo/unicef/ember: catalog search text, used when
                 indicador is empty.
-            pais: wdi/pip/irena/who/imf/ilo/unhcr: ISO3 code (irena also accepts
+            pais: wdi/pip/irena/who/imf/ilo/unhcr/unicef: ISO3 code (irena also accepts
                 the English name). comtrade: ISO3 or numeric M49 reporter.
                 Ignored by xm. Default ECU.
             desde: Start: a year (AAAA) for wdi/pip/irena/who/unhcr (ember: AAAA or AAAA-MM), a date
-                (AAAA-MM-DD) for xm, a period (AAAA, AAAA-MM) for imf/ilo.
+                (AAAA-MM-DD) for xm, a period (AAAA, AAAA-MM) for imf/ilo/unicef.
             hasta: End, same format as desde. xm allows at most 366 days.
             tecnologia: irena only: technology label substring (solar, hydro,
                 Total Renewable...). Empty returns all technologies.
@@ -456,10 +468,10 @@ def register_serie_internacional_tools(mcp: MCPServer) -> None:
             cmd: comtrade only: TOTAL or an HS code of 2, 4 or 6 digits.
             flujo: comtrade only: X (exports), M (imports) or ambos.
             frecuencia: comtrade and ember: A (annual) or M (monthly).
-            clave: imf/ilo only: SDMX key, dot-separated (ECU.CPI._T.IX.M).
+            clave: imf/ilo/unicef only: SDMX key, dot-separated (ECU.CPI._T.IX.M).
                 Empty = pais.
-            ultimos: imf/ilo only: last N observations per series. Default
-                5 (imf) / 3 (ilo) when no desde/hasta.
+            ultimos: imf/ilo/unicef only: last N observations per series.
+                Default 5 (imf) / 3 (ilo, unicef) when no desde/hasta.
             format: text | json
         """
         params = {
