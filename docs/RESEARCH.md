@@ -7238,6 +7238,8 @@ deflactores) son también republicación.
 - **INAMHI.** La búsqueda no encontró API ni descarga de series de estación
   (la prensa habla de unas 90 estaciones); los anuarios son PDF.
   `servicios.inamhi.gob.ec` responde 200 pero no se llegó a inspeccionar.
+  **Corregido el 2026-11-28:** ese host sí tiene una API REST con datos de
+  estación → § Quincuagésima primera pasada.
 
 ### NASA POWER — decidida y construida aparte
 
@@ -7627,6 +7629,119 @@ verificado en vivo y con pruebas locales:
 - `/health` daba la versión pero no el commit, así que dos servidores en 0.15.3
   podían estar en commits distintos sin que se notara. Ahora devuelve `commit`
   (de `ECUADOR_MCP_COMMIT`, de `RENDER_GIT_COMMIT` o de `git rev-parse HEAD`).
+
+## Quincuagésima primera pasada — fuentes candidatas y notas desactualizadas (2026-11-28/29)
+
+Revisión de qué fuentes faltan, hecha solo con lectura de este documento y del
+roadmap, búsquedas y una a tres peticiones GET por host con un cliente
+genérico. No se abrió ningún archivo grande ni se llamó a los servidores
+alojados. La mayoría de las instituciones ya estaba construida o tenía un
+veredicto; lo nuevo es poco. Las cuatro correcciones de abajo se volvieron a
+comprobar el 2026-11-29 con una petición cada una.
+
+### Correcciones a notas anteriores
+
+- **INAMHI sí tiene una API.** `https://servicios.inamhi.gob.ec/wp-json/inamhi/v1`
+  responde 200 con JSON y 23 rutas, entre ellas `tiempo-real/{lat}/{lon}`,
+  `tiempo-real-5min`, `tiempo-real-horario`, `lluvia-horas/{lat}/{lon}`,
+  `proyeccion/{lat}/{lon}`, `pronostico`, `advertencias`, `temperaturas`,
+  `reporte-diario` y `redes/estado`. `tiempo-real/-0.22/-78.51` devolvió 17
+  estaciones a menos de 15 km de Quito (M0024 IÑAQUITO, M0002 LA TOLA, M0003
+  IZOBAMBA) con código, nombre, distancia, lluvia de 5 y 15 minutos y una
+  observación de hace 4,5 minutos. Es la única serie de estaciones encontrada:
+  NASA POWER es una rejilla satelital y el GeoServer del INAMHI no tiene capa
+  de estaciones. Reservas: la API no está documentada, existe para el widget
+  del propio sitio y no publica términos de uso; la cobertura es desigual
+  (`tiempo-real-horario` para Guayaquil devolvió 25 estaciones, todas
+  `sin_series`, y un 403 de origen). No tocar las rutas `registro`,
+  `redes/actualizar` ni `inconsistencias`. Corrige la Cuadragésima quinta
+  pasada, que decía que no se encontró API.
+- **El boletín de deuda pública del MEF sí se sigue publicando.** Lo que está
+  detenido en agosto de 2021 es la copia en CKAN. `finanzas.gob.ec` redirige a
+  `economicoproductivo.gob.ec`, y su API de medios
+  (`/wp-json/wp/v2/media?search=deuda`) lista
+  `Boletin-de-deuda-MARZO-2026.xlsx` (2026-05-29), su revisión
+  `Boletin-de-deuda-MARZO-2026-17.06.2026.xlsx` (2026-06-18) y las
+  presentaciones hasta `Boletin-Deuda-Publica-ABRIL-2026.pptx` (2026-07-01).
+  La página `/deuda-publica/` solo enlaza archivos de 2012-2013, así que el
+  listado útil es la API de medios. No se abrió el XLSX ni se comprobó si hay
+  meses posteriores a abril de 2026 con otro nombre.
+- **Guayaquil tiene datos públicos en ArcGIS Online.** `datos.guayaquil.gob.ec`
+  sigue sin responder, pero la organización del Municipio
+  (`https://services7.arcgis.com/NWWHhu45fOJtCgG3/arcgis/rest/services?f=json`)
+  lista 330 servicios públicos: uso de suelo, PUGS 2023-2027, límites de
+  parroquias urbanas, deslizamientos, inundaciones, amenaza de incendios
+  forestales, establecimientos de salud y educación, catastro turístico,
+  cobertura wifi, estaciones de bomberos y estructura vial. **Hay que excluir**
+  `PROPIETARIOS_PREDIOS_URBANOS`, `Deudas_Predios_gdb`, las capas de cámaras y
+  los formularios de Survey123, que contienen datos personales o sensibles. No
+  se revisó el número de filas ni la fecha de cada capa.
+- **El volcado OCDS anual de SERCOP existe.** El registro de Open Contracting
+  (`https://data.open-contracting.org/en/publication/110`) ofrece un archivo
+  por año de 2015 a 2026 (`2015.jsonl.gz` … `2026.jsonl.gz`, también
+  `.csv.tar.gz` y `.xlsx`). Es el volcado que la nota de `get_resumen_compras`
+  daba como requisito para la cobertura completa. No se comprobó el tamaño de
+  los archivos.
+
+### Candidatas nuevas
+
+| Fuente | Qué se comprobó | Encaje | Veredicto |
+|---|---|---|---|
+| API REST del INAMHI | Ver arriba | Tool nuevo por cantón o coordenada, con la tabla de centroides | Incluir; esfuerzo medio |
+| Boletín de deuda del MEF (XLSX) | Ver arriba | `search_archivos(fuente="mef_deuda")`, mismo patrón que `msp_precios` | Incluir; esfuerzo bajo |
+| ArcGIS del Municipio de Guayaquil | Ver arriba | `helpers/arcgis_client.py`, `search_capas_geo(fuente="guayaquil")` con catálogo curado | Incluir; el trabajo es curar |
+| Banco Mundial: otras bases y PIP | `api.worldbank.org/v2/sources` lista gobernanza (3), deuda internacional (6), deuda pública trimestral (20), género (14), Findex (28); `pip/v1/pip?country=ECU&year=all` devolvió 29 años de encuesta (1987-2025) con pobreza y Gini | Parámetro `source` en `fuente="wdi"` y `fuente="pip"` | Incluir; esfuerzo bajo |
+| UNICEF (SDMX) | `sdmx.data.unicef.org/ws/public/sdmxapi/rest/data/UNICEF,CME,1.0/ECU…` respondió 200 sin llave | `helpers/sdmx_json.py`, `fuente="unicef"` | Incluir; contenido inferido del catálogo |
+| UNESCO UIS | `api.uis.unesco.org/api/public/data/indicators?indicator=CR.1&geoUnit=ECU` devolvió una serie anual desde 2000, sin llave | `fuente="uis"` | Incluir; términos sin leer |
+| GBIF | `api.gbif.org/v1/occurrence/search?country=EC&limit=0`: 12.629.514 registros, sin llave | Tool nuevo; la licencia varía por dataset y hay que mostrarla | Incluir si se abre el dominio de biodiversidad |
+| Observatorio de Turismo de Galápagos | `observatoriogalapagos.gob.ec/arribos-anuales` incrusta un informe público de Power BI | `helpers/sut_powerbi_client.py` | Más adelante; falta leer el esquema |
+| INOCAR, tabla de mareas | `inocar.mil.ec/mareas/form_mareas.php`: formulario con 25 puertos, datos desde 2003 | Cliente nuevo | Más adelante; falta la petición del formulario |
+| API de ODS de la ONU | `unstats.un.org/sdgs/UNSDGAPIV5/v1/sdg/Series/Data?seriesCode=SI_POV_DAY1&areaCode=218`: 162 observaciones | — | Más adelante; se solapa con CEPALSTAT |
+| HDX (CKAN) | `data.humdata.org/api/3/action/package_search?fq=groups:ecu`: 265 datasets | `ckan_client`, `source="hdx"` | Más adelante; mucho es republicación |
+| Open-Meteo, calidad del aire | Respondió PM2.5 y PM10 por hora para Quito, sin llave | — | Más adelante; es modelo, no monitores, y faltan sus términos de uso |
+| USGS, catálogo sísmico | 62 eventos en 2026 en el recuadro de Ecuador | Opción de `search_sismos` | Más adelante; aporta poco sobre el IG-EPN |
+
+No se comparó la lista de indicadores de las fuentes internacionales con lo que
+ya devuelven CEPALSTAT, WDI, OMS y OIT, así que el solapamiento es desconocido.
+
+### Descartadas o bloqueadas
+
+- **Fiscalía (`fiscalia.gob.ec/estadisticas-fge/`).** Reto de Incapsula de 212
+  bytes; coincide con el veredicto anterior.
+- **CONADIS.** Tableau Public incrustado; el `.csv` devolvió 404 detrás de un
+  captcha de AWS WAF.
+- **Global Forest Watch.** 403: pide llave de API.
+- **FMI DataMapper.** 403 a un cliente genérico.
+- **Asamblea (proyectos de ley) y Corte Constitucional.** Aplicaciones sin API
+  visible; el alcance legislativo y de jurisprudencia sigue sin decidir.
+- **Función Judicial (e-SATJE).** Búsqueda por nombre de persona; no se pidió
+  nada.
+- **Quito en ArcGIS.** No se identificó una organización oficial; `SALUDQUITO`
+  son sobre todo formularios.
+- **Precios de combustibles.** No se encontró fuente estructurada; la API de
+  WordPress de Petroecuador devolvió 404.
+
+### Sin verificar
+
+- **Lista de organizaciones del CKAN nacional.** `organization_list` devolvió
+  403 con una página de bloqueo; la Vigésimo tercera pasada se detuvo en 100
+  resultados, así que pueden quedar organizaciones sin documentar.
+- **BIESS.** La portada respondió (8,9 MB); no se revisó su sección de
+  estadísticas.
+- **Cognos del MEF (`bi.finanzas.gob.ec`).** Responde con una página de IBM
+  Cognos; no se confirmó si hay informes públicos sin sesión.
+- **No examinadas:** BanEcuador, CONAFIPS, UAFE, CPCCS, INIAP, CACES, INSPI.
+
+### Fuentes consolidadas, prueba en vivo (2026-11-28)
+
+Tras mover el código compartido a `helpers/wfs_common.py` y
+`helpers/download_monitor.py` se hizo una llamada de catálogo y una de detalle
+por fuente desde una conexión doméstica: IGM (737 capas), INAMHI (282), MAG
+(278), SGR (19 categorías), ARCSA (27) y CENACE (11) respondieron con la misma
+forma de resultado. MAATE (`ide.ambiente.gob.ec:8080`) y Educación Superior
+(`educacion.gob.ec`) no aceptaron la conexión desde esa red, la VM de Oracle ni
+Render, el 28 y el 29 de noviembre; las dos caídas ya están clasificadas en
+`helpers/smoke_status.py`.
 
 ## Archivo del roadmap (2026-11-24)
 

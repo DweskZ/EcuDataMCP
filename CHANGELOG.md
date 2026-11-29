@@ -4,6 +4,14 @@
 
 88 tools in the default profile (none new). Fixes from a review of 0.15.3.
 
+- **Documentation: four notes corrected after a review of candidate sources.**
+  INAMHI does have a REST API with station data, the Finance Ministry still
+  publishes the public debt bulletin on its own site (only the CKAN copy
+  stopped in 2021), Guayaquil has 330 public ArcGIS Online services, and the
+  yearly SERCOP OCDS dump exists on the Open Contracting registry. The
+  candidates are listed in ROADMAP (Pendiente) and RESEARCH (Quincuagésima
+  primera pasada); none is built yet.
+
 - **`aggregate_csv` no longer misreads a Windows-1252 file whose first accented
   character comes after the first 64 KB.** The encoding was decided on the head
   of the file and the rest was decoded as UTF-8 with invalid bytes replaced, so
