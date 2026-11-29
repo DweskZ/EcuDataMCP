@@ -2897,13 +2897,13 @@
     "tools": [
       {
         "name": "search_capas_geo",
-        "description": "Geoportal layers: INAMHI and MAG (rainfall, land cover, agriculture) and electricity-sector ArcGIS (ARCONEL, CELEC).",
+        "description": "Geoportal layers: INAMHI, MAG, IGM and MAATE (rainfall, agriculture, cartography, environment) and ArcGIS from ARCONEL, CELEC, MSP and the Municipality of Guayaquil.",
         "params": [
           {
             "name": "fuente",
             "type": "Fuente",
             "default": null,
-            "description": "inamhi, mag, arconel or celec."
+            "description": "inamhi, mag, igm, maate, arconel, celec, msp or guayaquil."
           },
           {
             "name": "query",
@@ -2915,7 +2915,7 @@
             "name": "solo_wfs",
             "type": "bool",
             "default": "False",
-            "description": "Only return layers with WFS (attribute data). Ignored for arconel and celec."
+            "description": "Only return layers with WFS (attribute data). Ignored for the ArcGIS sources (arconel, celec, msp, guayaquil)."
           },
           {
             "name": "categoria",
@@ -2930,7 +2930,7 @@
             "description": "Output format: `text` (default) or `json`."
           }
         ],
-        "long_description": "Searches one geoportal's layer catalog: inamhi (precipitation normals, anomalies, WRF grids, watersheds), mag (agro-ecological zoning, land cover, agricultural censuses, rural cadastre), arconel (energy balance and losses by distributor and month 1999-Apr 2024, billing, collection, subsidies and customers 1999-2025, plants, lines, substations, service areas) or celec (CELEC's plants and the March 2025 SNT transmission network; Survey123 layers are excluded on purpose). Each layer carries `capa`, the id get_capa_geo_datos takes. Source igm: 737 WFS layers of official cartography from the Military Geographic Institute (68 national 1:1M from 2024, 505 at 1:50,000 and 164 at 1:25,000; the reserved igm_reservada workspace is left out); categoria picks the scale (nacional, 50k or 25k). Source msp: 9 ArcGIS Online layers of the Ministry of Public Health (6,411 public-network facilities, MSP facilities, 18 sexual and reproductive health indicators by canton 2018-2026, visits and discharges by facility since 2019, fertility, COVID vaccination by canton, EAIS areas, districts). Source maate: 93 WFS layers from the Ministry of Environment and Energy's open GeoServer (land cover for nine years between 1990 and 2024, deforestation by period 1990-2024, SNAP protected areas, protective forests, carbon, ecosystems and mining contamination 2009-2023); the service answers over plain HTTP on port 8080 only."
+        "long_description": "Searches one geoportal's layer catalog: inamhi (precipitation normals, anomalies, WRF grids, watersheds), mag (agro-ecological zoning, land cover, agricultural censuses, rural cadastre), arconel (energy balance and losses by distributor and month 1999-Apr 2024, billing, collection, subsidies and customers 1999-2025, plants, lines, substations, service areas) or celec (CELEC's plants and the March 2025 SNT transmission network; Survey123 layers are excluded on purpose). Each layer carries `capa`, the id get_capa_geo_datos takes. Source igm: 737 WFS layers of official cartography from the Military Geographic Institute (68 national 1:1M from 2024, 505 at 1:50,000 and 164 at 1:25,000; the reserved igm_reservada workspace is left out); categoria picks the scale (nacional, 50k or 25k). Source guayaquil: 15 curated ArcGIS Online layers of the Municipality of Guayaquil (urban parish boundaries, urban, rural and parish-seat land use, urban land classification, landslide susceptibility, flood events, points prone to flooding from piled-up garbage, wildfire hazard, peak ground acceleration (PGA), health and education facilities, fire stations, municipal markets and the urban road network), queried like arconel; layers with personal data (plot owners and debts, cameras, forms) are not reachable. Source msp: 9 ArcGIS Online layers of the Ministry of Public Health (6,411 public-network facilities, MSP facilities, 18 sexual and reproductive health indicators by canton 2018-2026, visits and discharges by facility since 2019, fertility, COVID vaccination by canton, EAIS areas, districts). Source maate: 93 WFS layers from the Ministry of Environment and Energy's open GeoServer (land cover for nine years between 1990 and 2024, deforestation by period 1990-2024, SNAP protected areas, protective forests, carbon, ecosystems and mining contamination 2009-2023); the service answers over plain HTTP on port 8080 only."
       },
       {
         "name": "get_capa_geo_datos",
@@ -2940,7 +2940,7 @@
             "name": "fuente",
             "type": "Fuente",
             "default": null,
-            "description": "inamhi, mag, arconel or celec."
+            "description": "inamhi, mag, igm, maate, arconel, celec, msp or guayaquil."
           },
           {
             "name": "capa",
@@ -2952,13 +2952,13 @@
             "name": "count",
             "type": "int",
             "default": "5",
-            "description": "Features to fetch: 1-20 for inamhi/mag, 1-500 for arconel/celec (default 5)."
+            "description": "Features to fetch: 1-20 for inamhi/mag, 1-500 for the ArcGIS sources (arconel, celec, msp, guayaquil; default 5)."
           },
           {
             "name": "filtro",
             "type": "str",
             "default": "''",
-            "description": "arconel/celec only: SQL where clause; empty for all rows."
+            "description": "ArcGIS sources only: SQL where clause; empty for all rows."
           },
           {
             "name": "offset",
@@ -2973,7 +2973,7 @@
             "description": "Output format: `text` (default) or `json`."
           }
         ],
-        "long_description": "Fetches the attributes of a layer from search_capas_geo, geometry coordinates dropped. For inamhi and mag it is a WFS GetFeature sample with no filters; layers without WFS return an error. For arconel and celec it is an ArcGIS REST query: `filtro` is a SQL where clause on the layer's fields (listed in `campos`), e.g. \"Anio = 2024 AND IdMes = 4\" or \"Empresa LIKE 'CNEL%'\"; `total_features_en_capa` counts the rows matching it and `hay_mas` says whether to page on with `offset`. Dates come back as ISO dates. For igm the sample carries attributes only (DescribeFeatureType then GetFeature with propertyName), no geometry: one province weighs ~1.5 MB. For maate the sample also carries attributes only: the land cover and deforestation layers have hundreds of thousands of polygons."
+        "long_description": "Fetches the attributes of a layer from search_capas_geo, geometry coordinates dropped. For inamhi and mag it is a WFS GetFeature sample with no filters; layers without WFS return an error. For arconel, celec, msp and guayaquil it is an ArcGIS REST query: `filtro` is a SQL where clause on the layer's fields (listed in `campos`), e.g. \"Anio = 2024 AND IdMes = 4\" or \"Empresa LIKE 'CNEL%'\"; `total_features_en_capa` counts the rows matching it and `hay_mas` says whether to page on with `offset`. Dates come back as ISO dates. For igm the sample carries attributes only (DescribeFeatureType then GetFeature with propertyName), no geometry: one province weighs ~1.5 MB. For maate the sample also carries attributes only: the land cover and deforestation layers have hundreds of thousands of polygons."
       }
     ]
   }

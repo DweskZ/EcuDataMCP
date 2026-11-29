@@ -7896,6 +7896,33 @@ ni `inconsistencias`, y sin el parámetro `refresh` de `advertencias`.
 - Sin términos de uso publicados. No se midió la cobertura del país completo ni
   si el servidor limita la tasa.
 
+### Municipio de Guayaquil en ArcGIS Online
+
+- **Lista.** `services7.arcgis.com/NWWHhu45fOJtCgG3/arcgis/rest/services?f=json`
+  devolvió 331 servicios (58.118 bytes), casi todos FeatureServer, con
+  duplicados y vistas de prueba (`EQUIPAMIENTOS_URBANOS_view_PRUEBA`) y unas
+  quince capas de puntos wifi distintas.
+- **Revisión de campos.** Para 14 candidatas se leyó `FeatureServer/layers?f=json`
+  y el conteo (`returnCountOnly`). 13 solo traen atributos de lugar, zonificación,
+  amenaza o equipamiento y entraron (el uso de suelo tiene tres capas, así que
+  son 15 claves). `PUNTOS_WIFI` (8.649 puntos) tiene un campo `LOGIN`, que parece
+  el usuario de quien cargó el punto, y quedó fuera.
+- **Conteos y fechas (2026-11-29).** Parroquias urbanas 16; uso de suelo 2.666
+  (cabecera), 3.037 (rural) y 214 (cabeceras parroquiales); clasificación del
+  suelo urbano 18 (2021); susceptibilidad a deslizamientos 25.100 (capa 20 del
+  servicio, editada en 2025); eventos de inundación 291 (editada en 2025);
+  puntos vulnerables por basura 101 (2025, capa 1); amenaza de incendios
+  forestales 511; PGA 31; equipamientos de salud 18; educativos 1.582;
+  cuarteles de bomberos 46; mercados 40; estructura vial urbana 441 (última
+  edición 2018). El texto llega en UTF-8 limpio.
+- **Excluidas a propósito.** `PROPIETARIOS_PREDIOS_URBANOS`, `Deudas_Predios_gdb`,
+  las capas de cámaras (`PARQUES_VIDEO_VIGILANCIA` y otras), los formularios de
+  Survey123 y sus resultados, y `PUNTOS_WIFI`. El cliente solo resuelve claves de
+  su lista curada, así que esos nombres, o una URL de la organización, se
+  rechazan sin hacer ninguna petición.
+- No se revisaron los otros ~300 servicios uno por uno; el catálogo puede
+  crecer con la misma revisión de campos.
+
 ## Archivo del roadmap (2026-11-24)
 
 El 2026-11-24 se limpió [ROADMAP.md](ROADMAP.md). Las filas de ese archivo que ya

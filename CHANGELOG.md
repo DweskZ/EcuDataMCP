@@ -5,6 +5,21 @@
 89 tools in the default profile (one new, `get_tiempo_inamhi`). Fixes from a
 review of 0.15.3.
 
+- **`search_capas_geo` / `get_capa_geo_datos`: the Municipality of Guayaquil's
+  ArcGIS Online layers (`fuente="guayaquil"`).** 15 curated layers of the 331
+  public services in the municipal organisation (`services7.arcgis.com`, org
+  `NWWHhu45fOJtCgG3`): urban parish boundaries, urban, rural and parish-seat land use, urban land classification, landslide susceptibility, flood events, points prone to flooding from piled-up garbage, wildfire hazard, peak ground acceleration (PGA), health and education facilities, fire stations, municipal markets and the urban road network. They use the same ArcGIS
+  query path as `arconel`, `celec` and `msp` (SQL `filtro`, `offset`,
+  server-side `sumar`/`agrupar`, geometry dropped). Each layer's fields were
+  read before listing it. A layer is reachable only by its key in the curated
+  list, so the services with personal or sensitive data are not, by key, by
+  service name or by URL: owners of urban plots (`PROPIETARIOS_PREDIOS_URBANOS`),
+  plot debts (`Deudas_Predios_gdb`), the camera layers, the Survey123 forms and
+  `PUNTOS_WIFI` (its `LOGIN` field looks like an editor's user name); a test
+  checks that these names are refused without any request. Checked live on
+  2026-11-29 (counts in the layer titles; the road network was last edited in
+  2018). No new tool.
+
 - **New tool `get_tiempo_inamhi`: weather now from INAMHI's own API.** For a
   canton (its centroid, from the same table as `get_clima_nasa_power`) or a
   latitude/longitude it returns the INAMHI automatic stations within 15 km with

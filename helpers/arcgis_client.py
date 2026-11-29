@@ -23,6 +23,18 @@ Both publish anonymous FeatureServer `/query` endpoints (maxRecordCount
   lists ~55 services, most of them Survey123 forms and their `_results`
   (personal data), land parcels and orthophotos. Only the generation plants
   and the transmission network (SNT_03_2025) are listed, on purpose.
+- The Municipality of Guayaquil's ArcGIS Online organisation
+  (`services7.arcgis.com`, org NWWHhu45fOJtCgG3) lists 331 public services
+  (checked 2026-11-29). Only 15 layers are listed here: parish boundaries,
+  land use and land classification, landslide, flood, wildfire and seismic
+  hazard, health and education facilities, fire stations, municipal markets
+  and the urban road network, each read after checking its fields. A layer is
+  reachable only by its key in this list, so the rest of the organisation is
+  not: on purpose that includes `PROPIETARIOS_PREDIOS_URBANOS` (owners of urban
+  plots), `Deudas_Predios_gdb` (plot debts), the camera layers
+  (`PARQUES_VIDEO_VIGILANCIA` and others), the Survey123 forms and their
+  results, and `PUNTOS_WIFI`, whose `LOGIN` field looks like an editor's user
+  name. Text is clean UTF-8 there.
 
 Text attributes on the ARCONEL cloud layers are double-encoded in places
 ("CNEL-BolÃ­var"); they are repaired when the latin-1 round trip yields
@@ -54,6 +66,7 @@ _ARCONEL_GEO = "https://geoportal.arconel.gob.ec:6443/arcgis/rest/services/ServD
 _CELEC = "https://portalarcgis.celec.gob.ec/server/rest/services/Hosted"
 
 _MSP = "https://services7.arcgis.com/mrexCE3lvn5U08zq/arcgis/rest/services"
+_GYE = "https://services7.arcgis.com/NWWHhu45fOJtCgG3/arcgis/rest/services"
 
 _CATALOGO: dict[str, list[dict[str, str]]] = {
     "arconel": [
@@ -271,6 +284,118 @@ _CATALOGO: dict[str, list[dict[str, str]]] = {
             "url": f"{_MSP}/categorizacion115_gdb/FeatureServer/0",
         },
     ],
+    "guayaquil": [
+        {
+            "capa": "parroquias_urbanas",
+            "titulo": "Límites de las parroquias urbanas de Guayaquil (16)",
+            "descripcion": "Polígono y nombre (`Nam`) de cada parroquia urbana.",
+            "url": f"{_GYE}/LIMITE_PARROQUIAS_URBANAS/FeatureServer/0",
+        },
+        {
+            "capa": "uso_suelo_urbano",
+            "titulo": "Uso de suelo de la cabecera cantonal (2.666 polígonos)",
+            "descripcion": "Zona (`ZONAS`), uso (`USO`) y área en ha y m² de cada polígono.",
+            "url": f"{_GYE}/Usos_de_suelo_cant%C3%B3n_Guayaquil/FeatureServer/0",
+        },
+        {
+            "capa": "uso_suelo_rural",
+            "titulo": "Uso de suelo rural del cantón (3.037 polígonos)",
+            "descripcion": (
+                "Zona, subzona, parroquia, uso general y específico, norma y área de cada polígono."
+            ),
+            "url": f"{_GYE}/Usos_de_suelo_cant%C3%B3n_Guayaquil/FeatureServer/1",
+        },
+        {
+            "capa": "uso_suelo_cabeceras_parroquiales",
+            "titulo": "Uso de suelo de las cabeceras parroquiales rurales (214 polígonos)",
+            "descripcion": "Zona, subzona, parroquia, uso de suelo, norma y área.",
+            "url": f"{_GYE}/Usos_de_suelo_cant%C3%B3n_Guayaquil/FeatureServer/2",
+        },
+        {
+            "capa": "clasificacion_suelo_urbano",
+            "titulo": "Clasificación y subclasificación del suelo urbano (2021, 18 polígonos)",
+            "descripcion": "Clasificación, subclasificación, parroquia y área en ha y m².",
+            "url": f"{_GYE}/CLASIFICACION_DEL_SUELO_URBANO_TOTAL_22_7_2021/FeatureServer/0",
+        },
+        {
+            "capa": "susceptibilidad_deslizamientos",
+            "titulo": "Susceptibilidad a deslizamientos (25.100 polígonos)",
+            "descripcion": "Clase de susceptibilidad (`Susceptibi`), fuente y área.",
+            "url": f"{_GYE}/Deslizamientos_GYE/FeatureServer/20",
+        },
+        {
+            "capa": "eventos_inundacion",
+            "titulo": "Eventos de inundación registrados (291 puntos)",
+            "descripcion": (
+                "Provincia, cantón, parroquia y comunidad con códigos, evento, causa, "
+                "categoría, fecha y coordenadas."
+            ),
+            "url": f"{_GYE}/Eventos_de_Inundacines/FeatureServer/0",
+        },
+        {
+            "capa": "puntos_inundacion_basura",
+            "titulo": "Puntos vulnerables a inundación por acumulación de basura (2025, 101)",
+            "descripcion": "Nombre, descripción, dirección y coordenadas de cada punto.",
+            "url": (
+                f"{_GYE}/Puntos_vulnerables_a_inundaciones_por_acumulacion_de_basura_2025"
+                "/FeatureServer/1"
+            ),
+        },
+        {
+            "capa": "amenaza_incendios_forestales",
+            "titulo": "Amenaza de incendios forestales (511 polígonos)",
+            "descripcion": "Clase de amenaza (`Clase`, `gridcode`) por polígono.",
+            "url": f"{_GYE}/Amenazas_Incendios_Forestales/FeatureServer/0",
+        },
+        {
+            "capa": "aceleracion_suelo_pga",
+            "titulo": "Aceleración máxima del suelo (PGA) y zonas geotécnicas (31 polígonos)",
+            "descripcion": (
+                "PGA, aceleración espectral media, peligrosidad, zona geotécnica, isoperíodo "
+                "y parámetros del espectro (Te, To, Ts)."
+            ),
+            "url": f"{_GYE}/Aceleraci%C3%B3n_M%C3%A1xima_del_Suelo_PGA/FeatureServer/0",
+        },
+        {
+            "capa": "equipamientos_salud",
+            "titulo": "Equipamientos de salud del plan de uso de suelo (18 puntos)",
+            "descripcion": (
+                "Denominación, categoría, tipología, camas, gestor, sector, cooperativa y "
+                "parroquia."
+            ),
+            "url": f"{_GYE}/Equipamientos_Salud/FeatureServer/0",
+        },
+        {
+            "capa": "equipamientos_educativos",
+            "titulo": "Equipamientos educativos (1.582 puntos)",
+            "descripcion": (
+                "Denominación, sostenimiento, jornada, nivel, categoría, tipología, "
+                "dirección, sector y parroquia."
+            ),
+            "url": f"{_GYE}/Equipamientos_Educativos/FeatureServer/0",
+        },
+        {
+            "capa": "cuarteles_bomberos",
+            "titulo": "Cuarteles de bomberos (46)",
+            "descripcion": (
+                "Nombre, dirección, capacidad, tenencia y equipamiento: carros, tanqueros, "
+                "botes, unidades de rescate, escaleras, motobombas."
+            ),
+            "url": f"{_GYE}/Cuarteles_de_Bomberos/FeatureServer/0",
+        },
+        {
+            "capa": "mercados_municipales",
+            "titulo": "Red de mercados municipales (40)",
+            "descripcion": "Denominación, tipo, gestor, sector, cooperativa y parroquia.",
+            "url": f"{_GYE}/RedMercadosMunicipales/FeatureServer/0",
+        },
+        {
+            "capa": "estructura_vial_urbana",
+            "titulo": "Estructura vial del área urbana (441 tramos, editada en 2018)",
+            "descripcion": "Tipo de vía (`TIPO_VIA`) y longitud de cada tramo.",
+            "url": f"{_GYE}/Estructura_vial_%C3%A1rea_urbana/FeatureServer/0",
+        },
+    ],
 }
 
 _SOURCES = {
@@ -279,6 +404,7 @@ _SOURCES = {
     ),
     "celec": "CELEC EP — portal ArcGIS (portalarcgis.celec.gob.ec)",
     "msp": "Ministerio de Salud Pública — ArcGIS Online (services7.arcgis.com)",
+    "guayaquil": "Municipio de Guayaquil — ArcGIS Online (services7.arcgis.com)",
 }
 
 # Layer metadata (fields, geometry type) only changes with a republish.
