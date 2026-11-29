@@ -4,6 +4,23 @@
 
 88 tools in the default profile (none new). Fixes from a review of 0.15.3.
 
+- **`get_serie_internacional`: other World Bank databases (`base`) and the
+  Poverty and Inequality Platform (`fuente="pip"`).** The World Bank client
+  hardcoded database 2 (WDI). `base` now takes a database id or code
+  (`3` or `WGI`) and reads it through the same v2 route, and `base="lista"` lists
+  the 71 databases (filter with `query`). Worldwide Governance Indicators
+  answered for Ecuador (`GOV_WGI_CC.EST`, 2020-2024); International Debt
+  Statistics (6) lists its catalog but answers "indicator not found" to a series
+  on this route, so external debt stays in WDI. The other databases are listed
+  but were not tried. A catalog longer than one page is read to the end, and
+  each database keeps its own cache. `fuente="pip"` reads
+  `api.worldbank.org/pip/v1/pip`: 29 survey years for Ecuador (1987-2025) with
+  the poverty rate at the API's international poverty line, poverty gap and
+  severity, Gini, mean and median, plus coverage (urban or national), survey and
+  comparable spell; the 1987, 1995 and 1998 rows are urban only. `desde` and
+  `hasta` filter years; `pais="all"` is refused. A smoke check was added for each.
+  Checked live on 2026-11-29. No new tool: still 88.
+
 - **`search_archivos`: new source `fuente="mef_deuda"`, the Finance Ministry's
   monthly public-debt bulletin.** The bulletin is still published on the
   ministry's own site; what stopped in August 2021 is the copy in CKAN. Each

@@ -223,6 +223,55 @@ async def test_serie_rejects_non_year_for_wdi():
         await tool(fuente="wdi", indicador="A.B", desde="ayer")
 
 
+async def test_serie_wdi_passes_a_named_base_and_labels_it(monkeypatch):
+    seen = {}
+
+    async def fake_wdi(indicador, pais, desde, hasta, base):
+        seen["base"] = base
+        return {
+            "indicador": indicador,
+            "nombre": "Control of Corruption",
+            "pais": "Ecuador",
+            "base": 3,
+            "total_registros": 1,
+            "anios_sin_dato": 0,
+            "serie": [{"anio": 2024, "valor": -0.77}],
+        }
+
+    monkeypatch.setattr(wdi_client, "get_indicador", fake_wdi)
+    tool = _tool(register_serie_internacional_tools, "get_serie_internacional")
+
+    result = await tool(fuente="wdi", indicador="GOV_WGI_CC.EST", base="WGI")
+
+    assert seen == {"base": "WGI"}
+    assert "Banco Mundial (base 3) — Control of Corruption" in _text(result)
+    assert "- 2024: -0.77" in _text(result)
+
+
+async def test_serie_wdi_base_lista_lists_the_databases(monkeypatch):
+    async def fake_bases(query, limit):
+        return {
+            "total": 1,
+            "total_bases": 71,
+            "bases": [
+                {
+                    "base": 3,
+                    "codigo": "WGI",
+                    "nombre": "Worldwide Governance Indicators",
+                    "ultima_actualizacion": "2026-09-25",
+                }
+            ],
+        }
+
+    monkeypatch.setattr(wdi_client, "list_bases", fake_bases)
+    tool = _tool(register_serie_internacional_tools, "get_serie_internacional")
+
+    result = await tool(fuente="wdi", base="lista", query="governance")
+
+    assert result.structured_content["fuente"] == "wdi"
+    assert "- base=3 (WGI): Worldwide Governance Indicators" in _text(result)
+
+
 # -- search_archivos formato -------------------------------------------------
 
 
