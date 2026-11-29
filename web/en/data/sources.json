@@ -333,6 +333,15 @@
             "coverage": "economicoproductivo.gob.ec",
             "url": "https://www.economicoproductivo.gob.ec/estadistica-nueva-metodologia-2017-2022/",
             "status": "live"
+          },
+          {
+            "id": "mef-deuda",
+            "name": "Public Debt Bulletin",
+            "tag": "MEF",
+            "description": "Monthly bulletin as an XLSX workbook (balances, disbursements, amortizations, interest and arrears of external and internal debt) and a PPTX deck, 2025 onward and 2019; the CKAN copy stopped in 2021",
+            "coverage": "economicoproductivo.gob.ec",
+            "url": "https://www.economicoproductivo.gob.ec/deuda-publica/",
+            "status": "live"
           }
         ]
       },

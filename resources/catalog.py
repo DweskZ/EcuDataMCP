@@ -490,7 +490,7 @@ def _all_fuentes() -> dict:
             },
             {
                 "id": "mef",
-                "nombre": "MEF / SENAE (operaciones fiscales y tributos recaudados)",
+                "nombre": "MEF / SENAE (operaciones fiscales, tributos recaudados y boletín de deuda pública)",
                 "base": "https://www.economicoproductivo.gob.ec/",
                 "tools": ["search_archivos"],
             },

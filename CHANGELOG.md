@@ -4,6 +4,22 @@
 
 88 tools in the default profile (none new). Fixes from a review of 0.15.3.
 
+- **`search_archivos`: new source `fuente="mef_deuda"`, the Finance Ministry's
+  monthly public-debt bulletin.** The bulletin is still published on the
+  ministry's own site; what stopped in August 2021 is the copy in CKAN. Each
+  month has an XLSX workbook (`tipo` base_datos: balances, disbursements,
+  amortizations, interest and arrears of external and internal debt, in
+  thousands of USD) and a PPTX deck (`tipo` presentacion); files carry
+  `periodo` (YYYY-MM) and the upload `fecha`, and a revised month has two files
+  of the same type. They are listed from the WordPress media API of
+  economicoproductivo.gob.ec: `search=deuda` alone misses the January, February
+  and April 2026 workbooks (named `BOLETIN-<MES>-2026`, no mention of debt), so
+  a second search on "boletin" is merged in. Only XLSX and PPTX are listed. The
+  April 2026 workbook was opened (21 sheets, balances at 30-04-2026) and
+  `read_zip_member(url, member='', sheet=...)` reads its sheets. Cached for six
+  hours and served stale if the site goes down. Checked live on 2026-11-29. No
+  new tool: still 88.
+
 - **Documentation: four notes corrected after a review of candidate sources.**
   INAMHI does have a REST API with station data, the Finance Ministry still
   publishes the public debt bulletin on its own site (only the CKAN copy
