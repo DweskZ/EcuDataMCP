@@ -37,6 +37,15 @@
   on 2026-11-27 and 11-28, from the runners and from a home connection in
   Ecuador, while port 80 answered. Other `maate` errors and the IGM stay
   failures.
+- **Shared code for sources that are read the same way (no behaviour change for
+  callers).** `helpers/wfs_common.py` holds the GeoServer reading that the
+  MAATE, IGM, INAMHI and MAG geoportal clients each carried, and
+  `helpers/download_monitor.py` the WordPress "Download Monitor" library parser
+  that SGR, ARCSA, Educación Superior and CENACE each carried. Two functions
+  nothing called were removed (`ckan_client.recent_datasets`,
+  `msp_gacetas_client.list_series`). Net 334 lines fewer. A GeoServer error that
+  is not an XML exception report is now cut to 300 characters for INAMHI and the
+  MAG geoportal too.
 - **CI checks formatting.** The repository is formatted with `ruff format` at
   line length 100 in one mechanical commit, listed in `.git-blame-ignore-revs`,
   and CI now runs `ruff format --check .` next to `ruff check .`.
