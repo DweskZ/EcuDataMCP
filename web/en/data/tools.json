@@ -2550,37 +2550,37 @@
       },
       {
         "name": "get_serie_internacional",
-        "description": "International series with Ecuador data: World Bank WDI and PIP (poverty and inequality), IRENA, XM power flows, UN Comtrade bilateral trade, IMF series, WHO health, ILO labour and UNHCR displacement.",
+        "description": "International series with Ecuador data: World Bank WDI and PIP (poverty and inequality), IRENA, XM power flows, UN Comtrade bilateral trade, IMF series, WHO health, ILO labour, UNHCR displacement and UNICEF child data.",
         "params": [
           {
             "name": "fuente",
             "type": "Fuente",
             "default": null,
-            "description": "wdi, pip, irena, xm, comtrade, imf, who, ilo or unhcr."
+            "description": "wdi, pip, irena, xm, comtrade, imf, who, ilo, unhcr or unicef."
           },
           {
             "name": "indicador",
             "type": "str",
             "default": "''",
-            "description": "wdi/who: indicator code. imf/ilo: dataflow id. Empty with query searches (wdi/who) or lists flows (imf/ilo)."
+            "description": "wdi/who: indicator code. imf/ilo/unicef: dataflow id. Empty with query searches (wdi/who) or lists flows (imf/ilo/unicef)."
           },
           {
             "name": "query",
             "type": "str",
             "default": "''",
-            "description": "wdi/who/imf/ilo: catalog search text (English), used when indicador is empty."
+            "description": "wdi/who/imf/ilo/unicef: catalog search text (English), used when indicador is empty."
           },
           {
             "name": "pais",
             "type": "str",
             "default": "'ECU'",
-            "description": "wdi/pip/irena/who/imf/ilo/unhcr: ISO3 code (irena also accepts the English name). comtrade: ISO3 or numeric M49 reporter. Ignored by xm. Default ECU."
+            "description": "wdi/pip/irena/who/imf/ilo/unhcr/unicef: ISO3 code (irena also accepts the English name). comtrade: ISO3 or numeric M49 reporter. Ignored by xm. Default ECU."
           },
           {
             "name": "desde",
             "type": "str",
             "default": "''",
-            "description": "Start: a year (YYYY) for wdi/irena/who/unhcr, a date (YYYY-MM-DD) for xm, a period (YYYY, YYYY-MM) for imf/ilo."
+            "description": "Start: a year (YYYY) for wdi/irena/who/unhcr, a date (YYYY-MM-DD) for xm, a period (YYYY, YYYY-MM) for imf/ilo/unicef."
           },
           {
             "name": "hasta",
@@ -2664,13 +2664,13 @@
             "name": "clave",
             "type": "str",
             "default": "''",
-            "description": "imf/ilo only: dot-separated SDMX key (ECU.CPI._T.IX.M). Empty = pais."
+            "description": "imf/ilo/unicef only: dot-separated SDMX key (ECU.CPI._T.IX.M). Empty = pais."
           },
           {
             "name": "ultimos",
             "type": "int",
             "default": "0",
-            "description": "imf/ilo only: last N observations per series. Default 5 (imf) / 3 (ilo) when no desde/hasta."
+            "description": "imf/ilo/unicef only: last N observations per series. Default 5 (imf) / 3 (ilo, unicef) when no desde/hasta."
           },
           {
             "name": "format",
@@ -2679,7 +2679,7 @@
             "description": "text | json"
           }
         ],
-        "long_description": "Fetches a series from an international source, filtered to Ecuador. wdi: World Bank World Development Indicators (1,400+ yearly series); with indicador (e.g. EG.ELC.ACCS.ZS access to electricity) returns the series, with only query (English) searches the catalog; years without a value are dropped and counted; base reads another World Bank database through the same route, by id or code (3 or WGI, governance, with ids such as GOV_WGI_CC.EST, checked for Ecuador; also listed and unchecked: 14 gender, 16 health, 20 quarterly public debt, 28 Findex), base=lista lists them (71), and International Debt Statistics (6) lists its catalog but returns no series on this route. pip: the World Bank Poverty and Inequality Platform, one row per survey year (Ecuador 1987-2025): poverty rate at the international line, gap and severity, Gini, mean and median; rates and Gini are fractions (0.0342 = 3.42%), the 1987, 1995 and 1998 rows are urban only and tramo_comparable marks spells that are not comparable; survey-year estimates, not interpolated. irena: IRENASTAT installed capacity (MW) and generation (GWh) by technology, 2000 on, on/off-grid. xm: XM's hourly energy on the Colombia-Ecuador interconnection, summed by day or month since 2003; needs desde and hasta (at most 366 days); days without flow show as 0 GWh, so the October 2024 suspension appears as zeros. comtrade: Ecuador's merchandise trade with one partner in USD (UN Comtrade public preview, no key): one period per call (periodo), capped at 500 rows, a ~1 call per 2 s rate limit that is retried automatically, and codes only (no names); socio 0 = World, cmd = TOTAL or an HS code. imf: IMF statistics via SDMX (190 flows: prices, balance of payments, exchange rates, fiscal, monetary and banking); indicador is the flow id (empty with query lists flows) and clave the SDMX key, whose dimension order differs per flow and is returned in the response; without clave it returns the whole country, latest observations. who: WHO Global Health Observatory (~3,000 yearly indicators by sex and age, e.g. WHOSIS_000001 life expectancy at birth); empty with query searches indicators. ilo: ILOSTAT labour statistics (1,200+ flows, e.g. UNE_DEAP_SEX_AGE_RT unemployment by sex and age); short keys are padded with wildcards. unhcr: refugees and asylum seekers hosted in Ecuador by year, from desde/hasta; socio = origin country (VEN) or 'todos' for one row per origin. Source ember: Ember's electricity data via Our World in Data (CC BY 4.0), yearly or monthly from 2019: generation and share by source, per capita, demand, net imports and carbon intensity; indicador = metric/source (generation/hydro, by_source/total, carbon_intensity)."
+        "long_description": "Fetches a series from an international source, filtered to Ecuador. wdi: World Bank World Development Indicators (1,400+ yearly series); with indicador (e.g. EG.ELC.ACCS.ZS access to electricity) returns the series, with only query (English) searches the catalog; years without a value are dropped and counted; base reads another World Bank database through the same route, by id or code (3 or WGI, governance, with ids such as GOV_WGI_CC.EST, checked for Ecuador; also listed and unchecked: 14 gender, 16 health, 20 quarterly public debt, 28 Findex), base=lista lists them (71), and International Debt Statistics (6) lists its catalog but returns no series on this route. pip: the World Bank Poverty and Inequality Platform, one row per survey year (Ecuador 1987-2025): poverty rate at the international line, gap and severity, Gini, mean and median; rates and Gini are fractions (0.0342 = 3.42%), the 1987, 1995 and 1998 rows are urban only and tramo_comparable marks spells that are not comparable; survey-year estimates, not interpolated. irena: IRENASTAT installed capacity (MW) and generation (GWh) by technology, 2000 on, on/off-grid. xm: XM's hourly energy on the Colombia-Ecuador interconnection, summed by day or month since 2003; needs desde and hasta (at most 366 days); days without flow show as 0 GWh, so the October 2024 suspension appears as zeros. comtrade: Ecuador's merchandise trade with one partner in USD (UN Comtrade public preview, no key): one period per call (periodo), capped at 500 rows, a ~1 call per 2 s rate limit that is retried automatically, and codes only (no names); socio 0 = World, cmd = TOTAL or an HS code. imf: IMF statistics via SDMX (190 flows: prices, balance of payments, exchange rates, fiscal, monetary and banking); indicador is the flow id (empty with query lists flows) and clave the SDMX key, whose dimension order differs per flow and is returned in the response; without clave it returns the whole country, latest observations. who: WHO Global Health Observatory (~3,000 yearly indicators by sex and age, e.g. WHOSIS_000001 life expectancy at birth); empty with query searches indicators. ilo: ILOSTAT labour statistics (1,200+ flows, e.g. UNE_DEAP_SEX_AGE_RT unemployment by sex and age); short keys are padded with wildcards. unhcr: refugees and asylum seekers hosted in Ecuador by year, from desde/hasta; socio = origin country (VEN) or 'todos' for one row per origin. Source ember: Ember's electricity data via Our World in Data (CC BY 4.0), yearly or monthly from 2019: generation and share by source, per capita, demand, net imports and carbon intensity; indicador = metric/source (generation/hydro, by_source/total, carbon_intensity). Source unicef: UNICEF's data warehouse over SDMX (46 flows: CME child mortality, nutrition, immunisation, water and sanitation, education, child protection, child poverty); indicador is the flow id (empty with query lists the flows); without clave it returns every indicator of the flow for the country, and a key such as ECU.CME_MRY0T4 (under-five mortality) narrows it."
       },
       {
         "name": "get_clima_nasa_power",

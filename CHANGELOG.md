@@ -4,6 +4,19 @@
 
 88 tools in the default profile (none new). Fixes from a review of 0.15.3.
 
+- **`get_serie_internacional`: UNICEF's data warehouse (`fuente="unicef"`).**
+  Reads `sdmx.data.unicef.org` over SDMX, no key, with the same pattern as
+  `imf` and `ilo`: without `indicador` it lists the 46 dataflows (child
+  mortality `CME`, `NUTRITION`, `IMMUNISATION`, `WASH_HOUSEHOLDS`,
+  `EDUCATION`, child protection `PT`, `CHLD_PVTY`, `GLOBAL_DATAFLOW`...);
+  with a flow id and no `clave` it returns every indicator of the flow for the
+  country, and `clave` narrows it (`ECU.CME_MRY0T4`, under-five mortality).
+  The service sends SDMX-JSON 1.0 inside a `data` object, which
+  `helpers/sdmx_json.py` now reads. A key with no data is reported as such.
+  Checked live on 2026-11-29 (Ecuador's under-five mortality, 12.9 per 1,000
+  in 2024). Not compared with the WHO and WDI series that cover some of the
+  same indicators. No new tool: still 88.
+
 - **`get_serie_internacional`: other World Bank databases (`base`) and the
   Poverty and Inequality Platform (`fuente="pip"`).** The World Bank client
   hardcoded database 2 (WDI). `base` now takes a database id or code

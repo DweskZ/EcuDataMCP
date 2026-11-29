@@ -7818,6 +7818,30 @@ mostró antes de escribir el analizador.
 - No se expuso la línea de pobreza (`povline`) ni `fill_gaps`: la herramienta
   devuelve solo las estimaciones de años con encuesta a la línea por defecto.
 
+### UNICEF (SDMX)
+
+- **Catálogo.** `sdmx.data.unicef.org/ws/public/sdmxapi/rest/dataflow/UNICEF?detail=allstubs&format=sdmx-json`
+  devolvió 46 flujos (24.825 bytes): CME, NUTRITION, IMMUNISATION,
+  WASH_HOUSEHOLDS, EDUCATION, PT, CHLD_PVTY, GLOBAL_DATAFLOW, DM y otros, varios
+  marcados `[DRAFT]` (HAZARD_*). Todos en versión 1.0 salvo SDG_PROG_ASSESSMENT
+  (1.1).
+- **Formato.** La respuesta de datos es SDMX-JSON 1.0 (`structure` y
+  `dataSets`) pero dentro de un objeto `data`, a diferencia del FMI (sin
+  envoltura) y de la OIT (2.0, con `structures`). Cada observación es
+  `[valor, REF_PERIOD, LOWER_BOUND, UPPER_BOUND, OBS_STATUS]`; el valor llega como
+  texto.
+- **Claves.** La versión puede omitirse (`UNICEF,CME/...` toma la última) y una
+  clave corta funciona: `UNICEF,CME/ECU?lastNObservations=1` devolvió las 78
+  series de Ecuador (34 indicadores por sexo; 19.521 bytes). REF_AREA fue la
+  primera dimensión en CME y en GLOBAL_DATAFLOW, los dos flujos probados. Una
+  clave sin datos (`XYZ.CME_MRY0T4`) es un 404 con
+  `{"errors":[{"code":404,"message":"No data for data query ..."}]}`.
+- **Valor comprobado.** Mortalidad de menores de cinco años de Ecuador
+  (`ECU.CME_MRY0T4._T._T`): 13,05 en 2023 y 12,88 en 2024 por 1.000 nacidos
+  vivos.
+- No se comparó con las series de la OMS y del WDI que cubren mortalidad
+  infantil, vacunación y nutrición, ni se leyeron los términos de uso.
+
 ## Archivo del roadmap (2026-11-24)
 
 El 2026-11-24 se limpió [ROADMAP.md](ROADMAP.md). Las filas de ese archivo que ya
