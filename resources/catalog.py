@@ -490,7 +490,7 @@ def _all_fuentes() -> dict:
             },
             {
                 "id": "mef",
-                "nombre": "MEF / SENAE (operaciones fiscales y tributos recaudados)",
+                "nombre": "MEF / SENAE (operaciones fiscales, tributos recaudados y boletín de deuda pública)",
                 "base": "https://www.economicoproductivo.gob.ec/",
                 "tools": ["search_archivos"],
             },
@@ -561,15 +561,27 @@ def _all_fuentes() -> dict:
             },
             {
                 "id": "series_internacionales",
-                "nombre": "Series internacionales con Ecuador: Banco Mundial WDI, IRENA, Ember, XM Colombia, UN Comtrade, FMI, OMS, OIT, ACNUR",
+                "nombre": "Series internacionales con Ecuador: Banco Mundial (WDI, otras bases y PIP de pobreza y desigualdad), IRENA, Ember, XM Colombia, UN Comtrade, FMI, OMS, OIT, ACNUR, UNICEF, UNESCO UIS",
                 "base": "https://api.worldbank.org/v2",
                 "tools": ["get_serie_internacional"],
+            },
+            {
+                "id": "guayaquil",
+                "nombre": "Municipio de Guayaquil (ArcGIS Online: uso de suelo, amenazas, equipamientos)",
+                "base": "https://services7.arcgis.com/NWWHhu45fOJtCgG3/arcgis/rest/services",
+                "tools": ["search_capas_geo", "get_capa_geo_datos"],
             },
             {
                 "id": "nasa_power",
                 "nombre": "NASA POWER (clima diario y mensual de satélite y modelo, por cantón o coordenada)",
                 "base": "https://power.larc.nasa.gov/api/temporal",
                 "tools": ["get_clima_nasa_power"],
+            },
+            {
+                "id": "inamhi_tiempo",
+                "nombre": "INAMHI — tiempo actual (lluvia en estaciones automáticas, pronóstico oficial y advertencias, por cantón o coordenada)",
+                "base": "https://servicios.inamhi.gob.ec/wp-json/inamhi/v1",
+                "tools": ["get_tiempo_inamhi"],
             },
             {
                 "id": "utilidades",
