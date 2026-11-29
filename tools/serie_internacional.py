@@ -21,6 +21,7 @@ from helpers import (
     imf_client,
     irena_client,
     pip_client,
+    uis_client,
     unhcr_client,
     unicef_client,
     wdi_client,
@@ -33,7 +34,7 @@ from helpers.result_types import ResultadoSerie
 from helpers.tool_meta import READ_ONLY
 
 Fuente = Literal[
-    "wdi", "pip", "irena", "ember", "xm", "comtrade", "imf", "who", "ilo", "unhcr", "unicef"
+    "wdi", "pip", "irena", "ember", "xm", "comtrade", "imf", "who", "ilo", "unhcr", "unicef", "uis"
 ]
 
 
@@ -138,6 +139,18 @@ async def _run(fuente: str, p: dict[str, Any]) -> dict[str, Any]:
         return await _sdmx(ilo_client, "ilo", p)
     if fuente == "unicef":
         return await _sdmx(unicef_client, "unicef", p)
+    if fuente == "uis":
+        if p["indicador"]:
+            return {
+                "fuente": "uis",
+                **await uis_client.get_indicador(
+                    p["indicador"],
+                    pais=p["pais"],
+                    desde=_year(p["desde"], "desde"),
+                    hasta=_year(p["hasta"], "hasta"),
+                ),
+            }
+        return {"fuente": "uis", **await uis_client.search_indicadores(p["query"], p["limit"])}
     if fuente == "who":
         if p["indicador"]:
             return {
@@ -312,6 +325,32 @@ def _to_text(data: dict) -> str:
         ]
         if data["total_registros"] > 300:
             parts.append(f"... y {data['total_registros'] - 300} más (usa format=json)")
+    elif src == "uis" and "indicadores" in data:
+        parts = [
+            (
+                f"UNESCO UIS — {data['total']} indicador(es) de {data['total_catalogo']} "
+                f"(mostrando {len(data['indicadores'])})"
+            ),
+            "",
+        ]
+        parts += [
+            f"- {i['indicador']}: {i['nombre']} [{i['tema']}, {i['desde']}-{i['hasta']}]"
+            for i in data["indicadores"]
+        ]
+    elif src == "uis":
+        parts = [
+            (
+                f"UNESCO UIS — {data.get('nombre') or data['indicador']} ({data['indicador']}), "
+                f"{data['pais']}"
+            ),
+            f"{data['total_registros']} año(s) con dato"
+            + (f"; {data['ultima_actualizacion']}" if data.get("ultima_actualizacion") else ""),
+            "",
+        ]
+        parts += [
+            f"- {r['anio']}: {r['valor']}" + (f" ({r['calificador']})" if r["calificador"] else "")
+            for r in data["serie"]
+        ]
     elif src == "unhcr":
         parts = [
             (
@@ -343,12 +382,13 @@ def _to_text(data: dict) -> str:
 
 def register_serie_internacional_tools(mcp: MCPServer) -> None:
     @mcp.tool(
-        title="Series internacionales con datos de Ecuador (WDI, PIP, IRENA, Ember, XM, Comtrade, FMI, OMS, OIT, ACNUR, UNICEF)",
+        title="Series internacionales con datos de Ecuador (WDI, PIP, IRENA, Ember, XM, Comtrade, FMI, OMS, OIT, ACNUR, UNICEF, UIS)",
         description=(
             "International series for Ecuador via `fuente`: wdi (World Bank; `base` = its other "
             "databases), pip (poverty, Gini), irena, ember (power), xm (Colombia flows), comtrade "
-            "(trade), imf, who (health), ilo (labour), unhcr (refugees), unicef (children). "
-            "Without indicador, wdi/who/imf/ilo/unicef list their catalog (set query)."
+            "(trade), imf, who (health), ilo (labour), unhcr (refugees), unicef (children), uis "
+            "(education). Without indicador, wdi/who/imf/ilo/unicef/uis list their catalog (set "
+            "query)."
         ),
         annotations=READ_ONLY,
     )
@@ -437,18 +477,23 @@ def register_serie_internacional_tools(mcp: MCPServer) -> None:
           returns every indicator of the flow for the country (CME: 34
           indicators by sex); narrow with `clave`, e.g. ECU.CME_MRY0T4
           (under-five mortality). Last `ultimos` observations (default 3).
+        - uis: UNESCO Institute for Statistics (5,300 indicators: education,
+          science and technology, culture, demography), yearly. `indicador`
+          e.g. CR.1 (primary completion rate), ROFST.1.CP (out-of-school
+          rate, primary); empty + `query` (English) searches code, name and
+          theme. `desde`/`hasta` filter years.
 
         Args:
-            fuente: wdi, pip, irena, ember, xm, comtrade, imf, who, ilo, unhcr or unicef.
-            indicador: wdi/who: indicator code. imf/ilo/unicef: dataflow id.
+            fuente: wdi, pip, irena, ember, xm, comtrade, imf, who, ilo, unhcr, unicef or uis.
+            indicador: wdi/who/uis: indicator code. imf/ilo/unicef: dataflow id.
                 ember: metric/source (generation/hydro, by_source/total...).
-                Empty with `query` searches (wdi/who) or lists flows (imf/ilo/unicef).
-            query: wdi/who/imf/ilo/unicef/ember: catalog search text, used when
+                Empty with `query` searches (wdi/who/uis) or lists flows (imf/ilo/unicef).
+            query: wdi/who/imf/ilo/unicef/uis/ember: catalog search text, used when
                 indicador is empty.
-            pais: wdi/pip/irena/who/imf/ilo/unhcr/unicef: ISO3 code (irena also accepts
+            pais: wdi/pip/irena/who/imf/ilo/unhcr/unicef/uis: ISO3 code (irena also accepts
                 the English name). comtrade: ISO3 or numeric M49 reporter.
                 Ignored by xm. Default ECU.
-            desde: Start: a year (AAAA) for wdi/pip/irena/who/unhcr (ember: AAAA or AAAA-MM), a date
+            desde: Start: a year (AAAA) for wdi/pip/irena/who/unhcr/uis (ember: AAAA or AAAA-MM), a date
                 (AAAA-MM-DD) for xm, a period (AAAA, AAAA-MM) for imf/ilo/unicef.
             hasta: End, same format as desde. xm allows at most 366 days.
             tecnologia: irena only: technology label substring (solar, hydro,

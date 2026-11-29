@@ -1080,10 +1080,10 @@
           },
           {
             "id": "series-internacionales",
-            "name": "International series (WDI, PIP, IRENA, Ember, XM, Comtrade, IMF, WHO, ILO, UNHCR, UNICEF)",
+            "name": "International series (WDI, PIP, IRENA, Ember, XM, Comtrade, IMF, WHO, ILO, UNHCR, UNICEF, UIS)",
             "tag": "International",
-            "description": "World Bank WDI (and other of its 71 databases, such as governance), its Poverty and Inequality Platform (PIP: poverty and Gini per survey year), IRENA, Ember's monthly power mix, XM Colombia-Ecuador flows, UN Comtrade bilateral trade, IMF series, WHO health, ILO labour, UNHCR displacement and UNICEF child data (child mortality, nutrition, immunisation, water and sanitation); Ecuador by default",
-            "coverage": "api.worldbank.org, pxweb.irena.org, servapibi.xm.com.co, comtradeapi.un.org, api.imf.org, ghoapi.azureedge.net, sdmx.ilo.org, api.unhcr.org, sdmx.data.unicef.org",
+            "description": "World Bank WDI (and other of its 71 databases, such as governance), its Poverty and Inequality Platform (PIP: poverty and Gini per survey year), IRENA, Ember's monthly power mix, XM Colombia-Ecuador flows, UN Comtrade bilateral trade, IMF series, WHO health, ILO labour, UNHCR displacement, UNICEF child data (child mortality, nutrition, immunisation, water and sanitation) and education, science and culture from the UNESCO Institute for Statistics; Ecuador by default",
+            "coverage": "api.worldbank.org, pxweb.irena.org, servapibi.xm.com.co, comtradeapi.un.org, api.imf.org, ghoapi.azureedge.net, sdmx.ilo.org, api.unhcr.org, sdmx.data.unicef.org, api.uis.unesco.org",
             "url": "https://databank.worldbank.org/source/world-development-indicators",
             "status": "live"
           }

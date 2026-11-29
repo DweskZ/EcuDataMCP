@@ -2550,37 +2550,37 @@
       },
       {
         "name": "get_serie_internacional",
-        "description": "Series internacionales con datos de Ecuador: Banco Mundial WDI y PIP (pobreza y desigualdad), IRENA, flujos eléctricos de XM, comercio bilateral de UN Comtrade, series del FMI, salud de la OMS, empleo de la OIT, refugio del ACNUR y datos de infancia de UNICEF.",
+        "description": "Series internacionales con datos de Ecuador: Banco Mundial WDI y PIP (pobreza y desigualdad), IRENA, flujos eléctricos de XM, comercio bilateral de UN Comtrade, series del FMI, salud de la OMS, empleo de la OIT, refugio del ACNUR, datos de infancia de UNICEF y educación de la UNESCO (UIS).",
         "params": [
           {
             "name": "fuente",
             "type": "Fuente",
             "default": null,
-            "description": "wdi, pip, irena, xm, comtrade, imf, who, ilo, unhcr o unicef."
+            "description": "wdi, pip, irena, xm, comtrade, imf, who, ilo, unhcr, unicef o uis."
           },
           {
             "name": "indicador",
             "type": "str",
             "default": "''",
-            "description": "wdi/who: código del indicador. imf/ilo/unicef: id del flujo de datos. Vacío con query busca (wdi/who) o lista flujos (imf/ilo/unicef)."
+            "description": "wdi/who/uis: código del indicador. imf/ilo/unicef: id del flujo de datos. Vacío con query busca (wdi/who/uis) o lista flujos (imf/ilo/unicef)."
           },
           {
             "name": "query",
             "type": "str",
             "default": "''",
-            "description": "wdi/who/imf/ilo/unicef: texto de búsqueda en el catálogo (en inglés), usado si indicador está vacío."
+            "description": "wdi/who/imf/ilo/unicef/uis: texto de búsqueda en el catálogo (en inglés), usado si indicador está vacío."
           },
           {
             "name": "pais",
             "type": "str",
             "default": "'ECU'",
-            "description": "wdi/pip/irena/who/imf/ilo/unhcr/unicef: código ISO3 (irena también acepta el nombre en inglés). comtrade: ISO3 o código M49 numérico del reportante. xm lo ignora. Por defecto ECU."
+            "description": "wdi/pip/irena/who/imf/ilo/unhcr/unicef/uis: código ISO3 (irena también acepta el nombre en inglés). comtrade: ISO3 o código M49 numérico del reportante. xm lo ignora. Por defecto ECU."
           },
           {
             "name": "desde",
             "type": "str",
             "default": "''",
-            "description": "Inicio: un año (AAAA) para wdi/irena/who/unhcr, una fecha (AAAA-MM-DD) para xm, un período (AAAA, AAAA-MM) para imf/ilo/unicef."
+            "description": "Inicio: un año (AAAA) para wdi/pip/irena/who/unhcr/uis, una fecha (AAAA-MM-DD) para xm, un período (AAAA, AAAA-MM) para imf/ilo/unicef."
           },
           {
             "name": "hasta",
@@ -2679,7 +2679,7 @@
             "description": "text | json"
           }
         ],
-        "long_description": "Trae una serie de una fuente internacional filtrada a Ecuador. wdi: World Development Indicators del Banco Mundial (más de 1.400 series anuales); con indicador (p. ej. EG.ELC.ACCS.ZS acceso a electricidad) devuelve la serie, con solo query (en inglés) busca en el catálogo; los años sin valor se omiten y se cuentan; base lee otra base de datos del Banco Mundial por la misma ruta, por id o código (3 o WGI, gobernanza, con ids como GOV_WGI_CC.EST, comprobada para Ecuador; también listadas y sin comprobar: 14 género, 16 salud, 20 deuda pública trimestral, 28 Findex), base=lista las enumera (71) y las Estadísticas de Deuda Internacional (6) listan su catálogo pero no devuelven series por esta ruta. pip: Plataforma de Pobreza y Desigualdad del Banco Mundial, una fila por año con encuesta (Ecuador 1987-2025): tasa de pobreza con la línea internacional, brecha y severidad, Gini, media y mediana; tasas y Gini son fracciones (0,0342 = 3,42 %), las filas de 1987, 1995 y 1998 son solo urbanas y tramo_comparable marca los tramos no comparables entre sí; son estimaciones de años con encuesta, no interpoladas. irena: capacidad instalada (MW) y generación (GWh) por tecnología de IRENASTAT, desde 2000, conectada o no a la red. xm: energía horaria en la interconexión Colombia-Ecuador según XM, sumada por día o mes desde 2003; requiere desde y hasta (máximo 366 días); los días sin flujo aparecen con 0 GWh, así que la suspensión de octubre de 2024 se ve como ceros. comtrade: comercio de mercancías de Ecuador con un socio en USD (UN Comtrade, vista previa pública sin clave): un solo período por llamada (periodo), tope de 500 filas, un límite de ~1 llamada cada 2 s que se reintenta solo, y solo códigos (sin nombres); socio 0 = Mundo, cmd = TOTAL o código HS. imf: estadísticas del FMI vía SDMX (190 flujos: precios, balanza de pagos, tipo de cambio, finanzas públicas, dinero y banca); indicador es el id del flujo (vacío con query lista los flujos) y clave la clave SDMX, cuyo orden de dimensiones cambia por flujo y viene en la respuesta; sin clave trae todo el país, con las últimas observaciones. who: Global Health Observatory de la OMS (~3.000 indicadores anuales por sexo y edad, p. ej. WHOSIS_000001 esperanza de vida al nacer); vacío con query busca indicadores. ilo: estadísticas laborales de ILOSTAT (>1.200 flujos, p. ej. UNE_DEAP_SEX_AGE_RT desempleo por sexo y edad); las claves cortas se completan con comodines. unhcr: población refugiada y solicitante de asilo en Ecuador por año, desde desde/hasta; socio = país de origen (VEN) o 'todos' para una fila por origen. Fuente ember: datos eléctricos de Ember vía Our World in Data (CC BY 4.0), anuales o mensuales desde 2019: generación y participación por fuente, per cápita, demanda, importaciones netas e intensidad de carbono; indicador = métrica/fuente (generation/hydro, by_source/total, carbon_intensity). Fuente unicef: el almacén de datos de UNICEF vía SDMX (46 flujos: mortalidad infantil CME, nutrición, vacunación, agua y saneamiento, educación, protección infantil, pobreza infantil); indicador es el id del flujo (vacío con query lista los flujos); sin clave trae todos los indicadores del flujo para el país, y una clave como ECU.CME_MRY0T4 (mortalidad de menores de cinco años) acota."
+        "long_description": "Trae una serie de una fuente internacional filtrada a Ecuador. wdi: World Development Indicators del Banco Mundial (más de 1.400 series anuales); con indicador (p. ej. EG.ELC.ACCS.ZS acceso a electricidad) devuelve la serie, con solo query (en inglés) busca en el catálogo; los años sin valor se omiten y se cuentan; base lee otra base de datos del Banco Mundial por la misma ruta, por id o código (3 o WGI, gobernanza, con ids como GOV_WGI_CC.EST, comprobada para Ecuador; también listadas y sin comprobar: 14 género, 16 salud, 20 deuda pública trimestral, 28 Findex), base=lista las enumera (71) y las Estadísticas de Deuda Internacional (6) listan su catálogo pero no devuelven series por esta ruta. pip: Plataforma de Pobreza y Desigualdad del Banco Mundial, una fila por año con encuesta (Ecuador 1987-2025): tasa de pobreza con la línea internacional, brecha y severidad, Gini, media y mediana; tasas y Gini son fracciones (0,0342 = 3,42 %), las filas de 1987, 1995 y 1998 son solo urbanas y tramo_comparable marca los tramos no comparables entre sí; son estimaciones de años con encuesta, no interpoladas. irena: capacidad instalada (MW) y generación (GWh) por tecnología de IRENASTAT, desde 2000, conectada o no a la red. xm: energía horaria en la interconexión Colombia-Ecuador según XM, sumada por día o mes desde 2003; requiere desde y hasta (máximo 366 días); los días sin flujo aparecen con 0 GWh, así que la suspensión de octubre de 2024 se ve como ceros. comtrade: comercio de mercancías de Ecuador con un socio en USD (UN Comtrade, vista previa pública sin clave): un solo período por llamada (periodo), tope de 500 filas, un límite de ~1 llamada cada 2 s que se reintenta solo, y solo códigos (sin nombres); socio 0 = Mundo, cmd = TOTAL o código HS. imf: estadísticas del FMI vía SDMX (190 flujos: precios, balanza de pagos, tipo de cambio, finanzas públicas, dinero y banca); indicador es el id del flujo (vacío con query lista los flujos) y clave la clave SDMX, cuyo orden de dimensiones cambia por flujo y viene en la respuesta; sin clave trae todo el país, con las últimas observaciones. who: Global Health Observatory de la OMS (~3.000 indicadores anuales por sexo y edad, p. ej. WHOSIS_000001 esperanza de vida al nacer); vacío con query busca indicadores. ilo: estadísticas laborales de ILOSTAT (>1.200 flujos, p. ej. UNE_DEAP_SEX_AGE_RT desempleo por sexo y edad); las claves cortas se completan con comodines. unhcr: población refugiada y solicitante de asilo en Ecuador por año, desde desde/hasta; socio = país de origen (VEN) o 'todos' para una fila por origen. Fuente ember: datos eléctricos de Ember vía Our World in Data (CC BY 4.0), anuales o mensuales desde 2019: generación y participación por fuente, per cápita, demanda, importaciones netas e intensidad de carbono; indicador = métrica/fuente (generation/hydro, by_source/total, carbon_intensity). Fuente unicef: el almacén de datos de UNICEF vía SDMX (46 flujos: mortalidad infantil CME, nutrición, vacunación, agua y saneamiento, educación, protección infantil, pobreza infantil); indicador es el id del flujo (vacío con query lista los flujos); sin clave trae todos los indicadores del flujo para el país, y una clave como ECU.CME_MRY0T4 (mortalidad de menores de cinco años) acota. Fuente uis: el Instituto de Estadística de la UNESCO (unos 5.300 indicadores anuales de educación, ciencia y tecnología, cultura y demografía); indicador es el código (p. ej. CR.1, tasa de finalización de primaria), vacío con query (en inglés) busca por código, nombre o tema, y desde/hasta filtran años."
       },
       {
         "name": "get_clima_nasa_power",

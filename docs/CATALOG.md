@@ -531,12 +531,12 @@ descripciones de `tools/*.py`; no editar a mano.
 - `search_cepalstat_indicadores`: Search CEPALSTAT's 2,059 regional indicators (demographic, economic, environmental, SDG). Next: get_cepalstat_indicador for Ecuador's values.
 - `get_cepalstat_indicador`: Observations of one CEPALSTAT indicator for one country (Ecuador by default), with dimension ids decoded to labels. Take indicator_id from search_cepalstat_indicadores.
 
-## Series internacionales con Ecuador: Banco Mundial (WDI, otras bases y PIP de pobreza y desigualdad), IRENA, Ember, XM Colombia, UN Comtrade, FMI, OMS, OIT, ACNUR, UNICEF
+## Series internacionales con Ecuador: Banco Mundial (WDI, otras bases y PIP de pobreza y desigualdad), IRENA, Ember, XM Colombia, UN Comtrade, FMI, OMS, OIT, ACNUR, UNICEF, UNESCO UIS
 
 - Id: `series_internacionales`
 - Base: https://api.worldbank.org/v2
 
-- `get_serie_internacional`: International series for Ecuador via `fuente`: wdi (World Bank; `base` = its other databases), pip (poverty, Gini), irena, ember (power), xm (Colombia flows), comtrade (trade), imf, who (health), ilo (labour), unhcr (refugees), unicef (children). Without indicador, wdi/who/imf/ilo/unicef list their catalog (set query).
+- `get_serie_internacional`: International series for Ecuador via `fuente`: wdi (World Bank; `base` = its other databases), pip (poverty, Gini), irena, ember (power), xm (Colombia flows), comtrade (trade), imf, who (health), ilo (labour), unhcr (refugees), unicef (children), uis (education). Without indicador, wdi/who/imf/ilo/unicef/uis list their catalog (set query).
 
 ## NASA POWER (clima diario y mensual de satélite y modelo, por cantón o coordenada)
 
