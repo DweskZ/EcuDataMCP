@@ -1080,10 +1080,10 @@
           },
           {
             "id": "series-internacionales",
-            "name": "Series internacionales (WDI, PIP, IRENA, Ember, XM, Comtrade, FMI, OMS, OIT, ACNUR, UNICEF)",
+            "name": "Series internacionales (WDI, PIP, IRENA, Ember, XM, Comtrade, FMI, OMS, OIT, ACNUR, UNICEF, UIS)",
             "tag": "Internacional",
-            "description": "Banco Mundial WDI (y otras de sus 71 bases, como gobernanza), su Plataforma de Pobreza y Desigualdad (PIP: pobreza y Gini por año con encuesta), IRENA, el mix eléctrico mensual de Ember, flujos Colombia-Ecuador de XM, comercio bilateral de UN Comtrade, series del FMI, salud de la OMS, empleo de la OIT, refugio del ACNUR e infancia de UNICEF (mortalidad infantil, nutrición, vacunación, agua y saneamiento); Ecuador por defecto",
-            "coverage": "api.worldbank.org, pxweb.irena.org, servapibi.xm.com.co, comtradeapi.un.org, api.imf.org, ghoapi.azureedge.net, sdmx.ilo.org, api.unhcr.org, sdmx.data.unicef.org",
+            "description": "Banco Mundial WDI (y otras de sus 71 bases, como gobernanza), su Plataforma de Pobreza y Desigualdad (PIP: pobreza y Gini por año con encuesta), IRENA, el mix eléctrico mensual de Ember, flujos Colombia-Ecuador de XM, comercio bilateral de UN Comtrade, series del FMI, salud de la OMS, empleo de la OIT, refugio del ACNUR, infancia de UNICEF (mortalidad infantil, nutrición, vacunación, agua y saneamiento) y educación, ciencia y cultura del Instituto de Estadística de la UNESCO; Ecuador por defecto",
+            "coverage": "api.worldbank.org, pxweb.irena.org, servapibi.xm.com.co, comtradeapi.un.org, api.imf.org, ghoapi.azureedge.net, sdmx.ilo.org, api.unhcr.org, sdmx.data.unicef.org, api.uis.unesco.org",
             "url": "https://databank.worldbank.org/source/world-development-indicators",
             "status": "live"
           }

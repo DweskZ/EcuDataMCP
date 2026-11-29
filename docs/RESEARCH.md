@@ -7842,6 +7842,27 @@ mostró antes de escribir el analizador.
 - No se comparó con las series de la OMS y del WDI que cubren mortalidad
   infantil, vacunación y nutrición, ni se leyeron los términos de uso.
 
+### UNESCO UIS
+
+- **Catálogo.** `api.uis.unesco.org/api/public/definitions/indicators` devolvió
+  5.302 indicadores (2.008.271 bytes, servidos desde CloudFront) en cuatro temas:
+  EDUCATION, SCIENCE_TECHNOLOGY_INNOVATION, CULTURE y
+  DEMOGRAPHIC_SOCIOECONOMIC. Cada uno trae código, nombre, tema, fecha de la
+  última publicación ("November 2026 Data Release") y los años que cubre.
+- **Datos.** `/data/indicators?indicator=CR.1&geoUnit=ECU&start=2018&end=2022&indicatorMetadata=true`
+  devolvió cinco registros (`year`, `value`, `magnitude`, `qualifier`; los dos
+  últimos nulos) y, con `indicatorMetadata`, el nombre y una definición larga
+  del glosario. Sin `start`/`end` la serie empieza en 2000. Los valores son de
+  precisión simple (98.19999694824219 por 98,2); el cliente los recorta a seis
+  cifras significativas.
+- **Código inexistente.** `indicator=NOPE.X` responde 200 con `records` vacío y
+  `{"code":"UIS::HINT::001","message":"The indicator could not be found, NOPE.X"}`
+  en `hints`; el cliente muestra ese mensaje.
+- **Valor comprobado.** Tasa de finalización de primaria de Ecuador (`CR.1`):
+  98,8 % en 2023.
+- No se leyeron los términos de uso de la API ni se compararon sus series con
+  las de educación de WDI y CEPALSTAT.
+
 ## Archivo del roadmap (2026-11-24)
 
 El 2026-11-24 se limpió [ROADMAP.md](ROADMAP.md). Las filas de ese archivo que ya

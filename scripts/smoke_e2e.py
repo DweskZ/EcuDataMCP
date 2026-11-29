@@ -608,6 +608,11 @@ async def main() -> int:
                 },
                 ["Under-five mortality rate"],
             ),
+            (
+                "get_serie_internacional",
+                {"fuente": "uis", "indicador": "CR.1", "desde": "2020", "format": "json"},
+                ["Completion rate"],
+            ),
             ("get_sipa_resumen_indicadores", {"anio": 2024, "format": "json"}, []),
             # -- fixed public RUC (Corporación Favorita, a large company that
             # is in every registry these tools read), so the lookups never

@@ -4,6 +4,19 @@
 
 88 tools in the default profile (none new). Fixes from a review of 0.15.3.
 
+- **`get_serie_internacional`: UNESCO Institute for Statistics (`fuente="uis"`).**
+  Reads `api.uis.unesco.org/api/public`, no key. Without `indicador` it
+  searches the 5,302-indicator catalog by code, name or theme (education,
+  science and technology, culture, demography; each entry with the years it
+  covers); with a code such as `CR.1` (primary completion rate) it returns the
+  yearly series for the country, filtered by `desde`/`hasta`, with the
+  source's qualifier when present. The API stores single-precision floats, so
+  values are trimmed to six significant digits (98.2, not 98.19999694824219).
+  An unknown code is reported with the API's own hint. Checked live on
+  2026-11-29 (Ecuador's primary completion rate, 98.8% in 2023). The terms of
+  use were not read, and the series were not compared with the education
+  indicators in WDI and CEPALSTAT. No new tool: still 88.
+
 - **`get_serie_internacional`: UNICEF's data warehouse (`fuente="unicef"`).**
   Reads `sdmx.data.unicef.org` over SDMX, no key, with the same pattern as
   `imf` and `ilo`: without `indicador` it lists the 46 dataflows (child
