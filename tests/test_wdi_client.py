@@ -219,3 +219,176 @@ async def test_transient_server_error_retries(httpx_mock, monkeypatch):
     result = await client.get_indicador("EG.ELC.ACCS.ZS")
     assert result["total_registros"] == 2
     assert len(httpx_mock.get_requests()) == 2
+
+
+# -- other World Bank databases (`base`) ---------------------------------------
+
+# Rows of /v2/sources as returned on 2026-11-29, trimmed to four databases.
+_SOURCES = [
+    {"page": "1", "pages": "1", "per_page": "200", "total": "71"},
+    [
+        {
+            "id": "2",
+            "name": "World Development Indicators",
+            "code": "WDI",
+            "lastupdated": "2026-11-11",
+        },
+        {
+            "id": "3",
+            "name": "Worldwide Governance Indicators",
+            "code": "WGI",
+            "lastupdated": "2026-09-25",
+        },
+        {
+            "id": "6",
+            "name": "International Debt Statistics",
+            "code": "IDS",
+            "lastupdated": "2026-11-05",
+        },
+        {
+            "id": "81",
+            "name": " International Debt Statistics: DSSI",
+            "code": "DSI",
+            "lastupdated": "2026-11-05",
+        },
+    ],
+]
+_SOURCES_URL = "https://api.worldbank.org/v2/sources?format=json&per_page=200"
+
+_WGI_NAME = "Control of Corruption - Governance estimate (approx. -2.5 to +2.5)"
+_WGI_SERIES = [
+    {
+        "page": 1,
+        "pages": 1,
+        "per_page": 1000,
+        "total": 3,
+        "sourceid": "3",
+        "lastupdated": "2026-09-25",
+    },
+    [
+        {
+            "indicator": {"id": "GOV_WGI_CC.EST", "value": _WGI_NAME},
+            "country": {"id": "EC", "value": "Ecuador"},
+            "countryiso3code": "ECU",
+            "date": "2024",
+            "value": -0.7738678,
+        },
+        {
+            "indicator": {"id": "GOV_WGI_CC.EST", "value": _WGI_NAME},
+            "country": {"id": "EC", "value": "Ecuador"},
+            "countryiso3code": "ECU",
+            "date": "2023",
+            "value": -0.7051855,
+        },
+        {
+            "indicator": {"id": "GOV_WGI_CC.EST", "value": _WGI_NAME},
+            "country": {"id": "EC", "value": "Ecuador"},
+            "countryiso3code": "ECU",
+            "date": "2022",
+            "value": -0.6549298,
+        },
+    ],
+]
+_WGI_URL = "https://api.worldbank.org/v2/country/ECU/indicator/GOV_WGI_CC.EST"
+
+
+@pytest.fixture(autouse=True)
+def clear_bases_cache():
+    client._bases_cache.clear()
+    yield
+    client._bases_cache.clear()
+
+
+async def test_list_bases_trims_names_and_filters(httpx_mock):
+    httpx_mock.add_response(url=_SOURCES_URL, json=_SOURCES)
+
+    everything = await client.list_bases()
+    debt = await client.list_bases(query="debt")
+
+    assert everything["total_bases"] == 4
+    assert [b["base"] for b in debt["bases"]] == [6, 81]
+    assert debt["bases"][1]["nombre"] == "International Debt Statistics: DSSI"
+    assert len(httpx_mock.get_requests()) == 1
+
+
+async def test_series_from_another_base_names_it_by_id_or_code(httpx_mock):
+    httpx_mock.add_response(url=_SOURCES_URL, json=_SOURCES)
+    httpx_mock.add_response(url=f"{_WGI_URL}?format=json&per_page=1000&source=3", json=_WGI_SERIES)
+
+    by_id = await client.get_indicador("GOV_WGI_CC.EST", base="3")
+    by_code = await client.get_indicador("GOV_WGI_CC.EST", base="wgi")
+
+    assert by_id["serie"] == [
+        {"anio": 2022, "valor": -0.6549298},
+        {"anio": 2023, "valor": -0.7051855},
+        {"anio": 2024, "valor": -0.7738678},
+    ]
+    assert by_id["base"] == 3
+    assert by_id["source"] == "Worldwide Governance Indicators — Banco Mundial"
+    assert by_id["url_fuente"].endswith("GOV_WGI_CC.EST?source=3&format=json")
+    assert by_code == by_id
+    # One sources list, one series call: the second read came from the cache.
+    assert len(httpx_mock.get_requests()) == 2
+
+
+async def test_default_route_sends_no_source_and_reports_base_2(httpx_mock):
+    httpx_mock.add_response(url=f"{_SERIES_URL}?format=json&per_page=1000", json=_SERIES)
+
+    result = await client.get_indicador("EG.ELC.ACCS.ZS")
+    explicit = await client.get_indicador("EG.ELC.ACCS.ZS", base="2")
+
+    assert result["base"] == 2
+    assert result["source"] == "World Development Indicators — Banco Mundial"
+    assert explicit == result
+    assert len(httpx_mock.get_requests()) == 1
+
+
+async def test_an_unknown_base_points_to_the_list(httpx_mock):
+    httpx_mock.add_response(url=_SOURCES_URL, json=_SOURCES)
+
+    with pytest.raises(ValueError, match="base='lista'"):
+        await client.get_indicador("GOV_WGI_CC.EST", base="999")
+
+
+async def test_catalog_of_another_base_is_separate_from_wdi(httpx_mock):
+    wgi_catalog = [
+        {"page": 1, "pages": 1, "per_page": "5000", "total": 1},
+        [
+            {
+                "id": "GOV_WGI_CC.EST",
+                "name": _WGI_NAME,
+                "source": {"id": "3", "value": "Worldwide Governance Indicators"},
+                "sourceNote": "",
+                "sourceOrganization": "",
+            }
+        ],
+    ]
+    httpx_mock.add_response(url=_SOURCES_URL, json=_SOURCES)
+    httpx_mock.add_response(
+        url="https://api.worldbank.org/v2/indicator?source=3&format=json&per_page=5000",
+        json=wgi_catalog,
+    )
+    httpx_mock.add_response(
+        url="https://api.worldbank.org/v2/indicator?source=2&format=json&per_page=5000",
+        json=_CATALOG,
+    )
+
+    governance = await client.search_indicadores(query="corruption", base="WGI")
+    wdi = await client.search_indicadores(query="corruption")
+
+    assert [i["indicador"] for i in governance["indicadores"]] == ["GOV_WGI_CC.EST"]
+    assert governance["base"] == 3
+    assert wdi["indicadores"] == []
+    assert wdi["base"] == 2
+
+
+async def test_a_catalog_longer_than_one_page_is_read_to_the_end(httpx_mock):
+    first = [{"page": 1, "pages": 2, "per_page": "5000", "total": 2}, [_CATALOG[1][0]]]
+    second = [{"page": 2, "pages": 2, "per_page": "5000", "total": 2}, [_CATALOG[1][1]]]
+    base_url = "https://api.worldbank.org/v2/indicator?source=2&format=json&per_page=5000"
+    httpx_mock.add_response(url=base_url, json=first)
+    httpx_mock.add_response(url=f"{base_url}&page=2", json=second)
+
+    result = await client.search_indicadores(query="")
+
+    assert result["total_catalogo"] == 2

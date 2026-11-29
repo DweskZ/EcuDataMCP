@@ -7781,6 +7781,43 @@ mostró antes de escribir el analizador.
 - Los nombres traen acentos sin codificar (`Boletín`); el cliente devuelve el
   enlace con el camino codificado.
 
+### Banco Mundial: otras bases y PIP
+
+- **71 bases.** `api.worldbank.org/v2/sources?format=json&per_page=100` devolvió
+  71 (WDI 2, gobernanza 3, deuda internacional 6, género 14, salud y nutrición
+  16, deuda pública trimestral 20, Findex 28...). Algunos nombres traen un espacio
+  inicial.
+- **Gobernanza (3) responde por la ruta de siempre.** El catálogo
+  (`/v2/indicator?source=3`, 36 indicadores) usa ids como `GOV_WGI_CC.EST`, no los
+  `CC.EST` que se esperaban (con ese id la API contestó "The provided parameter
+  value is not valid"). `/v2/country/ECU/indicator/GOV_WGI_CC.EST?source=3&date=2020:2024`
+  devolvió cinco años (2024: -0,774) y la cabecera trae `sourceid`. Sin `source`
+  la API encontró el mismo id, así que el parámetro sirve para desambiguar.
+- **Deuda internacional (6) no sirve por esta ruta.** Su catálogo se lista
+  (577 indicadores, `BN.CAB.XOKA.CD` entre ellos), pero un id de ese catálogo con
+  `source=6` devolvió "The indicator was not found. It may have been deleted or
+  archived" (también `DT.DOD.DECT.CD`). Tiene una dimensión de área contraparte
+  que esta ruta no expresa; no se probó la ruta `/sources/6/...`. La deuda
+  externa sigue en WDI.
+- **Deuda pública trimestral (20).** El catálogo lista 564 indicadores
+  (`DP.DOD.DECD.CR.BC` ...); la serie probada (`DP.DOD.DECD.CR.CG.Z1`) no trajo
+  filas para Ecuador en 2023-2026, así que no se vio el formato de período
+  trimestral de esta base. El cliente ya conserva etiquetas como `2020Q1`.
+- No se probaron género (14), salud (16) ni Findex (28).
+- **PIP.** `api.worldbank.org/pip/v1/pip?country=ECU&year=all` devolvió 29 filas
+  (26.128 bytes, JSON, sin llave): años de encuesta 1987-2025, ENEMDU desde 2003
+  (antes EPED y ECV), bienestar siempre `income`. La línea de pobreza es 3 en
+  todas las filas. `headcount` y `gini` son fracciones. 1987, 1995 y 1998 son
+  solo urbanos; `comparable_spell` separa 1987, 1994, 1995, 1998, 1999, 2000,
+  2003-2006 y 2007-2025. `pip-info` lista versiones de datos con PPA 2021 y
+  2017 (la más nueva `20260922_2021_01_02_PROD`); no se pidió una versión, así
+  que la fila trae lo que la API da por defecto, y no se confirmó contra la
+  documentación de PIP que `mean` y `median` sean por persona al día (así se
+  informan). No se comparó con las series `SI.POV.*` de WDI, que son un
+  solapamiento probable.
+- No se expuso la línea de pobreza (`povline`) ni `fill_gaps`: la herramienta
+  devuelve solo las estimaciones de años con encuesta a la línea por defecto.
+
 ## Archivo del roadmap (2026-11-24)
 
 El 2026-11-24 se limpió [ROADMAP.md](ROADMAP.md). Las filas de ese archivo que ya

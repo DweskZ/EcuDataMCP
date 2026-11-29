@@ -581,6 +581,22 @@ async def main() -> int:
                 {"fuente": "wdi", "indicador": "NY.GDP.MKTP.CD", "ultimos": 3, "format": "json"},
                 [],
             ),
+            (
+                "get_serie_internacional",
+                {
+                    "fuente": "wdi",
+                    "base": "3",
+                    "indicador": "GOV_WGI_CC.EST",
+                    "desde": "2022",
+                    "format": "json",
+                },
+                ["Worldwide Governance Indicators"],
+            ),
+            (
+                "get_serie_internacional",
+                {"fuente": "pip", "desde": "2020", "format": "json"},
+                ["ENEMDU"],
+            ),
             ("get_sipa_resumen_indicadores", {"anio": 2024, "format": "json"}, []),
             # -- fixed public RUC (Corporación Favorita, a large company that
             # is in every registry these tools read), so the lookups never

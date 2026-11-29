@@ -531,12 +531,12 @@ descripciones de `tools/*.py`; no editar a mano.
 - `search_cepalstat_indicadores`: Search CEPALSTAT's 2,059 regional indicators (demographic, economic, environmental, SDG). Next: get_cepalstat_indicador for Ecuador's values.
 - `get_cepalstat_indicador`: Observations of one CEPALSTAT indicator for one country (Ecuador by default), with dimension ids decoded to labels. Take indicator_id from search_cepalstat_indicadores.
 
-## Series internacionales con Ecuador: Banco Mundial WDI, IRENA, Ember, XM Colombia, UN Comtrade, FMI, OMS, OIT, ACNUR
+## Series internacionales con Ecuador: Banco Mundial (WDI, otras bases y PIP de pobreza y desigualdad), IRENA, Ember, XM Colombia, UN Comtrade, FMI, OMS, OIT, ACNUR
 
 - Id: `series_internacionales`
 - Base: https://api.worldbank.org/v2
 
-- `get_serie_internacional`: International series for Ecuador via `fuente`: wdi (World Bank), irena (electricity), ember (monthly power mix), xm (Colombia-Ecuador flows), comtrade (UN bilateral trade), imf (IMF SDMX), who (health), ilo (ILOSTAT labour), unhcr (refugees/asylum). Without indicador/flow, wdi/who/imf/ilo list their catalog (set query).
+- `get_serie_internacional`: International series for Ecuador via `fuente`: wdi (World Bank; `base` picks another of its databases), pip (poverty and Gini), irena (electricity), ember (power mix), xm (Colombia flows), comtrade (UN trade), imf, who (health), ilo (labour), unhcr (refugees). Without indicador/flow, wdi/who/imf/ilo list their catalog (set query).
 
 ## NASA POWER (clima diario y mensual de satélite y modelo, por cantón o coordenada)
 
