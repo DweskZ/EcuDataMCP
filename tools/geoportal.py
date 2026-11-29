@@ -29,7 +29,7 @@ from helpers.logging import log_tool
 from helpers.result_types import ResultadoBusqueda, ResultadoTabla
 from helpers.tool_meta import READ_ONLY
 
-Fuente = Literal["inamhi", "mag", "igm", "maate", "arconel", "celec", "msp"]
+Fuente = Literal["inamhi", "mag", "igm", "maate", "arconel", "celec", "msp", "guayaquil"]
 
 _NOMBRES = {
     "inamhi": "Geoportal INAMHI",
@@ -39,8 +39,9 @@ _NOMBRES = {
     "arconel": "ARCONEL (ArcGIS, SISDAT)",
     "celec": "CELEC EP (ArcGIS)",
     "msp": "Ministerio de Salud Pública (ArcGIS)",
+    "guayaquil": "Municipio de Guayaquil (ArcGIS)",
 }
-_ARCGIS = ("arconel", "celec", "msp")
+_ARCGIS = ("arconel", "celec", "msp", "guayaquil")
 
 
 async def _search(fuente: str, query: str, solo_wfs: bool, categoria: str) -> dict[str, Any]:
@@ -81,7 +82,8 @@ async def _sample(
         return {**result, "fuente": fuente}
     if filtro or offset or agrupar or sumar:
         raise ValueError(
-            "filtro, offset, agrupar y sumar solo aplican a las fuentes arconel, celec y msp."
+            "filtro, offset, agrupar y sumar solo aplican a las fuentes ArcGIS "
+            "(arconel, celec, msp, guayaquil)."
         )
     client = {"inamhi": inamhi_client, "igm": igm_client, "maate": maate_client}.get(
         fuente, sipa_geoportal_client
@@ -92,13 +94,13 @@ async def _sample(
 
 def register_geoportal_tools(mcp: MCPServer) -> None:
     @mcp.tool(
-        title="Buscar capas de un geoportal (INAMHI, MAG, IGM, MAATE, ARCONEL, CELEC o MSP)",
+        title="Buscar capas de un geoportal (INAMHI, MAG, IGM, MAATE, ARCONEL, CELEC, MSP o Guayaquil)",
         description=(
             "Search layers of a geoportal: inamhi (rainfall, watersheds), mag (agro "
             "zoning, rural cadastre), igm (base cartography 1:1M to 1:25k), maate "
             "(deforestation, land cover 1990-2024, protected areas), arconel (energy "
-            "balance, billing, plants, grid), celec (plants, transmission) or msp "
-            "(health facilities, indicators)."
+            "balance, billing, plants, grid), celec (plants, transmission), msp "
+            "(health facilities, indicators) or guayaquil (land use, hazards)."
         ),
         annotations=READ_ONLY,
     )
@@ -158,17 +160,27 @@ def register_geoportal_tools(mcp: MCPServer) -> None:
         - celec: CELEC EP's ArcGIS portal, curated to its 40 generation plants
           and the March 2025 transmission network (snt_*). Its Survey123
           forms and results are excluded on purpose.
+        - guayaquil: the Municipality of Guayaquil's ArcGIS Online layers (15
+          curated of its 331 services): parroquias_urbanas, uso_suelo_urbano,
+          uso_suelo_rural, uso_suelo_cabeceras_parroquiales,
+          clasificacion_suelo_urbano, susceptibilidad_deslizamientos,
+          eventos_inundacion, puntos_inundacion_basura,
+          amenaza_incendios_forestales, aceleracion_suelo_pga,
+          equipamientos_salud, equipamientos_educativos, cuarteles_bomberos,
+          mercados_municipales, estructura_vial_urbana. Layers with personal
+          data (plot owners and debts, cameras, Survey123 forms) are not
+          reachable. Same filtro/sumar/agrupar as arconel.
 
         Each layer carries `capa`, the id to pass to get_capa_geo_datos.
         GeoServer layers carry `wfs_disponible` (raster/WMS-only layers have
         no attribute data); every ArcGIS layer is queryable.
 
         Args:
-            fuente: inamhi, mag, igm, maate, arconel, celec or msp.
+            fuente: inamhi, mag, igm, maate, arconel, celec, msp or guayaquil.
             query: Free text matched (accent-insensitive) against the layer's
                 id, name, title or abstract. Empty returns all layers.
             solo_wfs: Only return layers with WFS (attribute data). Ignored
-                for arconel, celec and msp.
+                for the ArcGIS sources (arconel, celec, msp, guayaquil).
             categoria: mag: one of its 8 categories. igm: scale (nacional, 50k
                 or 25k). Ignored for the other sources.
             format: text | json
@@ -213,7 +225,7 @@ def register_geoportal_tools(mcp: MCPServer) -> None:
         description=(
             "Attributes of a layer from search_capas_geo, geometry dropped. "
             "GeoServer (inamhi, mag, igm, maate): a sample of up to 20 features. ArcGIS "
-            "(arconel, celec, msp): up to 500 rows with a SQL filtro and offset, or "
+            "(arconel, celec, msp, guayaquil): up to 500 rows with a SQL filtro and offset, or "
             "server-side sums by group (sumar, agrupar)."
         ),
         annotations=READ_ONLY,
@@ -237,7 +249,7 @@ def register_geoportal_tools(mcp: MCPServer) -> None:
         as INAMHI's wrf_tiempo_* grids, or MAG stores with WFS disabled)
         raise an error.
 
-        arconel, celec, msp: an ArcGIS REST query. `filtro` is a SQL where clause
+        arconel, celec, msp, guayaquil: an ArcGIS REST query. `filtro` is a SQL where clause
         on the layer's fields (listed in `campos`), e.g. "Anio = 2024 AND
         IdMes = 4" or "Empresa LIKE 'CNEL%'"; `total_features_en_capa` is
         the count matching it and `hay_mas` says whether to page on with
@@ -252,19 +264,19 @@ def register_geoportal_tools(mcp: MCPServer) -> None:
         type is kept.
 
         Args:
-            fuente: inamhi, mag, igm, maate, arconel, celec or msp.
+            fuente: inamhi, mag, igm, maate, arconel, celec, msp or guayaquil.
             capa: The layer's `capa` from search_capas_geo (INAMHI:
                 "geonode:..." name; IGM: "workspace:name", e.g.
                 nacional_2024:poblado_p_2024; MAATE: "mae_ide:name", e.g.
                 mae_ide:v_fa210_snap_a; MAG: "categoria/store/name"; ArcGIS: the
                 short id, e.g. balance_energia).
             count: Features to fetch: 1-20 for inamhi/mag/igm/maate, 1-500 for
-                arconel/celec/msp (default 5).
-            filtro: arconel/celec/msp only: SQL where clause; empty for all rows.
-            offset: arconel/celec/msp only: rows (or groups) to skip when paging.
-            agrupar: arconel/celec/msp only: comma-separated fields to group by;
+                arconel/celec/msp/guayaquil (default 5).
+            filtro: ArcGIS sources only: SQL where clause; empty for all rows.
+            offset: ArcGIS sources only: rows (or groups) to skip when paging.
+            agrupar: ArcGIS sources only: comma-separated fields to group by;
                 needs `sumar`.
-            sumar: arconel/celec/msp only: comma-separated numeric fields to sum.
+            sumar: ArcGIS sources only: comma-separated numeric fields to sum.
             format: text | json
         """
         try:

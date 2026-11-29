@@ -566,6 +566,12 @@ def _all_fuentes() -> dict:
                 "tools": ["get_serie_internacional"],
             },
             {
+                "id": "guayaquil",
+                "nombre": "Municipio de Guayaquil (ArcGIS Online: uso de suelo, amenazas, equipamientos)",
+                "base": "https://services7.arcgis.com/NWWHhu45fOJtCgG3/arcgis/rest/services",
+                "tools": ["search_capas_geo", "get_capa_geo_datos"],
+            },
+            {
                 "id": "nasa_power",
                 "nombre": "NASA POWER (clima diario y mensual de satélite y modelo, por cantón o coordenada)",
                 "base": "https://power.larc.nasa.gov/api/temporal",

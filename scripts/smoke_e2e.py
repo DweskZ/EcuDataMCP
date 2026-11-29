@@ -570,6 +570,11 @@ async def main() -> int:
                 ["lluvia"],
             ),
             ("get_tiempo_inamhi", {"canton": "Quito", "format": "json"}, ["tiempo_real"]),
+            (
+                "get_capa_geo_datos",
+                {"fuente": "guayaquil", "capa": "cuarteles_bomberos", "count": 1, "format": "json"},
+                ["CAPACIDAD"],
+            ),
             ("search_cortes", {"distribuidora": "eeq", "format": "json"}, []),
             ("search_cortes", {"distribuidora": "centrosur", "format": "json"}, []),
             ("search_infomies_bases_mensuales", {"serie": "anc", "format": "json"}, []),

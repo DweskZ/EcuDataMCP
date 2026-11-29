@@ -40,6 +40,20 @@
             "status": "live"
           }
         ]
+      },
+      {
+        "name": "Municipality of Guayaquil",
+        "sources": [
+          {
+            "id": "guayaquil-arcgis",
+            "name": "Municipality of Guayaquil ArcGIS layers",
+            "tag": "ArcGIS",
+            "description": "15 curated layers: urban parish boundaries, urban, rural and parish-seat land use, urban land classification, landslide susceptibility, flood events, points prone to flooding from piled-up garbage, wildfire hazard, peak ground acceleration (PGA), health and education facilities, fire stations, municipal markets and the urban road network; layers with personal data left out; tools search_capas_geo and get_capa_geo_datos with fuente=\"guayaquil\"",
+            "coverage": "services7.arcgis.com",
+            "url": "https://www.guayaquil.gob.ec/",
+            "status": "live"
+          }
+        ]
       }
     ],
     "color": "#334155"

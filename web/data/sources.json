@@ -40,6 +40,20 @@
             "status": "live"
           }
         ]
+      },
+      {
+        "name": "Municipio de Guayaquil",
+        "sources": [
+          {
+            "id": "guayaquil-arcgis",
+            "name": "Capas ArcGIS del Municipio de Guayaquil",
+            "tag": "ArcGIS",
+            "description": "15 capas curadas: límites de parroquias urbanas, uso de suelo urbano, rural y de cabeceras parroquiales, clasificación del suelo urbano, susceptibilidad a deslizamientos, eventos de inundación, puntos vulnerables a inundación por basura, amenaza de incendios forestales, aceleración máxima del suelo (PGA), equipamientos de salud y educativos, cuarteles de bomberos, mercados municipales y estructura vial urbana; sin las capas con datos personales; tools search_capas_geo y get_capa_geo_datos con fuente=\"guayaquil\"",
+            "coverage": "services7.arcgis.com",
+            "url": "https://www.guayaquil.gob.ec/",
+            "status": "live"
+          }
+        ]
       }
     ],
     "color": "#334155"
