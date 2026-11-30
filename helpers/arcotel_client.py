@@ -67,6 +67,7 @@ from typing import Any
 from helpers.cache import TtlCache
 from helpers.csv_reader import download_bytes
 from helpers.logging import MAIN_LOGGER_NAME
+from helpers.text_utils import SPANISH_MONTHS_ABBR, SPANISH_MONTHS_FULL
 from helpers.text_utils import strip_accents as _strip
 
 logger = logging.getLogger(MAIN_LOGGER_NAME)
@@ -220,34 +221,7 @@ _NAMED_SERIES = {
     "informe_series_tel_fija": "Informe series de telefonía fija",
     "indice_de_valor_agregado_parroquial": "Índice de Valor Agregado Parroquial (IVAP)",
 }
-_MONTH_TOKENS = {
-    "enero",
-    "febrero",
-    "marzo",
-    "abril",
-    "mayo",
-    "junio",
-    "julio",
-    "agosto",
-    "septiembre",
-    "setiembre",
-    "octubre",
-    "noviembre",
-    "diciembre",
-    "ene",
-    "feb",
-    "mar",
-    "abr",
-    "may",
-    "jun",
-    "jul",
-    "ago",
-    "sep",
-    "oct",
-    "nov",
-    "dic",
-    "mes",
-}
+_MONTH_TOKENS = {*SPANISH_MONTHS_FULL, *SPANISH_MONTHS_ABBR, "mes"}
 _series_cache = TtlCache(ttl_seconds=21600.0, max_entries=1, persist="arcotel_series")
 _SERIES_CODE_RE = re.compile(r"\d{1,2}(\.\d{1,2}){1,2}")
 _NOT_SERIES_RE = re.compile(r"observacion|formulario|formato|matriz|copy|reforma|analisis")

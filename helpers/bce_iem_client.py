@@ -32,6 +32,7 @@ from helpers.csv_reader import download_bytes
 from helpers.logging import MAIN_LOGGER_NAME
 from helpers.paths import data_dir
 from helpers.safe_download import safe_stream
+from helpers.text_utils import month_number
 from helpers.text_utils import strip_accents as _strip
 from helpers.user_agent import USER_AGENT
 
@@ -797,35 +798,6 @@ def _year(value: Any) -> int | None:
     return int(match.group(1)) if match else None
 
 
-_MONTHS = {
-    "ene": 1,
-    "enero": 1,
-    "feb": 2,
-    "febrero": 2,
-    "mar": 3,
-    "marzo": 3,
-    "abr": 4,
-    "abril": 4,
-    "may": 5,
-    "mayo": 5,
-    "jun": 6,
-    "junio": 6,
-    "jul": 7,
-    "julio": 7,
-    "ago": 8,
-    "agosto": 8,
-    "sep": 9,
-    "sept": 9,
-    "septiembre": 9,
-    "oct": 10,
-    "octubre": 10,
-    "nov": 11,
-    "noviembre": 11,
-    "dic": 12,
-    "diciembre": 12,
-}
-
-
 # Bare 4-digit integers are accepted as years, so bound them to the range a
 # BCE statistical series can actually cover: a data cell holding 1500 (a
 # value, not a year) must not make its row look like a period header.
@@ -867,8 +839,8 @@ def _period_key_unbounded(value: Any) -> tuple[int, int] | None:
     prefix = text[: year_match.start()].strip(" -/_")
     suffix = text[year_match.end() :].strip(" -/_")
     month_name = prefix or suffix
-    if month_name in _MONTHS:
-        return year, _MONTHS[month_name]
+    if month := month_number(month_name):
+        return year, month
     quarter = re.search(
         r"(?<!\d)([1-4])\s*(?:er|ro|do|to)?\s*(?:trimestre|trim\.?|t)(?:\s|[-/])*"
         r"(\d{4})(?!\d)",
@@ -1041,7 +1013,7 @@ def _year_only(value: Any) -> int | None:
 def _month_name(value: Any) -> int | None:
     if not isinstance(value, str):
         return None
-    return _MONTHS.get(_strip(value).strip().replace(".", "").strip())
+    return month_number(value)
 
 
 _MONTH_RANGE_RE = re.compile(r"^([^\W\d_.]+\.?)\s*[-–]\s*([^\W\d_.]+\.?)$")
