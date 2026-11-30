@@ -35,6 +35,7 @@ import openpyxl
 from helpers.cache import TtlCache
 from helpers.csv_reader import download_bytes
 from helpers.logging import MAIN_LOGGER_NAME
+from helpers.text_utils import month_number
 from helpers.text_utils import strip_accents as _strip
 
 logger = logging.getLogger(MAIN_LOGGER_NAME)
@@ -45,21 +46,6 @@ _BOOK_RE = re.compile(r"^https://online\.fliphtml5\.com/htwhr/(?P<code>[a-z0-9]+
 _TITLE_RE = re.compile(r"(?P<mes>[A-Z]+)\s+(?P<anio>\d{4})\s*$")
 _SPACES_RE = re.compile(r"[ \t]{3,}")
 
-_MESES = {
-    "enero": 1,
-    "febrero": 2,
-    "marzo": 3,
-    "abril": 4,
-    "mayo": 5,
-    "junio": 6,
-    "julio": 7,
-    "agosto": 8,
-    "septiembre": 9,
-    "setiembre": 9,
-    "octubre": 10,
-    "noviembre": 11,
-    "diciembre": 12,
-}
 
 # The index gains one row a month; a published issue never changes.
 _index_cache = TtlCache(ttl_seconds=21600.0, max_entries=1)
@@ -80,7 +66,7 @@ def _parse_index(content: bytes) -> list[dict[str, Any]]:
         url, nombre = str(url).strip(), " ".join(str(nombre).split())
         book = _BOOK_RE.match(url)
         title = _TITLE_RE.search(_strip(nombre, lower=False).upper())
-        mes = _MESES.get(title.group("mes").lower()) if title else None
+        mes = month_number(title.group("mes")) if title else None
         if book is None or mes is None:
             logger.warning("CENACE boletines: fila descartada (%s | %s).", url, nombre)
             continue
