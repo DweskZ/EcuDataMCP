@@ -793,3 +793,22 @@ ni `inconsistencias`, y sin el parámetro `refresh` de `advertencias`.
 - No se revisaron los otros ~300 servicios uno por uno; el catálogo puede
   crecer con la misma revisión de campos.
 
+### Instituto de Investigaciones de la Ciudad (Municipio de Quito)
+
+- (2026-11-30) `investigaciones.quito.gob.ec` es WordPress con la API de medios abierta:
+  380 archivos, 145 PDF (`mime_type=application/pdf`, 2 páginas de 100). No
+  hay una página que liste todas las publicaciones. Cerca de dos tercios de
+  los PDF son de rendición de cuentas (formularios CPCCS, actas, POA,
+  presupuestos, oficios `IIC-AAAA-NNNN`): se filtran por nombre y quedan ~70
+  estudios y boletines. Integrado como `search_archivos(fuente="iic_quito")`.
+- Los archivos llegan a 10-23 KB/s desde fuera de Ecuador y desde la VM de Bogotá; el servidor
+  ignora `Range` (responde 200 con el archivo entero) y un `HEAD` devuelve una
+  página HTML de 2.446 bytes. `read_pdf` desde Render agotó los 300 s con el
+  "Mercado Laboral Anual 2025"; desde la VM de Bogotá ese PDF pasó de 4,58 MB
+  sin terminar en 280 s.
+- El "Boletín Tendencias del Mercado Laboral" (13-03-2025, 15 páginas, 902 KB)
+  se leyó completo desde la VM: cada gráfico cita la ENEMDU anual del INEC
+  (2018-2024) y "Elaboración: Dirección de Estudios Socioeconómicos". La cifra
+  de prensa de desempleo juvenil 17,1 % → 23,3 % (I trimestre 2025 → 2026) no
+  está en ese boletín (allí 17,1 % es el subempleo de las mujeres en 2024).
+
