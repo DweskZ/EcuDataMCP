@@ -1,6 +1,14 @@
 # Plan: reaching geoblocked Ecuadorian sources with free services
 
-Status: proposal (2026-09-29). Nothing here is built yet.
+Status: partly built (checked against the code 2026-11-30; first proposed
+2026-09-29). Built: the Phase 3 opt-in proxy in `helpers/geo_proxy.py`
+(`ECUADOR_MCP_GEO_PROXY`, `ECUADOR_MCP_GEO_HOSTS` with a default host list,
+`proxy_for` used by the CKAN, gob.ec, ANDA, ARCONEL and shared HTTP clients,
+`unreachable_hint` for the shared error text, tests in
+`tests/test_geo_proxy.py`), the `ECUADOR_MCP_HIDE_GEOBLOCKED` and
+`ECUADOR_MCP_HIDE_TOOLS` switches, a LatAm VM (Oracle, Bogotá) and the
+Phase 4 SSH tunnel step in `.github/workflows/smoke.yml`. Not built: the
+Phase 2b snapshot mirror.
 
 ## Problem
 

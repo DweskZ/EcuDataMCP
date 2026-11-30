@@ -1,6 +1,9 @@
 # Supercías financials — plan
 
-Status as of 2026-09-25. Covers `search_ranking` / `get_financials`, backed by
+Status checked against the code 2026-11-30: phases 0 and 2 done; in phase 1
+the packaging and data-dir work is done (`helpers/supercias_financials_build.py`,
+`helpers/paths.data_dir()`), the A/B/C choice is still open; phase 3 parked.
+First written 2026-09-25. Covers `search_ranking` / `get_financials`, backed by
 the local SQLite DB built from the Supercías Ranking export (`bi_ranking.csv`).
 
 ## Phase 0 — resilience (done, branch `supercias-build-resilience`)
@@ -13,7 +16,7 @@ the local SQLite DB built from the Supercías Ranking export (`bi_ranking.csv`).
 - `search_ranking` defaults to the latest year; ambiguous RUCs (~156) list
   their candidate expedientes.
 
-## Phase 1 — decouple building from serving (not started, undecided)
+## Phase 1 — decouple building from serving (packaging done, A/B/C undecided)
 
 Problem: every server instance downloads 356 MB and builds for ~15-20 min, and
 the build only works from a repo checkout (breaks a PyPI install: the build
