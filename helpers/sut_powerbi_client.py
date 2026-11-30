@@ -67,8 +67,8 @@ from typing import Any
 import httpx
 
 from helpers.cache import TtlCache
+from helpers.http_client import base_client, retry
 from helpers.logging import MAIN_LOGGER_NAME
-from helpers.user_agent import USER_AGENT
 
 logger = logging.getLogger(MAIN_LOGGER_NAME)
 
@@ -651,9 +651,7 @@ async def _get_bootstrap(resource_key: str, indicador: str, base: str = _BASE) -
 
         logger.info("Descargando esquema (modelsAndExploration) SUT Power BI: %s", resource_key)
         url = f"{base}/public/reports/{resource_key}/modelsAndExploration"
-        async with httpx.AsyncClient(
-            headers={"User-Agent": USER_AGENT, "X-PowerBI-ResourceKey": resource_key}
-        ) as session:
+        async with base_client(base, headers={"X-PowerBI-ResourceKey": resource_key}) as session:
             resp = await session.get(url, timeout=_TIMEOUT)
             resp.raise_for_status()
             data = resp.json()
@@ -843,20 +841,28 @@ async def _post_querydata_with_retry(
     the same body and resource-key header. Do not retry 4xx responses or
     HTTP-200 semantic query errors, which indicate invalid queries.
     """
-    for attempt in range(_QUERY_RETRIES + 1):
-        try:
-            resp = await session.post(url, json=body, timeout=_TIMEOUT)
-            resp.raise_for_status()
-            return resp.json()
-        except (httpx.TimeoutException, httpx.NetworkError, httpx.RemoteProtocolError):
-            if attempt == _QUERY_RETRIES:
-                raise
-        except httpx.HTTPStatusError as exc:
-            if attempt == _QUERY_RETRIES or exc.response.status_code not in {502, 503, 504}:
-                raise
-        logger.warning("Power BI querydata: error temporal; reintento %s", attempt + 1)
-        await asyncio.sleep(1.0)
-    raise AssertionError("unreachable")
+
+    async def post() -> dict[str, Any]:
+        resp = await session.post(url, json=body, timeout=_TIMEOUT)
+        resp.raise_for_status()
+        return resp.json()
+
+    return await retry(
+        post,
+        attempts=_QUERY_RETRIES + 1,
+        retry_on=(
+            httpx.TimeoutException,
+            httpx.NetworkError,
+            httpx.RemoteProtocolError,
+            httpx.HTTPStatusError,
+        ),
+        retry_if=lambda exc: (
+            not isinstance(exc, httpx.HTTPStatusError)
+            or exc.response.status_code in {502, 503, 504}
+        ),
+        backoff=lambda attempt: 1.0,
+        label="Power BI querydata",
+    )
 
 
 async def query_indicador(
@@ -987,12 +993,12 @@ async def query_indicador(
         "modelId": bootstrap["model_id"],
     }
 
-    async with httpx.AsyncClient(
+    async with base_client(
+        base,
         headers={
-            "User-Agent": USER_AGENT,
             "Content-Type": "application/json;charset=UTF-8",
             "X-PowerBI-ResourceKey": info["resource_key"],
-        }
+        },
     ) as session:
         payload = await _post_querydata_with_retry(
             session, f"{base}/public/reports/querydata?synchronous=true", body

@@ -32,6 +32,7 @@ import httpx
 
 from helpers.cache import TtlCache
 from helpers.csv_reader import download_bytes
+from helpers.http_client import retry
 from helpers.logging import MAIN_LOGGER_NAME
 from helpers.text_utils import strip_accents as _strip
 
@@ -60,24 +61,28 @@ async def _fetch_json(path: str, **params: Any) -> Any:
     logger.info("WDI GET %s", url)
     # The streaming downloader has a 30 s inactivity timeout. Bound each
     # complete attempt as well, so two attempts fit within the MCP timeout.
-    for attempt in range(2):
-        try:
-            async with asyncio.timeout(35):
-                content, truncated = await download_bytes(url)
-            break
-        except (
+
+    async def bounded_download() -> tuple[bytes, bool]:
+        async with asyncio.timeout(35):
+            return await download_bytes(url)
+
+    content, truncated = await retry(
+        bounded_download,
+        attempts=2,
+        retry_on=(
             TimeoutError,
             httpx.TimeoutException,
             httpx.NetworkError,
             httpx.RemoteProtocolError,
-        ):
-            if attempt:
-                raise
-        except httpx.HTTPStatusError as exc:
-            if attempt or exc.response.status_code not in {502, 503, 504}:
-                raise
-        logger.warning("WDI: fallo temporal; reintentando una vez")
-        await asyncio.sleep(0.5)
+            httpx.HTTPStatusError,
+        ),
+        retry_if=lambda exc: (
+            not isinstance(exc, httpx.HTTPStatusError)
+            or exc.response.status_code in {502, 503, 504}
+        ),
+        backoff=lambda attempt: 0.5,
+        label="WDI",
+    )
     if truncated:
         raise ValueError(f"La respuesta de {url} superó el límite de descarga.")
     return json.loads(content)

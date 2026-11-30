@@ -7,10 +7,9 @@ import httpx
 from helpers import env_config
 from helpers.acronyms import expand_acronyms
 from helpers.cache import categories_cache
-from helpers.geo_proxy import proxy_for
+from helpers.http_client import base_client
 from helpers.logging import MAIN_LOGGER_NAME
 from helpers.tls import should_retry_insecure
-from helpers.user_agent import USER_AGENT
 
 logger = logging.getLogger(MAIN_LOGGER_NAME)
 
@@ -59,7 +58,7 @@ async def _fetch_json(
 ) -> dict[str, Any]:
     own = session is None
     if own:
-        session = httpx.AsyncClient(headers={"User-Agent": USER_AGENT}, proxy=proxy_for(url))
+        session = base_client(url)
     assert session is not None
     try:
         logger.debug("CKAN GET %s params=%s", url, params)
@@ -76,11 +75,7 @@ async def _fetch_json(
                 "retrying without verification",
                 url,
             )
-            async with httpx.AsyncClient(
-                headers={"User-Agent": USER_AGENT},
-                verify=False,
-                proxy=proxy_for(url),
-            ) as insecure_session:
+            async with base_client(url, verify=False) as insecure_session:
                 resp = await insecure_session.get(url, params=params, timeout=_TIMEOUT)
         if resp.status_code == 403:
             # The portal has been observed rejecting connections from outside
