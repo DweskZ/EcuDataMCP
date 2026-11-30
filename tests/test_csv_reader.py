@@ -11,6 +11,7 @@ import httpx
 import pytest
 
 import helpers.csv_reader as csv_reader_module
+from helpers import http_client
 from helpers.csv_reader import (
     _MAX_DECOMPRESSED_BYTES,
     MAX_DOWNLOAD_BYTES,
@@ -853,7 +854,7 @@ async def test_fetch_range_own_client_uses_proxy_and_user_agent(monkeypatch):
             pass
 
     monkeypatch.setattr(csv_reader_module.httpx, "AsyncClient", _FakeClient)
-    monkeypatch.setattr(csv_reader_module, "proxy_for", lambda url: "http://proxy:1")
+    monkeypatch.setattr(http_client, "proxy_for", lambda url: "http://proxy:1")
 
     async def _boom(*a, **k):
         raise RuntimeError("stop")
