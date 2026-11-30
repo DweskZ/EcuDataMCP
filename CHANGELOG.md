@@ -84,6 +84,21 @@ review of 0.15.3.
   `hasta` filter years; `pais="all"` is refused. A smoke check was added for each.
   Checked live on 2026-11-29. No new tool: still 88.
 
+- **`search_archivos`: new source `fuente="iic_quito"`, the Quito
+  municipality's Instituto de Investigaciones de la Ciudad.** About 70 studies
+  and bulletins on the Distrito Metropolitano de Quito from 2023 on (`tipo`
+  boletin, estudio or anexo; `fecha` is the upload date): labour market
+  ("Tendencias del Mercado Laboral", "Mercado Laboral Anual"), NBI poverty,
+  housing, ENIGHUR results for the DMQ, census comparisons, urban expansion and
+  "Quiteñas en cifras". They are listed from the site's WordPress media API (145
+  PDFs, of which the accountability paperwork is left out by name), and a file
+  uploaded twice is listed once. They are the institute's analysis: the March
+  2025 labour bulletin was read and every figure in it cites INEC's ENEMDU
+  (annual, 2018-2024). The server sends files at 10-23 KB/s and ignores Range, so
+  `read_pdf` can take minutes or time out on a PDF over 1 MB; the listing answers
+  in about 10 s. Cached for six hours and served stale if the site goes down.
+  Checked live on 2026-11-30. No new tool: still 89.
+
 - **`search_archivos`: new source `fuente="mef_deuda"`, the Finance Ministry's
   monthly public-debt bulletin.** The bulletin is still published on the
   ministry's own site; what stopped in August 2021 is the copy in CKAN. Each
