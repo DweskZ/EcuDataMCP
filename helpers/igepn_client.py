@@ -27,12 +27,10 @@ import logging
 from datetime import UTC, datetime, timedelta, timezone
 from typing import Any
 
-import httpx
-
 from helpers.cache import TtlCache
+from helpers.http_client import base_client
 from helpers.logging import MAIN_LOGGER_NAME
 from helpers.text_utils import strip_accents as _strip
-from helpers.user_agent import USER_AGENT
 
 logger = logging.getLogger(MAIN_LOGGER_NAME)
 
@@ -68,8 +66,9 @@ def _match_column(token: str) -> str | None:
 
 
 async def _get_text(url: str) -> str:
-    async with httpx.AsyncClient(
-        headers={"User-Agent": USER_AGENT, "Accept": "text/csv, text/plain, */*"},
+    async with base_client(
+        url,
+        headers={"Accept": "text/csv, text/plain, */*"},
         follow_redirects=True,
         timeout=_TIMEOUT,
     ) as session:

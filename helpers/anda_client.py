@@ -9,9 +9,8 @@ import httpx
 
 from helpers import env_config
 from helpers.cache import TtlCache
-from helpers.geo_proxy import proxy_for
+from helpers.http_client import base_client
 from helpers.logging import MAIN_LOGGER_NAME
-from helpers.user_agent import USER_AGENT
 
 logger = logging.getLogger(MAIN_LOGGER_NAME)
 
@@ -55,10 +54,7 @@ async def search_catalog(
     """
     own = session is None
     if own:
-        session = httpx.AsyncClient(
-            headers={"User-Agent": USER_AGENT},
-            proxy=proxy_for(env_config.get_base_url("anda_site")),
-        )
+        session = base_client(env_config.get_base_url("anda_site"))
     assert session is not None
     try:
         params: dict[str, Any] = {"ps": min(limit, MAX_PAGE_SIZE)}
@@ -93,10 +89,7 @@ async def get_survey(
     """
     own = session is None
     if own:
-        session = httpx.AsyncClient(
-            headers={"User-Agent": USER_AGENT},
-            proxy=proxy_for(env_config.get_base_url("anda_site")),
-        )
+        session = base_client(env_config.get_base_url("anda_site"))
     assert session is not None
     try:
         logger.debug("ANDA GET catalog detail idno=%s", idno)
@@ -340,10 +333,7 @@ async def get_microdata_access(
     """
     own = session is None
     if own:
-        session = httpx.AsyncClient(
-            headers={"User-Agent": USER_AGENT},
-            proxy=proxy_for(env_config.get_base_url("anda_site")),
-        )
+        session = base_client(env_config.get_base_url("anda_site"))
     assert session is not None
     try:
         url = f"{env_config.get_base_url('anda_site')}index.php/catalog/{survey_id}/get-microdata"
@@ -437,10 +427,7 @@ async def verify_access(
         return out
 
     sem = asyncio.Semaphore(concurrency)
-    async with httpx.AsyncClient(
-        headers={"User-Agent": USER_AGENT},
-        proxy=proxy_for(env_config.get_base_url("anda_site")),
-    ) as session:
+    async with base_client(env_config.get_base_url("anda_site")) as session:
 
         async def one(row: dict[str, Any]) -> None:
             survey_id = str(row["id"])

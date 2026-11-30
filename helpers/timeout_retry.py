@@ -2,16 +2,12 @@
 
 from __future__ import annotations
 
-import asyncio
-import logging
 from collections.abc import Awaitable, Callable
 from typing import TypeVar
 
 import httpx
 
-from helpers.logging import MAIN_LOGGER_NAME
-
-logger = logging.getLogger(MAIN_LOGGER_NAME)
+from helpers.http_client import retry
 
 T = TypeVar("T")
 
@@ -24,12 +20,10 @@ _BACKOFF_SECONDS = 2.0
 
 async def retry_on_timeout(call: Callable[[], Awaitable[T]], label: str) -> T:
     """Await `call()`, retrying up to 3 times when the host times out."""
-    for attempt in range(1, _ATTEMPTS + 1):
-        try:
-            return await call()
-        except httpx.TimeoutException:
-            if attempt == _ATTEMPTS:
-                raise
-            logger.warning("Timeout en %s (intento %d/%d); reintentando", label, attempt, _ATTEMPTS)
-            await asyncio.sleep(_BACKOFF_SECONDS * attempt)
-    raise AssertionError("unreachable")
+    return await retry(
+        call,
+        attempts=_ATTEMPTS,
+        retry_on=httpx.TimeoutException,
+        backoff=lambda attempt: _BACKOFF_SECONDS * attempt,
+        label=f"Timeout en {label}",
+    )

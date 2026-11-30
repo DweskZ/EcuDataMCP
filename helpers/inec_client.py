@@ -55,9 +55,9 @@ import httpx
 
 from helpers.cache import TtlCache
 from helpers.csv_reader import download_bytes
+from helpers.http_client import base_client
 from helpers.logging import MAIN_LOGGER_NAME
 from helpers.text_utils import strip_accents as _strip_accents
-from helpers.user_agent import USER_AGENT
 
 logger = logging.getLogger(MAIN_LOGGER_NAME)
 
@@ -415,7 +415,7 @@ async def _get_api_json(
 ) -> tuple[Any, httpx.Headers]:
     own = session is None
     if own:
-        session = httpx.AsyncClient(timeout=25.0, headers={"User-Agent": USER_AGENT})
+        session = base_client(_API_BASE, timeout=25.0)
     assert session is not None
     try:
         resp = await session.get(f"{_API_BASE}/{path}", params=params)
@@ -457,7 +457,7 @@ async def _fetch_categories_fresh() -> dict[int, str]:
         return cached
 
     names: dict[int, str] = {}
-    async with httpx.AsyncClient(timeout=25.0, headers={"User-Agent": USER_AGENT}) as session:
+    async with base_client(_API_BASE, timeout=25.0) as session:
         page = 1
         while True:
             try:
@@ -619,7 +619,7 @@ async def search_publicaciones(query: str = "", limit: int = 20, offset: int = 0
         }
         if query.strip():  # only stopwords/symbols: let WordPress decide
             params["search"] = query
-        async with httpx.AsyncClient(timeout=25.0, headers={"User-Agent": USER_AGENT}) as session:
+        async with base_client(_API_BASE, timeout=25.0) as session:
             posts, headers = await _get_api_json("posts", params, session=session)
             categories = await _fetch_categories()
         total_header = headers.get("X-WP-Total")
@@ -629,7 +629,7 @@ async def search_publicaciones(query: str = "", limit: int = 20, offset: int = 0
             "publicaciones": [_summarize_post(p, categories) for p in posts],
         }
 
-    async with httpx.AsyncClient(timeout=25.0, headers={"User-Agent": USER_AGENT}) as session:
+    async with base_client(_API_BASE, timeout=25.0) as session:
         per_token = await asyncio.gather(*[_fetch_token_posts(t, session) for t in tokens])
         categories = await _fetch_categories()
 
@@ -694,7 +694,7 @@ async def get_publicacion_files(post: int | str) -> dict[str, Any]:
     if cached is not None:
         return cached
 
-    async with httpx.AsyncClient(timeout=25.0, headers={"User-Agent": USER_AGENT}) as session:
+    async with base_client(_API_BASE, timeout=25.0) as session:
         matches, _ = await _get_api_json("posts", lookup, session=session)
         if not matches:
             raise ValueError(f"No se encontró la publicación '{post}' en Ecuador en Cifras")

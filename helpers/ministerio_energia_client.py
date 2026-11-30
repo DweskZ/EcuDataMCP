@@ -33,6 +33,7 @@ from urllib.parse import unquote, urlparse
 import httpx
 
 from helpers.cache import TtlCache
+from helpers.http_client import base_client, retry
 from helpers.logging import MAIN_LOGGER_NAME
 from helpers.text_utils import strip_accents
 
@@ -169,22 +170,19 @@ async def _get_page(
 ) -> tuple[list[dict[str, Any]], int]:
     # The site occasionally drops a connection mid-request; these are
     # read-only GETs, so retry on any transport error (not HTTP statuses).
-    for attempt in range(1, _ATTEMPTS + 1):
-        try:
-            resp = await session.get(
-                _WP_MEDIA_URL,
-                params={
-                    "search": term,
-                    "per_page": _PAGE_SIZE,
-                    "page": page,
-                    "_fields": _FIELDS,
-                },
-            )
-            break
-        except httpx.TransportError:
-            if attempt == _ATTEMPTS:
-                raise
-            await asyncio.sleep(attempt)
+    resp = await retry(
+        lambda: session.get(
+            _WP_MEDIA_URL,
+            params={
+                "search": term,
+                "per_page": _PAGE_SIZE,
+                "page": page,
+                "_fields": _FIELDS,
+            },
+        ),
+        attempts=_ATTEMPTS,
+        backoff=float,
+    )
     # WordPress answers 400 for a page past the last one.
     if resp.status_code == 400:
         return [], 0
@@ -225,8 +223,8 @@ async def _fetch_archivo() -> dict[str, list[dict[str, Any]]]:
         vistos: set[int] = set()
         terminos = list(dict.fromkeys(t for s in _SECCIONES for t in s["terminos"]))
         sem = asyncio.Semaphore(_CONCURRENCY)
-        async with httpx.AsyncClient(
-            headers=_HEADERS, timeout=_TIMEOUT, follow_redirects=True
+        async with base_client(
+            _BASE, headers=_HEADERS, timeout=_TIMEOUT, follow_redirects=True
         ) as session:
             resultados = await asyncio.gather(
                 *(_term_items(session, sem, t) for t in terminos), return_exceptions=True

@@ -44,10 +44,10 @@ from typing import Any
 
 import httpx
 
+from helpers.http_client import base_client
 from helpers.logging import MAIN_LOGGER_NAME
 from helpers.text_utils import strip_accents as _strip
 from helpers.timeout_retry import SLOW_HOST_TIMEOUT, retry_on_timeout
-from helpers.user_agent import USER_AGENT
 
 logger = logging.getLogger(MAIN_LOGGER_NAME)
 
@@ -173,11 +173,7 @@ def _validate_ruc(ruc: str) -> str:
 
 async def _fetch_page(url: str, ruc: str) -> str:
     async def attempt() -> str:
-        async with httpx.AsyncClient(
-            headers={"User-Agent": USER_AGENT},
-            follow_redirects=True,
-            timeout=SLOW_HOST_TIMEOUT,
-        ) as session:
+        async with base_client(url, follow_redirects=True, timeout=SLOW_HOST_TIMEOUT) as session:
             response = await session.get(url, params={"ruc": ruc})
             response.raise_for_status()
             return response.text
@@ -231,11 +227,7 @@ async def _fetch_catastro_json(path: str, params: list[tuple[str, str]]) -> Any:
     url = f"{SRI_CATASTRO_BASE}/{path}"
 
     async def attempt() -> httpx.Response:
-        async with httpx.AsyncClient(
-            headers={"User-Agent": USER_AGENT},
-            follow_redirects=True,
-            timeout=SLOW_HOST_TIMEOUT,
-        ) as session:
+        async with base_client(url, follow_redirects=True, timeout=SLOW_HOST_TIMEOUT) as session:
             response = await session.get(url, params=params)
             response.raise_for_status()
             return response

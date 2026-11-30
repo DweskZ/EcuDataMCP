@@ -88,6 +88,7 @@ import httpx
 from helpers import wfs_common
 from helpers.cache import TtlCache
 from helpers.csv_reader import download_bytes
+from helpers.http_client import base_client
 from helpers.logging import MAIN_LOGGER_NAME
 from helpers.text_utils import strip_accents as _strip
 
@@ -261,7 +262,7 @@ async def _fetch_catalog() -> list[dict[str, Any]]:
             len(_ENDPOINTS),
         )
         semaphore = asyncio.Semaphore(_MAX_CONCURRENT_REQUESTS)
-        async with httpx.AsyncClient(headers={"User-Agent": "EcuDataMCP/1.0"}) as session:
+        async with base_client(_BASE_URL, headers={"User-Agent": "EcuDataMCP/1.0"}) as session:
             results = await asyncio.gather(
                 *(
                     _fetch_endpoint(session, semaphore, categoria, store)
