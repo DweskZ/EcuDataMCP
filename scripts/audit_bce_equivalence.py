@@ -15,7 +15,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from helpers import bce_client, bce_equivalence, bce_equivalence_store, bce_iem_client
+from helpers.sources import bce_client, bce_equivalence, bce_equivalence_store, bce_iem_client
 
 
 async def _run(historico: bool) -> int:

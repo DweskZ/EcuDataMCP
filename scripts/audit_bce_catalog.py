@@ -18,7 +18,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from helpers import bce_client
+from helpers.sources import bce_client
 
 
 async def _run(auditar_grid: bool) -> int:

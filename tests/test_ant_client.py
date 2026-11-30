@@ -3,7 +3,7 @@ import re
 
 import pytest
 
-from helpers import ant_client, ckan_client, inec_client
+from helpers.sources import ant_client, ckan_client, inec_client
 
 _WP_POSTS = re.compile(r"https://www\.ecuadorencifras\.gob\.ec/wp-json/wp/v2/posts.*")
 _WP_CATS = re.compile(r"https://www\.ecuadorencifras\.gob\.ec/wp-json/wp/v2/categories.*")

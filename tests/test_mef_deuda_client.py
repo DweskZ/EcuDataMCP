@@ -4,7 +4,7 @@ import time
 import httpx
 import pytest
 
-from helpers import mef_deuda_client
+from helpers.sources import mef_deuda_client
 from tools import search_archivos as sa
 
 _UPLOADS = "https://www.economicoproductivo.gob.ec/wp-content/uploads"

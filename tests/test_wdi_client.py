@@ -2,7 +2,7 @@ from datetime import UTC, datetime
 
 import pytest
 
-from helpers import wdi_client as client
+from helpers.sources import wdi_client as client
 
 _CATALOG = [
     {"page": 1, "pages": 1, "per_page": "5000", "total": 2},

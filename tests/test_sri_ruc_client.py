@@ -1,7 +1,7 @@
 import httpx
 import pytest
 
-from helpers import sri_ruc_client
+from helpers.sources import sri_ruc_client
 
 _INFO_HTML = """
 <html><body>

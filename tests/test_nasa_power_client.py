@@ -9,7 +9,7 @@ import httpx
 import pytest
 from mcp.server.mcpserver import MCPServer
 
-from helpers import nasa_power_client
+from helpers.sources import nasa_power_client
 from tools import register_tools
 from tools.get_clima_nasa_power import register_get_clima_nasa_power_tool
 

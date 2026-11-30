@@ -1,6 +1,6 @@
 import pytest
 
-from helpers import aviacion_client
+from helpers.sources import aviacion_client
 
 # Trimmed real shapes confirmed live on www.ais.aviacioncivil.gob.ec
 # (2026-09-02), captured with curl (no auth, no session cookie resubmitted).

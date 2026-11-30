@@ -2,7 +2,7 @@ import socket
 
 import pytest
 
-from helpers import censo_client
+from helpers.sources import censo_client
 
 # Trimmed from the live /resultados-censo/ page (Elementor markup): the tabulados
 # tabs read "Name – [Formato Excel] y [Formato CSV]" under a Población/Vivienda/

@@ -4,7 +4,7 @@ import pytest
 from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 
-from helpers import arcgis_client as client
+from helpers.sources import arcgis_client as client
 from tools.geoportal import register_geoportal_tools
 
 _BALANCE = client._entry("arconel", "balance_energia")["url"]

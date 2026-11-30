@@ -6,7 +6,7 @@ import time
 
 import pytest
 
-from helpers import supercias_financials
+from helpers.sources import supercias_financials
 
 
 def _build_db(path) -> None:
@@ -345,7 +345,7 @@ def test_trigger_background_build_spawns_once_while_running(monkeypatch):
 
     assert len(popen_calls) == 1
     assert popen_calls[0][0] == sys.executable
-    assert popen_calls[0][1:] == ["-m", "helpers.supercias_financials_build"]
+    assert popen_calls[0][1:] == ["-m", "helpers.sources.supercias_financials_build"]
 
 
 def test_trigger_background_build_spawns_again_once_previous_finished(monkeypatch):

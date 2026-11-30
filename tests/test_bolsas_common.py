@@ -3,7 +3,7 @@ import asyncio
 import httpx
 import pytest
 
-from helpers import bolsas_common
+from helpers.sources import bolsas_common
 
 _URL = "https://www.bolsadevaloresguayaquil.com/boletines/historicos/BVG_Acciones.xlsx"
 

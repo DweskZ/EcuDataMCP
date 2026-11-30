@@ -1,7 +1,7 @@
 import pytest
 from mcp.server.mcpserver import MCPServer
 
-from helpers import cortes_programados_client as client
+from helpers.sources import cortes_programados_client as client
 from tools.cortes import register_cortes_tools
 
 

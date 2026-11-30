@@ -40,7 +40,7 @@ services:
       # Persists data/supercias_financials.sqlite3 across container
       # recreates -- without this, every redeploy loses it and
       # search_ranking/get_financials go back to "run the build script"
-      # until the background rebuild (helpers/supercias_financials_build.py) finishes.
+      # until the background rebuild (helpers/sources/supercias_financials_build.py) finishes.
       - supercias_data:/app/data
 
   # Operator-only instance: audit_bce_catalog/compare_bce_sources, the two

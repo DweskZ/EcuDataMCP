@@ -1,6 +1,6 @@
 import pytest
 
-from helpers import bce_indices_client
+from helpers.sources import bce_indices_client
 
 _SITEMAP_XML = """<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">

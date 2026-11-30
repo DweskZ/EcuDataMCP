@@ -1,6 +1,6 @@
 import pytest
 
-from helpers import cepalstat_client as client
+from helpers.sources import cepalstat_client as client
 
 # Trimmed but structurally faithful excerpts of the real
 # api-cepalstat.cepal.org responses (confirmed live 2026-09-10):

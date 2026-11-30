@@ -1,6 +1,6 @@
 import pytest
 
-from helpers import iess_client
+from helpers.sources import iess_client
 
 # --- Boletines Estadísticos fixtures -----------------------------------
 # Trimmed from the real page structure confirmed live 2026-09-04

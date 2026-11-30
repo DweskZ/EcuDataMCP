@@ -1,6 +1,6 @@
 import pytest
 
-from helpers import arcotel_client
+from helpers.sources import arcotel_client
 
 # Trimmed but structurally faithful excerpt of the real
 # https://www.arcotel.gob.ec/reportes-estadisticos-mensuales/ markup

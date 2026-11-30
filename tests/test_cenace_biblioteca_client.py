@@ -1,6 +1,6 @@
 import pytest
 
-from helpers import cenace_biblioteca_client as client
+from helpers.sources import cenace_biblioteca_client as client
 
 # Trimmed excerpt of https://www.cenace.gob.ec/biblioteca/ (checked live
 # 2026-10-26): top-level categories nesting one level by year, one entry

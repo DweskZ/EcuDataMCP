@@ -41,7 +41,7 @@ COPY main.py README.md ./
 RUN uv sync --locked --no-dev
 
 # /app/data doesn't exist yet -- it's only created at runtime by
-# helpers/supercias_financials_build.py, and docker-compose.yml mounts a
+# helpers/sources/supercias_financials_build.py, and docker-compose.yml mounts a
 # named volume there. Docker copies a fresh named volume's initial
 # ownership from whatever's already at that path in the image, so this has
 # to exist (owned by appuser) before that mount happens, or the volume

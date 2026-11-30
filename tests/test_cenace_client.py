@@ -1,6 +1,6 @@
 import pytest
 
-from helpers import cenace_client as cenace
+from helpers.sources import cenace_client as cenace
 
 _RESUMEN_TEMPLATE = """
                 <div class="resumen">

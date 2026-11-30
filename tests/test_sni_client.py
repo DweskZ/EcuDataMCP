@@ -4,7 +4,7 @@ import time
 import httpx
 import pytest
 
-from helpers import sni_client
+from helpers.sources import sni_client
 from tools import search_archivos as sa
 
 

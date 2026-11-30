@@ -2,7 +2,7 @@ import asyncio
 
 import pytest
 
-from helpers import seps_client as seps
+from helpers.sources import seps_client as seps
 
 # Fixture HTML modeled directly on the real markup fetched live from
 # estadisticas.seps.gob.ec/index.php/estadisticas-sfps/ on 2026-09-02 --

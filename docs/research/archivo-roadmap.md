@@ -204,7 +204,7 @@ Texto completo de filas que siguen vigentes y ahora conservan solo lo que falta.
 
 **Estado:** Parcial
 
-**Qué faltaba:** Ya existe: reemplazo atómico tras validar, base vieja servida mientras refresca, backoff 1h/6h/24h tras fallos, lock entre procesos con PID (un lock cuyo proceso ya murió se libera al instante), build lanzado desacoplado del servidor para que cerrar una sesión stdio no lo mate, rechazo por filas malformadas (>0,1%) o caída de filas (>20%), estado en `/health`. Falta: construir por cron/Actions y publicar la base como asset versionado (Release) que el servidor solo descarga. El build ya vive en el paquete (`helpers/supercias_financials_build.py`) y escribe en `helpers/paths.data_dir()`
+**Qué faltaba:** Ya existe: reemplazo atómico tras validar, base vieja servida mientras refresca, backoff 1h/6h/24h tras fallos, lock entre procesos con PID (un lock cuyo proceso ya murió se libera al instante), build lanzado desacoplado del servidor para que cerrar una sesión stdio no lo mate, rechazo por filas malformadas (>0,1%) o caída de filas (>20%), estado en `/health`. Falta: construir por cron/Actions y publicar la base como asset versionado (Release) que el servidor solo descarga. El build ya vive en el paquete (`helpers/sources/supercias_financials_build.py`) y escribe en `helpers/paths.data_dir()`
 
 #### Consultas históricas sin respuestas gigantes
 

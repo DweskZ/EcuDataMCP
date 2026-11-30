@@ -318,7 +318,7 @@ páginas: Inicio, Ubicación, Líneas de crédito, Operaciones y monto por
 provincia, Inclusión, Estados financieros (2), Inversiones, Garantías
 otorgadas y cuatro del Fondo Nacional de Garantías (FNG). Encaja como
 `fuente="cfn"` en `list_catalogo`/`get_sut_indicador_schema`/
-`query_sut_indicador` reutilizando `helpers/sut_powerbi_client.py` con su
+`query_sut_indicador` reutilizando `helpers/sources/sut_powerbi_client.py` con su
 propio clúster. La biblioteca de medios de WordPress solo tiene un PDF suelto
 ("FNG ESTADISTICA Marzo 2025").
 
@@ -535,7 +535,7 @@ veces `Cuadro N°`), y la fila `Índice` abre el encabezado (columna B = geograf
 siguientes = variables). Hay 282 tablas. Las hojas `N`, `N.1`, `N.2` repiten la
 misma tabla a nivel provincia, cantón y parroquia, así que los niveles se
 leen del título y del encabezado de geografía, no del nombre de la hoja.
-- Construido: `helpers/censo_index_build.py` (script `scripts/build_censo_index.py`)
+- Construido: `helpers/sources/censo_index_build.py` (script `scripts/build_censo_index.py`)
   lee solo las primeras 16 filas de cada hoja (openpyxl `read_only`), descarga
   con tope (`--max-mb`) y guarda `helpers/data/censo_tabulados_index.json`
   (~160 KB) con URL, SHA-256, tamaño y fecha por archivo. El servidor solo lee

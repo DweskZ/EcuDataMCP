@@ -1,6 +1,6 @@
 import pytest
 
-from helpers import mef_fiscal_client
+from helpers.sources import mef_fiscal_client
 
 # Trimmed but structurally faithful excerpt of the real
 # https://www.economicoproductivo.gob.ec/estadistica-nueva-metodologia-2017-2022/
@@ -22,7 +22,7 @@ _MEF_HTML = """
 
 # Trimmed but structurally faithful excerpt of the real
 # https://www.aduana.gob.ec/de-interes/tributos-recaudados/ markup (same
-# download-monitor accordion pattern as helpers/cnig_client.py) confirmed
+# download-monitor accordion pattern as helpers/sources/cnig_client.py) confirmed
 # live 2026-09-02, including the real "Advaalorem" typo on one file and one
 # "OTROS TRIBUTOS" entry with no year in its label.
 _SENAE_HTML = """

@@ -2,7 +2,7 @@ import re
 
 import pytest
 
-from helpers import iess_certificado_patronal_client as client
+from helpers.sources import iess_certificado_patronal_client as client
 
 _ACTION = "/empleador-web/pages/morapatronal/certificadoCumplimientoPublico.jsf;jsessionid=ABC123"
 _VIEW_STATE_1 = "vs-form-one"

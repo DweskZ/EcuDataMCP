@@ -3,7 +3,7 @@ import asyncio
 import httpx
 import pytest
 
-from helpers import ministerio_energia_client as client
+from helpers.sources import ministerio_energia_client as client
 
 _UP = "https://www.ambienteyenergia.gob.ec/wp-content/uploads"
 

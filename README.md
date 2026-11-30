@@ -375,9 +375,9 @@ Cliente MCP (Claude, ChatGPT, Cursor, etc.)
 │   ├── search_datasets        │
 │   ├── query_resource_data    │  → CKAN DataStore
 │   ├── preview_resource_data  │  → CSV / JSON / XLS / XLSX
-│   ├── get_category_info      │  → helpers/ckan_client.py
+│   ├── get_category_info      │  → helpers/sources/ckan_client.py
 │   ├── search_tramites        │
-│   ├── get_institucion_info   │  → helpers/gobec_client.py
+│   ├── get_institucion_info   │  → helpers/sources/gobec_client.py
 │   └── ...                    │
 └──────────────────────────────┘
 ```

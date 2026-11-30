@@ -17,7 +17,10 @@ from typing import Annotated, Any, Literal
 from mcp.server.mcpserver import MCPServer
 from mcp.types import CallToolResult
 
-from helpers import (
+from helpers.format_out import render_structured
+from helpers.logging import log_tool
+from helpers.result_types import ResultadoBusqueda
+from helpers.sources import (
     arcotel_client,
     bce_precios_comex_client,
     bce_publicaciones_client,
@@ -38,9 +41,6 @@ from helpers import (
     trabajo_boletin_anual_client,
     turismo_client,
 )
-from helpers.format_out import render_structured
-from helpers.logging import log_tool
-from helpers.result_types import ResultadoBusqueda
 from helpers.text_utils import strip_accents
 from helpers.tool_errors import tool_errors
 from helpers.tool_meta import READ_ONLY

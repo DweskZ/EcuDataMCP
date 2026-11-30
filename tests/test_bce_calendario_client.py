@@ -2,8 +2,8 @@ from datetime import timedelta
 
 import pytest
 
-from helpers import bce_calendario_client
 from helpers.ecuador_time import today_ecuador
+from helpers.sources import bce_calendario_client
 
 # Real header/row shape confirmed live 2026-09-09 from
 # https://contenido.bce.fin.ec/documentos/CalendarioEstadistico/calendario_publicaciones.csv
