@@ -79,9 +79,9 @@ import httpx
 
 from helpers.cache import TtlCache
 from helpers.csv_reader import download_bytes
+from helpers.http_client import base_client
 from helpers.logging import MAIN_LOGGER_NAME
 from helpers.text_utils import strip_accents as _strip
-from helpers.user_agent import USER_AGENT
 
 logger = logging.getLogger(MAIN_LOGGER_NAME)
 
@@ -137,7 +137,7 @@ async def _fetch_text(url: str, session: httpx.AsyncClient) -> str:
 
 
 def _new_session() -> httpx.AsyncClient:
-    return httpx.AsyncClient(headers={"User-Agent": USER_AGENT})
+    return base_client(_BASE)
 
 
 # --- Shared: Liferay document detail page -> real download link ---

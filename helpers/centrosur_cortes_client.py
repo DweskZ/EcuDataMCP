@@ -57,9 +57,9 @@ import httpx
 from helpers.cache import TtlCache
 from helpers.centrosur_cortes_pdf import parse_pdf
 from helpers.csv_reader import download_bytes
+from helpers.http_client import base_client
 from helpers.logging import MAIN_LOGGER_NAME
 from helpers.text_utils import strip_accents as _strip
-from helpers.user_agent import USER_AGENT
 
 logger = logging.getLogger(MAIN_LOGGER_NAME)
 
@@ -139,7 +139,7 @@ async def _fetch_archivos() -> list[dict[str, Any]]:
 
         archivos: list[dict[str, Any]] = []
         seen: set[int] = set()
-        async with httpx.AsyncClient(headers={"User-Agent": USER_AGENT}) as session:
+        async with base_client(_BASE) as session:
             for term in _SEARCH_TERMS:
                 logger.info("Descargando archivo de cortes de Centrosur (búsqueda: %s)", term)
                 for item in await _fetch_term(term, session):

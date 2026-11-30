@@ -47,9 +47,9 @@ from typing import Any
 import httpx
 
 from helpers.ecuador_time import today_ecuador
+from helpers.http_client import base_client
 from helpers.logging import MAIN_LOGGER_NAME
 from helpers.text_utils import strip_accents as _strip
-from helpers.user_agent import USER_AGENT
 
 logger = logging.getLogger(MAIN_LOGGER_NAME)
 
@@ -170,9 +170,7 @@ async def search_informes(
     anio = anio or today_ecuador().year
     grupo_id = _grupo_id(grupo)
 
-    async with httpx.AsyncClient(
-        follow_redirects=True, timeout=_TIMEOUT, headers={"User-Agent": USER_AGENT}
-    ) as client:
+    async with base_client(_URL, follow_redirects=True, timeout=_TIMEOUT) as client:
         viewstate = await _get_viewstate(client)
         html = await _search_page(client, viewstate, grupo_id, anio)
         rows = _extract_rows(html)
@@ -219,9 +217,7 @@ async def download_informe(
     anio = anio or today_ecuador().year
     grupo_id = _grupo_id(grupo)
 
-    async with httpx.AsyncClient(
-        follow_redirects=True, timeout=_TIMEOUT, headers={"User-Agent": USER_AGENT}
-    ) as client:
+    async with base_client(_URL, follow_redirects=True, timeout=_TIMEOUT) as client:
         viewstate = await _get_viewstate(client)
         html = await _search_page(client, viewstate, grupo_id, anio)
         rows = _extract_rows(html)

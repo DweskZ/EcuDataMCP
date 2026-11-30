@@ -37,15 +37,12 @@ import logging
 import re
 from typing import Any
 
-import httpx
-
 from helpers.cache import TtlCache
 from helpers.csv_reader import download_bytes
 from helpers.eeq_cortes_pdf import parse_pdf
+from helpers.http_client import os_trust_client
 from helpers.logging import MAIN_LOGGER_NAME
 from helpers.text_utils import strip_accents as _strip
-from helpers.tls import os_trust_context
-from helpers.user_agent import USER_AGENT
 
 logger = logging.getLogger(MAIN_LOGGER_NAME)
 
@@ -219,11 +216,7 @@ async def _fetch_archivos() -> list[dict[str, Any]]:
         logger.info("Descargando índice de cortes de EEQ (búsqueda: %s)", _SEARCH_TERM)
         # www.eeq.com.ec omits its Sectigo intermediate; the bundled one
         # completes the chain with verification still on (helpers/tls.py).
-        async with httpx.AsyncClient(
-            headers={"User-Agent": USER_AGENT},
-            follow_redirects=True,
-            verify=os_trust_context(),
-        ) as session:
+        async with os_trust_client(_BASE, follow_redirects=True) as session:
             for page_no in range(1, _MAX_PAGES + 1):
                 resp = await session.get(
                     _SEARCH_URL,

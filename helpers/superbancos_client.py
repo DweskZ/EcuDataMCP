@@ -107,8 +107,9 @@ import httpx
 
 from helpers.cache import TtlCache
 from helpers.csv_reader import download_bytes
+from helpers.http_client import base_client, os_trust_client
 from helpers.logging import MAIN_LOGGER_NAME
-from helpers.tls import os_trust_context, should_retry_with_os_trust
+from helpers.tls import should_retry_with_os_trust
 from helpers.user_agent import USER_AGENT
 
 logger = logging.getLogger(MAIN_LOGGER_NAME)
@@ -505,14 +506,14 @@ async def _wpcp_get_filelist(
         "X-Requested-With": "XMLHttpRequest",
     }
     try:
-        async with httpx.AsyncClient(headers=headers) as session:
+        async with base_client(_WPCP_AJAX_URL, headers=headers) as session:
             resp = await session.post(_WPCP_AJAX_URL, data=data, timeout=30.0)
             resp.raise_for_status()
             return resp.json()
     except httpx.ConnectError as exc:
         if not should_retry_with_os_trust(exc, _WPCP_AJAX_URL):
             raise
-        async with httpx.AsyncClient(headers=headers, verify=os_trust_context()) as session:
+        async with os_trust_client(_WPCP_AJAX_URL, headers=headers) as session:
             resp = await session.post(_WPCP_AJAX_URL, data=data, timeout=30.0)
             resp.raise_for_status()
             return resp.json()

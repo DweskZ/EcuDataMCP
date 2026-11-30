@@ -66,9 +66,9 @@ from urllib.parse import urljoin
 
 import httpx
 
+from helpers.http_client import base_client
 from helpers.logging import MAIN_LOGGER_NAME
 from helpers.pdf_reader import extract_text_from_bytes
-from helpers.user_agent import USER_AGENT
 
 logger = logging.getLogger(MAIN_LOGGER_NAME)
 
@@ -222,11 +222,7 @@ def _parse_certificado_text(text: str, identificacion: str) -> dict[str, Any]:
 
 
 async def _run(identificacion: str) -> httpx.Response:
-    async with httpx.AsyncClient(
-        headers={"User-Agent": USER_AGENT},
-        follow_redirects=True,
-        timeout=_TIMEOUT,
-    ) as session:
+    async with base_client(CERTIFICADO_URL, follow_redirects=True, timeout=_TIMEOUT) as session:
         post_url, id_field, fields = await _get_form(session)
         return await _submit_certificado(session, post_url, id_field, fields, identificacion)
 
