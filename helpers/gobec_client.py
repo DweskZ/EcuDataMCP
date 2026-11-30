@@ -10,6 +10,7 @@ import httpx
 
 from helpers import env_config
 from helpers.geo_proxy import proxy_for
+from helpers.http_client import retry
 from helpers.logging import MAIN_LOGGER_NAME
 from helpers.text_utils import strip_accents as _strip
 
@@ -73,34 +74,28 @@ async def _fetch_json(
     assert session is not None
     try:
         logger.debug("GobEC GET %s params=%s", url, params)
-        for attempt in range(1, _ATTEMPTS + 1):
-            try:
-                async with asyncio.timeout(_ATTEMPT_DEADLINE):
-                    resp = await session.get(url, params=params, timeout=_TIMEOUT)
-                break
-            except (httpx.TransportError, TimeoutError) as exc:
-                if attempt == _ATTEMPTS:
-                    logger.error(
-                        "GobEC gave up on %s after %d attempts: %r",
-                        url,
-                        _ATTEMPTS,
-                        exc,
-                    )
-                    # ReadError and the timeouts stringify to "", which
-                    # reached the user as "Error al buscar trámites: ".
-                    raise RuntimeError(
-                        f"gob.ec cortó o no respondió la consulta "
-                        f"({type(exc).__name__}, {_ATTEMPTS} intentos); "
-                        "reintenta en unos minutos."
-                    ) from exc
-                logger.warning(
-                    "GobEC %s en %s (intento %d de %d); reintentando",
-                    type(exc).__name__,
-                    url,
-                    attempt,
-                    _ATTEMPTS,
-                )
-                await asyncio.sleep(attempt)
+
+        async def bounded_get() -> httpx.Response:
+            async with asyncio.timeout(_ATTEMPT_DEADLINE):
+                return await session.get(url, params=params, timeout=_TIMEOUT)
+
+        try:
+            resp = await retry(
+                bounded_get,
+                attempts=_ATTEMPTS,
+                retry_on=(httpx.TransportError, TimeoutError),
+                backoff=float,
+                label=f"GobEC {url}",
+            )
+        except (httpx.TransportError, TimeoutError) as exc:
+            logger.error("GobEC gave up on %s after %d attempts: %r", url, _ATTEMPTS, exc)
+            # ReadError and the timeouts stringify to "", which
+            # reached the user as "Error al buscar trámites: ".
+            raise RuntimeError(
+                f"gob.ec cortó o no respondió la consulta "
+                f"({type(exc).__name__}, {_ATTEMPTS} intentos); "
+                "reintenta en unos minutos."
+            ) from exc
         resp.raise_for_status()
         try:
             return resp.json()

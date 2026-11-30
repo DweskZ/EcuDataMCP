@@ -63,12 +63,12 @@ from xml.etree import ElementTree as ET
 import httpx
 
 from helpers.cache import TtlCache
-from helpers.geo_proxy import proxy_for, unreachable_hint
+from helpers.geo_proxy import unreachable_hint
+from helpers.http_client import base_client
 from helpers.logging import MAIN_LOGGER_NAME
 from helpers.paths import data_dir
 from helpers.text_utils import strip_accents as _strip
 from helpers.tls import should_retry_insecure
-from helpers.user_agent import USER_AGENT
 
 logger = logging.getLogger(MAIN_LOGGER_NAME)
 
@@ -268,14 +268,13 @@ def _parse_xlsx(
 
 async def _download_once(url: str, verify: bool = True) -> bytes:
     async with (
-        httpx.AsyncClient(
-            headers={"User-Agent": USER_AGENT},
+        base_client(
+            url,
             # The unverified retry stays on the original host: a redirect would
             # otherwise be followed to any host without certificate checks.
             follow_redirects=verify,
             timeout=_DOWNLOAD_TIMEOUT,
             verify=verify,
-            proxy=proxy_for(url),
         ) as session,
         session.stream("GET", url) as resp,
     ):
