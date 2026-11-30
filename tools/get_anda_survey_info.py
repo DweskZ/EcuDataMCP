@@ -1,13 +1,13 @@
 from typing import Annotated, Literal
 
 from mcp.server.mcpserver import MCPServer
-from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import CallToolResult
 
-from helpers import anda_client
 from helpers.format_out import render_structured
 from helpers.logging import log_tool
 from helpers.result_types import ResultadoFicha
+from helpers.sources import anda_client
+from helpers.tool_errors import tool_errors
 from helpers.tool_meta import READ_ONLY
 
 _MAX_TEXT_CHARS = 800
@@ -49,10 +49,8 @@ def register_get_anda_survey_info_tool(mcp: MCPServer) -> None:
             idno: Survey idno or numeric id from search_anda ("idno" or "id" field)
             format: text | json
         """
-        try:
+        with tool_errors("Error al obtener la encuesta"):
             dataset = await anda_client.get_survey(idno)
-        except Exception as e:
-            raise ToolError(f"Error al obtener la encuesta: {e}") from e
 
         access = None
         if dataset.get("id") and anda_client.has_microdata(dataset):

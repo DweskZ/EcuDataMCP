@@ -1,13 +1,13 @@
 from typing import Annotated, Any, Literal
 
 from mcp.server.mcpserver import MCPServer
-from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import CallToolResult
 
-from helpers import inamhi_tiempo_client
 from helpers.format_out import render_structured
 from helpers.logging import log_tool
 from helpers.result_types import ResultadoFicha
+from helpers.sources import inamhi_tiempo_client
+from helpers.tool_errors import tool_errors
 from helpers.tool_meta import READ_ONLY
 from tools.get_clima_nasa_power import _locate
 
@@ -128,11 +128,9 @@ def register_get_tiempo_inamhi_tool(mcp: MCPServer) -> None:
             longitud: Longitude in decimal degrees (west is negative), with latitud, instead of canton.
             format: text | json
         """
-        try:
+        with tool_errors("Error al consultar el INAMHI"):
             lat, lon, place = _locate(canton, provincia, latitud, longitud)
             result = await inamhi_tiempo_client.get_tiempo(lat, lon)
-        except Exception as e:
-            raise ToolError(f"Error al consultar el INAMHI: {e}") from e
         if place:
             result = {"canton": place, **result}
         return render_structured(result, format, text_builder=_text)

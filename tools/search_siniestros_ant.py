@@ -1,13 +1,13 @@
 from typing import Annotated, Literal
 
 from mcp.server.mcpserver import MCPServer
-from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import CallToolResult
 
-from helpers import ant_client
 from helpers.format_out import render_structured
 from helpers.logging import log_tool
 from helpers.result_types import ResultadoBusqueda
+from helpers.sources import ant_client
+from helpers.tool_errors import tool_errors
 from helpers.tool_meta import READ_ONLY
 
 
@@ -47,12 +47,10 @@ def register_search_siniestros_ant_tool(mcp: MCPServer) -> None:
                 (default 2, max 5; 0 = none)
             format: text | json
         """
-        try:
+        with tool_errors("Error al buscar siniestros de tránsito"):
             result = await ant_client.search_siniestros(
                 query=query, anio=anio, limit=limit, con_archivos=con_archivos
             )
-        except Exception as e:
-            raise ToolError(f"Error al buscar siniestros de tránsito: {e}") from e
 
         def to_text(data: dict) -> str:
             parts = ["Siniestros de tránsito (ANT) — publicaciones INEC:"]

@@ -1,13 +1,13 @@
 from typing import Annotated, Literal
 
 from mcp.server.mcpserver import MCPServer
-from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import CallToolResult
 
-from helpers import sipa_resumen_indicadores_client
 from helpers.format_out import render_structured
 from helpers.logging import log_tool
 from helpers.result_types import ResultadoSerie
+from helpers.sources import sipa_resumen_indicadores_client
+from helpers.tool_errors import tool_errors
 from helpers.tool_meta import READ_ONLY
 
 
@@ -45,12 +45,10 @@ def register_get_sipa_resumen_indicadores_tool(mcp: MCPServer) -> None:
             anio: Year, e.g. 2025. Earliest confirmed live: 2018.
             format: text | json
         """
-        try:
+        with tool_errors(
+            "Error al obtener el Resumen de Indicadores de SIPA", labels={ValueError: "Error"}
+        ):
             result = await sipa_resumen_indicadores_client.get_resumen_indicadores(anio)
-        except ValueError as e:
-            raise ToolError(f"Error: {e}") from e
-        except Exception as e:
-            raise ToolError(f"Error al obtener el Resumen de Indicadores de SIPA: {e}") from e
 
         def to_text(data: dict) -> str:
             meses = data.get("meses") or []

@@ -4,11 +4,12 @@ from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import CallToolResult
 
-from helpers import gobec_client
 from helpers.format_out import render_structured
-from helpers.gobec_client import _clean_html
 from helpers.logging import log_tool
 from helpers.result_types import ResultadoFicha
+from helpers.sources import gobec_client
+from helpers.sources.gobec_client import _clean_html
+from helpers.tool_errors import tool_errors
 from helpers.tool_meta import READ_ONLY
 
 
@@ -34,10 +35,8 @@ def register_get_institucion_info_tool(mcp: MCPServer) -> None:
             institucion_id: Institution ID (e.g. "8")
             format: text | json
         """
-        try:
+        with tool_errors("Error al obtener institución"):
             inst = await gobec_client.get_institucion(institucion_id)
-        except Exception as e:
-            raise ToolError(f"Error al obtener institución: {e}") from e
 
         if not inst:
             raise ToolError(f"No se encontró la institución con ID '{institucion_id}'.")

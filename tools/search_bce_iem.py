@@ -2,14 +2,14 @@ import logging
 from typing import Annotated, Literal
 
 from mcp.server.mcpserver import MCPServer
-from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import CallToolResult
 
-from helpers import bce_iem_client
 from helpers.format_out import render_structured
 from helpers.logging import MAIN_LOGGER_NAME, log_tool
 from helpers.response_contract import with_response_metadata
 from helpers.result_types import ResultadoBusqueda
+from helpers.sources import bce_iem_client
+from helpers.tool_errors import tool_errors
 from helpers.tool_meta import READ_ONLY
 
 logger = logging.getLogger(MAIN_LOGGER_NAME)
@@ -72,7 +72,11 @@ def register_search_bce_iem_tool(mcp: MCPServer) -> None:
         """
         limit = min(max(limit, 1), 100)
         offset = max(offset, 0)
-        try:
+        with tool_errors(
+            "Error al buscar tablas del IEM del BCE",
+            logger=logger,
+            log=("search_bce_iem failed (query=%r)", query),
+        ):
             result = await bce_iem_client.search_tables(
                 query,
                 limit,
@@ -84,9 +88,6 @@ def register_search_bce_iem_tool(mcp: MCPServer) -> None:
                 hash_archivos,
                 max_hash_archivos,
             )
-        except Exception as exc:
-            logger.exception("search_bce_iem failed (query=%r)", query)
-            raise ToolError(f"Error al buscar tablas del IEM del BCE: {exc}") from exc
 
         def to_text(data: dict) -> str:
             bulletin = data["boletin"]

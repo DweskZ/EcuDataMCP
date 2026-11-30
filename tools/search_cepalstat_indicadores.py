@@ -1,13 +1,13 @@
 from typing import Annotated, Literal
 
 from mcp.server.mcpserver import MCPServer
-from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import CallToolResult
 
-from helpers import cepalstat_client
 from helpers.format_out import render_structured
 from helpers.logging import log_tool
 from helpers.result_types import ResultadoBusqueda
+from helpers.sources import cepalstat_client
+from helpers.tool_errors import tool_errors
 from helpers.tool_meta import READ_ONLY
 
 
@@ -48,10 +48,8 @@ def register_search_cepalstat_indicadores_tool(mcp: MCPServer) -> None:
             lang: "es" (default) or "en"
             format: text | json
         """
-        try:
+        with tool_errors("Error al buscar indicadores en CEPALSTAT"):
             result = await cepalstat_client.search_indicadores(query=query, lang=lang)
-        except Exception as e:
-            raise ToolError(f"Error al buscar indicadores en CEPALSTAT: {e}") from e
 
         def to_text(data: dict) -> str:
             indicadores = data.get("indicadores") or []

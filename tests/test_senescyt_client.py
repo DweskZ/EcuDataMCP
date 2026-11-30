@@ -1,6 +1,6 @@
 import pytest
 
-from helpers import senescyt_client
+from helpers.sources import senescyt_client
 
 # Trimmed from the real live markup
 # (siau.senescyt.gob.ec/estadisticas-de-educacion-superior-ciencia-tecnologia-e-innovacion/,

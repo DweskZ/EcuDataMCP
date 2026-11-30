@@ -1,13 +1,13 @@
 from typing import Annotated, Literal
 
 from mcp.server.mcpserver import MCPServer
-from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import CallToolResult
 
-from helpers import sgr_client
 from helpers.format_out import render_structured
 from helpers.logging import log_tool
 from helpers.result_types import ResultadoBusqueda
+from helpers.sources import sgr_client
+from helpers.tool_errors import tool_errors
 from helpers.tool_meta import READ_ONLY
 
 
@@ -48,7 +48,7 @@ def register_search_eventos_riesgo_tool(mcp: MCPServer) -> None:
             limit: Max events to return (default 15, max 100)
             format: text | json
         """
-        try:
+        with tool_errors("Error al consultar eventos SGR"):
             result = await sgr_client.list_risk_events(
                 query=query,
                 provincia=provincia,
@@ -57,8 +57,6 @@ def register_search_eventos_riesgo_tool(mcp: MCPServer) -> None:
                 estado=estado,
                 limit=limit,
             )
-        except Exception as e:
-            raise ToolError(f"Error al consultar eventos SGR: {e}") from e
 
         def to_text(data: dict) -> str:
             events = data.get("events") or []

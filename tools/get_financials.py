@@ -5,10 +5,11 @@ from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import CallToolResult
 
-from helpers import supercias_financials
 from helpers.format_out import render_structured
 from helpers.logging import MAIN_LOGGER_NAME, log_tool
 from helpers.result_types import ResultadoSerie
+from helpers.sources import supercias_financials
+from helpers.tool_errors import tool_errors
 from helpers.tool_meta import READ_ONLY
 
 logger = logging.getLogger(MAIN_LOGGER_NAME)
@@ -76,17 +77,15 @@ def register_get_financials_tool(mcp: MCPServer) -> None:
                 combine desde/hasta with anio.
             format: text | json
         """
-        try:
+        with tool_errors(
+            "Error al consultar los financieros de Supercías",
+            raw=(supercias_financials.FinancialsDbUnavailable, ValueError),
+            logger=logger,
+            log=("get_financials failed (expediente_or_ruc=%r)", expediente_or_ruc),
+        ):
             result = await supercias_financials.get_financials(
                 expediente_or_ruc, anio, desde, hasta
             )
-        except supercias_financials.FinancialsDbUnavailable as e:
-            raise ToolError(str(e)) from e
-        except ValueError as e:
-            raise ToolError(str(e)) from e
-        except Exception as e:
-            logger.exception("get_financials failed (expediente_or_ruc=%r)", expediente_or_ruc)
-            raise ToolError(f"Error al consultar los financieros de Supercías: {e}") from e
 
         if result.get("error") == "ambiguous":
             candidatos = "; ".join(

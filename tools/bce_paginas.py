@@ -10,13 +10,13 @@ year/period fields are kept.
 from typing import Annotated, Any, Literal
 
 from mcp.server.mcpserver import MCPServer
-from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import CallToolResult
 
-from helpers import bce_cuentas_nacionales_client, bce_indices_client
 from helpers.format_out import render_structured
 from helpers.logging import log_tool
 from helpers.result_types import ResultadoArchivos, ResultadoBusqueda
+from helpers.sources import bce_cuentas_nacionales_client, bce_indices_client
+from helpers.tool_errors import tool_errors
 from helpers.tool_meta import READ_ONLY
 
 Catalogo = Literal["indices", "cuentas_nacionales"]
@@ -99,10 +99,8 @@ def register_bce_paginas_tools(mcp: MCPServer) -> None:
                 title, category or id. Empty returns all pages.
             format: text | json
         """
-        try:
+        with tool_errors(f"Error al consultar {_NOMBRES[catalogo]}"):
             result = await _search(catalogo, query)
-        except Exception as e:
-            raise ToolError(f"Error al consultar {_NOMBRES[catalogo]}: {e}") from e
 
         def to_text(data: dict) -> str:
             paginas = data.get("paginas") or []
@@ -161,10 +159,8 @@ def register_bce_paginas_tools(mcp: MCPServer) -> None:
                 anio to reach further back.
             format: text | json
         """
-        try:
+        with tool_errors(f"Error al leer la página '{pagina_id}' del BCE"):
             result = await _get_archivos(catalogo, pagina_id, anio, max_archivos)
-        except Exception as e:
-            raise ToolError(f"Error al leer la página '{pagina_id}' del BCE: {e}") from e
 
         def to_text(data: dict) -> str:
             pagina = data.get("pagina") or {}

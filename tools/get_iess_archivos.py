@@ -4,10 +4,11 @@ from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import CallToolResult
 
-from helpers import iess_client
 from helpers.format_out import render_structured
 from helpers.logging import log_tool
 from helpers.result_types import ResultadoArchivos
+from helpers.sources import iess_client
+from helpers.tool_errors import tool_errors
 from helpers.tool_meta import READ_ONLY
 
 _COLECCIONES = ("boletines", "estudios_actuariales", "informes_auditoria")
@@ -55,7 +56,7 @@ def register_get_iess_archivos_tool(mcp: MCPServer) -> None:
                 f"Error: coleccion '{coleccion}' no reconocida. Válidas: {_COLECCIONES}"
             )
 
-        try:
+        with tool_errors("Error al consultar los archivos del IESS", labels={ValueError: "Error"}):
             if coleccion == "boletines":
                 result = await iess_client.list_boletines(anio=anio, query=query)
                 items_key = "boletines"
@@ -71,12 +72,6 @@ def register_get_iess_archivos_tool(mcp: MCPServer) -> None:
                     )
                 result = await iess_client.get_auditoria_documentos(anio=anio, query=query)
                 items_key = "documentos"
-        except ToolError:
-            raise
-        except ValueError as e:
-            raise ToolError(f"Error: {e}") from e
-        except Exception as e:
-            raise ToolError(f"Error al consultar los archivos del IESS: {e}") from e
 
         def to_text(data: dict) -> str:
             items = data.get(items_key) or []

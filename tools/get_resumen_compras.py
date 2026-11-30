@@ -4,13 +4,14 @@ from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import CallToolResult
 
-from helpers import sercop_client
 from helpers.ecuador_time import today_ecuador
 from helpers.env_config import get_base_url
 from helpers.format_out import render_structured
 from helpers.logging import log_tool
 from helpers.result_types import ResultadoTabla
-from helpers.sercop_client import SUMMARY_MAX_PAGES, SercopRateLimitError
+from helpers.sources import sercop_client
+from helpers.sources.sercop_client import SUMMARY_MAX_PAGES, SercopRateLimitError
+from helpers.tool_errors import tool_errors
 from helpers.tool_meta import READ_ONLY
 
 
@@ -74,14 +75,13 @@ def register_get_resumen_compras_tool(mcp: MCPServer) -> None:
         if year < 2015:
             raise ToolError("Error: SERCOP publica datos OCDS desde 2015.")
 
-        try:
+        with tool_errors(
+            "Error al resumir las compras en SERCOP",
+            raw=(ValueError,),
+            labels={SercopRateLimitError: "SERCOP ocupado"},
+            suffix=".",
+        ):
             result = await sercop_client.summarize_buyer(comprador, year, query=query)
-        except SercopRateLimitError as e:
-            raise ToolError(f"SERCOP ocupado: {e}") from e
-        except ValueError as e:
-            raise ToolError(str(e)) from e
-        except Exception as e:
-            raise ToolError(f"Error al resumir las compras en SERCOP: {e}.") from e
 
         site = get_base_url("sercop_site").rstrip("/")
         payload = {

@@ -2,14 +2,14 @@ import logging
 from typing import Annotated, Literal
 
 from mcp.server.mcpserver import MCPServer
-from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import CallToolResult
 
-from helpers import bce_client, bce_equivalence, bce_equivalence_store, bce_iem_client
 from helpers.format_out import render_structured
 from helpers.logging import MAIN_LOGGER_NAME, log_tool
 from helpers.response_contract import with_response_metadata
 from helpers.result_types import ResultadoFicha
+from helpers.sources import bce_client, bce_equivalence, bce_equivalence_store, bce_iem_client
+from helpers.tool_errors import tool_errors
 from helpers.tool_meta import WRITES_LOCAL_ARTIFACTS
 
 logger = logging.getLogger(MAIN_LOGGER_NAME)
@@ -49,7 +49,11 @@ def register_compare_bce_sources_tool(mcp: MCPServer) -> None:
             format: text | json
         """
         limit = min(max(limit, 1), 100)
-        try:
+        with tool_errors(
+            "Error al comparar BCEData con IEM",
+            logger=logger,
+            log=("compare_bce_sources failed (query=%r)", query),
+        ):
             bce_snapshot = await bce_client._fetch_catalog_snapshot()
             iem_catalog = await bce_iem_client.search_tables(
                 query=query,
@@ -87,6 +91,3 @@ def register_compare_bce_sources_tool(mcp: MCPServer) -> None:
                     + data["nota"]
                 ),
             )
-        except Exception as exc:
-            logger.exception("compare_bce_sources failed (query=%r)", query)
-            raise ToolError(f"Error al comparar BCEData con IEM: {exc}") from exc

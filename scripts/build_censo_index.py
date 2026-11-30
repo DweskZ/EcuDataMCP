@@ -1,6 +1,6 @@
 """Build/refresh helpers/data/censo_tabulados_index.json by hand.
 
-The build itself lives in helpers/censo_index_build.py so installs without
+The build itself lives in helpers/sources/censo_index_build.py so installs without
 scripts/ (PyPI, MCPB bundles) can run it too; this wrapper is the repo-checkout
 shortcut.
 
@@ -13,7 +13,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from helpers.censo_index_build import main
+from helpers.sources.censo_index_build import main
 
 if __name__ == "__main__":
     sys.exit(main())

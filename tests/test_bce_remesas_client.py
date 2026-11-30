@@ -1,6 +1,6 @@
 import pytest
 
-from helpers import bce_remesas_client
+from helpers.sources import bce_remesas_client
 
 _PAGE_HTML = """
 <html><body>

@@ -1,7 +1,7 @@
 import pytest
 
-from helpers import sgr_client
 from helpers.cache import TtlCache
+from helpers.sources import sgr_client
 
 
 @pytest.mark.asyncio
@@ -47,3 +47,20 @@ async def test_list_risk_events_filters(monkeypatch):
     result = await sgr_client.list_risk_events(provincia="Pichincha", estado="Seguimiento")
     assert result["total"] == 1
     assert result["events"][0]["Canton"] == "QUITO"
+
+
+@pytest.mark.asyncio
+async def test_sgr_arcgis_error_body_raises(httpx_mock):
+
+    httpx_mock.add_response(
+        url="https://example.test/q", json={"error": {"code": 400, "message": "bad"}}
+    )
+
+    with pytest.raises(RuntimeError, match="SGR"):
+        await sgr_client._get_json("https://example.test/q")
+
+
+def test_sgr_object_id_sorts_numerically():
+
+    assert sgr_client._object_id({"OBJECTID": "10"}) > sgr_client._object_id({"OBJECTID": "9"})
+    assert sgr_client._object_id({}) == 0

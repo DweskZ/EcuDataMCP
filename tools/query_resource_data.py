@@ -6,11 +6,12 @@ from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import CallToolResult
 
-from helpers import ckan_client
 from helpers.csv_reader import format_table
 from helpers.format_out import render_structured
 from helpers.logging import log_tool
 from helpers.result_types import ResultadoTabla
+from helpers.sources import ckan_client
+from helpers.tool_errors import tool_errors
 from helpers.tool_meta import READ_ONLY
 
 
@@ -61,10 +62,10 @@ def register_query_resource_data_tool(mcp: MCPServer) -> None:
 
         filters = None
         if filters_json.strip():
-            try:
+            with tool_errors(
+                labels={json.JSONDecodeError: "Error: filters_json no es JSON válido"}
+            ):
                 parsed = json.loads(filters_json)
-            except json.JSONDecodeError as e:
-                raise ToolError(f"Error: filters_json no es JSON válido: {e}") from e
             if not isinstance(parsed, dict):
                 raise ToolError("Error: filters_json debe ser un objeto JSON (diccionario).")
             filters = parsed

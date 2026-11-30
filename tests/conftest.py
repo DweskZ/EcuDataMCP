@@ -41,7 +41,7 @@ def _no_disk_cache(monkeypatch: pytest.MonkeyPatch) -> None:
 @pytest.fixture(autouse=True)
 def _fresh_anda_access_caches() -> Iterator[None]:
     """The ANDA access caches are module-level; start every test empty."""
-    from helpers import anda_client
+    from helpers.sources import anda_client
 
     anda_client._access_cache.clear()
     anda_client._access_store.clear()

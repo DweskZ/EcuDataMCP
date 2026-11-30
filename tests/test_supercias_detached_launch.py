@@ -2,7 +2,7 @@ import json
 import os
 import sys
 
-from helpers import supercias_detached_launch
+from helpers.sources import supercias_detached_launch
 
 
 def test_launcher_restores_the_environment_logs_and_runs_the_build(monkeypatch, tmp_path):
@@ -25,7 +25,7 @@ def test_launcher_restores_the_environment_logs_and_runs_the_build(monkeypatch, 
 
     assert os.environ["ECUADOR_MCP_DATA_DIR"] == "D:/datos"
     assert not env_file.exists()  # it can hold proxy credentials
-    assert ran == [("helpers.supercias_financials_build", "__main__")]
+    assert ran == [("helpers.sources.supercias_financials_build", "__main__")]
     assert "Descargando bi_ranking.csv..." in log_file.read_text(encoding="utf-8")
     monkeypatch.delenv("ECUADOR_MCP_DATA_DIR")
 

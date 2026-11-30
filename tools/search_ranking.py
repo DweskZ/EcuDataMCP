@@ -2,13 +2,13 @@ import logging
 from typing import Annotated, Literal
 
 from mcp.server.mcpserver import MCPServer
-from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import CallToolResult
 
-from helpers import supercias_financials
 from helpers.format_out import render_structured
 from helpers.logging import MAIN_LOGGER_NAME, log_tool
 from helpers.result_types import ResultadoBusqueda
+from helpers.sources import supercias_financials
+from helpers.tool_errors import tool_errors
 from helpers.tool_meta import READ_ONLY
 
 logger = logging.getLogger(MAIN_LOGGER_NAME)
@@ -97,7 +97,12 @@ def register_search_ranking_tool(mcp: MCPServer) -> None:
         limit = min(max(limit, 1), 100)
         offset = max(offset, 0)
 
-        try:
+        with tool_errors(
+            "Error al consultar el ranking de Supercías",
+            raw=(supercias_financials.FinancialsDbUnavailable, ValueError),
+            logger=logger,
+            log=("search_ranking failed (anio=%r, ciiu_n1=%r)", anio, ciiu_n1),
+        ):
             result = await supercias_financials.search_ranking(
                 anio=anio,
                 ciiu_n1=ciiu_n1,
@@ -106,13 +111,6 @@ def register_search_ranking_tool(mcp: MCPServer) -> None:
                 limit=limit,
                 offset=offset,
             )
-        except supercias_financials.FinancialsDbUnavailable as e:
-            raise ToolError(str(e)) from e
-        except ValueError as e:
-            raise ToolError(str(e)) from e
-        except Exception as e:
-            logger.exception("search_ranking failed (anio=%r, ciiu_n1=%r)", anio, ciiu_n1)
-            raise ToolError(f"Error al consultar el ranking de Supercías: {e}") from e
 
         result = supercias_financials.with_financials_metadata(result)
 

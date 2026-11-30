@@ -2,7 +2,7 @@ import pytest
 from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 
-from helpers import anda_client
+from helpers.sources import anda_client
 from tools.download_anda_microdata import register_download_anda_microdata_tool
 
 

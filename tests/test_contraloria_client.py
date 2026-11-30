@@ -1,6 +1,6 @@
 import pytest
 
-from helpers import contraloria_client
+from helpers.sources import contraloria_client
 
 _PAGE_HTML = """
 <html><body>

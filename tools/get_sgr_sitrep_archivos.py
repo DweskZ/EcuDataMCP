@@ -1,13 +1,13 @@
 from typing import Annotated, Literal
 
 from mcp.server.mcpserver import MCPServer
-from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import CallToolResult
 
-from helpers import sgr_publicaciones_client
 from helpers.format_out import render_structured
 from helpers.logging import log_tool
 from helpers.result_types import ResultadoArchivos
+from helpers.sources import sgr_publicaciones_client
+from helpers.tool_errors import tool_errors
 from helpers.tool_meta import READ_ONLY
 
 
@@ -44,12 +44,8 @@ def register_get_sgr_sitrep_archivos_tool(mcp: MCPServer) -> None:
                 (must be on gestionderiesgos.gob.ec).
             format: text | json
         """
-        try:
+        with tool_errors("Error al obtener la página de evento SITREP de SGR", raw=(ValueError,)):
             result = await sgr_publicaciones_client.get_sitrep_archivos(evento_url)
-        except ValueError as e:
-            raise ToolError(str(e)) from e
-        except Exception as e:
-            raise ToolError(f"Error al obtener la página de evento SITREP de SGR: {e}") from e
 
         def to_text(data: dict) -> str:
             archivos = data.get("archivos") or []

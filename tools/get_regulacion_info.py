@@ -4,11 +4,12 @@ from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import CallToolResult
 
-from helpers import gobec_client
 from helpers.format_out import render_structured
-from helpers.gobec_client import _clean_html
 from helpers.logging import log_tool
 from helpers.result_types import ResultadoFicha
+from helpers.sources import gobec_client
+from helpers.sources.gobec_client import _clean_html
+from helpers.tool_errors import tool_errors
 from helpers.tool_meta import READ_ONLY
 
 
@@ -32,10 +33,8 @@ def register_get_regulacion_info_tool(mcp: MCPServer) -> None:
             regulacion_id: Regulation ID (e.g. "2990")
             format: text | json
         """
-        try:
+        with tool_errors("Error al obtener regulación"):
             reg = await gobec_client.get_regulacion(regulacion_id)
-        except Exception as e:
-            raise ToolError(f"Error al obtener regulación: {e}") from e
 
         if not reg:
             raise ToolError(f"No se encontró la regulación con ID '{regulacion_id}'.")

@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from helpers import inamhi_client
+from helpers.sources import inamhi_client
 
 # Trimmed down from the real GetCapabilities responses observed live against
 # geoservicios.inamhi.gob.ec (2026-09-02): same root/namespace structure,

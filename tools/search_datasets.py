@@ -1,13 +1,13 @@
 from typing import Annotated, Any, Literal
 
 from mcp.server.mcpserver import MCPServer
-from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import CallToolResult
 
-from helpers import ckan_client
 from helpers.format_out import cap_rows, render_structured
 from helpers.logging import log_tool
 from helpers.result_types import ResultadoBusqueda
+from helpers.sources import ckan_client
+from helpers.tool_errors import tool_errors
 from helpers.tool_meta import READ_ONLY
 
 MAX_RESPONSE_BYTES = 60_000
@@ -96,7 +96,7 @@ def register_search_datasets_tool(mcp: MCPServer) -> None:
         recent = sort == "recent"
         effective_query = query or ("*:*" if recent else "")
         sort_param = "metadata_modified desc" if recent else ""
-        try:
+        with tool_errors("Error al buscar datasets"):
             result = await ckan_client.search_datasets(
                 query=effective_query,
                 rows=page_size,
@@ -105,8 +105,6 @@ def register_search_datasets_tool(mcp: MCPServer) -> None:
                 sort=sort_param,
                 source=source,
             )
-        except Exception as e:
-            raise ToolError(f"Error al buscar datasets: {e}") from e
 
         datasets = result.get("results", [])
         total = result.get("count", 0)

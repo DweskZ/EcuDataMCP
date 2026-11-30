@@ -3,15 +3,15 @@ from functools import partial
 from typing import Annotated, Literal
 
 from mcp.server.mcpserver import MCPServer
-from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import CallToolResult
 
-from helpers import gobec_client
 from helpers.format_out import render_structured
-from helpers.gobec_client import _clean_html
 from helpers.logging import log_tool
 from helpers.result_types import ResultadoBusqueda
+from helpers.sources import gobec_client
+from helpers.sources.gobec_client import _clean_html
 from helpers.text_utils import strip_accents
+from helpers.tool_errors import tool_errors
 from helpers.tool_meta import READ_ONLY
 
 _strip_accents = partial(strip_accents, lower=False)
@@ -151,7 +151,7 @@ def register_search_tramites_tool(mcp: MCPServer) -> None:
             [_strip_accents(w.lower()) for w in query.split() if len(w) >= 2] if query else []
         )
 
-        try:
+        with tool_errors("Error al buscar trámites"):
             if query and institution_id:
                 all_tramites: list[dict] = []
                 for api_page in range(10):
@@ -178,8 +178,6 @@ def register_search_tramites_tool(mcp: MCPServer) -> None:
                     institution_id=institution_id, page=api_page
                 )
                 total_scanned = len(tramites)
-        except Exception as e:
-            raise ToolError(f"Error al buscar trámites: {e}") from e
 
         payload = {
             "query": query,

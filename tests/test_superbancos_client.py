@@ -2,7 +2,7 @@ import asyncio
 
 import pytest
 
-from helpers import superbancos_client as sb
+from helpers.sources import superbancos_client as sb
 
 _WPCP_WIDGET_HTML = """
 <div id='ShareoneDrive-23214b114edeaceb9b0ef5e8467f8b10' data-token='23214b114edeaceb9b0ef5e8467f8b10' data-account-id='341c37a6-daa9-4b83-adad-506b00ccb984' data-drive-id='b!Iz-mji9B1EqK1eiAuGWU7x82x3m7uftFja_xK_rSLWY6gLR41EOqTYg222Ho8lwD'></div>

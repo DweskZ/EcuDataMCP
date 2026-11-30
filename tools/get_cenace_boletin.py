@@ -1,13 +1,13 @@
 from typing import Annotated, Literal
 
 from mcp.server.mcpserver import MCPServer
-from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import CallToolResult
 
-from helpers import cenace_boletin_client
 from helpers.format_out import render_structured
 from helpers.logging import log_tool
 from helpers.result_types import ResultadoTabla
+from helpers.sources import cenace_boletin_client
+from helpers.tool_errors import tool_errors
 from helpers.tool_meta import READ_ONLY
 
 
@@ -53,15 +53,11 @@ def register_get_cenace_boletin_tool(mcp: MCPServer) -> None:
             anio: With an empty mes, list only that year's issues.
             format: text | json
         """
-        try:
+        with tool_errors("Error al consultar el boletín de CENACE", raw=(ValueError,)):
             if mes.strip():
                 result = await cenace_boletin_client.get_boletin(mes)
             else:
                 result = await cenace_boletin_client.list_boletines(anio)
-        except ValueError as e:
-            raise ToolError(str(e)) from e
-        except Exception as e:
-            raise ToolError(f"Error al consultar el boletín de CENACE: {e}") from e
 
         def to_text(data: dict) -> str:
             if "boletines" in data:

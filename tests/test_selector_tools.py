@@ -8,13 +8,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 
 import tools.list_catalogo as list_catalogo_module
 import tools.search_archivos as sa
-from helpers import (
-    aviacion_client,
-    irena_client,
-    sut_powerbi_client,
-    wdi_client,
-    xm_client,
-)
+from helpers.sources import aviacion_client, irena_client, sut_powerbi_client, wdi_client, xm_client
 from tools.aviso_aeronautico import register_aviso_aeronautico_tool
 from tools.get_sut_indicador_schema import register_get_sut_indicador_schema_tool
 from tools.list_catalogo import register_list_catalogo_tool

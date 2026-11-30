@@ -1,13 +1,13 @@
 from typing import Annotated, Literal
 
 from mcp.server.mcpserver import MCPServer
-from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import CallToolResult
 
-from helpers import aviacion_client
 from helpers.format_out import render_structured
 from helpers.logging import log_tool
 from helpers.result_types import ResultadoListado
+from helpers.sources import aviacion_client
+from helpers.tool_errors import tool_errors
 from helpers.tool_meta import READ_ONLY
 
 
@@ -36,10 +36,8 @@ def register_list_aip_aerodromos_tool(mcp: MCPServer) -> None:
         Args:
             format: text | json
         """
-        try:
+        with tool_errors("Error al consultar el AIP de la DGAC"):
             result = await aviacion_client.list_aip_aerodromos()
-        except Exception as e:
-            raise ToolError(f"Error al consultar el AIP de la DGAC: {e}") from e
 
         def to_text(data: dict) -> str:
             aerodromos = data.get("aerodromos") or []

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import json
 
-from helpers import bce_catalog_store
+from helpers.sources import bce_catalog_store
 
 
 def _snapshot(series: list[str], errors: list[dict] | None = None) -> dict:

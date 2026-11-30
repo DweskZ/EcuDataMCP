@@ -1,13 +1,13 @@
 from typing import Annotated, Literal
 
 from mcp.server.mcpserver import MCPServer
-from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import CallToolResult
 
-from helpers import arconel_reportes_client
 from helpers.format_out import render_structured
 from helpers.logging import log_tool
 from helpers.result_types import ResultadoTabla
+from helpers.sources import arconel_reportes_client
+from helpers.tool_errors import tool_errors
 from helpers.tool_meta import READ_ONLY
 
 _TEXT_ROWS = 25
@@ -56,14 +56,12 @@ def register_get_arconel_reporte_tool(mcp: MCPServer) -> None:
             max_paginas: Maximum pages to read (1-40, default 10).
             format: text | json (json returns every row).
         """
-        try:
+        with tool_errors(
+            "Error al consultar el reporte de ARCONEL", raw=(arconel_reportes_client.ArconelError,)
+        ):
             result = await arconel_reportes_client.get_arconel_reporte(
                 tipo=tipo, anio=anio, grupo=grupo, mes=mes, max_paginas=max_paginas
             )
-        except arconel_reportes_client.ArconelError as e:
-            raise ToolError(str(e)) from e
-        except Exception as e:
-            raise ToolError(f"Error al consultar el reporte de ARCONEL: {e}") from e
 
         def to_text(data: dict) -> str:
             periodo = f"{data['anio']}" + (f"-{data['mes']:02d}" if data.get("mes") else "")

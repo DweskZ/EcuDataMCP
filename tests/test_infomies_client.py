@@ -1,7 +1,7 @@
 import httpx
 import pytest
 
-from helpers import infomies_client
+from helpers.sources import infomies_client
 
 # Trimmed from real live markup (info.desarrollohumano.gob.ec, confirmed
 # 2026-09-03): a Phoca Download category page renders one
@@ -209,7 +209,7 @@ async def test_search_bases_mensuales_query_filters_accent_insensitive(httpx_moc
 @pytest.mark.asyncio
 async def test_search_bases_mensuales_empty_page_is_cached(httpx_mock):
     # Unlike most scrapers in this project, an empty result IS cached here
-    # (see helpers/infomies_client.py's _fetch_page_items docstring) --
+    # (see helpers/sources/infomies_client.py's _fetch_page_items docstring) --
     # confirmed by only registering the mock once and calling twice.
     httpx_mock.add_response(
         url=infomies_client._SERIES["anc"]["anios"][2019], html=_EMPTY_YEAR_HTML

@@ -2,7 +2,7 @@ import asyncio
 
 import pytest
 
-from helpers import sipa_resumen_indicadores_client as client
+from helpers.sources import sipa_resumen_indicadores_client as client
 
 # Trimmed but structurally real markup, based on the live 2026 page
 # (sipa.agricultura.gob.ec/index.php/resumen-de-indicadores/2026) — only 4

@@ -1,15 +1,15 @@
 from typing import Annotated, Any, Literal
 
 from mcp.server.mcpserver import MCPServer
-from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import CallToolResult
 
-from helpers import nasa_power_client
 from helpers.format_out import render_structured
 from helpers.geo_data import canton_centroide, find_cantones
 from helpers.logging import log_tool
 from helpers.result_types import ResultadoSerie
+from helpers.sources import nasa_power_client
 from helpers.text_utils import strip_accents
+from helpers.tool_errors import tool_errors
 from helpers.tool_meta import READ_ONLY
 
 _MAX_TEXT_ROWS = 400
@@ -163,13 +163,11 @@ def register_get_clima_nasa_power_tool(mcp: MCPServer) -> None:
             variables: Comma-separated: lluvia, temperatura, temp_max, temp_min, humedad, viento, radiacion.
             format: text | json
         """
-        try:
+        with tool_errors("Error al consultar NASA POWER"):
             lat, lon, place = _locate(canton, provincia, latitud, longitud)
             result = await nasa_power_client.get_clima(
                 lat, lon, desde=desde, hasta=hasta, frecuencia=frecuencia, variables=variables
             )
-        except Exception as e:
-            raise ToolError(f"Error al consultar NASA POWER: {e}") from e
         if place:
             result = {"canton": place, **result}
         return render_structured(result, format, text_builder=_text)

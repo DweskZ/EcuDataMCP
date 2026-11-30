@@ -2,8 +2,8 @@ from datetime import UTC, datetime
 
 import pytest
 
-from helpers import igepn_informes_client as c
 from helpers.ecuador_time import ECUADOR_TZ
+from helpers.sources import igepn_informes_client as c
 
 _INITIAL_HTML = (
     '<html><body><form id="form">'

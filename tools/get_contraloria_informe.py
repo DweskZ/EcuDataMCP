@@ -1,14 +1,14 @@
 from typing import Annotated, Literal
 
 from mcp.server.mcpserver import MCPServer
-from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import CallToolResult
 
-from helpers import contraloria_client
 from helpers.csv_reader import format_table
 from helpers.format_out import render_structured
 from helpers.logging import log_tool
 from helpers.result_types import ResultadoTabla
+from helpers.sources import contraloria_client
+from helpers.tool_errors import tool_errors
 from helpers.tool_meta import READ_ONLY
 
 
@@ -42,12 +42,8 @@ def register_get_contraloria_informe_tool(mcp: MCPServer) -> None:
         """
         rows = min(max(rows, 1), 200)
 
-        try:
+        with tool_errors("Error al descargar el documento", labels={ValueError: "Error"}):
             result = await contraloria_client.get_informe(informe_id, max_rows=rows)
-        except ValueError as e:
-            raise ToolError(f"Error: {e}") from e
-        except Exception as e:
-            raise ToolError(f"Error al descargar el documento: {e}") from e
 
         if result.get("is_pdf"):
             return render_structured(

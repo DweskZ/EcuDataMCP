@@ -11,10 +11,12 @@ import httpx
 import pytest
 
 import helpers.csv_reader as csv_reader_module
+from helpers import http_client
 from helpers.csv_reader import (
     _MAX_DECOMPRESSED_BYTES,
     MAX_DOWNLOAD_BYTES,
     _gunzip_capped,
+    _parse_central_directory,
     _parse_csv_bytes,
     _parse_eocd,
     download_bytes,
@@ -22,8 +24,10 @@ from helpers.csv_reader import (
     normalize_eu_decimal_columns,
     preview_ods,
     preview_targz,
+    preview_xls,
     preview_xlsb,
     preview_zip,
+    run_parser_off_loop,
     sniff_content_type,
     strip_geometry_columns,
 )
@@ -853,7 +857,7 @@ async def test_fetch_range_own_client_uses_proxy_and_user_agent(monkeypatch):
             pass
 
     monkeypatch.setattr(csv_reader_module.httpx, "AsyncClient", _FakeClient)
-    monkeypatch.setattr(csv_reader_module, "proxy_for", lambda url: "http://proxy:1")
+    monkeypatch.setattr(http_client, "proxy_for", lambda url: "http://proxy:1")
 
     async def _boom(*a, **k):
         raise RuntimeError("stop")
@@ -871,3 +875,164 @@ async def test_fetch_range_own_client_uses_proxy_and_user_agent(monkeypatch):
         await csv_reader_module._fetch_range("https://example.com/x", "bytes=0-1", 10)
     assert captured["proxy"] == "http://proxy:1"
     assert "User-Agent" in captured["headers"]
+
+
+@pytest.fixture
+def _allow_test_hosts(monkeypatch):
+    # The SSRF guard resolves hosts; tests use a fake host, so resolve it to
+    # a public address the way the other csv_reader tests do.
+    monkeypatch.setattr(
+        csv_reader_module,
+        "assert_public_url",
+        lambda url: None,
+        raising=False,
+    )
+    from helpers import safe_download
+
+    monkeypatch.setattr(safe_download, "assert_public_url", lambda url: None)
+
+
+# -- run_parser_off_loop ----------------------------------------------
+
+
+async def test_run_parser_off_loop_returns_parser_result():
+    assert await run_parser_off_loop(lambda a, b: a + b, 2, 3) == 5
+
+
+async def test_run_parser_off_loop_times_out_with_spanish_message(monkeypatch):
+    monkeypatch.setattr(csv_reader_module, "PARSE_TIMEOUT_SECONDS", 0.05)
+
+    def slow() -> None:
+        import time
+
+        time.sleep(0.5)
+
+    with pytest.raises(ValueError, match="tardó más de"):
+        await run_parser_off_loop(slow)
+
+
+# -- Content-Length is advisory -----------------------------------------
+
+
+@pytest.mark.usefixtures("_allow_test_hosts")
+async def test_download_ignores_overstated_content_length(httpx_mock):
+    body = b"a,b\n1,2\n"
+    httpx_mock.add_response(
+        url="https://example.org/small.csv",
+        content=body,
+        headers={"content-length": str(MAX_DOWNLOAD_BYTES * 10)},
+    )
+
+    raw, truncated = await download_bytes("https://example.org/small.csv")
+
+    assert raw == body
+    assert truncated is False
+
+
+@pytest.mark.usefixtures("_allow_test_hosts")
+async def test_download_tolerates_malformed_content_length(httpx_mock):
+    httpx_mock.add_response(
+        url="https://example.org/odd.csv",
+        content=b"x\n",
+        headers={"content-length": "not-a-number"},
+    )
+
+    raw, truncated = await download_bytes("https://example.org/odd.csv")
+
+    assert raw == b"x\n"
+    assert truncated is False
+
+
+# -- zip central directory bounds ----------------------------------------
+
+
+def test_parse_central_directory_stops_on_short_entry():
+    # A valid signature followed by fewer than the 46 header bytes used to
+    # raise struct.error from unpack_from.
+    data = b"PK\x01\x02" + b"\x00" * 10
+
+    assert _parse_central_directory(data, expected_entries=3) == []
+
+
+def test_parse_central_directory_reads_a_complete_entry_then_stops():
+    name = b"datos.csv"
+    header = struct.pack(
+        "<4sHHHHHHIIIHHHHHII",
+        b"PK\x01\x02",
+        20,
+        20,
+        0x0800,
+        8,
+        0,
+        0,
+        0,
+        10,
+        20,
+        len(name),
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+    )
+    data = header + name + b"PK\x01\x02" + b"\x00" * 5
+
+    members = _parse_central_directory(data, expected_entries=5)
+
+    assert [m["name"] for m in members] == ["datos.csv"]
+    assert members[0]["compression"] == "deflate"
+
+
+# -- truncated .xls --------------------------------------------------------
+
+
+@pytest.mark.usefixtures("_allow_test_hosts")
+async def test_preview_xls_over_cap_gives_actionable_message(httpx_mock):
+    httpx_mock.add_response(
+        url="https://example.org/big.xls",
+        content=b"\xd0\xcf" * (_MAX_DECOMPRESSED_BYTES // 2 + 8),
+    )
+
+    with pytest.raises(ValueError, match=r"supera el límite de 20 MB"):
+        await preview_xls("https://example.org/big.xls")
+
+
+# -- decoding, EU decimals, archive members --------------------------------
+
+
+def test_decode_text_tolerates_truncated_multibyte_tail():
+    raw = ("nombre,valor\n" + "ñandú,1\n" * 50).encode()[:-1]  # cut inside 'ú'
+
+    text = csv_reader_module._decode_text(raw, truncated=True)
+
+    assert text.startswith("nombre,valor\nñandú,1")
+
+
+def test_decode_text_prefers_cp1252_over_latin1():
+    assert csv_reader_module._decode_text("x “q” €".encode("cp1252")) == "x “q” €"
+
+
+def test_eu_decimal_only_converts_cells_that_match_the_pattern():
+    headers = ["valor"]
+    rows = [["1,5"], ["2,5"], ["3,5"], ["4,5"], ["5,5"], ["7.5"], ["1.234,5"]]
+
+    new_rows, converted = csv_reader_module.normalize_eu_decimal_columns(headers, rows)
+
+    assert converted == ["valor"]
+    assert [r[0] for r in new_rows][-2:] == ["7.5", "1234.5"]
+
+
+def test_pick_member_skips_macos_resource_forks():
+    names = ["__MACOSX/._data.csv", "data.csv"]
+
+    assert csv_reader_module._pick_member(names) == "data.csv"
+
+
+def test_zip_container_size_guard_rejects_expanding_archives():
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
+        zf.writestr("xl/sharedStrings.xml", b"a" * (210 * 1024 * 1024))
+
+    with pytest.raises(ValueError, match="se expande"):
+        csv_reader_module._check_zip_container_size(buf.getvalue(), ".xlsx")

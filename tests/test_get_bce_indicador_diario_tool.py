@@ -2,7 +2,7 @@ import pytest
 from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 
-from helpers import bce_indicadores_diarios_client as bce
+from helpers.sources import bce_indicadores_diarios_client as bce
 from tools.get_bce_indicador_diario import register_get_bce_indicador_diario_tool
 
 

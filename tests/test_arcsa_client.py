@@ -1,6 +1,6 @@
 import pytest
 
-from helpers import arcsa_client as client
+from helpers.sources import arcsa_client as client
 
 # Trimmed but structurally faithful excerpt of the real
 # https://www.controlsanitario.gob.ec/base-de-datos/ markup (confirmed live

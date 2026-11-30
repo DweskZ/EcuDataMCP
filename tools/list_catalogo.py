@@ -11,19 +11,19 @@ from collections.abc import Awaitable, Callable
 from typing import Annotated, Any, Literal
 
 from mcp.server.mcpserver import MCPServer
-from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import CallToolResult
 
-from helpers import (
+from helpers.format_out import render_structured
+from helpers.logging import log_tool
+from helpers.result_types import ResultadoListado
+from helpers.sources import (
     arconel_reportes_client,
     bce_indicadores_diarios_client,
     contraloria_client,
     iess_client,
     sut_powerbi_client,
 )
-from helpers.format_out import render_structured
-from helpers.logging import log_tool
-from helpers.result_types import ResultadoListado
+from helpers.tool_errors import tool_errors
 from helpers.tool_meta import READ_ONLY
 
 Fuente = Literal["arconel", "bce_diarios", "contraloria", "iess", "sut", "judicatura", "cfn"]
@@ -249,8 +249,6 @@ def register_list_catalogo_tool(mcp: MCPServer) -> None:
             fuente: Catalog to list; see the list above.
             format: text | json
         """
-        try:
+        with tool_errors(f"Error al listar el catálogo de {fuente}"):
             result = await _SOURCES[fuente]()
-        except Exception as e:
-            raise ToolError(f"Error al listar el catálogo de {fuente}: {e}") from e
         return render_structured({"fuente": fuente, **result}, format, text_builder=_TEXT[fuente])

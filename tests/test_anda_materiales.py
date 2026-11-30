@@ -5,8 +5,8 @@ import httpx
 import pytest
 from mcp.server.mcpserver import MCPServer
 
-from helpers import anda_materiales
-from helpers.anda_materiales import get_related_materials, parse_material_links
+from helpers.sources import anda_materiales
+from helpers.sources.anda_materiales import get_related_materials, parse_material_links
 from tools import register_tools
 from tools.get_anda_materiales import register_get_anda_materiales_tool
 

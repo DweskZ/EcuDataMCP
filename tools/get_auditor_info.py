@@ -4,10 +4,11 @@ from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import CallToolResult
 
-from helpers import supercias_client
 from helpers.format_out import render_structured
 from helpers.logging import log_tool
 from helpers.result_types import ResultadoFicha
+from helpers.sources import supercias_client
+from helpers.tool_errors import tool_errors
 from helpers.tool_meta import READ_ONLY
 
 
@@ -35,10 +36,8 @@ def register_get_auditor_info_tool(mcp: MCPServer) -> None:
             identificacion: The auditor's RUC or cédula
             format: text | json
         """
-        try:
+        with tool_errors("Error al consultar el listado de auditores externos"):
             auditor = await supercias_client.get_auditor_info(identificacion)
-        except Exception as e:
-            raise ToolError(f"Error al consultar el listado de auditores externos: {e}") from e
 
         if auditor is None:
             raise ToolError(

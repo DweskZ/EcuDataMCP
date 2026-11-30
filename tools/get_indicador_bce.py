@@ -2,13 +2,13 @@ import logging
 from typing import Annotated, Literal
 
 from mcp.server.mcpserver import MCPServer
-from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import CallToolResult
 
-from helpers import bce_client
 from helpers.format_out import render_structured
 from helpers.logging import MAIN_LOGGER_NAME, log_tool
 from helpers.result_types import ResultadoSerie
+from helpers.sources import bce_client
+from helpers.tool_errors import tool_errors
 from helpers.tool_meta import READ_ONLY
 
 logger = logging.getLogger(MAIN_LOGGER_NAME)
@@ -55,7 +55,11 @@ def register_get_indicador_bce_tool(mcp: MCPServer) -> None:
                 chosen frequency.
             format: text | json
         """
-        try:
+        with tool_errors(
+            "Error al consultar el indicador del BCE",
+            logger=logger,
+            log=("get_indicador_bce failed (id_grupo=%r)", id_grupo),
+        ):
             result = await bce_client.get_indicador(
                 id_grupo=id_grupo,
                 desde=desde,
@@ -63,9 +67,6 @@ def register_get_indicador_bce_tool(mcp: MCPServer) -> None:
                 frecuencia=frecuencia,
                 unidad=unidad,
             )
-        except Exception as e:
-            logger.exception("get_indicador_bce failed (id_grupo=%r)", id_grupo)
-            raise ToolError(f"Error al consultar el indicador del BCE: {e}") from e
 
         if result.get("error"):
             # Legitimate low-confidence/no-match result (caller can retry with

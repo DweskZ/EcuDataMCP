@@ -1,6 +1,6 @@
 import pytest
 
-from helpers import anda_client
+from helpers.sources import anda_client
 
 
 @pytest.mark.asyncio

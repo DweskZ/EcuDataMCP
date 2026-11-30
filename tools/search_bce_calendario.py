@@ -1,13 +1,13 @@
 from typing import Annotated, Literal
 
 from mcp.server.mcpserver import MCPServer
-from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import CallToolResult
 
-from helpers import bce_calendario_client
 from helpers.format_out import render_structured
 from helpers.logging import log_tool
 from helpers.result_types import ResultadoBusqueda
+from helpers.sources import bce_calendario_client
+from helpers.tool_errors import tool_errors
 from helpers.tool_meta import READ_ONLY
 
 
@@ -53,7 +53,7 @@ def register_search_bce_calendario_tool(mcp: MCPServer) -> None:
             offset: Pagination offset over the matched set.
             format: text | json
         """
-        try:
+        with tool_errors("Error al consultar el calendario de publicaciones del BCE"):
             result = await bce_calendario_client.search_calendario(
                 query=query,
                 categoria=categoria,
@@ -64,10 +64,6 @@ def register_search_bce_calendario_tool(mcp: MCPServer) -> None:
                 limit=limit,
                 offset=offset,
             )
-        except Exception as e:
-            raise ToolError(
-                f"Error al consultar el calendario de publicaciones del BCE: {e}"
-            ) from e
 
         def to_text(data: dict) -> str:
             publicaciones = data.get("publicaciones") or []

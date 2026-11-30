@@ -7,7 +7,7 @@ import pytest
 from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 
-from helpers import cenace_boletin_client as client
+from helpers.sources import cenace_boletin_client as client
 from tools.get_cenace_boletin import register_get_cenace_boletin_tool
 
 _BOOK = "https://online.fliphtml5.com/htwhr/{}/"

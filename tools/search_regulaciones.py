@@ -1,14 +1,14 @@
 from typing import Annotated, Literal
 
 from mcp.server.mcpserver import MCPServer
-from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import CallToolResult
 
-from helpers import gobec_client
 from helpers.format_out import render_structured
-from helpers.gobec_client import _clean_html
 from helpers.logging import log_tool
 from helpers.result_types import ResultadoBusqueda
+from helpers.sources import gobec_client
+from helpers.sources.gobec_client import _clean_html
+from helpers.tool_errors import tool_errors
 from helpers.tool_meta import READ_ONLY
 
 
@@ -39,7 +39,7 @@ def register_search_regulaciones_tool(mcp: MCPServer) -> None:
         """
         hay_mas = False
         paginas_leidas = 0
-        try:
+        with tool_errors("Error al buscar regulaciones"):
             if query.strip():
                 busqueda = await gobec_client.find_regulaciones(query.strip(), max_pages=6)
                 regs = busqueda["resultados"]
@@ -48,8 +48,6 @@ def register_search_regulaciones_tool(mcp: MCPServer) -> None:
             else:
                 api_page = max(page - 1, 0)
                 regs = await gobec_client.list_regulaciones(page=api_page)
-        except Exception as e:
-            raise ToolError(f"Error al buscar regulaciones: {e}") from e
 
         payload = {
             "query": query,

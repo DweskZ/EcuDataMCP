@@ -1,13 +1,13 @@
 from typing import Annotated, Literal
 
 from mcp.server.mcpserver import MCPServer
-from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import CallToolResult
 
-from helpers import inec_client
 from helpers.format_out import render_structured
 from helpers.logging import log_tool
 from helpers.result_types import ResultadoArchivos
+from helpers.sources import inec_client
+from helpers.tool_errors import tool_errors
 from helpers.tool_meta import READ_ONLY
 
 
@@ -46,12 +46,8 @@ def register_get_inec_estadistica_files_tool(mcp: MCPServer) -> None:
                 file carries a "year" parsed from its name or folder)
             format: text | json
         """
-        try:
+        with tool_errors("Error al obtener la página del tema", raw=(ValueError,)):
             result = await inec_client.get_topic_files(url, year=year)
-        except ValueError as e:
-            raise ToolError(str(e)) from e
-        except Exception as e:
-            raise ToolError(f"Error al obtener la página del tema: {e}") from e
 
         def to_text(data: dict) -> str:
             archivos = data.get("archivos") or []

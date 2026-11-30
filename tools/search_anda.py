@@ -5,11 +5,12 @@ from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import CallToolResult
 
-from helpers import anda_client
 from helpers.format_out import render_structured
 from helpers.logging import log_tool
 from helpers.result_types import ResultadoBusqueda
+from helpers.sources import anda_client
 from helpers.text_utils import strip_accents
+from helpers.tool_errors import tool_errors
 from helpers.tool_meta import READ_ONLY
 
 # ANDA's own full-text search (`sk`) is loose — it ranks by relevance across
@@ -95,7 +96,7 @@ def register_search_anda_tool(mcp: MCPServer) -> None:
         limit = min(max(limit, 1), 50)
         page = max(page, 1)
         words = [_strip_accents(w.lower()) for w in query.split() if len(w) >= 2]
-        try:
+        with tool_errors("Error al buscar en ANDA"):
             if query:
                 candidates = await anda_client.search_catalog_all(query=query)
                 matched = [r for r in candidates if _matches_query(r, words)]
@@ -106,8 +107,6 @@ def register_search_anda_tool(mcp: MCPServer) -> None:
                 matched = result.get("rows", [])
                 total_scanned = len(matched)
                 total_catalog = int(result.get("found") or 0)
-        except Exception as e:
-            raise ToolError(f"Error al buscar en ANDA: {e}") from e
 
         # With a query the match list is already complete, so slice it locally;
         # without one the server paged it for us.

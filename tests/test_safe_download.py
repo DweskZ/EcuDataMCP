@@ -145,3 +145,17 @@ def test_assert_public_url_accepts_public_ipv6(monkeypatch):
     assert _is_public_ip(ipaddress.ip_address("2606:4700::1111"))
     assert _is_public_ip(ipaddress.ip_address("::ffff:93.184.216.34"))
     assert_public_url("https://example.com/file.csv")  # must not raise
+
+
+@pytest.mark.parametrize(
+    ("ip", "public"),
+    [
+        ("93.184.216.34", True),
+        ("100.64.0.1", False),  # CGNAT / tailnet
+        ("10.0.0.1", False),
+        ("64:ff9b::808:808", False),  # NAT64
+        ("::ffff:127.0.0.1", False),
+    ],
+)
+def test_is_public_ip(ip, public):
+    assert _is_public_ip(ipaddress.ip_address(ip)) is public

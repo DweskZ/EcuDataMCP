@@ -4,10 +4,11 @@ from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import CallToolResult
 
-from helpers import sri_ruc_client
 from helpers.format_out import render_structured
 from helpers.logging import log_tool
 from helpers.result_types import ResultadoFicha
+from helpers.sources import sri_ruc_client
+from helpers.tool_errors import tool_errors
 from helpers.tool_meta import READ_ONLY
 
 
@@ -38,14 +39,10 @@ def register_get_sri_ruc_info_tool(mcp: MCPServer) -> None:
             include_establecimientos: Include registered establishments
             format: text | json
         """
-        try:
+        with tool_errors("Error al consultar la ficha pública del RUC en el SRI"):
             data = await sri_ruc_client.get_ruc_info(
                 ruc, include_establecimientos=include_establecimientos
             )
-        except Exception as exc:
-            raise ToolError(
-                f"Error al consultar la ficha pública del RUC en el SRI: {exc}"
-            ) from exc
 
         if data is None:
             raise ToolError(f"No se encontró información pública para el RUC '{ruc}'.")

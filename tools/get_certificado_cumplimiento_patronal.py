@@ -1,13 +1,13 @@
 from typing import Annotated, Literal
 
 from mcp.server.mcpserver import MCPServer
-from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import CallToolResult
 
-from helpers import iess_certificado_patronal_client
 from helpers.format_out import render_structured
 from helpers.logging import log_tool
 from helpers.result_types import ResultadoFicha
+from helpers.sources import iess_certificado_patronal_client
+from helpers.tool_errors import tool_errors
 from helpers.tool_meta import READ_ONLY
 
 
@@ -43,14 +43,10 @@ def register_get_certificado_cumplimiento_patronal_tool(mcp: MCPServer) -> None:
             identificacion: A 10-digit cédula or 13-digit RUC.
             format: text | json
         """
-        try:
+        with tool_errors("Error al consultar el certificado de cumplimiento patronal del IESS"):
             result = await iess_certificado_patronal_client.get_certificado_cumplimiento_patronal(
                 identificacion
             )
-        except Exception as e:
-            raise ToolError(
-                f"Error al consultar el certificado de cumplimiento patronal del IESS: {e}"
-            ) from e
 
         def to_text(data: dict) -> str:
             if not data.get("encontrado"):

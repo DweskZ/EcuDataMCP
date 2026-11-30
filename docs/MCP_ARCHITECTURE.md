@@ -24,7 +24,7 @@ reescriben retroactivamente cuando el total sube después.
 **Patrón ya en uso para no agregar tools por fuente nueva:** la ampliación
 de `source=` a `"iadb"` en los tools CKAN genéricos existentes, y el nuevo
 parámetro `query` en `get_organization_info` (en vez de tools nuevos
-por-organización para SRI/MEF genéricos) — ver docs/RESEARCH.md § Vigésimo
+por-organización para SRI/MEF genéricos) — ver docs/research/pasadas-23-30.md § Vigésimo
 sexta pasada. Es exactamente la recomendación de "preferir un tool
 parametrizada sobre duplicar la superficie pública" ya aplicada dos veces.
 
@@ -434,8 +434,8 @@ caracteres. Es el mismo patrón en los tools de catálogo de otras fuentes.
 32 de los 69 módulos de `helpers/` usan `httpx` directamente, con timeouts
 dispersos (25s, 30s, 120s) y sin política común de reintento: la escalera de
 reintentos TLS (`helpers/tls.py`) está compartida, pero el manejo de 429 con
-`Retry-After` y cooldown solo existe en `helpers/sercop_client.py`, y
-`AsyncHTTPTransport(retries=2)` solo en `helpers/gobec_client.py`.
+`Retry-After` y cooldown solo existe en `helpers/sources/sercop_client.py`, y
+`AsyncHTTPTransport(retries=2)` solo en `helpers/sources/gobec_client.py`.
 
 1. Promover el patrón de SERCOP a un cliente compartido (factory con
    timeout por perfil de fuente, backoff ante 429/5xx, pooling reutilizado,

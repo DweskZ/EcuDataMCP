@@ -4,10 +4,11 @@ from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import CallToolResult
 
-from helpers import supercias_client
 from helpers.format_out import render_structured
 from helpers.logging import log_tool
 from helpers.result_types import ResultadoFicha
+from helpers.sources import supercias_client
+from helpers.tool_errors import tool_errors
 from helpers.tool_meta import READ_ONLY
 
 
@@ -36,10 +37,8 @@ def register_get_compania_info_tool(mcp: MCPServer) -> None:
             ruc: The company's 13-digit RUC
             format: text | json
         """
-        try:
+        with tool_errors("Error al consultar el directorio de Supercías"):
             compania = await supercias_client.get_compania_by_ruc(ruc)
-        except Exception as e:
-            raise ToolError(f"Error al consultar el directorio de Supercías: {e}") from e
 
         if compania is None:
             raise ToolError(

@@ -9,7 +9,7 @@ import httpx
 import openpyxl
 import pytest
 
-from helpers import censo_client, censo_index, censo_index_build
+from helpers.sources import censo_client, censo_index, censo_index_build
 from tests.test_censo_client import _mock_pages
 
 

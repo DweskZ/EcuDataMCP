@@ -2,7 +2,7 @@ import logging
 
 import pytest
 
-from helpers import sri_client
+from helpers.sources import sri_client
 
 _DATASETS_HTML = """
 <html><body>
@@ -83,12 +83,13 @@ async def test_search_estadisticas_recaudacion_query_is_accent_insensitive(httpx
 async def test_download_page_retries_after_read_timeout(httpx_mock, monkeypatch):
     import httpx
 
-    from helpers import sri_client, timeout_retry
+    from helpers import http_client
+    from helpers.sources import sri_client
 
     async def no_sleep(_seconds: float) -> None:
         return None
 
-    monkeypatch.setattr(timeout_retry.asyncio, "sleep", no_sleep)
+    monkeypatch.setattr(http_client.asyncio, "sleep", no_sleep)
     httpx_mock.add_exception(httpx.ReadTimeout("slow"))
     httpx_mock.add_response(text="<html>ok</html>")
 

@@ -1,13 +1,13 @@
 from typing import Annotated, Literal
 
 from mcp.server.mcpserver import MCPServer
-from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import CallToolResult
 
-from helpers import infomies_client
 from helpers.format_out import render_structured
 from helpers.logging import log_tool
 from helpers.result_types import ResultadoBusqueda
+from helpers.sources import infomies_client
+from helpers.tool_errors import tool_errors
 from helpers.tool_meta import READ_ONLY
 
 
@@ -56,14 +56,10 @@ def register_search_infomies_bases_mensuales_tool(mcp: MCPServer) -> None:
                 returns all files for the selected year(s).
             format: text | json
         """
-        try:
+        with tool_errors("Error al consultar infoMIES", raw=(ValueError,)):
             result = await infomies_client.search_bases_mensuales(
                 serie=serie, anio=anio, query=query
             )
-        except ValueError as e:
-            raise ToolError(str(e)) from e
-        except Exception as e:
-            raise ToolError(f"Error al consultar infoMIES: {e}") from e
 
         def to_text(data: dict) -> str:
             archivos = data.get("archivos") or []

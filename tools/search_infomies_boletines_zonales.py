@@ -4,10 +4,11 @@ from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import CallToolResult
 
-from helpers import infomies_client
 from helpers.format_out import render_structured
 from helpers.logging import log_tool
 from helpers.result_types import ResultadoBusqueda
+from helpers.sources import infomies_client
+from helpers.tool_errors import tool_errors
 from helpers.tool_meta import READ_ONLY
 
 
@@ -68,16 +69,12 @@ def register_search_infomies_boletines_zonales_tool(mcp: MCPServer) -> None:
             raise ToolError(f"modo debe ser 'zonal' o 'consolidado', recibido: {modo!r}")
 
         if modo == "consolidado":
-            try:
+            with tool_errors(
+                "Error al consultar los Reportes Boletines Zonales de infoMIES", raw=(ValueError,)
+            ):
                 result = await infomies_client.search_reportes_boletines_zonales(
                     anio=anio, query=query
                 )
-            except ValueError as e:
-                raise ToolError(str(e)) from e
-            except Exception as e:
-                raise ToolError(
-                    f"Error al consultar los Reportes Boletines Zonales de infoMIES: {e}"
-                ) from e
 
             def to_text_consolidado(data: dict) -> str:
                 archivos = data.get("archivos") or []
@@ -107,12 +104,8 @@ def register_search_infomies_boletines_zonales_tool(mcp: MCPServer) -> None:
                 text_builder=lambda d: "Zonas válidas para modo='zonal': " + ", ".join(d["zonas"]),
             )
 
-        try:
+        with tool_errors("Error al consultar los Boletines Zonales de infoMIES", raw=(ValueError,)):
             result = await infomies_client.get_boletines_zonales(zona=zona, anio=anio, query=query)
-        except ValueError as e:
-            raise ToolError(str(e)) from e
-        except Exception as e:
-            raise ToolError(f"Error al consultar los Boletines Zonales de infoMIES: {e}") from e
 
         def to_text_zonal(data: dict) -> str:
             archivos = data.get("archivos") or []

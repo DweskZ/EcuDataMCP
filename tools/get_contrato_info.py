@@ -4,11 +4,12 @@ from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import CallToolResult
 
-from helpers import sercop_client
 from helpers.env_config import get_base_url
 from helpers.format_out import render_structured
 from helpers.logging import log_tool
 from helpers.result_types import ResultadoFicha
+from helpers.sources import sercop_client
+from helpers.tool_errors import tool_errors
 from helpers.tool_meta import READ_ONLY
 
 
@@ -48,12 +49,10 @@ def register_get_contrato_info_tool(mcp: MCPServer) -> None:
         if not ocid:
             raise ToolError("Error: ocid es obligatorio.")
 
-        try:
+        with tool_errors(
+            f"Error al obtener contrato '{ocid}'", suffix=". Si es 429, reintenta en unos segundos."
+        ):
             package = await sercop_client.get_contract_record(ocid)
-        except Exception as e:
-            raise ToolError(
-                f"Error al obtener contrato '{ocid}': {e}. Si es 429, reintenta en unos segundos."
-            ) from e
 
         records = package.get("records") or []
 

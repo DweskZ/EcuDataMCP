@@ -1,6 +1,6 @@
 import pytest
 
-from helpers import bce_indicadores_diarios_client as bce
+from helpers.sources import bce_indicadores_diarios_client as bce
 
 _FORMULARIO_URL = f"{bce._BASE}/datos_formulario.json"
 
@@ -352,3 +352,44 @@ async def test_get_indicador_diario_small_range_is_not_truncated(httpx_mock):
 
     assert result["truncado"] is False
     assert result["observaciones_en_rango"] == 2
+
+
+async def test_list_indicadores_tolerates_row_without_fecha(httpx_mock):
+    rows = [
+        {
+            "Código Variable Dinámica": "val_ind_0003",
+            "Indicador": "Riesgo País",
+            "Fecha": "2026-10-01",
+            "Valor": 1.0,
+            "Periodicidad": "D",
+            "Medida": "pb",
+        },
+        {
+            "Código Variable Dinámica": "val_ind_0003",
+            "Indicador": "Riesgo País",
+            "Fecha": None,
+            "Valor": 2.0,
+            "Periodicidad": "D",
+            "Medida": "pb",
+        },
+        {
+            "Código Variable Dinámica": "val_ind_0003",
+            "Indicador": "Riesgo País",
+            "Fecha": "2026-10-03",
+            "Valor": 3.0,
+            "Periodicidad": "D",
+            "Medida": "pb",
+        },
+    ]
+    httpx_mock.add_response(url=f"{bce._BASE}/datos_formulario.json", json={"x": rows})
+    for archivo in bce.list_archivos():
+        if archivo == "datos_formulario.json":
+            continue
+        httpx_mock.add_response(url=f"{bce._BASE}/{archivo}", status_code=404)
+
+    catalog = await bce.list_indicadores()
+
+    entry = next(c for c in catalog if c["codigo"] == "val_ind_0003")
+    assert entry["n_datos"] == 3
+    assert entry["fecha_desde"] == "2026-10-01"
+    assert entry["fecha_hasta"] == "2026-10-03"

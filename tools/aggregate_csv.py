@@ -12,6 +12,7 @@ from helpers.format_out import render_structured
 from helpers.logging import log_tool
 from helpers.result_types import ResultadoTabla
 from helpers.safe_download import UnsafeUrlError
+from helpers.tool_errors import tool_errors
 from helpers.tool_meta import READ_ONLY
 
 logger = logging.getLogger(__name__)
@@ -28,10 +29,8 @@ def _number(value: float) -> str:
 def _filters(text: str) -> dict[str, list[str]]:
     if not text.strip():
         return {}
-    try:
+    with tool_errors(labels={json.JSONDecodeError: "Error: filters_json no es JSON válido"}):
         parsed = json.loads(text)
-    except json.JSONDecodeError as e:
-        raise ToolError(f"Error: filters_json no es JSON válido: {e}") from e
     if not isinstance(parsed, dict):
         raise ToolError("Error: filters_json debe ser un objeto JSON (diccionario).")
     filters: dict[str, list[str]] = {}

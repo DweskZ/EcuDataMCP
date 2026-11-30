@@ -3,7 +3,7 @@ import asyncio
 import httpx
 import pytest
 
-from helpers import gobec_client
+from helpers.sources import gobec_client
 
 
 @pytest.mark.asyncio
@@ -239,3 +239,39 @@ async def test_get_institucion_list_response_is_not_found(monkeypatch):
     monkeypatch.setattr(gobec_client, "_fetch_json", fake_fetch)
     assert await gobec_client.get_institucion("8") is None
     assert await gobec_client.get_regulacion("8") is None
+
+
+# gob.ec answers /regulaciones/{id} (and /instituciones/{id}) with a
+# one-element list, which the stricter getters treated as "not found".
+
+
+async def test_get_regulacion_accepts_single_matching_list_record(monkeypatch):
+    async def fake_fetch(url, params=None, session=None):
+        return [{"regulacion_id": "5051", "regulacion": "Reglamento 0080"}]
+
+    monkeypatch.setattr(gobec_client, "_fetch_json", fake_fetch)
+
+    result = await gobec_client.get_regulacion("5051")
+
+    assert result == {"regulacion_id": "5051", "regulacion": "Reglamento 0080"}
+
+
+async def test_get_regulacion_collection_list_is_still_not_found(monkeypatch):
+    async def fake_fetch(url, params=None, session=None):
+        return [
+            {"regulacion_id": "1", "regulacion": "A"},
+            {"regulacion_id": "2", "regulacion": "B"},
+        ]
+
+    monkeypatch.setattr(gobec_client, "_fetch_json", fake_fetch)
+
+    assert await gobec_client.get_regulacion("8") is None
+
+
+async def test_get_institucion_accepts_single_matching_list_record(monkeypatch):
+    async def fake_fetch(url, params=None, session=None):
+        return [{"institucion_id": "8", "institucion": "Ministerio X"}]
+
+    monkeypatch.setattr(gobec_client, "_fetch_json", fake_fetch)
+
+    assert (await gobec_client.get_institucion("8"))["institucion"] == "Ministerio X"

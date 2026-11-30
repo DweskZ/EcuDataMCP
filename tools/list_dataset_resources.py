@@ -2,13 +2,13 @@ import re
 from typing import Annotated, Literal
 
 from mcp.server.mcpserver import MCPServer
-from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import CallToolResult
 
-from helpers import ckan_client
 from helpers.format_out import render_structured
 from helpers.logging import log_tool
 from helpers.result_types import ResultadoListado
+from helpers.sources import ckan_client
+from helpers.tool_errors import tool_errors
 from helpers.tool_meta import READ_ONLY
 
 _DIGIT_RE = re.compile(r"\d+")
@@ -166,10 +166,8 @@ def register_list_dataset_resources_tool(mcp: MCPServer) -> None:
                     regional/global catalog)
             format: text | json
         """
-        try:
+        with tool_errors("Error"):
             dataset = await ckan_client.get_dataset(dataset_id, source=source)
-        except Exception as e:
-            raise ToolError(f"Error: {e}") from e
 
         resources = dataset.get("resources", [])
         resource_rows = [

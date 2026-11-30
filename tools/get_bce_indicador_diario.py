@@ -6,10 +6,11 @@ from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import CallToolResult
 
-from helpers import bce_indicadores_diarios_client
 from helpers.format_out import render_structured
 from helpers.logging import log_tool
 from helpers.result_types import ResultadoSerie
+from helpers.sources import bce_indicadores_diarios_client
+from helpers.tool_errors import tool_errors
 from helpers.tool_meta import READ_ONLY
 
 _ISO_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
@@ -75,14 +76,12 @@ def register_get_bce_indicador_diario_tool(mcp: MCPServer) -> None:
         """
         _validate_fecha("desde", desde)
         _validate_fecha("hasta", hasta)
-        try:
+        with tool_errors(
+            "Error al consultar el indicador diario del BCE", labels={ValueError: "Error"}
+        ):
             result = await bce_indicadores_diarios_client.get_indicador_diario(
                 archivo, codigo, ultimos_n=ultimos_n, desde=desde or None, hasta=hasta or None
             )
-        except ValueError as e:
-            raise ToolError(f"Error: {e}") from e
-        except Exception as e:
-            raise ToolError(f"Error al consultar el indicador diario del BCE: {e}") from e
 
         def to_text(data: dict) -> str:
             rc = data["rango_completo"]

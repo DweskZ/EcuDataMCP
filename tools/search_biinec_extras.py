@@ -1,13 +1,13 @@
 from typing import Annotated, Literal
 
 from mcp.server.mcpserver import MCPServer
-from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import CallToolResult
 
-from helpers.biinec_extras import BIINEC_URL, search_extras
 from helpers.format_out import render_structured
 from helpers.logging import log_tool
 from helpers.result_types import ResultadoBusqueda
+from helpers.sources.biinec_extras import BIINEC_URL, search_extras
+from helpers.tool_errors import tool_errors
 from helpers.tool_meta import READ_ONLY
 
 
@@ -42,10 +42,8 @@ def register_search_biinec_extras_tool(mcp: MCPServer) -> None:
                 (accent-insensitive). Empty returns the full curated list.
             format: text | json
         """
-        try:
+        with tool_errors("Error al consultar la lista curada de BIINEC"):
             matches = search_extras(query)
-        except Exception as e:
-            raise ToolError(f"Error al consultar la lista curada de BIINEC: {e}") from e
 
         payload = {
             "query": query or None,

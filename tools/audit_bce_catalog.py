@@ -2,14 +2,14 @@ import logging
 from typing import Annotated, Literal
 
 from mcp.server.mcpserver import MCPServer
-from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import CallToolResult
 
-from helpers import bce_client
 from helpers.format_out import render_structured
 from helpers.logging import MAIN_LOGGER_NAME, log_tool
 from helpers.response_contract import with_response_metadata
 from helpers.result_types import ResultadoFicha
+from helpers.sources import bce_client
+from helpers.tool_errors import tool_errors
 from helpers.tool_meta import WRITES_LOCAL_ARTIFACTS
 
 logger = logging.getLogger(MAIN_LOGGER_NAME)
@@ -56,16 +56,15 @@ def register_audit_bce_catalog_tool(mcp: MCPServer) -> None:
                 combination.
             format: text | json
         """
-        try:
+        with tool_errors(
+            "Error al auditar el catálogo BCEData", logger=logger, log=("audit_bce_catalog failed",)
+        ):
             result = await bce_client.audit_catalog(
                 incluir_grupos=incluir_grupos,
                 guardar_snapshot=guardar_snapshot,
                 comparar_anterior=comparar_anterior,
                 auditar_grid=auditar_grid,
             )
-        except Exception as exc:
-            logger.exception("audit_bce_catalog failed")
-            raise ToolError(f"Error al auditar el catálogo BCEData: {exc}") from exc
 
         def to_text(data: dict) -> str:
             parts = [

@@ -1,13 +1,13 @@
 from typing import Annotated, Literal
 
 from mcp.server.mcpserver import MCPServer
-from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import CallToolResult
 
-from helpers import cepalstat_client
 from helpers.format_out import render_structured
 from helpers.logging import log_tool
 from helpers.result_types import ResultadoSerie
+from helpers.sources import cepalstat_client
+from helpers.tool_errors import tool_errors
 from helpers.tool_meta import READ_ONLY
 
 
@@ -46,12 +46,8 @@ def register_get_cepalstat_indicador_tool(mcp: MCPServer) -> None:
             lang: "es" (default) or "en"
             format: text | json
         """
-        try:
+        with tool_errors(f"Error al obtener el indicador {indicator_id} de CEPALSTAT"):
             result = await cepalstat_client.get_indicador(indicator_id, pais=pais, lang=lang)
-        except Exception as e:
-            raise ToolError(
-                f"Error al obtener el indicador {indicator_id} de CEPALSTAT: {e}"
-            ) from e
 
         def to_text(data: dict) -> str:
             meta = data.get("metadata") or {}

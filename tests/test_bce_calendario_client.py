@@ -2,8 +2,8 @@ from datetime import timedelta
 
 import pytest
 
-from helpers import bce_calendario_client
 from helpers.ecuador_time import today_ecuador
+from helpers.sources import bce_calendario_client
 
 # Real header/row shape confirmed live 2026-09-09 from
 # https://contenido.bce.fin.ec/documentos/CalendarioEstadistico/calendario_publicaciones.csv
@@ -21,6 +21,9 @@ _HEADER = (
 _TODAY = today_ecuador()
 _YESTERDAY = (_TODAY - timedelta(days=1)).strftime("%d/%m/%Y")
 _TOMORROW = (_TODAY + timedelta(days=1)).strftime("%d/%m/%Y")
+_LATER = _TODAY + timedelta(days=60)
+_LATER_ISO = _LATER.isoformat()
+_AFTER_TOMORROW_ISO = (_TODAY + timedelta(days=2)).isoformat()
 
 
 def _row(
@@ -53,7 +56,7 @@ _CSV_BODY = "\n".join(
             observaciones="Considerando el PIB",
         ),
         _row(
-            "31/12/2026",
+            _LATER.strftime("%d/%m/%Y"),
             nombre="Boletín de Cuentas Nacionales Trimestrales",
             categoria="Cuentas Nacionales",
             periodicidad="Trimestral",
@@ -80,8 +83,8 @@ async def test_search_calendario_parses_bom_and_dates(httpx_mock):
     assert result["total_calendario"] == 3
     fechas = [p["fecha"] for p in result["publicaciones"]]
     assert fechas == sorted(fechas)  # sorted ascending by fecha
-    assert "2026-12-31" in fechas
-    entry = next(p for p in result["publicaciones"] if p["fecha"] == "2026-12-31")
+    assert _LATER_ISO in fechas
+    entry = next(p for p in result["publicaciones"] if p["fecha"] == _LATER_ISO)
     assert entry["nombre"] == "Boletín de Cuentas Nacionales Trimestrales"
     assert entry["categoria"] == "Cuentas Nacionales"
     assert entry["periodicidad"] == "Trimestral"
@@ -110,7 +113,7 @@ async def test_search_calendario_filters_by_periodicidad_and_date_range(httpx_mo
 
     result = await bce_calendario_client.search_calendario(periodicidad="Trimestral")
     assert result["total"] == 1
-    assert result["publicaciones"][0]["fecha"] == "2026-12-31"
+    assert result["publicaciones"][0]["fecha"] == _LATER_ISO
 
     result2 = await bce_calendario_client.search_calendario(hasta="2026-06-01")
     assert result2["total"] < 3
@@ -155,9 +158,11 @@ async def test_solo_proximas_is_not_widened_by_earlier_desde(httpx_mock):
 async def test_solo_proximas_respects_later_desde(httpx_mock):
     httpx_mock.add_response(url=bce_calendario_client._CSV_URL, content=_CSV_BYTES)
 
-    result = await bce_calendario_client.search_calendario(solo_proximas=True, desde="2026-12-01")
+    result = await bce_calendario_client.search_calendario(
+        solo_proximas=True, desde=_AFTER_TOMORROW_ISO
+    )
 
-    assert [p["fecha"] for p in result["publicaciones"]] == ["2026-12-31"]
+    assert [p["fecha"] for p in result["publicaciones"]] == [_LATER_ISO]
 
 
 @pytest.mark.asyncio

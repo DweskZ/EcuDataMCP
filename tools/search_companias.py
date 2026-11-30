@@ -1,13 +1,13 @@
 from typing import Annotated, Literal
 
 from mcp.server.mcpserver import MCPServer
-from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import CallToolResult
 
-from helpers import supercias_client
 from helpers.format_out import render_structured
 from helpers.logging import log_tool
 from helpers.result_types import ResultadoBusqueda
+from helpers.sources import supercias_client
+from helpers.tool_errors import tool_errors
 from helpers.tool_meta import READ_ONLY
 
 
@@ -51,7 +51,7 @@ def register_search_companias_tool(mcp: MCPServer) -> None:
         limit = min(max(limit, 1), 100)
         offset = max(offset, 0)
 
-        try:
+        with tool_errors("Error al consultar el directorio de Supercías"):
             result = await supercias_client.search_companias(
                 query=query,
                 provincia=provincia,
@@ -59,8 +59,6 @@ def register_search_companias_tool(mcp: MCPServer) -> None:
                 limit=limit,
                 offset=offset,
             )
-        except Exception as e:
-            raise ToolError(f"Error al consultar el directorio de Supercías: {e}") from e
 
         def to_text(data: dict) -> str:
             companias = data.get("companias") or []

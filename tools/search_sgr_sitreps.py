@@ -1,13 +1,13 @@
 from typing import Annotated, Literal
 
 from mcp.server.mcpserver import MCPServer
-from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import CallToolResult
 
-from helpers import sgr_publicaciones_client
 from helpers.format_out import render_structured
 from helpers.logging import log_tool
 from helpers.result_types import ResultadoBusqueda
+from helpers.sources import sgr_publicaciones_client
+from helpers.tool_errors import tool_errors
 from helpers.tool_meta import READ_ONLY
 
 
@@ -44,10 +44,8 @@ def register_search_sgr_sitreps_tool(mcp: MCPServer) -> None:
                 "en curso", "manabi". Empty returns all events.
             format: text | json
         """
-        try:
+        with tool_errors("Error al consultar el archivo SITREP de SGR"):
             result = await sgr_publicaciones_client.list_eventos_sitrep(query=query)
-        except Exception as e:
-            raise ToolError(f"Error al consultar el archivo SITREP de SGR: {e}") from e
 
         def to_text(data: dict) -> str:
             eventos = data.get("eventos") or []

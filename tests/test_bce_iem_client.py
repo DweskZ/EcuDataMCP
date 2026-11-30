@@ -8,8 +8,8 @@ import openpyxl
 import pytest
 import xlrd
 
-from helpers import bce_iem_client
 from helpers.cache import TtlCache
+from helpers.sources import bce_iem_client
 
 _INDEX_HTML = """
 <a href="m2091062026.html">No. 2091 Mayo 2026</a>
@@ -1024,3 +1024,41 @@ def test_extract_long_table_standard_layout_still_ignores_footnotes():
         "filas_totales": 2,
         "truncada": False,
     }
+
+
+# -- no bulletin cache after a failed source ----------------------------
+
+
+_SINGLE_BULLETIN_INDEX_HTML = '<a href="m2092062026.html">No. 2092 Junio 2026</a>'
+
+
+@pytest.fixture
+def _iem_caches():
+    bce_iem_client._bulletins_cache = TtlCache(ttl_seconds=60)
+    bce_iem_client._last_bulletin_failures = []
+    yield
+
+
+async def test_fetch_bulletins_does_not_cache_when_a_source_failed(httpx_mock, _iem_caches):
+    httpx_mock.add_response(url=bce_iem_client.IEM_INDEX_URL, html=_SINGLE_BULLETIN_INDEX_HTML)
+    httpx_mock.add_response(url=bce_iem_client.IEM_LATEST_PUBLICATIONS_URL, status_code=503)
+    httpx_mock.add_response(url=bce_iem_client.IEM_ARCHIVE_URL, html="")
+
+    bulletins = await bce_iem_client._fetch_bulletins()
+
+    assert [b["numero"] for b in bulletins] == [2092]
+    assert bce_iem_client._bulletins_cache.get("bulletins") is None
+    assert bce_iem_client._bulletin_diagnostics(bulletins)["fuentes_fallidas"] == [
+        "ultimas_publicaciones"
+    ]
+
+
+async def test_fetch_bulletins_caches_when_all_sources_answered(httpx_mock, _iem_caches):
+    httpx_mock.add_response(url=bce_iem_client.IEM_INDEX_URL, html=_SINGLE_BULLETIN_INDEX_HTML)
+    httpx_mock.add_response(url=bce_iem_client.IEM_LATEST_PUBLICATIONS_URL, html="")
+    httpx_mock.add_response(url=bce_iem_client.IEM_ARCHIVE_URL, html="")
+
+    bulletins = await bce_iem_client._fetch_bulletins()
+
+    assert bce_iem_client._bulletins_cache.get("bulletins") == bulletins
+    assert bce_iem_client._bulletin_diagnostics(bulletins)["fuentes_fallidas"] == []

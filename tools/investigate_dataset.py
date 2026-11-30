@@ -6,7 +6,6 @@ from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import CallToolResult
 
-from helpers import ckan_client
 from helpers.csv_reader import (
     format_table,
     sniff_content_type,
@@ -16,6 +15,8 @@ from helpers.geo_proxy import proxy_for
 from helpers.logging import log_tool
 from helpers.preview_dispatch import PREVIEWABLE_KINDS, preview_by_kind
 from helpers.result_types import ResultadoFicha
+from helpers.sources import ckan_client
+from helpers.tool_errors import tool_errors
 from helpers.tool_meta import READ_ONLY
 from helpers.user_agent import USER_AGENT
 from tools.list_dataset_resources import detect_periodic_series
@@ -88,10 +89,8 @@ def register_investigate_dataset_tool(mcp: MCPServer) -> None:
         """
         preview_rows = min(max(preview_rows, 1), 50)
 
-        try:
+        with tool_errors("Error al buscar datasets"):
             search = await ckan_client.search_datasets(query=query, rows=1, source=source)
-        except Exception as e:
-            raise ToolError(f"Error al buscar datasets: {e}") from e
 
         candidates = search.get("results") or []
         if not candidates:
@@ -111,10 +110,8 @@ def register_investigate_dataset_tool(mcp: MCPServer) -> None:
         # per-URL clients (User-Agent + geo proxy for that host).
         session = httpx.AsyncClient(headers={"User-Agent": USER_AGENT}, proxy=proxy_for(site))
         try:
-            try:
+            with tool_errors("Error al obtener el dataset"):
                 dataset = await ckan_client.get_dataset(dataset_id, source=source, session=session)
-            except Exception as e:
-                raise ToolError(f"Error al obtener el dataset: {e}") from e
 
             resources = dataset.get("resources") or []
             base_payload = {

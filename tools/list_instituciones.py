@@ -1,13 +1,13 @@
 from typing import Annotated, Literal
 
 from mcp.server.mcpserver import MCPServer
-from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import CallToolResult
 
-from helpers import gobec_client
 from helpers.format_out import render_structured
 from helpers.logging import log_tool
 from helpers.result_types import ResultadoListado
+from helpers.sources import gobec_client
+from helpers.tool_errors import tool_errors
 from helpers.tool_meta import READ_ONLY
 
 
@@ -36,7 +36,7 @@ def register_list_instituciones_tool(mcp: MCPServer) -> None:
             format: text | json
         """
         hay_mas = False
-        try:
+        with tool_errors("Error al listar instituciones"):
             if query:
                 busqueda = await gobec_client.find_institucion(query)
                 instituciones = busqueda["resultados"]
@@ -44,8 +44,6 @@ def register_list_instituciones_tool(mcp: MCPServer) -> None:
             else:
                 api_page = max(page - 1, 0)
                 instituciones = await gobec_client.list_instituciones(page=api_page)
-        except Exception as e:
-            raise ToolError(f"Error al listar instituciones: {e}") from e
 
         rows = instituciones[:30]
         payload = {

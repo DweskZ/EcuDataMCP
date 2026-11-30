@@ -1,14 +1,14 @@
 from typing import Annotated, Literal
 
 from mcp.server.mcpserver import MCPServer
-from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import CallToolResult
 
-from helpers import ckan_client
 from helpers.format_out import render_structured
 from helpers.logging import log_tool
 from helpers.result_types import ResultadoFicha
+from helpers.sources import ckan_client
 from helpers.text_utils import strip_accents as _strip
+from helpers.tool_errors import tool_errors
 from helpers.tool_meta import READ_ONLY
 
 _TEXT_DISPLAY_LIMIT = 60
@@ -51,10 +51,8 @@ def register_get_organization_info_tool(mcp: MCPServer) -> None:
                     regional/global catalog)
             format: text | json
         """
-        try:
+        with tool_errors("Error"):
             org = await ckan_client.get_organization(organization_id, source=source)
-        except Exception as e:
-            raise ToolError(f"Error: {e}") from e
 
         site = ckan_client.site_url(source).rstrip("/")
         datasets = org.get("packages") or []

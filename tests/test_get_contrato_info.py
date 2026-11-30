@@ -2,7 +2,7 @@ import pytest
 from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 
-from helpers import sercop_client
+from helpers.sources import sercop_client
 from tools.get_contrato_info import register_get_contrato_info_tool
 
 _OCID = "ocds-5wno2w-SIE-GADPP-2025-79-2426"

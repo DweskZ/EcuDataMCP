@@ -1,13 +1,13 @@
 from typing import Annotated, Literal
 
 from mcp.server.mcpserver import MCPServer
-from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import CallToolResult
 
-from helpers import igepn_informes_client
 from helpers.format_out import render_structured
 from helpers.logging import log_tool
 from helpers.result_types import ResultadoBusqueda
+from helpers.sources import igepn_informes_client
+from helpers.tool_errors import tool_errors
 from helpers.tool_meta import READ_ONLY
 
 
@@ -44,12 +44,10 @@ def register_search_informes_igepn_tool(mcp: MCPServer) -> None:
             limit: Max reports to return (default 15, max 30)
             format: text | json
         """
-        try:
+        with tool_errors("Error al buscar informes IG-EPN"):
             result = await igepn_informes_client.search_informes(
                 query=query, grupo=grupo, anio=anio, limit=limit
             )
-        except Exception as e:
-            raise ToolError(f"Error al buscar informes IG-EPN: {e}") from e
 
         def to_text(data: dict) -> str:
             informes = data.get("informes") or []

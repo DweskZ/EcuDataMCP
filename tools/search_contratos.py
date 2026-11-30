@@ -4,12 +4,13 @@ from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import CallToolResult
 
-from helpers import sercop_client
 from helpers.ecuador_time import today_ecuador
 from helpers.format_out import render_structured
 from helpers.logging import log_tool
 from helpers.result_types import ResultadoBusqueda
-from helpers.sercop_client import SercopRateLimitError
+from helpers.sources import sercop_client
+from helpers.sources.sercop_client import SercopRateLimitError
+from helpers.tool_errors import tool_errors
 from helpers.tool_meta import READ_ONLY
 
 
@@ -58,7 +59,11 @@ def register_search_contratos_tool(mcp: MCPServer) -> None:
         year_arg = year if pinned_year else today_ecuador().year
         fallback = 0 if pinned_year else 2
 
-        try:
+        with tool_errors(
+            "Error al buscar contratos en SERCOP",
+            labels={SercopRateLimitError: "SERCOP ocupado"},
+            suffix=".",
+        ):
             result = await sercop_client.search_contracts(
                 search=query,
                 year=year_arg,
@@ -67,10 +72,6 @@ def register_search_contratos_tool(mcp: MCPServer) -> None:
                 supplier=supplier,
                 fallback_years=fallback,
             )
-        except SercopRateLimitError as e:
-            raise ToolError(f"SERCOP ocupado: {e}") from e
-        except Exception as e:
-            raise ToolError(f"Error al buscar contratos en SERCOP: {e}.") from e
 
         data = result.get("data") or []
         resolved_year = result.get("_resolved_year", year_arg)

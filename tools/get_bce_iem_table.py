@@ -2,14 +2,14 @@ import logging
 from typing import Annotated, Literal
 
 from mcp.server.mcpserver import MCPServer
-from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import CallToolResult
 
-from helpers import bce_iem_client
 from helpers.format_out import render_structured
 from helpers.logging import MAIN_LOGGER_NAME, log_tool
 from helpers.response_contract import with_response_metadata
 from helpers.result_types import ResultadoTabla
+from helpers.sources import bce_iem_client
+from helpers.tool_errors import tool_errors
 from helpers.tool_meta import READ_ONLY
 
 logger = logging.getLogger(MAIN_LOGGER_NAME)
@@ -60,11 +60,12 @@ def register_get_bce_iem_table_tool(mcp: MCPServer) -> None:
             format: text | json
         """
         rows = min(max(rows, 1), 100)
-        try:
+        with tool_errors(
+            f"Error al leer la tabla {table_id!r} del IEM del BCE",
+            logger=logger,
+            log=("get_bce_iem_table failed (table_id=%r)", table_id),
+        ):
             result = await bce_iem_client.get_table(table_id, desde, hasta, rows, boletin_numero)
-        except Exception as exc:
-            logger.exception("get_bce_iem_table failed (table_id=%r)", table_id)
-            raise ToolError(f"Error al leer la tabla {table_id!r} del IEM del BCE: {exc}") from exc
 
         def to_text(data: dict) -> str:
             table = data["tabla"]

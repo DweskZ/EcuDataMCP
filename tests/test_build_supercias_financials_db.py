@@ -2,9 +2,10 @@ import os
 import sqlite3
 from pathlib import Path
 
+import httpx
 import pytest
 
-from helpers import supercias_financials_build as build_script
+from helpers.sources import supercias_financials_build as build_script
 
 
 def _valid_db(path: Path) -> None:
@@ -178,7 +179,7 @@ def test_check_not_shrunk_rejects_sharp_drop(tmp_path):
 
 @pytest.fixture
 def isolated_state(tmp_path, monkeypatch):
-    from helpers import supercias_financials
+    from helpers.sources import supercias_financials
 
     monkeypatch.setattr(supercias_financials, "DB_PATH", tmp_path / "data" / "financials.sqlite3")
     return supercias_financials
@@ -515,3 +516,130 @@ def test_build_sector_quartiles_uses_quartiles_not_means():
         "SELECT anio, ciiu_n1, indicador, n, p25, mediana, p75 FROM cuartiles_sector"
     ).fetchall()
     assert rows == [(2023, "C", "liquidez_corriente", 5, 1.0, 1.5, 2.0)]
+
+
+# -- export download: byte cap, resume, reconnect ---------------------------
+
+
+def test_download_to_rejects_runaway_file(monkeypatch, tmp_path):
+    monkeypatch.setattr(build_script, "_MAX_FILE_BYTES", 3 * 1024)
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, content=b"x" * (8 * 1024))
+
+    client = httpx.Client(transport=httpx.MockTransport(handler))
+    dest = tmp_path / "bi_ranking.csv"
+
+    with pytest.raises(RuntimeError, match="superó"):
+        build_script._download_to(client, "bi_ranking.csv", dest, deadline=1e12)
+
+
+class _CutStream(httpx.SyncByteStream):
+    """Yields ``data`` then drops the connection, like the server did."""
+
+    def __init__(self, data: bytes) -> None:
+        self.data = data
+
+    def __iter__(self):
+        yield self.data
+        raise httpx.RemoteProtocolError("peer closed connection")
+
+
+def test_download_to_resumes_after_a_dropped_connection(tmp_path):
+    # Bigger than the 1 MB write chunk, so part of it is on disk at the cut.
+    full = bytes(range(256)) * 12_000
+    ranges = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        ranges.append(request.headers.get("range"))
+        if not ranges[-1]:
+            return httpx.Response(200, stream=_CutStream(full[:2_000_000]))
+        start = int(ranges[-1].removeprefix("bytes=").rstrip("-"))
+        return httpx.Response(206, content=full[start:])
+
+    client = httpx.Client(transport=httpx.MockTransport(handler))
+    dest = tmp_path / "bi_ranking.csv"
+
+    build_script._download_to(client, "bi_ranking.csv", dest, deadline=1e12)
+
+    assert ranges == [None, f"bytes={1024 * 1024}-"]
+    assert dest.read_bytes() == full
+
+
+def test_download_to_restarts_when_range_is_ignored(tmp_path):
+    full = b"abcdefghij" * 50
+    calls = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls.append(request.headers.get("range"))
+        if len(calls) == 1:
+            return httpx.Response(200, stream=_CutStream(full[:100]))
+        return httpx.Response(200, content=full)
+
+    client = httpx.Client(transport=httpx.MockTransport(handler))
+    dest = tmp_path / "bi_ranking.csv"
+
+    build_script._download_to(client, "bi_ranking.csv", dest, deadline=1e12)
+
+    assert dest.read_bytes() == full
+
+
+def _refusing_after_a_cut(full: bytes, refusals: int):
+    """A server that cuts the first download, then refuses ``refusals`` connections."""
+    calls: list[str | None] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls.append(request.headers.get("range"))
+        if len(calls) == 1:
+            return httpx.Response(200, stream=_CutStream(full[:2_000_000]))
+        if len(calls) <= 1 + refusals:
+            raise httpx.ConnectError("connection refused")
+        start = int(calls[-1].removeprefix("bytes=").rstrip("-"))
+        return httpx.Response(206, content=full[start:])
+
+    return calls, httpx.Client(transport=httpx.MockTransport(handler))
+
+
+def test_download_to_waits_and_retries_when_the_reconnect_is_refused(monkeypatch, tmp_path):
+    # 2026-11-19: a cut at 332 MB, then ConnectError on the resume, twice in a
+    # row. The host was reachable seconds before, so the build waits for it.
+    full = bytes(range(256)) * 12_000
+    calls, client = _refusing_after_a_cut(full, refusals=2)
+    pauses: list[float] = []
+    monkeypatch.setattr(build_script.time, "sleep", pauses.append)
+    dest = tmp_path / "bi_ranking.csv"
+
+    build_script._download_to(client, "bi_ranking.csv", dest, deadline=1e12)
+
+    assert pauses == [5, 15]
+    assert calls == [None] + [f"bytes={1024 * 1024}-"] * 3
+    assert dest.read_bytes() == full
+
+
+def test_download_to_gives_up_when_the_host_never_takes_the_reconnect(monkeypatch, tmp_path):
+    full = bytes(range(256)) * 12_000
+    _, client = _refusing_after_a_cut(full, refusals=99)
+    pauses: list[float] = []
+    monkeypatch.setattr(build_script.time, "sleep", pauses.append)
+    dest = tmp_path / "bi_ranking.csv"
+
+    with pytest.raises(RuntimeError, match="se cortó en 1 MB.*no volvió a aceptar") as exc_info:
+        build_script._download_to(client, "bi_ranking.csv", dest, deadline=1e12)
+
+    assert pauses == [5, 15, 30]
+    # A host that dropped us mid-download is not "unreachable from this region".
+    assert "ECUADOR_MCP_GEO_PROXY" not in str(exc_info.value)
+
+
+def test_download_to_reports_an_unreachable_host_at_once(monkeypatch, tmp_path):
+    def handler(request: httpx.Request) -> httpx.Response:
+        raise httpx.ConnectError("no route")
+
+    pauses: list[float] = []
+    monkeypatch.setattr(build_script.time, "sleep", pauses.append)
+    client = httpx.Client(transport=httpx.MockTransport(handler))
+
+    with pytest.raises(RuntimeError, match="No se pudo conectar a"):
+        build_script._download_to(client, "bi_ranking.csv", tmp_path / "x.csv", deadline=1e12)
+
+    assert pauses == []

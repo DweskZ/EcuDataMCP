@@ -1,13 +1,13 @@
 from typing import Annotated, Literal
 
 from mcp.server.mcpserver import MCPServer
-from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import CallToolResult
 
-from helpers import supercias_client
 from helpers.format_out import render_structured
 from helpers.logging import log_tool
 from helpers.result_types import ResultadoBusqueda
+from helpers.sources import supercias_client
+from helpers.tool_errors import tool_errors
 from helpers.tool_meta import READ_ONLY
 
 
@@ -46,15 +46,13 @@ def register_search_auditores_tool(mcp: MCPServer) -> None:
         limit = min(max(limit, 1), 100)
         offset = max(offset, 0)
 
-        try:
+        with tool_errors("Error al consultar el listado de auditores externos"):
             result = await supercias_client.search_auditores(
                 query=query,
                 provincia=provincia,
                 limit=limit,
                 offset=offset,
             )
-        except Exception as e:
-            raise ToolError(f"Error al consultar el listado de auditores externos: {e}") from e
 
         def to_text(data: dict) -> str:
             auditores = data.get("auditores") or []

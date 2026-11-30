@@ -11,10 +11,12 @@ search_archivos); the per-source clients are separate.
 from typing import Annotated, Any, Literal
 
 from mcp.server.mcpserver import MCPServer
-from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import CallToolResult
 
-from helpers import (
+from helpers.format_out import render_structured
+from helpers.logging import log_tool
+from helpers.result_types import ResultadoSerie
+from helpers.sources import (
     comtrade_client,
     ember_client,
     ilo_client,
@@ -28,9 +30,7 @@ from helpers import (
     who_client,
     xm_client,
 )
-from helpers.format_out import render_structured
-from helpers.logging import log_tool
-from helpers.result_types import ResultadoSerie
+from helpers.tool_errors import tool_errors
 from helpers.tool_meta import READ_ONLY
 
 Fuente = Literal[
@@ -540,8 +540,6 @@ def register_serie_internacional_tools(mcp: MCPServer) -> None:
             "clave": clave,
             "ultimos": ultimos,
         }
-        try:
+        with tool_errors(f"Error al consultar {fuente}"):
             result = await _run(fuente, params)
-        except Exception as e:
-            raise ToolError(f"Error al consultar {fuente}: {e}") from e
         return render_structured(result, format, text_builder=_to_text)

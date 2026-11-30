@@ -3,7 +3,7 @@ import json
 import pytest
 from mcp.server.mcpserver import MCPServer
 
-from helpers import ant_client
+from helpers.sources import ant_client
 from tools.search_siniestros_ant import register_search_siniestros_ant_tool
 
 _RESULT = {

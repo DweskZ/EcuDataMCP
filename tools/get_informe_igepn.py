@@ -2,15 +2,15 @@ from typing import Annotated, Literal
 
 import httpx
 from mcp.server.mcpserver import MCPServer
-from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import CallToolResult
 
-from helpers import igepn_informes_client
 from helpers.csv_reader import run_parser_off_loop
 from helpers.format_out import render_structured
 from helpers.logging import log_tool
 from helpers.pdf_reader import MAX_PAGES_PER_CALL, extract_text_from_bytes
 from helpers.result_types import ResultadoFicha
+from helpers.sources import igepn_informes_client
+from helpers.tool_errors import tool_errors
 from helpers.tool_meta import READ_ONLY
 
 
@@ -49,23 +49,19 @@ def register_get_informe_igepn_tool(mcp: MCPServer) -> None:
             pages: Page range, 1-indexed (e.g. "3", "1-5"). Empty = whole document, capped at 20 pages/call
             format: text | json
         """
-        try:
+        with tool_errors(
+            "Error al consultar el informe del IG-EPN",
+            raw=(ValueError,),
+            labels={httpx.HTTPError: "Error al descargar el informe"},
+        ):
             raw, matched_nombre = await igepn_informes_client.download_informe(
                 nombre, volcan=volcan, grupo=grupo, anio=anio
             )
-        except ValueError as e:
-            raise ToolError(str(e)) from e
-        except httpx.HTTPError as e:
-            raise ToolError(f"Error al descargar el informe: {e}") from e
-        except Exception as e:
-            raise ToolError(f"Error al consultar el informe del IG-EPN: {e}") from e
 
         # pypdf is synchronous; off the event loop and bounded (ValueError on
         # timeout) so one slow PDF doesn't stall every concurrent request.
-        try:
+        with tool_errors("Error al leer el PDF"):
             result = await run_parser_off_loop(extract_text_from_bytes, raw, pages)
-        except Exception as e:
-            raise ToolError(f"Error al leer el PDF: {e}") from e
 
         if result["total_pages"] == 0 or not any(p["text"] for p in result["pages"]):
             return render_structured(

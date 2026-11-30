@@ -1,4 +1,4 @@
-from helpers.bce_equivalence import build_equivalence_map
+from helpers.sources.bce_equivalence import build_equivalence_map
 
 
 def test_build_equivalence_map_marks_label_matches_as_candidates():

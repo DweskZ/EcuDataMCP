@@ -5,10 +5,11 @@ from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import CallToolResult
 
-from helpers import gobec_client
 from helpers.format_out import render_structured
 from helpers.logging import log_tool
 from helpers.result_types import ResultadoSerie
+from helpers.sources import gobec_client
+from helpers.tool_errors import tool_errors
 from helpers.tool_meta import READ_ONLY
 
 _TIME_TAG_RE = re.compile(r"<[^>]+>")
@@ -58,10 +59,8 @@ def register_get_tramite_estadisticas_tool(mcp: MCPServer) -> None:
                 "que devuelve search_tramites."
             )
 
-        try:
+        with tool_errors("Error al obtener estadísticas del trámite"):
             rows = await gobec_client.get_tramite_estadisticas(tramite_id)
-        except Exception as e:
-            raise ToolError(f"Error al obtener estadísticas del trámite: {e}") from e
 
         if not rows:
             return render_structured(

@@ -1,7 +1,7 @@
 import httpx
 import pytest
 
-from helpers import eeq_cortes_client as client
+from helpers.sources import eeq_cortes_client as client
 
 
 def _card(title: str, desc: str) -> str:

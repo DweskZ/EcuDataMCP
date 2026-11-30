@@ -1,5 +1,7 @@
 import ssl
 
+import pytest
+
 from helpers.tls import (
     host_allows_insecure_tls,
     host_needs_legacy_ciphers,
@@ -113,3 +115,16 @@ def test_os_trust_context_loads_bundled_intermediates():
     # the assertion. get_ca_certs() confirms more than just certifi's roots
     # got loaded.
     assert len(ctx.get_ca_certs()) > 0
+
+
+@pytest.mark.parametrize("value", ["", "maybe", "0", "false"])
+def test_insecure_tls_requires_explicit_opt_in(monkeypatch, value):
+    monkeypatch.setenv("CKAN_INSECURE_TLS", value)
+
+    assert insecure_tls_enabled() is False
+
+
+def test_insecure_tls_opt_in(monkeypatch):
+    monkeypatch.setenv("CKAN_INSECURE_TLS", "1")
+
+    assert insecure_tls_enabled() is True

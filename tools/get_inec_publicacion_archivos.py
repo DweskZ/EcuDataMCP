@@ -1,13 +1,13 @@
 from typing import Annotated, Literal
 
 from mcp.server.mcpserver import MCPServer
-from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import CallToolResult
 
-from helpers import inec_client
 from helpers.format_out import render_structured
 from helpers.logging import log_tool
 from helpers.result_types import ResultadoArchivos
+from helpers.sources import inec_client
+from helpers.tool_errors import tool_errors
 from helpers.tool_meta import READ_ONLY
 
 
@@ -37,12 +37,8 @@ def register_get_inec_publicacion_archivos_tool(mcp: MCPServer) -> None:
             format: text | json
         """
         identifier: int | str = int(post) if post.strip().isdigit() else post
-        try:
+        with tool_errors("Error al obtener la publicación", raw=(ValueError,)):
             result = await inec_client.get_publicacion_files(identifier)
-        except ValueError as e:
-            raise ToolError(str(e)) from e
-        except Exception as e:
-            raise ToolError(f"Error al obtener la publicación: {e}") from e
 
         def to_text(data: dict) -> str:
             archivos = data.get("archivos") or []

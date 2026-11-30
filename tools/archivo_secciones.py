@@ -12,10 +12,12 @@ same file-listing shape; `fuente` now picks the institution instead (the same pa
 from typing import Annotated, Any, Literal
 
 from mcp.server.mcpserver import MCPServer
-from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import CallToolResult
 
-from helpers import (
+from helpers.format_out import render_structured
+from helpers.logging import log_tool
+from helpers.result_types import ResultadoArchivos, ResultadoListado
+from helpers.sources import (
     arconel_publicaciones_client,
     arcsa_client,
     bvg_client,
@@ -31,9 +33,7 @@ from helpers import (
     sipa_client,
     superbancos_client,
 )
-from helpers.format_out import render_structured
-from helpers.logging import log_tool
-from helpers.result_types import ResultadoArchivos, ResultadoListado
+from helpers.tool_errors import tool_errors
 from helpers.tool_meta import READ_ONLY
 
 Fuente = Literal[
@@ -259,10 +259,8 @@ def register_archivo_secciones_tools(mcp: MCPServer) -> None:
                 sipa, petroecuador, energia, cne, bvg, bvq, cenace, arconel.
             format: text | json
         """
-        try:
+        with tool_errors(f"Error al listar las secciones de {fuente}"):
             result = await _list_secciones(fuente)
-        except Exception as e:
-            raise ToolError(f"Error al listar las secciones de {fuente}: {e}") from e
 
         def to_text(data: dict) -> str:
             parts = [f"{data['nombre_fuente']} — {data['total']} sección(es):", ""]
@@ -346,12 +344,10 @@ def register_archivo_secciones_tools(mcp: MCPServer) -> None:
             seccion: A section `id` from list_archivo_secciones.
             format: text | json
         """
-        try:
+        with tool_errors(
+            f"Error al obtener la sección {seccion} de {fuente}", labels={ValueError: "Error"}
+        ):
             result = await _get_seccion(fuente, seccion)
-        except ValueError as e:
-            raise ToolError(f"Error: {e}") from e
-        except Exception as e:
-            raise ToolError(f"Error al obtener la sección {seccion} de {fuente}: {e}") from e
 
         def to_text(data: dict) -> str:
             parts = [f"{data['nombre_fuente']} — {data['nombre']} ({data['id']})"]

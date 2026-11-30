@@ -1,13 +1,13 @@
 from typing import Annotated, Literal
 
 from mcp.server.mcpserver import MCPServer
-from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import CallToolResult
 
-from helpers import sgr_client
 from helpers.format_out import render_structured
 from helpers.logging import log_tool
 from helpers.result_types import ResultadoListado
+from helpers.sources import sgr_client
+from helpers.tool_errors import tool_errors
 from helpers.tool_meta import READ_ONLY
 
 
@@ -30,10 +30,8 @@ def register_list_sat_tsunami_tool(mcp: MCPServer) -> None:
             limit: Max stations to include in the response (default 30)
             format: text | json
         """
-        try:
+        with tool_errors("Error al listar estaciones SAT"):
             result = await sgr_client.list_sat_stations(limit=limit)
-        except Exception as e:
-            raise ToolError(f"Error al listar estaciones SAT: {e}") from e
 
         def to_text(data: dict) -> str:
             stations = data.get("stations") or []

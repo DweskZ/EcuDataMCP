@@ -1,13 +1,13 @@
 from typing import Annotated, Literal
 
 from mcp.server.mcpserver import MCPServer
-from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import CallToolResult
 
-from helpers import inec_client
 from helpers.format_out import render_structured
 from helpers.logging import log_tool
 from helpers.result_types import ResultadoBusqueda
+from helpers.sources import inec_client
+from helpers.tool_errors import tool_errors
 from helpers.tool_meta import READ_ONLY
 
 
@@ -52,10 +52,8 @@ def register_search_inec_estadisticas_tool(mcp: MCPServer) -> None:
         limit = min(max(limit, 1), 100)
         offset = max(offset, 0)
 
-        try:
+        with tool_errors("Error al buscar temas de Ecuador en Cifras (INEC)"):
             result = await inec_client.search_topics(query=query, limit=limit, offset=offset)
-        except Exception as e:
-            raise ToolError(f"Error al buscar temas de Ecuador en Cifras (INEC): {e}") from e
 
         def to_text(data: dict) -> str:
             temas = data.get("temas") or []

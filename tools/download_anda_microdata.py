@@ -1,13 +1,13 @@
 from typing import Annotated, Literal
 
 from mcp.server.mcpserver import MCPServer
-from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import CallToolResult
 
-from helpers import anda_client
 from helpers.format_out import render_structured
 from helpers.logging import log_tool
 from helpers.result_types import ResultadoArchivos
+from helpers.sources import anda_client
+from helpers.tool_errors import tool_errors
 from helpers.tool_meta import READ_ONLY
 
 
@@ -67,7 +67,7 @@ def register_download_anda_microdata_tool(mcp: MCPServer) -> None:
             idno: Survey idno or numeric id from search_anda (the "idno" or "id" field)
             format: text | json
         """
-        try:
+        with tool_errors("Error al obtener los archivos"):
             dataset = await anda_client.get_survey(idno)
             survey_id = dataset.get("id")
             if not survey_id:
@@ -91,8 +91,6 @@ def register_download_anda_microdata_tool(mcp: MCPServer) -> None:
                 )
 
             access = await anda_client.get_microdata_access(survey_id)
-        except Exception as e:
-            raise ToolError(f"Error al obtener los archivos: {e}") from e
 
         files = access["archivos"]
         links = access["enlaces_externos"]

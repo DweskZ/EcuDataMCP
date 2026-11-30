@@ -1,13 +1,13 @@
 from typing import Annotated, Literal
 
 from mcp.server.mcpserver import MCPServer
-from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import CallToolResult
 
-from helpers import sri_ruc_client
 from helpers.format_out import render_structured
 from helpers.logging import log_tool
 from helpers.result_types import ResultadoBusqueda
+from helpers.sources import sri_ruc_client
+from helpers.tool_errors import tool_errors
 from helpers.tool_meta import READ_ONLY
 
 
@@ -47,14 +47,10 @@ def register_search_sri_ruc_tool(mcp: MCPServer) -> None:
             max_resultados: How many results to return with full detail (max 100)
             format: text | json
         """
-        try:
+        with tool_errors("Error al consultar el RUC en el SRI", labels={ValueError: "Error"}):
             result = await sri_ruc_client.search_by_razon_social(
                 razon_social, max_resultados=max_resultados
             )
-        except ValueError as e:
-            raise ToolError(f"Error: {e}") from e
-        except Exception as e:
-            raise ToolError(f"Error al consultar el RUC en el SRI: {e}") from e
 
         def to_text(data: dict) -> str:
             parts = [

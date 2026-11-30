@@ -8,7 +8,7 @@ ANDA), 351 (login wall) and 400 (explicit "Data Access Not Available").
 import pytest
 from mcp.server.mcpserver import MCPServer
 
-from helpers import anda_client
+from helpers.sources import anda_client
 from tools.download_anda_microdata import register_download_anda_microdata_tool
 from tools.get_anda_survey_info import register_get_anda_survey_info_tool
 from tools.search_anda import register_search_anda_tool

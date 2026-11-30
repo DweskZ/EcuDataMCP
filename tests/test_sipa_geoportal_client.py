@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from helpers import sipa_geoportal_client
+from helpers.sources import sipa_geoportal_client
 
 # Trimmed down from the real GetCapabilities responses observed live against
 # geoportal.agricultura.gob.ec (2026-09-03): same root/namespace structure,
@@ -437,7 +437,7 @@ async def test_get_layer_features_raises_for_unknown_layer(httpx_mock):
 async def test_get_layer_features_surfaces_wfs_exception_report(httpx_mock):
     # A layer that passes the catalog's wfs_disponible check but GeoServer
     # itself rejects at GetFeature time -- confirms the XML ExceptionReport
-    # fallback parsing (same pattern as helpers/inamhi_client.py).
+    # fallback parsing (same pattern as helpers/sources/inamhi_client.py).
     _mock_all_endpoints(httpx_mock)
     httpx_mock.add_response(
         url=(

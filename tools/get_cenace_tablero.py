@@ -1,13 +1,13 @@
 from typing import Annotated, Literal
 
 from mcp.server.mcpserver import MCPServer
-from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import CallToolResult
 
-from helpers import cenace_client
 from helpers.format_out import render_structured
 from helpers.logging import log_tool
 from helpers.result_types import ResultadoTabla
+from helpers.sources import cenace_client
+from helpers.tool_errors import tool_errors
 from helpers.tool_meta import READ_ONLY
 
 
@@ -53,12 +53,8 @@ def register_get_cenace_tablero_tool(mcp: MCPServer) -> None:
             tablero: One of the 5 names above.
             format: text | json
         """
-        try:
+        with tool_errors("Error al consultar el tablero de CENACE", raw=(ValueError,)):
             result = await cenace_client.get_tablero(tablero)
-        except ValueError as e:
-            raise ToolError(str(e)) from e
-        except Exception as e:
-            raise ToolError(f"Error al consultar el tablero de CENACE: {e}") from e
 
         def to_text(data: dict) -> str:
             parts = [f"{data['titulo']} — {data['periodo']}", ""]
