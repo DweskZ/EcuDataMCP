@@ -1,13 +1,13 @@
 from typing import Annotated, Literal
 
 from mcp.server.mcpserver import MCPServer
-from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import CallToolResult
 
 from helpers.csv_reader import list_zip_contents as _list_zip_contents
 from helpers.format_out import render_structured
 from helpers.logging import log_tool
 from helpers.result_types import ResultadoArchivos
+from helpers.tool_errors import tool_errors
 from helpers.tool_meta import READ_ONLY
 
 
@@ -60,12 +60,8 @@ def register_list_zip_contents_tool(mcp: MCPServer) -> None:
         limit = min(max(limit, 1), 1000)
         offset = max(offset, 0)
 
-        try:
+        with tool_errors("Error al listar el .zip", raw=(ValueError,)):
             result = await _list_zip_contents(url)
-        except ValueError as e:
-            raise ToolError(str(e)) from e
-        except Exception as e:
-            raise ToolError(f"Error al listar el .zip: {e}") from e
 
         all_members = result["members"]
         page = all_members[offset : offset + limit]

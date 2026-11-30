@@ -14,7 +14,6 @@ get_capa_geo_datos also takes a `filtro` and an `offset` and returns up to
 from typing import Annotated, Any, Literal
 
 from mcp.server.mcpserver import MCPServer
-from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import CallToolResult
 
 from helpers import (
@@ -27,6 +26,7 @@ from helpers import (
 from helpers.format_out import render_structured
 from helpers.logging import log_tool
 from helpers.result_types import ResultadoBusqueda, ResultadoTabla
+from helpers.tool_errors import tool_errors
 from helpers.tool_meta import READ_ONLY
 
 Fuente = Literal["inamhi", "mag", "igm", "maate", "arconel", "celec", "msp", "guayaquil"]
@@ -185,10 +185,8 @@ def register_geoportal_tools(mcp: MCPServer) -> None:
                 or 25k). Ignored for the other sources.
             format: text | json
         """
-        try:
+        with tool_errors(f"Error al consultar el catálogo de capas de {fuente}"):
             result = await _search(fuente, query, solo_wfs, categoria)
-        except Exception as e:
-            raise ToolError(f"Error al consultar el catálogo de capas de {fuente}: {e}") from e
 
         def to_text(data: dict) -> str:
             capas = data["capas"]
@@ -279,10 +277,8 @@ def register_geoportal_tools(mcp: MCPServer) -> None:
             sumar: ArcGIS sources only: comma-separated numeric fields to sum.
             format: text | json
         """
-        try:
+        with tool_errors(f"Error al consultar la capa '{capa}' de {fuente}"):
             result = await _sample(fuente, capa, count, filtro, offset, agrupar, sumar)
-        except Exception as e:
-            raise ToolError(f"Error al consultar la capa '{capa}' de {fuente}: {e}") from e
 
         def to_text(data: dict) -> str:
             if "grupos" in data:
