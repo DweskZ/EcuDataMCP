@@ -40,7 +40,7 @@ case); defer the A/B/C choice until that server exists, then prefer C.
 ## Phase 2 — keep the full history (done 2026-10-22)
 
 The build keeps every fiscal year in `bi_ranking.csv` (2008-2025, 1,676,986
-rows, 388.5 MB DB). Year coverage and column gaps are in RESEARCH.md
+rows, 388.5 MB DB). Year coverage and column gaps are in research/pasadas-38-44.md
 § Supercías — cobertura por año del Ranking de Compañías.
 
 - Done: retention setting `ECUADOR_MCP_SUPERCIAS_YEARS` (unset = all years);
