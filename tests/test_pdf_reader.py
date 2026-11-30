@@ -183,3 +183,9 @@ async def test_read_pdf_empty_document_returns_no_pages(httpx_mock, monkeypatch)
 
     assert result["total_pages"] == 0
     assert result["pages"] == []
+
+
+def test_parse_pages_clamps_huge_range():
+    indices, _ = _parse_pages("1-99999999999", total_pages=3)
+
+    assert indices == [0, 1, 2]

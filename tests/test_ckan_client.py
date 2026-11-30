@@ -308,3 +308,7 @@ async def test_a_municipal_portal_403_names_its_own_host(httpx_mock):
     text = str(excinfo.value)
     assert "datosabiertos.latacunga.gob.ec" in text
     assert "(datosabiertos.gob.ec)" not in text
+
+
+def test_solr_quote_neutralises_filter_syntax():
+    assert ckan_client._solr_quote('a b") OR x:(') == '"a b\\") OR x:("'
