@@ -4,14 +4,15 @@ Roadmap público de EcuDataMCP — servidor MCP de datos abiertos del gobierno
 ecuatoriano (CKAN, BCE, SRI, INEC, Supercías, IESS/SENESCYT, SIPA, sector
 eléctrico, y más). Para el porqué de cada fila — hallazgos, cifras
 verificadas, dominios investigados, dead ends confirmados — ver
-[RESEARCH.md](RESEARCH.md).
+[RESEARCH.md](RESEARCH.md), el índice de `research/`; las referencias "RESEARCH.md §
+Título" nombran un encabezado que ese índice ubica en su archivo.
 
 Leyenda de Estado (tablas de Pendiente): **No iniciado** · **Parcial — ...**
 
 Este archivo guarda solo lo vigente: lo hecho, lo que falta y lo descartado,
 cada uno en una línea. El texto completo de las filas que se retiraron el
 2026-11-24 (ya resueltas, decididas en contra o con historia larga) está en
-[RESEARCH.md § Archivo del roadmap (2026-11-24)](RESEARCH.md#archivo-del-roadmap-2026-11-24).
+[research/archivo-roadmap.md § Archivo del roadmap (2026-11-24)](research/archivo-roadmap.md#archivo-del-roadmap-2026-11-24).
 
 ---
 

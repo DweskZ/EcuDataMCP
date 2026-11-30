@@ -24,7 +24,7 @@ reescriben retroactivamente cuando el total sube después.
 **Patrón ya en uso para no agregar tools por fuente nueva:** la ampliación
 de `source=` a `"iadb"` en los tools CKAN genéricos existentes, y el nuevo
 parámetro `query` en `get_organization_info` (en vez de tools nuevos
-por-organización para SRI/MEF genéricos) — ver docs/RESEARCH.md § Vigésimo
+por-organización para SRI/MEF genéricos) — ver docs/research/pasadas-23-30.md § Vigésimo
 sexta pasada. Es exactamente la recomendación de "preferir un tool
 parametrizada sobre duplicar la superficie pública" ya aplicada dos veces.
 
