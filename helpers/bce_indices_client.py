@@ -53,6 +53,7 @@ from urllib.parse import urljoin, urlsplit
 from helpers.cache import TtlCache
 from helpers.csv_reader import download_bytes
 from helpers.logging import MAIN_LOGGER_NAME
+from helpers.text_utils import month_number
 from helpers.text_utils import strip_accents as _strip
 
 logger = logging.getLogger(MAIN_LOGGER_NAME)
@@ -138,21 +139,6 @@ _GI_WEEKLY_LINK_RE = re.compile(
 )
 _FECHA_TEXTO_RE = re.compile(r"(\d{1,2})\s+de\s+(\w+)\s+de\s+(\d{4})", re.IGNORECASE)
 
-_MESES_ES = {
-    "enero": 1,
-    "febrero": 2,
-    "marzo": 3,
-    "abril": 4,
-    "mayo": 5,
-    "junio": 6,
-    "julio": 7,
-    "agosto": 8,
-    "septiembre": 9,
-    "setiembre": 9,
-    "octubre": 10,
-    "noviembre": 11,
-    "diciembre": 12,
-}
 
 _FORMATOS_POR_EXTENSION = {
     "pdf": "PDF",
@@ -176,7 +162,7 @@ def _parse_fecha(texto: str) -> str | None:
     if not m:
         return None
     dia, mes_texto, anio = m.groups()
-    mes = _MESES_ES.get(_strip(mes_texto))
+    mes = month_number(mes_texto)
     if mes is None:
         return None
     return f"{int(anio):04d}-{mes:02d}-{int(dia):02d}"

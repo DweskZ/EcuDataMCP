@@ -31,7 +31,7 @@ from urllib.parse import quote, unquote, urlencode
 
 from helpers.cache import TtlCache
 from helpers.csv_reader import download_bytes
-from helpers.text_utils import strip_accents
+from helpers.text_utils import SPANISH_MONTHS_ABBR, strip_accents
 
 _SITE = "https://www.economicoproductivo.gob.ec"
 _MEDIA_URL = f"{_SITE}/wp-json/wp/v2/media"
@@ -41,21 +41,7 @@ _PER_PAGE = 100
 _MAX_PAGES = 5
 
 _FORMATS = {".xlsx": ("XLSX", "base_datos"), ".pptx": ("PPTX", "presentacion")}
-_MESES = {
-    "ene": 1,
-    "feb": 2,
-    "mar": 3,
-    "abr": 4,
-    "may": 5,
-    "jun": 6,
-    "jul": 7,
-    "ago": 8,
-    "sep": 9,
-    "set": 9,
-    "oct": 10,
-    "nov": 11,
-    "dic": 12,
-}
+_MESES = {**SPANISH_MONTHS_ABBR, "set": 9}
 _MES_ALTERNATIVES = "|".join(_MESES)
 # The month right before the year, so a range such as ENE-DIC-2019 reads as
 # December: the bulletin is cumulative within the year.

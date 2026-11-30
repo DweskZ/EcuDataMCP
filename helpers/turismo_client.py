@@ -21,7 +21,7 @@ from urllib.parse import urlencode
 
 from helpers.cache import TtlCache
 from helpers.csv_reader import download_bytes
-from helpers.text_utils import strip_accents
+from helpers.text_utils import SPANISH_MONTHS_FULL, strip_accents
 
 _SITE = "https://www.produccion.gob.ec"
 _POST_URL = f"{_SITE}/boletin-de-cifras-sector-turismo/"
@@ -29,21 +29,7 @@ _MEDIA_URL = f"{_SITE}/wp-json/wp/v2/media"
 _PER_PAGE = 100
 _MAX_PAGES = 5
 
-_MESES = {
-    "enero": 1,
-    "febrero": 2,
-    "marzo": 3,
-    "abril": 4,
-    "mayo": 5,
-    "junio": 6,
-    "julio": 7,
-    "agosto": 8,
-    "septiembre": 9,
-    "setiembre": 9,
-    "octubre": 10,
-    "noviembre": 11,
-    "diciembre": 12,
-}
+_MESES = SPANISH_MONTHS_FULL
 _PERIOD_RE = re.compile(r"(" + "|".join(_MESES) + r")[\s_-]*(20\d\d)")
 
 _cache = TtlCache(ttl_seconds=21600.0, max_entries=1, persist="turismo_boletines")
