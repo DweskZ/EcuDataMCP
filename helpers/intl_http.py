@@ -16,8 +16,8 @@ from typing import Any
 
 import httpx
 
+from helpers.http_client import new_client, send_with_retry
 from helpers.logging import MAIN_LOGGER_NAME
-from helpers.user_agent import USER_AGENT
 
 logger = logging.getLogger(MAIN_LOGGER_NAME)
 
@@ -74,49 +74,49 @@ async def get_json(
 ) -> Any | None:
     """GET `url` and parse JSON. Returns None for a status in
     `empty_statuses` (no data); raises SourceHTTPError otherwise."""
-    headers = {"User-Agent": USER_AGENT, "Accept": accept}
-    async with httpx.AsyncClient(
-        headers=headers, timeout=_TIMEOUT, follow_redirects=True
-    ) as session:
-        for attempt in range(1, _MAX_ATTEMPTS + 1):
-            logger.info("%s GET %s params=%s", fuente, url, params)
-            try:
-                resp = await session.get(url, params=params)
-            except httpx.TransportError as e:
-                # Timeouts plus connect/DNS/read failures: retry, then report
-                # them with the source's name instead of a raw httpx error.
-                if attempt == _MAX_ATTEMPTS:
-                    reason = (
-                        "no respondió a tiempo"
-                        if isinstance(e, httpx.TimeoutException)
-                        else f"no se pudo conectar ({type(e).__name__})"
-                    )
-                    raise SourceHTTPError(0, f"{fuente} {reason}.") from e
-                await _sleep(2.0 * attempt)
-                continue
-            if resp.status_code in empty_statuses:
-                return None
-            if resp.status_code in _RETRY_STATUSES and attempt < _MAX_ATTEMPTS:
-                wait = _wait_seconds(resp, attempt)
-                logger.warning("%s HTTP %s; reintento en %.1f s", fuente, resp.status_code, wait)
-                await _sleep(wait)
-                continue
-            if resp.status_code >= 400:
-                snippet = " ".join(resp.text[:300].split())
-                hint = (
-                    " (límite de tasa de la fuente; espera unos segundos y reintenta)"
-                    if resp.status_code == 429
-                    else ""
-                )
-                raise SourceHTTPError(
-                    resp.status_code,
-                    f"{fuente} respondió HTTP {resp.status_code}{hint}: {snippet}",
-                    resp.text,
-                )
-            try:
-                return resp.json()
-            except ValueError as e:
-                raise SourceHTTPError(
-                    resp.status_code, f"{fuente} devolvió una respuesta que no es JSON."
-                ) from e
-    raise AssertionError("unreachable")
+
+    async def send() -> httpx.Response:
+        logger.info("%s GET %s params=%s", fuente, url, params)
+        return await session.get(url, params=params)
+
+    async with new_client(url, timeout=_TIMEOUT, headers={"Accept": accept}) as session:
+        try:
+            resp = await send_with_retry(
+                send,
+                attempts=_MAX_ATTEMPTS,
+                # A status that means "no data" is answered at once, never retried.
+                retry_statuses=_RETRY_STATUSES - empty_statuses,
+                status_wait=_wait_seconds,
+                transport_wait=lambda attempt: 2.0 * attempt,
+                label=fuente,
+                sleep=lambda seconds: _sleep(seconds),
+            )
+        except httpx.TransportError as e:
+            # Timeouts plus connect/DNS/read failures, after the retries:
+            # report them with the source's name instead of a raw httpx error.
+            reason = (
+                "no respondió a tiempo"
+                if isinstance(e, httpx.TimeoutException)
+                else f"no se pudo conectar ({type(e).__name__})"
+            )
+            raise SourceHTTPError(0, f"{fuente} {reason}.") from e
+    if resp.status_code in empty_statuses:
+        return None
+    if resp.status_code >= 400:
+        snippet = " ".join(resp.text[:300].split())
+        hint = (
+            " (límite de tasa de la fuente; espera unos segundos y reintenta)"
+            if resp.status_code == 429
+            else ""
+        )
+        raise SourceHTTPError(
+            resp.status_code,
+            f"{fuente} respondió HTTP {resp.status_code}{hint}: {snippet}",
+            resp.text,
+        )
+    try:
+        return resp.json()
+    except ValueError as e:
+        raise SourceHTTPError(
+            resp.status_code, f"{fuente} devolvió una respuesta que no es JSON."
+        ) from e

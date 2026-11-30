@@ -20,12 +20,11 @@ from helpers.cache import TtlCache
 from helpers.download import (
     _TIMEOUT,
     MAX_DOWNLOAD_BYTES,
-    _insecure_client,
     _no_range_zip_limit,
     _plain_client,
     download_bytes,
 )
-from helpers.geo_proxy import proxy_for
+from helpers.http_client import with_tls_fallback
 from helpers.logging import MAIN_LOGGER_NAME
 from helpers.safe_download import safe_stream
 from helpers.table_format import _HEADER_SCAN_ROWS, _tidy_report_table
@@ -40,12 +39,6 @@ from helpers.tabular import (
     _parse_xlsx_bytes,
     run_parser_off_loop,
 )
-from helpers.tls import (
-    os_trust_context,
-    should_retry_insecure,
-    should_retry_with_os_trust,
-)
-from helpers.user_agent import USER_AGENT
 from helpers.zip_blob import SpooledBlob
 
 logger = logging.getLogger(MAIN_LOGGER_NAME)
@@ -142,39 +135,7 @@ async def _fetch_range(
                     break
             return b"".join(chunks)[:cap], resp.headers, resp.status_code
 
-    own = session is None
-    if own:
-        session = _plain_client(url)
-    assert session is not None
-    try:
-        try:
-            return await _do(session)
-        except httpx.ConnectError as exc:
-            if should_retry_with_os_trust(exc, url):
-                logger.warning(
-                    "TLS verification failed for %s: server didn't send its "
-                    "intermediate CA; retrying with it bundled locally "
-                    "(still fully verified)",
-                    url,
-                )
-                async with httpx.AsyncClient(
-                    headers={"User-Agent": USER_AGENT},
-                    verify=os_trust_context(),
-                    proxy=proxy_for(url),
-                ) as os_trust_session:
-                    return await _do(os_trust_session)
-            if not should_retry_insecure(exc, url):
-                raise
-            logger.warning(
-                "TLS verification failed for %s (portal cert expired); "
-                "retrying without verification",
-                url,
-            )
-            async with _insecure_client(url) as insecure_session:
-                return await _do(insecure_session)
-    finally:
-        if own:
-            await session.aclose()
+    return await with_tls_fallback(url, session, _do)
 
 
 async def _ranged(

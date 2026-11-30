@@ -3,24 +3,20 @@
 import asyncio
 import logging
 import os
-import ssl
 from collections.abc import Callable
 from typing import Any
 
 import httpx
 
-from helpers.geo_proxy import proxy_for
+from helpers.http_client import (
+    base_client,
+    insecure_client,
+    new_client,
+    verified_client,
+    with_tls_fallback,
+)
 from helpers.logging import MAIN_LOGGER_NAME
 from helpers.safe_download import UnsafeUrlError, safe_stream
-from helpers.tls import (
-    host_allows_insecure_tls,
-    host_needs_legacy_ciphers,
-    legacy_cipher_context,
-    os_trust_context,
-    should_retry_insecure,
-    should_retry_with_os_trust,
-)
-from helpers.user_agent import USER_AGENT
 
 logger = logging.getLogger(MAIN_LOGGER_NAME)
 
@@ -28,43 +24,10 @@ MAX_DOWNLOAD_BYTES = 5 * 1024 * 1024  # 5 MB
 _TIMEOUT = 30.0
 
 
-def _insecure_client(url: str) -> httpx.AsyncClient:
-    """Cliente sin verificación TLS, limitado a hosts de la lista permitida.
-
-    El reintento inseguro se decide sobre la URL original, pero safe_stream()
-    sigue las redirecciones salto a salto; sin este hook un redirect a otro
-    host heredaría verify=False. El hook corre en cada petición y rechaza
-    cualquier host fuera de la lista.
-    """
-
-    async def _only_allowed_hosts(request: httpx.Request) -> None:
-        if not host_allows_insecure_tls(str(request.url)):
-            raise UnsafeUrlError(
-                f"Redirección a '{request.url.host}' rechazada: no se permite "
-                "TLS sin verificar fuera de los hosts permitidos"
-            )
-
-    return httpx.AsyncClient(
-        headers={"User-Agent": USER_AGENT},
-        verify=False,
-        proxy=proxy_for(url),
-        event_hooks={"request": [_only_allowed_hosts]},
-    )
-
-
-def _plain_client(url: str) -> httpx.AsyncClient:
-    """The client a download of `url` starts with, certificate verified.
-
-    Hosts with old TLS configs need SECLEVEL=1 to complete the handshake at
-    all. download_bytes and the Range readers share this, so a .zip on such a
-    host is read by Range the same way its other files are downloaded.
-    """
-    verify: ssl.SSLContext | bool = (
-        legacy_cipher_context() if host_needs_legacy_ciphers(url) else True
-    )
-    return httpx.AsyncClient(
-        headers={"User-Agent": USER_AGENT}, proxy=proxy_for(url), verify=verify
-    )
+# The TLS client factories live in helpers/http_client.py; these names stay
+# because the Range readers and tests use them.
+_insecure_client = insecure_client
+_plain_client = verified_client
 
 
 _ON_CHUNK_FLUSH_BYTES = 1024 * 1024
@@ -151,62 +114,22 @@ async def download_bytes(
     without its disk writes holding up other requests. A TLS retry only happens when the handshake
     fails, before any chunk, so the callback never sees a partial first attempt.
     """
-    own = session is None
-    if own:
-        # follow_redirects is deliberately not set here: safe_stream() always
-        # makes its own per-request follow_redirects=False and handles
-        # redirects itself (validating each hop), so a client-level default
-        # would be misleading rather than wrong.
-        session = _plain_client(url)
-    assert session is not None
-    try:
-        logger.debug("Downloading from %s (max %d bytes)", url, max_bytes)
-        try:
-            return await _download(
-                session,
-                url,
-                raise_for_status=raise_for_status,
-                max_bytes=max_bytes,
-                on_chunk=on_chunk,
-            )
-        except httpx.ConnectError as exc:
-            if should_retry_with_os_trust(exc, url):
-                logger.warning(
-                    "TLS verification failed for %s: server didn't send its "
-                    "intermediate CA; retrying with it bundled locally "
-                    "(still fully verified)",
-                    url,
-                )
-                async with httpx.AsyncClient(
-                    headers={"User-Agent": USER_AGENT},
-                    verify=os_trust_context(),
-                    proxy=proxy_for(url),
-                ) as os_trust_session:
-                    return await _download(
-                        os_trust_session,
-                        url,
-                        raise_for_status=raise_for_status,
-                        max_bytes=max_bytes,
-                        on_chunk=on_chunk,
-                    )
-            if not should_retry_insecure(exc, url):
-                raise
-            logger.warning(
-                "TLS verification failed for %s (portal cert expired); "
-                "retrying without verification",
-                url,
-            )
-            async with _insecure_client(url) as insecure_session:
-                return await _download(
-                    insecure_session,
-                    url,
-                    raise_for_status=raise_for_status,
-                    max_bytes=max_bytes,
-                    on_chunk=on_chunk,
-                )
-    finally:
-        if own:
-            await session.aclose()
+    logger.debug("Downloading from %s (max %d bytes)", url, max_bytes)
+
+    # follow_redirects is deliberately not set on the client: safe_stream()
+    # makes its own per-request follow_redirects=False and handles redirects
+    # itself (validating each hop).
+    return await with_tls_fallback(
+        url,
+        session,
+        lambda client: _download(
+            client,
+            url,
+            raise_for_status=raise_for_status,
+            max_bytes=max_bytes,
+            on_chunk=on_chunk,
+        ),
+    )
 
 
 async def post_json_bytes(
@@ -223,9 +146,7 @@ async def post_json_bytes(
     chunks: list[bytes] = []
     total = 0
     async with (
-        httpx.AsyncClient(
-            headers={"User-Agent": USER_AGENT}, timeout=timeout, follow_redirects=False
-        ) as client,
+        new_client(url, timeout=timeout, follow_redirects=False) as client,
         client.stream("POST", url, json=body) as resp,
     ):
         resp.raise_for_status()
@@ -248,7 +169,7 @@ async def sniff_content_type(url: str, session: httpx.AsyncClient | None = None)
     """
     own = session is None
     if own:
-        session = httpx.AsyncClient(headers={"User-Agent": USER_AGENT}, proxy=proxy_for(url))
+        session = base_client(url)
     assert session is not None
     try:
         async with safe_stream(session, url, timeout=_TIMEOUT) as resp:
