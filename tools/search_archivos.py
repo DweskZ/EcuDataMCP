@@ -28,6 +28,7 @@ from helpers.sources import (
     censo_client,
     cnig_client,
     gremios_client,
+    iic_quito_client,
     mef_deuda_client,
     mef_fiscal_client,
     minedec_client,
@@ -71,6 +72,7 @@ Fuente = Literal[
     "minedec_bases",
     "sni_evaluaciones",
     "mef_deuda",
+    "iic_quito",
 ]
 
 # Clients that paginate themselves; the rest return every match and are
@@ -102,6 +104,7 @@ _UNPAGINATED: dict[str, Callable[..., Awaitable[dict[str, Any]]]] = {
     "minedec_bases": minedec_client.search_bases,
     "sni_evaluaciones": sni_client.search_evaluaciones,
     "mef_deuda": mef_deuda_client.search_boletines,
+    "iic_quito": iic_quito_client.search_publicaciones,
 }
 
 # Keys the clients use for the same three things, first match wins.
@@ -203,7 +206,8 @@ def register_search_archivos_tool(mcp: MCPServer) -> None:
             "File links from one institution's catalog, filtered by text: SRI, MEF, "
             "SENAE, Census 2022, MINEDEC, SENESCYT, MSP, CNIG, Trabajo, ARCOTEL and "
             "BCE, Turismo, FEDEXPOR, AEADE, ARCOTEL series, MSP drug prices, MIT road status, "
-            "SNI public-policy evaluations, MEF public-debt bulletins. Links, not contents."
+            "SNI public-policy evaluations, MEF public-debt bulletins, Quito's IIC studies. "
+            "Links, not contents."
         ),
         annotations=READ_ONLY,
     )
@@ -319,6 +323,14 @@ def register_search_archivos_tool(mcp: MCPServer) -> None:
           (`tipo` presentacion). Each file has `periodo` (YYYY-MM, the month
           covered) and `fecha` (upload date); a revised month has two files of
           the same tipo, the later `fecha` is the revision. 2025 on, plus 2019.
+        - iic_quito: the Quito municipality's Instituto de Investigaciones de
+          la Ciudad, ~70 studies and bulletins on the DMQ 2023 on (`tipo`
+          boletin, estudio or anexo; `fecha` is the upload date): labour
+          market ("Tendencias del Mercado Laboral", "Mercado Laboral Anual"),
+          NBI poverty, housing, ENIGHUR for the DMQ, census, urban expansion,
+          "Quiteñas en cifras". The institute's analysis: figures come from
+          the sources each PDF cites. The server sends files at 10-23 KB/s,
+          so read_pdf may take minutes or time out.
 
         Args:
             fuente: Catalog to search; see the list above.

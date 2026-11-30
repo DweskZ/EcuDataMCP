@@ -516,6 +516,11 @@ async def main() -> int:
             ("search_archivos", {"fuente": "mef_deuda", "limit": 3}, ["Deuda Pública"]),
             (
                 "search_archivos",
+                {"fuente": "iic_quito", "query": "mercado laboral", "limit": 3},
+                ["Investigaciones de la Ciudad"],
+            ),
+            (
+                "search_archivos",
                 {"fuente": "sni_evaluaciones", "query": "agropecuaria", "limit": 3},
                 ["Banco de evaluaciones"],
             ),
