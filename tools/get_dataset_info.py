@@ -5,10 +5,10 @@ from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import CallToolResult
 
-from helpers import ckan_client
 from helpers.format_out import render_structured
 from helpers.logging import log_tool
 from helpers.result_types import ResultadoFicha
+from helpers.sources import ckan_client
 from helpers.tool_meta import READ_ONLY
 
 

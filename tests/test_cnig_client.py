@@ -1,6 +1,6 @@
 import pytest
 
-from helpers import cnig_client
+from helpers.sources import cnig_client
 
 # Trimmed but structurally faithful excerpt of the real
 # https://www.igualdadgenero.gob.ec/violencia/ markup (confirmed live

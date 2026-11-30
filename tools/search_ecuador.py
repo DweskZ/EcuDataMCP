@@ -7,12 +7,12 @@ from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import CallToolResult
 
-from helpers import ckan_client, gobec_client, sercop_client, sgr_client
 from helpers.ecuador_time import today_ecuador
 from helpers.format_out import render_structured
-from helpers.gobec_client import _clean_html
 from helpers.logging import log_tool
 from helpers.result_types import ResultadoBusqueda
+from helpers.sources import ckan_client, gobec_client, sercop_client, sgr_client
+from helpers.sources.gobec_client import _clean_html
 from helpers.text_utils import strip_accents
 from helpers.tool_meta import READ_ONLY
 

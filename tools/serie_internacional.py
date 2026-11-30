@@ -13,7 +13,10 @@ from typing import Annotated, Any, Literal
 from mcp.server.mcpserver import MCPServer
 from mcp.types import CallToolResult
 
-from helpers import (
+from helpers.format_out import render_structured
+from helpers.logging import log_tool
+from helpers.result_types import ResultadoSerie
+from helpers.sources import (
     comtrade_client,
     ember_client,
     ilo_client,
@@ -27,9 +30,6 @@ from helpers import (
     who_client,
     xm_client,
 )
-from helpers.format_out import render_structured
-from helpers.logging import log_tool
-from helpers.result_types import ResultadoSerie
 from helpers.tool_errors import tool_errors
 from helpers.tool_meta import READ_ONLY
 

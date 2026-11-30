@@ -3,11 +3,11 @@ from typing import Annotated, Literal
 from mcp.server.mcpserver import MCPServer
 from mcp.types import CallToolResult
 
-from helpers import gobec_client
 from helpers.format_out import render_structured
-from helpers.gobec_client import _clean_html
 from helpers.logging import log_tool
 from helpers.result_types import ResultadoBusqueda
+from helpers.sources import gobec_client
+from helpers.sources.gobec_client import _clean_html
 from helpers.tool_errors import tool_errors
 from helpers.tool_meta import READ_ONLY
 

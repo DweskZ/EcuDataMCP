@@ -14,7 +14,10 @@ from typing import Annotated, Any, Literal
 from mcp.server.mcpserver import MCPServer
 from mcp.types import CallToolResult
 
-from helpers import (
+from helpers.format_out import render_structured
+from helpers.logging import log_tool
+from helpers.result_types import ResultadoArchivos, ResultadoListado
+from helpers.sources import (
     arconel_publicaciones_client,
     arcsa_client,
     bvg_client,
@@ -30,9 +33,6 @@ from helpers import (
     sipa_client,
     superbancos_client,
 )
-from helpers.format_out import render_structured
-from helpers.logging import log_tool
-from helpers.result_types import ResultadoArchivos, ResultadoListado
 from helpers.tool_errors import tool_errors
 from helpers.tool_meta import READ_ONLY
 

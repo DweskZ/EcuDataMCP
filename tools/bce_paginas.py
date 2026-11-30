@@ -12,10 +12,10 @@ from typing import Annotated, Any, Literal
 from mcp.server.mcpserver import MCPServer
 from mcp.types import CallToolResult
 
-from helpers import bce_cuentas_nacionales_client, bce_indices_client
 from helpers.format_out import render_structured
 from helpers.logging import log_tool
 from helpers.result_types import ResultadoArchivos, ResultadoBusqueda
+from helpers.sources import bce_cuentas_nacionales_client, bce_indices_client
 from helpers.tool_errors import tool_errors
 from helpers.tool_meta import READ_ONLY
 

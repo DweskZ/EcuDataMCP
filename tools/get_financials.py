@@ -5,10 +5,10 @@ from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import CallToolResult
 
-from helpers import supercias_financials
 from helpers.format_out import render_structured
 from helpers.logging import MAIN_LOGGER_NAME, log_tool
 from helpers.result_types import ResultadoSerie
+from helpers.sources import supercias_financials
 from helpers.tool_errors import tool_errors
 from helpers.tool_meta import READ_ONLY
 

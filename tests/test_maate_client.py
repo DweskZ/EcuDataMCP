@@ -5,7 +5,7 @@ import time
 import httpx
 import pytest
 
-from helpers import maate_client
+from helpers.sources import maate_client
 
 
 @pytest.fixture(autouse=True)

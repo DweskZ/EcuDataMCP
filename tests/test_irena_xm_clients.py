@@ -1,6 +1,6 @@
 import pytest
 
-from helpers import irena_client, xm_client
+from helpers.sources import irena_client, xm_client
 
 _FOLDER = irena_client._FOLDER
 _TABLE_ID = "Country_ELECSTAT_2026_H2_PX.px"

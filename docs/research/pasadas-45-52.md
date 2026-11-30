@@ -55,8 +55,8 @@ eso las pruebas iniciales sin el puerto dieron `404` o fallo de conexión.
   se quisiera, sería un agregado preconstruido fuera de línea.
 
 Construido como `fuente="maate"` en `search_capas_geo` y `get_capa_geo_datos`
-(`helpers/maate_client.py`, con la misma lógica de catálogo en disco y copia
-obsoleta que `helpers/igm_client.py`). No suma tools: siguen siendo 86.
+(`helpers/sources/maate_client.py`, con la misma lógica de catálogo en disco y copia
+obsoleta que `helpers/sources/igm_client.py`). No suma tools: siguen siendo 86.
 
 ### Precios de alimentos de WFP y FAO en HDX — descartada
 
@@ -153,7 +153,7 @@ JavaScript: 108 filas (Nro 1 a 108), todas con enlace al informe (104 PDF, tres
   informes contra el tope de 5 MB de `read_pdf`.
 
 Construido como `fuente="sni_evaluaciones"` en `search_archivos`
-(`helpers/sni_client.py`, con caché en disco de seis horas y copia obsoleta si
+(`helpers/sources/sni_client.py`, con caché en disco de seis horas y copia obsoleta si
 el sitio falla). El título es la intervención evaluada; `categoria` guarda el
 sector y `tipo` el tipo de evaluación. No suma tools: siguen siendo 86.
 
@@ -480,7 +480,7 @@ verificado en vivo y con pruebas locales:
   noviembre. MERRA-2 aún no cubre noviembre.
 - La nota del tool ya no cita cifras con fecha (NASA las revisa): explica que
   los días GEOS-IT son provisionales y que la serie salta. Las cifras quedan
-  aquí y en el comentario de `helpers/nasa_power_client.py`.
+  aquí y en el comentario de `helpers/sources/nasa_power_client.py`.
 
 ### Archivos temporales de los .zip
 
@@ -559,12 +559,12 @@ comprobar el 2026-11-29 con una petición cada una.
 |---|---|---|---|
 | API REST del INAMHI | Ver arriba | Tool nuevo por cantón o coordenada, con la tabla de centroides | Incluir; esfuerzo medio |
 | Boletín de deuda del MEF (XLSX) | Ver arriba | `search_archivos(fuente="mef_deuda")`, mismo patrón que `msp_precios` | Incluir; esfuerzo bajo |
-| ArcGIS del Municipio de Guayaquil | Ver arriba | `helpers/arcgis_client.py`, `search_capas_geo(fuente="guayaquil")` con catálogo curado | Incluir; el trabajo es curar |
+| ArcGIS del Municipio de Guayaquil | Ver arriba | `helpers/sources/arcgis_client.py`, `search_capas_geo(fuente="guayaquil")` con catálogo curado | Incluir; el trabajo es curar |
 | Banco Mundial: otras bases y PIP | `api.worldbank.org/v2/sources` lista gobernanza (3), deuda internacional (6), deuda pública trimestral (20), género (14), Findex (28); `pip/v1/pip?country=ECU&year=all` devolvió 29 años de encuesta (1987-2025) con pobreza y Gini | Parámetro `source` en `fuente="wdi"` y `fuente="pip"` | Incluir; esfuerzo bajo |
 | UNICEF (SDMX) | `sdmx.data.unicef.org/ws/public/sdmxapi/rest/data/UNICEF,CME,1.0/ECU…` respondió 200 sin llave | `helpers/sdmx_json.py`, `fuente="unicef"` | Incluir; contenido inferido del catálogo |
 | UNESCO UIS | `api.uis.unesco.org/api/public/data/indicators?indicator=CR.1&geoUnit=ECU` devolvió una serie anual desde 2000, sin llave | `fuente="uis"` | Incluir; términos sin leer |
 | GBIF | `api.gbif.org/v1/occurrence/search?country=EC&limit=0`: 12.629.514 registros, sin llave | Tool nuevo; la licencia varía por dataset y hay que mostrarla | Incluir si se abre el dominio de biodiversidad |
-| Observatorio de Turismo de Galápagos | `observatoriogalapagos.gob.ec/arribos-anuales` incrusta un informe público de Power BI | `helpers/sut_powerbi_client.py` | Más adelante; falta leer el esquema |
+| Observatorio de Turismo de Galápagos | `observatoriogalapagos.gob.ec/arribos-anuales` incrusta un informe público de Power BI | `helpers/sources/sut_powerbi_client.py` | Más adelante; falta leer el esquema |
 | INOCAR, tabla de mareas | `inocar.mil.ec/mareas/form_mareas.php`: formulario con 25 puertos, datos desde 2003 | Cliente nuevo | Más adelante; falta la petición del formulario |
 | API de ODS de la ONU | `unstats.un.org/sdgs/UNSDGAPIV5/v1/sdg/Series/Data?seriesCode=SI_POV_DAY1&areaCode=218`: 162 observaciones | — | Más adelante; se solapa con CEPALSTAT |
 | HDX (CKAN) | `data.humdata.org/api/3/action/package_search?fq=groups:ecu`: 265 datasets | `ckan_client`, `source="hdx"` | Más adelante; mucho es republicación |

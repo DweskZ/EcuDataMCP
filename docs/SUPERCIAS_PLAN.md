@@ -1,7 +1,7 @@
 # Supercías financials — plan
 
 Status checked against the code 2026-11-30: phases 0 and 2 done; in phase 1
-the packaging and data-dir work is done (`helpers/supercias_financials_build.py`,
+the packaging and data-dir work is done (`helpers/sources/supercias_financials_build.py`,
 `helpers/paths.data_dir()`), the A/B/C choice is still open; phase 3 parked.
 First written 2026-09-25. Covers `search_ranking` / `get_financials`, backed by
 the local SQLite DB built from the Supercías Ranking export (`bi_ranking.csv`).

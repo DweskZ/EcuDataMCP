@@ -1,6 +1,6 @@
 import pytest
 
-from helpers import trabajo_boletin_anual_client
+from helpers.sources import trabajo_boletin_anual_client
 
 # This client is a small, hand-verified hardcoded set (see the module
 # docstring for why: the only page that ever listed multiple editions can't

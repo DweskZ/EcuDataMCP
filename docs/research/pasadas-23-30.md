@@ -97,7 +97,7 @@ Nada de esto se construyó todavía — verificación de viabilidad solicitada e
 exactamente la implicación de arquitectura de arriba.
 
 - **IADB (`source="iadb"`):** agregado a `_SOURCES` en
-  `helpers/ckan_client.py` junto con `helpers/env_config.py`
+  `helpers/sources/ckan_client.py` junto con `helpers/env_config.py`
   (`https://data.iadb.org/api/3/action/`) — los 15 tools CKAN genéricos
   existentes (`search_datasets`, `get_dataset_info`,
   `list_dataset_resources`, etc.) funcionan contra este source sin ningún
@@ -117,7 +117,7 @@ exactamente la implicación de arquitectura de arriba.
   (665 recursos) y el dataset DPI 2023 (3 recursos) ambos confirmados con
   el título en español correctamente resuelto.
 - **CEPALSTAT (`search_cepalstat_indicadores`, `get_cepalstat_indicador`,
-  `helpers/cepalstat_client.py`):** confirmado en vivo el endpoint
+  `helpers/sources/cepalstat_client.py`):** confirmado en vivo el endpoint
   `/thematic-tree` (2.059 indicadores, no 2.059 de memoria — contado en
   vivo) y, contra el indicador 4788, que `members=<id>` acepta un solo id
   (no exige uno por dimensión) — pasar solo el id de país filtra
@@ -405,7 +405,7 @@ categóricamente descartado que antes: no es una página sobrescrita, es
 contenido que no existe en su base de datos actual.
 
 **Construido 2026-09-21:** `search_centrosur_cortes`
-(`helpers/centrosur_cortes_client.py`), cubriendo la parte de este hallazgo
+(`helpers/sources/centrosur_cortes_client.py`), cubriendo la parte de este hallazgo
 con enumeración real (Centrosur, vía `wp-json/wp/v2/media?search=...`) —
 verificado en vivo contra la fuente real (8 PDFs en el archivo completo, 4
 de la ventana sep-dic 2024). EEQ (sin API, requiere búsqueda web dirigida),
@@ -506,7 +506,7 @@ existente llamaba `response.json()` sin comprobar el cuerpo antes,
 así que `json.loads("")` lanzaba exactamente el error reportado. No es un
 problema de disponibilidad temporal del SRI, como sugería el mensaje del
 otro chat — es un caso de esquina real y reproducible del propio backend.
-Corregido en `helpers/sri_ruc_client.py::_fetch_catastro_json`: si el
+Corregido en `helpers/sources/sri_ruc_client.py::_fetch_catastro_json`: si el
 cuerpo de la respuesta está vacío, devuelve `[]` en vez de intentar
 parsearlo como JSON. Verificado en vivo tras el fix: las mismas tres
 consultas (`ACQUADOR`, `ACQUAD OR`, `ACQUADOR C.A.`) ahora devuelven
@@ -564,7 +564,7 @@ confirmadas en vivo:**
    pero sin texto extraíble** (página en blanco) — `pypdf` lo procesa sin
    error, simplemente no hay nada escrito en la página.
 
-`helpers/iess_certificado_patronal_client.py` distingue ambos casos
+`helpers/sources/iess_certificado_patronal_client.py` distingue ambos casos
 (`encontrado=False` con un `motivo` distinto cada uno) en vez de dejar
 que cualquiera de los dos se propague como excepción de Python — ninguno
 de los dos es un bug de este cliente, son dos formas distintas que la

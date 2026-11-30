@@ -8,8 +8,8 @@ import openpyxl
 import pytest
 import xlrd
 
-from helpers import bce_iem_client
 from helpers.cache import TtlCache
+from helpers.sources import bce_iem_client
 
 _INDEX_HTML = """
 <a href="m2091062026.html">No. 2091 Mayo 2026</a>

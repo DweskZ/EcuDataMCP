@@ -1,7 +1,7 @@
 import pytest
 
-from helpers import sgr_client
 from helpers.cache import TtlCache
+from helpers.sources import sgr_client
 
 
 @pytest.mark.asyncio

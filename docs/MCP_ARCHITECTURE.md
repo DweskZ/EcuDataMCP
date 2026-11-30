@@ -434,8 +434,8 @@ caracteres. Es el mismo patrón en los tools de catálogo de otras fuentes.
 32 de los 69 módulos de `helpers/` usan `httpx` directamente, con timeouts
 dispersos (25s, 30s, 120s) y sin política común de reintento: la escalera de
 reintentos TLS (`helpers/tls.py`) está compartida, pero el manejo de 429 con
-`Retry-After` y cooldown solo existe en `helpers/sercop_client.py`, y
-`AsyncHTTPTransport(retries=2)` solo en `helpers/gobec_client.py`.
+`Retry-After` y cooldown solo existe en `helpers/sources/sercop_client.py`, y
+`AsyncHTTPTransport(retries=2)` solo en `helpers/sources/gobec_client.py`.
 
 1. Promover el patrón de SERCOP a un cliente compartido (factory con
    timeout por perfil de fuente, backoff ante 429/5xx, pooling reutilizado,

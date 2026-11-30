@@ -2,7 +2,7 @@ import asyncio
 
 import pytest
 
-from helpers import bvq_client as client
+from helpers.sources import bvq_client as client
 
 # Trimmed excerpts of the real pages (confirmed live 2026-10-10): the
 # download buttons are icon-only links, absolute on the boletines pages and

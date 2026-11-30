@@ -197,7 +197,7 @@ def test_stale_entries_survive_a_restart_from_disk(monkeypatch, tmp_path):
 
 
 async def test_a_wrapped_client_answers_from_the_stale_copy(monkeypatch):
-    from helpers import inec_client
+    from helpers.sources import inec_client
 
     fresh_cache = TtlCache(ttl_seconds=0.01, stale_seconds=60)
     fresh_cache.set("topics", [{"titulo": "Empleo", "url": "https://x"}])

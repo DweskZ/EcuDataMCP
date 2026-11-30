@@ -1,6 +1,6 @@
 import pytest
 
-from helpers import petroecuador_client as client
+from helpers.sources import petroecuador_client as client
 
 # Trimmed excerpt of the real https://www.eppetroecuador.ec/?p=3721 markup
 # (fetched live 2026-10-10): Headerinfo blocks followed by a paleta list.

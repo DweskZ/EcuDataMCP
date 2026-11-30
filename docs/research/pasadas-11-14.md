@@ -143,7 +143,7 @@ formato) y `.bce-gi-weekly` (tarjetas de año → meses → enlaces con número
 de semana + fecha).
 
 **Construido:** `search_bce_indices`/`get_bce_indice_archivo`
-(`helpers/bce_indices_client.py`). El catálogo se construye descubriendo
+(`helpers/sources/bce_indices_client.py`). El catálogo se construye descubriendo
 las páginas candidatas en el sitemap y leyendo cada una una vez (cacheado
 6h); `search_bce_indices` devuelve solo resúmenes (para no inflar la
 respuesta), `get_bce_indice_archivo` lee los archivos ya cacheados de una
@@ -185,7 +185,7 @@ para esos dos, no investigado más allá del sistema de índices.
 
 ### BCE — catálogo de "Últimas Publicaciones" (construido 2026-09-01)
 
-`search_bce_publicaciones` (`helpers/bce_publicaciones_client.py`).
+`search_bce_publicaciones` (`helpers/sources/bce_publicaciones_client.py`).
 Confirmado en vivo: la página renderiza una sola tabla HTML estática vía un
 shortcode (`bce-ultimas-publicaciones`) — sin AJAX, sin ruta `wp-json`
 propia, sin paginación. Extrae fecha (texto español largo, parseado a
@@ -217,7 +217,7 @@ porque son en realidad XLSX modernos (contenedor ZIP OOXML) con extensión
 sniffing de bytes (`raw.startswith(b"PK")`) en vez de confiar en la
 extensión, igual que la regla ya documentada en `CONTRIBUTING.md` para el campo
 `format` de CKAN — ver `_open_legacy_zip_member` en
-`helpers/bce_iem_client.py`. Tras la corrección, cero errores en los 4
+`helpers/sources/bce_iem_client.py`. Tras la corrección, cero errores en los 4
 boletines muestreados; los 4-7 `vista` restantes por boletín son tablas
 legadas con jerarquías de encabezado genuinamente irregulares (tasas por
 semana, PIB por industria con encabezados fusionados a varios niveles), no
@@ -369,9 +369,9 @@ y por producto individual (exportaciones — petróleo, camarón, banano,
 cacao, oro, rosas, etc.). Las tres páginas usan un widget distinto al
 `.bce-gi`/`.bce-gi-weekly` de `bce_indices_client.py` (un solo archivo
 vigente por página, sin archivo por año), así que se construyó
-`search_bce_precios_comex` (`helpers/bce_precios_comex_client.py`), con las
+`search_bce_precios_comex` (`helpers/sources/bce_precios_comex_client.py`), con las
 dos páginas útiles hardcodeadas (mismo patrón que `_EXTRA_TOPICS` en
-`helpers/inec_client.py`) y cada archivo real scrapeado en vivo.
+`helpers/sources/inec_client.py`) y cada archivo real scrapeado en vivo.
 
 ### INAMHI — `geoservicios.inamhi.gob.ec` resuelto (2026-09-02)
 
@@ -388,7 +388,7 @@ Limitación real: no existe una capa de estaciones con observaciones
 puntuales de precipitación/temperatura/caudal — todo lo disponible vía WFS
 son productos agregados por polígono (zonal stats, límites), no series de
 estación cruda. Construido como `search_inamhi_capas`/
-`get_inamhi_capa_datos` (`helpers/inamhi_client.py`).
+`get_inamhi_capa_datos` (`helpers/sources/inamhi_client.py`).
 
 ### Aviación civil — IFIS (`www.ais.aviacioncivil.gob.ec`) resuelto (2026-09-02)
 
@@ -403,7 +403,7 @@ cada campo lleva un sufijo numérico opaco que cambia por request. SIGMET
 es a nivel de FIR completo (Ecuador tiene un solo FIR, SEFG) sin parámetro
 de aeródromo. Un ICAO desconocido no da error: METAR devuelve "No existe
 registro..." y NOTAM una tabla vacía. Construido como
-`get_metar`/`get_notam`/`get_sigmet` (`helpers/aviacion_client.py`).
+`get_metar`/`get_notam`/`get_sigmet` (`helpers/sources/aviacion_client.py`).
 
 ### SEPS — `estadisticas.seps.gob.ec` resuelto (2026-09-02)
 
@@ -417,7 +417,7 @@ grafías inconsistentes en la misma página, no un bug). Incluye
 `sfps_reportes_calificacion_de_riesgos`, el objetivo original: boletines
 PDF anuales 2020-2025 más corte a marzo 2026, 112 entidades calificadas.
 Construido como `list_seps_secciones`/`get_seps_seccion_archivos`
-(`helpers/seps_client.py`), mismo patrón que Superbancos. Al menos una
+(`helpers/sources/seps_client.py`), mismo patrón que Superbancos. Al menos una
 sección (Alivio Financiero) tiene un período listado sin archivo
 todavía — manejado como 0 archivos, no como error.
 
@@ -438,7 +438,7 @@ corte real al 09-abr-2023 y los 20 archivos comparten el mismo
 Last-Modified (22-feb-2025, timestamp de migración) — "semanal" es la
 intención declarada del indicador, no la cadencia real de lo publicado
 ahora mismo. Construido como `search_cnig_femicidios`
-(`helpers/cnig_client.py`).
+(`helpers/sources/cnig_client.py`).
 
 ---
 
@@ -454,17 +454,17 @@ pasada). **Boletín Estadístico** (`/boletines-estadisticos/`, URL no
 confirmada en el pase anterior — `/boletin-estadistico/` redirige aquí):
 serie anual/temática 2015-2024. Ambas solo PDF, sin login/captcha.
 Construido como `search_arcotel_reportes_mensuales`/
-`search_arcotel_boletines` (`helpers/arcotel_client.py`).
+`search_arcotel_boletines` (`helpers/sources/arcotel_client.py`).
 
 ### SGR — Informes de Situación (SITREP) y Biblioteca resueltos
 
 `gestionderiesgos.gob.ec` (sitio WordPress, distinto del backend ArcGIS de
-`helpers/sgr_client.py`) tiene un índice plano de 54 eventos adversos
+`helpers/sources/sgr_client.py`) tiene un índice plano de 54 eventos adversos
 2016-2026 con estado (EN CURSO/CERRADO/EN OBSERVACIÓN) — cada evento
 enlaza a su propia página con los PDFs SITREP reales, organizados por
 encabezados Nacional/Provincial/Cantonal (el evento "Época Lluviosa 2026",
 aún abierto, tiene 700+ PDFs). Biblioteca (`/biblioteca/`) es un acordeón
-`download-monitor` (mismo patrón de `helpers/cnig_client.py`) con
+`download-monitor` (mismo patrón de `helpers/sources/cnig_client.py`) con
 anidamiento real: 19 categorías de primer nivel, varias con subcategorías
 por provincia, ~1660 documentos — resoluciones, planes de contingencia,
 mapas de amenaza y rutas de evacuación por tsunami. Hallazgo real: una
@@ -473,7 +473,7 @@ rango de id ni categoría — se expone como catálogo candidato, no garantía
 de descarga; el formato se reporta desconocido porque `download.php` no
 lleva extensión. Construido como `search_sgr_sitreps`/
 `get_sgr_sitrep_archivos`/`list_sgr_biblioteca_categorias`/
-`get_sgr_biblioteca_categoria_archivos` (`helpers/sgr_publicaciones_client.py`).
+`get_sgr_biblioteca_categoria_archivos` (`helpers/sources/sgr_publicaciones_client.py`).
 
 ### SIPA — geoportal GeoServer (WMS/WFS) resuelto
 
@@ -491,8 +491,8 @@ servidor ahí ("Service WFS is disabled"). Gotcha real: el `<Name>` WMS va
 sin prefijo pero el `<Name>` WFS lleva el prefijo del *store*, no de la
 categoría — el cliente empareja por nombre base. Construido como
 `search_sipa_geoportal_capas`/`get_sipa_geoportal_capa_datos`
-(`helpers/sipa_geoportal_client.py`), mismo patrón que
-`helpers/inamhi_client.py`.
+(`helpers/sources/sipa_geoportal_client.py`), mismo patrón que
+`helpers/sources/inamhi_client.py`.
 
 ### SIPA — Resumen de Indicadores Sectoriales resuelto, los otros 6 ítems del tablero son callejones sin salida
 
@@ -502,7 +502,7 @@ De los siete ítems nombrados bajo "tablero-dinámico/indicadores-sectoriales"
 "Rendimientos Objetivos" son embeds genuinos de **Tableau Server**
 (`bi.mag.gob.ec`, vía `servicios.mag.gob.ec/tableros/...` con JWT firmado)
 — reproducirlo exige decodificar el protocolo de Tableau, esfuerzo
-comparable al de `helpers/sut_powerbi_client.py`, fuera de alcance.
+comparable al de `helpers/sources/sut_powerbi_client.py`, fuera de alcance.
 "Panorama Agroeconómico", "Atlas Agroeconómico" y "Hoja de Balance de
 Alimentos" están cada uno atrapados en un flipbook JS de `fliphtml5.com`
 con `bookConfig` codificado — confirmado en vivo para los tres. *(Sin
@@ -513,7 +513,7 @@ de Indicadores"**, que sí es real: una página Joomla estática con PDFs
 mensuales directos, 2018-2026 confirmado en vivo (convención de nombre de
 archivo distinta en 2018 vs. 2019+, cada año en su propia URL). Construido
 como `get_sipa_resumen_indicadores`
-(`helpers/sipa_resumen_indicadores_client.py`).
+(`helpers/sources/sipa_resumen_indicadores_client.py`).
 
 ### MEF/SENAE — archivo fiscal corriente y recaudación aduanera resueltos
 
@@ -528,7 +528,7 @@ resuelve): 60 archivos confirmados, sin cambios desde el pase anterior
 (2012-2021, ADVALOREM/FODINFA/IVA/ICE/OTROS TRIBUTOS/TOTALES) — incluido
 pese a estar desactualizado porque es la única fuente con desglose por
 tipo de gravamen. Ambos expuestos vía `search_mef_fiscal(fuente="mef"|"senae")`
-(`helpers/mef_fiscal_client.py`). Ojo con el alcance:
+(`helpers/sources/mef_fiscal_client.py`). Ojo con el alcance:
 "Arancelarios"/"ADVALOREM" son solo el arancel, más chico que la
 "recaudación aduanera" total que cita la prensa.
 
@@ -544,7 +544,7 @@ por cada uno y un diccionario de datos compartido, todos con
 dos inconsistencias reales en su propio nombre (dice "MINEDUC" en vez de
 "MINEDEC", y el rango de años está truncado). Distinto de la cobertura
 CKAN ya existente de SENESCYT/educación superior. Construido como
-`search_minedec_matricula` (`helpers/minedec_client.py`).
+`search_minedec_matricula` (`helpers/sources/minedec_client.py`).
 
 ### Ministerio del Trabajo — Boletín Estadístico Anual, corrección al diagnóstico de "timeout"
 
@@ -563,7 +563,7 @@ halló ninguna edición 2023-2025 pese a búsqueda en la API REST del propio
 sitio y variantes de nombre de archivo plausibles — cobertura marcada
 explícitamente como incompleta (3 ediciones, no la serie completa).
 Construido como `search_trabajo_boletin_anual`
-(`helpers/trabajo_boletin_anual_client.py`, lista fija sin scraping en
+(`helpers/sources/trabajo_boletin_anual_client.py`, lista fija sin scraping en
 vivo).
 
 ### MIES/infoMIES — correcciones a "bases mensuales" y nueva serie de boletines zonales consolidados
@@ -578,7 +578,7 @@ vista antes, "Reporte Boletines Zonales"
 por zona, descontinuados desde 2021 y confirmados `.rar` vía HEAD). La URL
 real de los boletines zonales por zona difiere de la adivinada en el pase
 anterior. Construido como `search_infomies_bases_mensuales`/
-`search_infomies_boletines_zonales` (`helpers/infomies_client.py`).
+`search_infomies_boletines_zonales` (`helpers/sources/infomies_client.py`).
 
 ### Salarios mínimos sectoriales — veredicto "débil" de la Octava pasada revertido
 
@@ -592,5 +592,5 @@ XLS/XLSX y PDF del anexo firmado), nada antes de 2020, y sin tabla 2026 —
 el Acuerdo MDT-2025-195 (2025-12-15) solo fijó el SBU en USD 482, la tabla
 sectorial de 2025 sigue vigente por inacción según prensa (El Universo, El
 Diario). Construido como `search_salarios_sectoriales`
-(`helpers/salarios_sectoriales_client.py`).
+(`helpers/sources/salarios_sectoriales_client.py`).
 

@@ -1,8 +1,8 @@
 import pytest
 from fpdf import FPDF
 
-from helpers import eeq_cortes_client, eeq_cortes_pdf
-from helpers.eeq_cortes_pdf import parse_horario, parse_pdf
+from helpers.sources import eeq_cortes_client, eeq_cortes_pdf
+from helpers.sources.eeq_cortes_pdf import parse_horario, parse_pdf
 
 # Synthetic PDFs that reproduce the positions and font sizes measured on
 # the real EEQ slides (2000-pt-wide pages): header text >= 30pt, the

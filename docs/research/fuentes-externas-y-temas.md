@@ -413,7 +413,7 @@ hub "Categoría Bases de Datos" del sitio — cada familia se verificó
 independientemente así. Gotcha real: `ser-maestro-2` esconde una fila
 `<tr>` obsoleta dentro de un comentario HTML, idéntica a la fila vigente —
 el parser descarta comentarios antes de procesar. Construido como
-`list_ineval_familias`/`get_ineval_familia_archivos` (`helpers/ineval_client.py`).
+`list_ineval_familias`/`get_ineval_familia_archivos` (`helpers/sources/ineval_client.py`).
 
 ---
 

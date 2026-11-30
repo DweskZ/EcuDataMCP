@@ -8,9 +8,9 @@ import httpx
 import openpyxl
 import pytest
 
-from helpers import supercias_client
 from helpers.cache import TtlCache
 from helpers.geo_proxy import proxy_for
+from helpers.sources import supercias_client
 
 _HEADER = (
     "No. FILA",

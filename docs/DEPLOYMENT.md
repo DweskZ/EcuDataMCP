@@ -98,7 +98,7 @@ es obligatoria salvo `MCP_AUTH_TOKEN` cuando `MCP_REQUIRE_AUTH=1`.
 | `ECUADOR_MCP_NO_RANGE_ZIP_MB` | Tamaño máximo, en MB, de un .zip que `list_zip_contents`, `read_zip_member` y `aggregate_csv` (con `member`) bajan entero cuando el servidor del archivo no admite HTTP Range. Hasta 20 MB se guarda en memoria; más va a un archivo temporal en el disco del servidor, que se borra solo, y hasta dos archivos se conservan 5 minutos; tope 1024. Los .zip de RUC por provincia del SRI pesan de 2 a 156 MB (Guayas 148, Pichincha 156), así que el valor por defecto los cubre | `400` |
 | `ECUADOR_MCP_USAGE_LOG` | `1` guarda cada llamada (tool, resultado, duración; nunca argumentos) en `<data_dir>/usage.jsonl`; `scripts/usage_report.py` lo resume | vacío |
 | `ECUADOR_MCP_COMMIT` | SHA del commit desplegado, que `/health` devuelve en `commit` para comparar una instancia con su rama. Solo hace falta donde no hay checkout (una imagen Docker): en un clon se lee con `git rev-parse HEAD` y en Render de `RENDER_GIT_COMMIT` | vacío |
-| `ECUADOR_MCP_SUPERCIAS_YEARS` | Número de años fiscales, contados desde el más reciente, que conserva la base financiera de Supercías (`helpers/supercias_financials_build.py`), para un host con poco disco; vacío o `all` conserva toda la historia (2008 en adelante) | vacío |
+| `ECUADOR_MCP_SUPERCIAS_YEARS` | Número de años fiscales, contados desde el más reciente, que conserva la base financiera de Supercías (`helpers/sources/supercias_financials_build.py`), para un host con poco disco; vacío o `all` conserva toda la historia (2008 en adelante) | vacío |
 
 ### Geobloqueo y TLS
 

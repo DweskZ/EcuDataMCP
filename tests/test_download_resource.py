@@ -6,8 +6,8 @@ from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 
 import tools.download_resource as download_resource_module
-from helpers import ckan_client
 from helpers.csv_reader import MAX_DOWNLOAD_BYTES
+from helpers.sources import ckan_client
 from tools.download_resource import register_download_resource_tool
 
 

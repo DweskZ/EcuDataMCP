@@ -1,6 +1,6 @@
 import pytest
 
-from helpers import bce_publicaciones_client
+from helpers.sources import bce_publicaciones_client
 
 # Trimmed real shape confirmed live on contenido.bce.fin.ec/ultimas-publicaciones/
 # (2026-09-01): a bce-ultimas-publicaciones shortcode rendering one static
