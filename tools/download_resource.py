@@ -11,6 +11,7 @@ from helpers.csv_reader import MAX_DOWNLOAD_BYTES, download_bytes
 from helpers.format_out import render_structured
 from helpers.logging import log_tool
 from helpers.result_types import ResultadoArchivos
+from helpers.tool_errors import tool_errors
 from helpers.tool_meta import READ_ONLY
 
 
@@ -69,10 +70,10 @@ def register_download_resource_tool(mcp: MCPServer) -> None:
         name = res.get("name") or res.get("description") or "Sin título"
         fmt = (res.get("format") or "").upper() or None
 
-        try:
+        with tool_errors(
+            labels={(httpx.HTTPError, ValueError): "Error al descargar el archivo: download_failed"}
+        ):
             content, truncated = await download_bytes(url)
-        except (httpx.HTTPError, ValueError) as e:
-            raise ToolError(f"Error al descargar el archivo: download_failed: {e}") from e
 
         if truncated:
             max_mb = MAX_DOWNLOAD_BYTES // (1024 * 1024)

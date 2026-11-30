@@ -15,7 +15,6 @@ from collections.abc import Awaitable, Callable
 from typing import Annotated, Any, Literal
 
 from mcp.server.mcpserver import MCPServer
-from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import CallToolResult
 
 from helpers import (
@@ -43,6 +42,7 @@ from helpers.format_out import render_structured
 from helpers.logging import log_tool
 from helpers.result_types import ResultadoBusqueda
 from helpers.text_utils import strip_accents
+from helpers.tool_errors import tool_errors
 from helpers.tool_meta import READ_ONLY
 
 Fuente = Literal[
@@ -332,12 +332,8 @@ def register_search_archivos_tool(mcp: MCPServer) -> None:
         """
         limit = min(max(limit, 1), 100)
         offset = max(offset, 0)
-        try:
+        with tool_errors(f"Error al buscar archivos de {fuente}", labels={ValueError: "Error"}):
             result = await _search(fuente, query, limit, offset, formato)
-        except ValueError as e:
-            raise ToolError(f"Error: {e}") from e
-        except Exception as e:
-            raise ToolError(f"Error al buscar archivos de {fuente}: {e}") from e
 
         def to_text(data: dict) -> str:
             shown = len(data["archivos"])
