@@ -572,6 +572,12 @@ def _all_fuentes() -> dict:
                 "tools": ["search_capas_geo", "get_capa_geo_datos"],
             },
             {
+                "id": "iic_quito",
+                "nombre": "Municipio de Quito — Instituto de Investigaciones de la Ciudad (estudios y boletines: mercado laboral, pobreza, vivienda, ENIGHUR del DMQ)",
+                "base": "https://investigaciones.quito.gob.ec/",
+                "tools": ["search_archivos"],
+            },
+            {
                 "id": "nasa_power",
                 "nombre": "NASA POWER (clima diario y mensual de satélite y modelo, por cantón o coordenada)",
                 "base": "https://power.larc.nasa.gov/api/temporal",

@@ -615,6 +615,20 @@
             "status": "live"
           }
         ]
+      },
+      {
+        "name": "Municipality of Quito (IIC)",
+        "sources": [
+          {
+            "id": "iic-quito",
+            "name": "IIC studies and bulletins",
+            "tag": "IIC",
+            "description": "About 70 studies and bulletins from the Instituto de Investigaciones de la Ciudad on the Quito metropolitan district since 2023: labour market, NBI poverty, housing, ENIGHUR for the DMQ, census, urban expansion and Quiteñas en cifras; tool search_archivos with fuente=\"iic_quito\"",
+            "coverage": "investigaciones.quito.gob.ec",
+            "url": "https://investigaciones.quito.gob.ec/",
+            "status": "live"
+          }
+        ]
       }
     ],
     "color": "#ef3340"
