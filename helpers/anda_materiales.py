@@ -7,8 +7,7 @@ from urllib.parse import urljoin, urlsplit
 import httpx
 
 from helpers import env_config
-from helpers.geo_proxy import proxy_for
-from helpers.user_agent import USER_AGENT
+from helpers.http_client import base_client
 
 # The visible text of every download button is "Descargar [ZIP, 474.32 KB]".
 _BUTTON_RE = re.compile(r"\[\s*([^,\]]+?)\s*,\s*([^\]]+?)\s*\]")
@@ -80,7 +79,7 @@ async def get_related_materials(survey_id: str, session: httpx.AsyncClient | Non
     url = f"{base}index.php/catalog/{survey_id}/related-materials"
     own = session is None
     if own:
-        session = httpx.AsyncClient(headers={"User-Agent": USER_AGENT}, proxy=proxy_for(base))
+        session = base_client(base)
     try:
         response = await session.get(url, follow_redirects=True, timeout=20.0)
         try:

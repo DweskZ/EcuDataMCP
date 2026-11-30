@@ -34,13 +34,11 @@ import re
 from typing import Any
 from urllib.parse import unquote
 
-import httpx
-
 from helpers.cache import TtlCache
+from helpers.http_client import base_client
 from helpers.logging import MAIN_LOGGER_NAME
 from helpers.text_utils import strip_accents as _strip
 from helpers.timeout_retry import SLOW_HOST_TIMEOUT, retry_on_timeout
-from helpers.user_agent import USER_AGENT
 
 logger = logging.getLogger(MAIN_LOGGER_NAME)
 
@@ -100,11 +98,7 @@ def _parse_files(html: str) -> list[dict[str, str]]:
 
 async def _download_page(url: str) -> str:
     async def attempt() -> str:
-        async with httpx.AsyncClient(
-            headers={"User-Agent": USER_AGENT},
-            follow_redirects=True,
-            timeout=SLOW_HOST_TIMEOUT,
-        ) as session:
+        async with base_client(url, follow_redirects=True, timeout=SLOW_HOST_TIMEOUT) as session:
             resp = await session.get(url)
             resp.raise_for_status()
             return resp.text

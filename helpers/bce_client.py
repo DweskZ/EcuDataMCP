@@ -55,9 +55,9 @@ import httpx
 
 from helpers import bce_catalog_store
 from helpers.cache import TtlCache
+from helpers.http_client import base_client
 from helpers.logging import MAIN_LOGGER_NAME
 from helpers.text_utils import strip_accents as _strip
-from helpers.user_agent import USER_AGENT
 
 logger = logging.getLogger(MAIN_LOGGER_NAME)
 
@@ -94,7 +94,7 @@ async def _get_json(
 ) -> Any:
     own = session is None
     if own:
-        session = httpx.AsyncClient(headers={"User-Agent": USER_AGENT}, timeout=_TIMEOUT)
+        session = base_client(_BASE_URL, timeout=_TIMEOUT)
     assert session is not None
     try:
         resp = await session.get(f"{_BASE_URL}/{path.lstrip('/')}", params=params)
@@ -268,7 +268,7 @@ async def _fetch_catalog_snapshot() -> dict[str, Any]:
     tree = await _fetch_tree()
     groups = _index_tree(tree)
 
-    async with httpx.AsyncClient(headers={"User-Agent": USER_AGENT}, timeout=_TIMEOUT) as session:
+    async with base_client(_BASE_URL, timeout=_TIMEOUT) as session:
         bundles = await asyncio.gather(
             *(_fetch_bundle(g["id_grupo"], session=session) for g in groups),
             return_exceptions=True,
@@ -445,7 +445,7 @@ async def _audit_grid_values(groups: list[dict[str, Any]]) -> dict[str, Any]:
             except Exception as exc:
                 return {**item, "ok": False, "error": str(exc)}
 
-    async with httpx.AsyncClient(headers={"User-Agent": USER_AGENT}, timeout=_TIMEOUT) as session:
+    async with base_client(_BASE_URL, timeout=_TIMEOUT) as session:
         results = await asyncio.gather(
             *(probe(item, session) for item in bounded), return_exceptions=False
         )
