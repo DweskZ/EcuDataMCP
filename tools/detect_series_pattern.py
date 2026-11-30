@@ -14,6 +14,7 @@ from helpers.logging import log_tool
 from helpers.preview_dispatch import preview_by_kind
 from helpers.result_types import ResultadoFicha
 from helpers.text_utils import strip_accents
+from helpers.tool_errors import tool_errors
 from helpers.tool_meta import READ_ONLY
 from helpers.user_agent import USER_AGENT
 from tools.list_dataset_resources import detect_periodic_series, period_sort_key
@@ -247,22 +248,18 @@ def register_detect_series_pattern_tool(mcp: MCPServer) -> None:
         )
         try:
             if resource_id_new and resource_id_old:
-                try:
+                with tool_errors("Error al obtener los recursos"):
                     res_new = await ckan_client.get_resource(
                         resource_id_new, source=source, session=session
                     )
                     res_old = await ckan_client.get_resource(
                         resource_id_old, source=source, session=session
                     )
-                except Exception as e:
-                    raise ToolError(f"Error al obtener los recursos: {e}") from e
             else:
-                try:
+                with tool_errors("Error al obtener el dataset"):
                     dataset = await ckan_client.get_dataset(
                         dataset_id, source=source, session=session
                     )
-                except Exception as e:
-                    raise ToolError(f"Error al obtener el dataset: {e}") from e
                 pair = _pick_pair(dataset.get("resources", []))
                 if pair is None:
                     # Legitimate result: the dataset genuinely has no

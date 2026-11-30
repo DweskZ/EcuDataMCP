@@ -9,6 +9,7 @@ from helpers.format_out import render_structured
 from helpers.gobec_client import _clean_html
 from helpers.logging import log_tool
 from helpers.result_types import ResultadoFicha
+from helpers.tool_errors import tool_errors
 from helpers.tool_meta import READ_ONLY
 
 
@@ -41,10 +42,8 @@ def register_get_tramite_info_tool(mcp: MCPServer) -> None:
                 "que devuelve search_tramites."
             )
 
-        try:
+        with tool_errors("Error al obtener trámite"):
             t = await gobec_client.get_tramite(tramite_id)
-        except Exception as e:
-            raise ToolError(f"Error al obtener trámite: {e}") from e
 
         if not t:
             raise ToolError(f"No se encontró el trámite con ID '{tramite_id}'.")

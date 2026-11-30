@@ -16,6 +16,7 @@ from helpers.geo_data import (
 )
 from helpers.logging import log_tool
 from helpers.result_types import ResultadoFicha
+from helpers.tool_errors import tool_errors
 from helpers.tool_meta import READ_ONLY
 
 
@@ -60,7 +61,7 @@ def register_lookup_ubicacion_tool(mcp: MCPServer) -> None:
         if nivel_norm not in {"auto", "provincia", "canton", "parroquia"}:
             nivel_norm = "auto"
 
-        try:
+        with tool_errors("Error al consultar la geografía DPA"):
             provs: list[dict] = []
             cants: list[dict] = []
             parrs: list[dict] = []
@@ -104,10 +105,6 @@ def register_lookup_ubicacion_tool(mcp: MCPServer) -> None:
                     canton=canton.strip(),
                     provincia=provincia.strip(),
                 )
-        except ToolError:
-            raise
-        except Exception as e:
-            raise ToolError(f"Error al consultar la geografía DPA: {e}") from e
 
         if (
             nivel_norm == "auto"

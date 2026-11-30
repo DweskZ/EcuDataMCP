@@ -2,7 +2,6 @@ from typing import Annotated, Literal
 
 import httpx
 from mcp.server.mcpserver import MCPServer
-from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import CallToolResult
 
 from helpers.format_out import render_structured
@@ -10,6 +9,7 @@ from helpers.logging import log_tool
 from helpers.pdf_reader import MAX_PAGES_PER_CALL
 from helpers.pdf_reader import read_pdf as extract_pdf_text
 from helpers.result_types import ResultadoFicha
+from helpers.tool_errors import tool_errors
 from helpers.tool_meta import READ_ONLY
 
 
@@ -45,14 +45,14 @@ def register_read_pdf_tool(mcp: MCPServer) -> None:
                    the whole document, still capped at 20 pages per call.
             format: text | json
         """
-        try:
+        with tool_errors(
+            "Error al procesar el PDF",
+            labels={
+                ValueError: "Error",
+                httpx.HTTPError: "Error al descargar el archivo: download_failed",
+            },
+        ):
             result = await extract_pdf_text(url, pages=pages)
-        except ValueError as e:
-            raise ToolError(f"Error: {e}") from e
-        except httpx.HTTPError as e:
-            raise ToolError(f"Error al descargar el archivo: download_failed: {e}") from e
-        except Exception as e:
-            raise ToolError(f"Error al procesar el PDF: {e}") from e
 
         if result["total_pages"] == 0 or not any(p["text"] for p in result["pages"]):
             # Legitimate result (the PDF has no extractable text, likely a
