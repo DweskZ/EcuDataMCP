@@ -56,6 +56,7 @@ from tools.get_sipa_resumen_indicadores import (
 )
 from tools.get_sri_ruc_info import register_get_sri_ruc_info_tool
 from tools.get_sut_indicador_schema import register_get_sut_indicador_schema_tool
+from tools.get_tiempo_inamhi import register_get_tiempo_inamhi_tool
 from tools.get_tramite_estadisticas import register_get_tramite_estadisticas_tool
 from tools.get_tramite_info import register_get_tramite_info_tool
 from tools.investigate_dataset import register_investigate_dataset_tool
@@ -232,6 +233,7 @@ def register_tools(mcp: MCPServer) -> None:
     register_get_cepalstat_indicador_tool(mcp)
     register_serie_internacional_tools(mcp)
     register_get_clima_nasa_power_tool(mcp)
+    register_get_tiempo_inamhi_tool(mcp)
 
     _remove_explicitly_hidden_tools(mcp)
 

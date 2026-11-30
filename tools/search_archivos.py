@@ -26,6 +26,7 @@ from helpers import (
     censo_client,
     cnig_client,
     gremios_client,
+    mef_deuda_client,
     mef_fiscal_client,
     minedec_client,
     mit_client,
@@ -69,6 +70,7 @@ Fuente = Literal[
     "mit_vias",
     "minedec_bases",
     "sni_evaluaciones",
+    "mef_deuda",
 ]
 
 # Clients that paginate themselves; the rest return every match and are
@@ -99,6 +101,7 @@ _UNPAGINATED: dict[str, Callable[..., Awaitable[dict[str, Any]]]] = {
     "mit_vias": mit_client.search_estado_vias,
     "minedec_bases": minedec_client.search_bases,
     "sni_evaluaciones": sni_client.search_evaluaciones,
+    "mef_deuda": mef_deuda_client.search_boletines,
 }
 
 # Keys the clients use for the same three things, first match wins.
@@ -200,7 +203,7 @@ def register_search_archivos_tool(mcp: MCPServer) -> None:
             "File links from one institution's catalog, filtered by text: SRI, MEF, "
             "SENAE, Census 2022, MINEDEC, SENESCYT, MSP, CNIG, Trabajo, ARCOTEL and "
             "BCE, Turismo, FEDEXPOR, AEADE, ARCOTEL series, MSP drug prices, MIT road status, "
-            "SNI public-policy evaluations. Links, not contents."
+            "SNI public-policy evaluations, MEF public-debt bulletins. Links, not contents."
         ),
         annotations=READ_ONLY,
     )
@@ -308,6 +311,14 @@ def register_search_archivos_tool(mcp: MCPServer) -> None:
           (design, implementation, results...), `anio` and `objetivo`; the title is
           the intervention. Every word of `query` must appear in any of
           those fields. read_pdf reads the reports.
+        - mef_deuda: the MEF's monthly public-debt bulletin, still published
+          (the CKAN copy stopped in 2021): per month an XLSX workbook (`tipo`
+          base_datos: balances, disbursements, amortizations, interest and
+          arrears of external and internal debt, thousands of USD; read it
+          sheet by sheet with read_zip_member, member='') and a PPTX deck
+          (`tipo` presentacion). Each file has `periodo` (YYYY-MM, the month
+          covered) and `fecha` (upload date); a revised month has two files of
+          the same tipo, the later `fecha` is the revision. 2025 on, plus 2019.
 
         Args:
             fuente: Catalog to search; see the list above.

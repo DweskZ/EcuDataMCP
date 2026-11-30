@@ -2550,37 +2550,37 @@
       },
       {
         "name": "get_serie_internacional",
-        "description": "International series with Ecuador data: World Bank WDI, IRENA, XM power flows, UN Comtrade bilateral trade, IMF series, WHO health, ILO labour and UNHCR displacement.",
+        "description": "International series with Ecuador data: World Bank WDI and PIP (poverty and inequality), IRENA, XM power flows, UN Comtrade bilateral trade, IMF series, WHO health, ILO labour, UNHCR displacement, UNICEF child data and UNESCO education statistics (UIS).",
         "params": [
           {
             "name": "fuente",
             "type": "Fuente",
             "default": null,
-            "description": "wdi, irena, xm, comtrade, imf, who, ilo or unhcr."
+            "description": "wdi, pip, irena, xm, comtrade, imf, who, ilo, unhcr, unicef or uis."
           },
           {
             "name": "indicador",
             "type": "str",
             "default": "''",
-            "description": "wdi/who: indicator code. imf/ilo: dataflow id. Empty with query searches (wdi/who) or lists flows (imf/ilo)."
+            "description": "wdi/who/uis: indicator code. imf/ilo/unicef: dataflow id. Empty with query searches (wdi/who/uis) or lists flows (imf/ilo/unicef)."
           },
           {
             "name": "query",
             "type": "str",
             "default": "''",
-            "description": "wdi/who/imf/ilo: catalog search text (English), used when indicador is empty."
+            "description": "wdi/who/imf/ilo/unicef/uis: catalog search text (English), used when indicador is empty."
           },
           {
             "name": "pais",
             "type": "str",
             "default": "'ECU'",
-            "description": "wdi/irena/who/imf/ilo/unhcr: ISO3 code (irena also accepts the English name). comtrade: ISO3 or numeric M49 reporter. Ignored by xm. Default ECU."
+            "description": "wdi/pip/irena/who/imf/ilo/unhcr/unicef/uis: ISO3 code (irena also accepts the English name). comtrade: ISO3 or numeric M49 reporter. Ignored by xm. Default ECU."
           },
           {
             "name": "desde",
             "type": "str",
             "default": "''",
-            "description": "Start: a year (YYYY) for wdi/irena/who/unhcr, a date (YYYY-MM-DD) for xm, a period (YYYY, YYYY-MM) for imf/ilo."
+            "description": "Start: a year (YYYY) for wdi/pip/irena/who/unhcr/uis, a date (YYYY-MM-DD) for xm, a period (YYYY, YYYY-MM) for imf/ilo/unicef."
           },
           {
             "name": "hasta",
@@ -2625,6 +2625,12 @@
             "description": "Catalog or flow listings only: maximum rows (1-200)."
           },
           {
+            "name": "base",
+            "type": "str",
+            "default": "''",
+            "description": "wdi only: World Bank database id or code (default WDI, 2); \"lista\" lists the databases."
+          },
+          {
             "name": "periodo",
             "type": "str",
             "default": "''",
@@ -2658,13 +2664,13 @@
             "name": "clave",
             "type": "str",
             "default": "''",
-            "description": "imf/ilo only: dot-separated SDMX key (ECU.CPI._T.IX.M). Empty = pais."
+            "description": "imf/ilo/unicef only: dot-separated SDMX key (ECU.CPI._T.IX.M). Empty = pais."
           },
           {
             "name": "ultimos",
             "type": "int",
             "default": "0",
-            "description": "imf/ilo only: last N observations per series. Default 5 (imf) / 3 (ilo) when no desde/hasta."
+            "description": "imf/ilo/unicef only: last N observations per series. Default 5 (imf) / 3 (ilo, unicef) when no desde/hasta."
           },
           {
             "name": "format",
@@ -2673,7 +2679,7 @@
             "description": "text | json"
           }
         ],
-        "long_description": "Fetches a series from an international source, filtered to Ecuador. wdi: World Bank World Development Indicators (1,400+ yearly series); with indicador (e.g. EG.ELC.ACCS.ZS access to electricity) returns the series, with only query (English) searches the catalog; years without a value are dropped and counted. irena: IRENASTAT installed capacity (MW) and generation (GWh) by technology, 2000 on, on/off-grid. xm: XM's hourly energy on the Colombia-Ecuador interconnection, summed by day or month since 2003; needs desde and hasta (at most 366 days); days without flow show as 0 GWh, so the October 2024 suspension appears as zeros. comtrade: Ecuador's merchandise trade with one partner in USD (UN Comtrade public preview, no key): one period per call (periodo), capped at 500 rows, a ~1 call per 2 s rate limit that is retried automatically, and codes only (no names); socio 0 = World, cmd = TOTAL or an HS code. imf: IMF statistics via SDMX (190 flows: prices, balance of payments, exchange rates, fiscal, monetary and banking); indicador is the flow id (empty with query lists flows) and clave the SDMX key, whose dimension order differs per flow and is returned in the response; without clave it returns the whole country, latest observations. who: WHO Global Health Observatory (~3,000 yearly indicators by sex and age, e.g. WHOSIS_000001 life expectancy at birth); empty with query searches indicators. ilo: ILOSTAT labour statistics (1,200+ flows, e.g. UNE_DEAP_SEX_AGE_RT unemployment by sex and age); short keys are padded with wildcards. unhcr: refugees and asylum seekers hosted in Ecuador by year, from desde/hasta; socio = origin country (VEN) or 'todos' for one row per origin. Source ember: Ember's electricity data via Our World in Data (CC BY 4.0), yearly or monthly from 2019: generation and share by source, per capita, demand, net imports and carbon intensity; indicador = metric/source (generation/hydro, by_source/total, carbon_intensity)."
+        "long_description": "Fetches a series from an international source, filtered to Ecuador. wdi: World Bank World Development Indicators (1,400+ yearly series); with indicador (e.g. EG.ELC.ACCS.ZS access to electricity) returns the series, with only query (English) searches the catalog; years without a value are dropped and counted; base reads another World Bank database through the same route, by id or code (3 or WGI, governance, with ids such as GOV_WGI_CC.EST, checked for Ecuador; also listed and unchecked: 14 gender, 16 health, 20 quarterly public debt, 28 Findex), base=lista lists them (71), and International Debt Statistics (6) lists its catalog but returns no series on this route. pip: the World Bank Poverty and Inequality Platform, one row per survey year (Ecuador 1987-2025): poverty rate at the international line, gap and severity, Gini, mean and median; rates and Gini are fractions (0.0342 = 3.42%), the 1987, 1995 and 1998 rows are urban only and tramo_comparable marks spells that are not comparable; survey-year estimates, not interpolated. irena: IRENASTAT installed capacity (MW) and generation (GWh) by technology, 2000 on, on/off-grid. xm: XM's hourly energy on the Colombia-Ecuador interconnection, summed by day or month since 2003; needs desde and hasta (at most 366 days); days without flow show as 0 GWh, so the October 2024 suspension appears as zeros. comtrade: Ecuador's merchandise trade with one partner in USD (UN Comtrade public preview, no key): one period per call (periodo), capped at 500 rows, a ~1 call per 2 s rate limit that is retried automatically, and codes only (no names); socio 0 = World, cmd = TOTAL or an HS code. imf: IMF statistics via SDMX (190 flows: prices, balance of payments, exchange rates, fiscal, monetary and banking); indicador is the flow id (empty with query lists flows) and clave the SDMX key, whose dimension order differs per flow and is returned in the response; without clave it returns the whole country, latest observations. who: WHO Global Health Observatory (~3,000 yearly indicators by sex and age, e.g. WHOSIS_000001 life expectancy at birth); empty with query searches indicators. ilo: ILOSTAT labour statistics (1,200+ flows, e.g. UNE_DEAP_SEX_AGE_RT unemployment by sex and age); short keys are padded with wildcards. unhcr: refugees and asylum seekers hosted in Ecuador by year, from desde/hasta; socio = origin country (VEN) or 'todos' for one row per origin. Source ember: Ember's electricity data via Our World in Data (CC BY 4.0), yearly or monthly from 2019: generation and share by source, per capita, demand, net imports and carbon intensity; indicador = metric/source (generation/hydro, by_source/total, carbon_intensity). Source unicef: UNICEF's data warehouse over SDMX (46 flows: CME child mortality, nutrition, immunisation, water and sanitation, education, child protection, child poverty); indicador is the flow id (empty with query lists the flows); without clave it returns every indicator of the flow for the country, and a key such as ECU.CME_MRY0T4 (under-five mortality) narrows it. Source uis: the UNESCO Institute for Statistics (about 5,300 yearly indicators on education, science and technology, culture and demography); indicador is the code (e.g. CR.1, primary completion rate), empty with query (English) searches code, name and theme, and desde/hasta filter years."
       },
       {
         "name": "get_clima_nasa_power",
@@ -2735,6 +2741,43 @@
           }
         ],
         "long_description": "A NASA POWER climate series for a canton or a point in Ecuador. NASA POWER computes meteorology from satellites and weather models on a grid with cells of tens of kilometres, so a canton gets the value of the cell around its centroid, not a station reading. The centroid is the geometric centre of the canton's polygon: for a coastal canton it can fall in the sea, and a canton with a valley and a páramo gets one value for both; for a precise place pass latitud and longitud. Use it for trends, seasonality and comparing regions. Monthly frequency gives one value per month (rain in mm/day, a monthly mean, with the period's total in resumen.acumulado_mm); daily gives one value per day, up to 366 days per call, and drops from the end the days NASA has not published yet (the last one with data is in ultimo_periodo_con_dato). Data starts on 1981-01-01. Sevilla Don Bosco and Juval have no centroid in the local table: query them by coordinates."
+      },
+      {
+        "name": "get_tiempo_inamhi",
+        "description": "Current weather in a canton or at coordinates from INAMHI: rain at nearby automatic stations, the official forecast of the day and active warnings.",
+        "params": [
+          {
+            "name": "canton",
+            "type": "str",
+            "default": "''",
+            "description": "Canton name or 4-digit INEC code (e.g. \"Quito\", \"1701\"). Use this or latitud/longitud."
+          },
+          {
+            "name": "provincia",
+            "type": "str",
+            "default": "''",
+            "description": "Optional province to tell apart cantons that share a name (Bolívar, Sucre...)."
+          },
+          {
+            "name": "latitud",
+            "type": "float | None",
+            "default": "None",
+            "description": "Latitude in decimal degrees (south is negative), with longitud, instead of canton."
+          },
+          {
+            "name": "longitud",
+            "type": "float | None",
+            "default": "None",
+            "description": "Longitude in decimal degrees (west is negative), with latitud, instead of canton."
+          },
+          {
+            "name": "format",
+            "type": "Literal['text', 'json']",
+            "default": "'text'",
+            "description": "Output format: `text` (default) or `json`."
+          }
+        ],
+        "long_description": "Weather now near a canton (its centroid) or a point, from INAMHI's own website API. tiempo_real.estaciones are the automatic stations within 15 km with a reading from the last ~20 minutes: rain in the last 15 minutes, rate (mm/h), an accumulated rain whose period the API does not document and the time of the reading; near stations without a current reading go in estaciones_sin_dato. Coverage is dense in Quito (19 stations) and thinner in other cities (Guayaquil 5, Loja 14); a rural point may have none, and then the temperature comes from a farther station and is marked approximate. pronostico is INAMHI's official forecast of the day for the nearest of its 30 localities (min, max and sky by period), with its distance to the point. advertencias are the active warnings; the server reads them from a PDF and sometimes fails, so an empty list is not proof there is none. No history: for past rain use get_clima_nasa_power. If one part fails, the others are returned and errores names it."
       }
     ]
   },
@@ -2782,7 +2825,7 @@
             "description": "Output format: `text` (default) or `json`."
           }
         ],
-        "long_description": "Searches one institution's catalog of published files and returns direct links (title, URL, format), not contents. Sources: sri_datasets, sri_recaudacion, mef, senae, censo, minedec, senescyt, msp, cnig, trabajo_boletin, salarios, arcotel_boletines and arcotel_mensuales. Source censo (censoecuador.gob.ec): ~100 files with `tipo` tabulado, microdatos, diccionario or documento; the results tabulados by theme (population, housing, household) as XLSX or CSV-in-ZIP — the household ICT one (cellphone, internet, computer, tablet by province and cantón) comes up with query \"internet\" or \"tic\" —, the microdata bases by cantón, sector and city block (CSV, SPSS, REDATAM) and the dictionaries. Download with download_resource or read_pdf (5 MB cap). Source turismo: the monthly tourism figures bulletins (November 2025 on), now published by the Ministry of Production; PDF only, read_pdf extracts the tables. Source fedexpor: FEDEXPOR's monthly Expordata foreign-trade report from January 2026, on Google Drive (~30 MB, over read_pdf's cap; descarga_directa is the direct link). Source aeade: AEADE's monthly vehicle-sales bulletins (tipo boletin_ventas) and sector yearbooks (tipo anuario). New sources: arcotel_series (the newest XLSX of each of ARCOTEL's 25 statistical series, each with full history), msp_precios (medicine ceiling prices, every revision since 2016), mit_vias (MIT's daily state-road status report) and minedec_bases (AMIE registers by school year 2009-2010 to 2024-2025, start and end cuts, XLSX and CSV, plus thematic files). Source sni_evaluaciones: the SNI evaluation bank, 108 reports 2011-2026 evaluating public programs and projects (PDF; a few .rar or .zip), each with `categoria` (sector), `entidad_ejecutora`, `entidad_evaluadora`, evaluation `tipo`, `anio` and `objetivo`; read_pdf reads them."
+        "long_description": "Searches one institution's catalog of published files and returns direct links (title, URL, format), not contents. Sources: sri_datasets, sri_recaudacion, mef, senae, censo, minedec, senescyt, msp, cnig, trabajo_boletin, salarios, arcotel_boletines and arcotel_mensuales. Source censo (censoecuador.gob.ec): ~100 files with `tipo` tabulado, microdatos, diccionario or documento; the results tabulados by theme (population, housing, household) as XLSX or CSV-in-ZIP — the household ICT one (cellphone, internet, computer, tablet by province and cantón) comes up with query \"internet\" or \"tic\" —, the microdata bases by cantón, sector and city block (CSV, SPSS, REDATAM) and the dictionaries. Download with download_resource or read_pdf (5 MB cap). Source turismo: the monthly tourism figures bulletins (November 2025 on), now published by the Ministry of Production; PDF only, read_pdf extracts the tables. Source fedexpor: FEDEXPOR's monthly Expordata foreign-trade report from January 2026, on Google Drive (~30 MB, over read_pdf's cap; descarga_directa is the direct link). Source aeade: AEADE's monthly vehicle-sales bulletins (tipo boletin_ventas) and sector yearbooks (tipo anuario). New sources: arcotel_series (the newest XLSX of each of ARCOTEL's 25 statistical series, each with full history), msp_precios (medicine ceiling prices, every revision since 2016), mit_vias (MIT's daily state-road status report) and minedec_bases (AMIE registers by school year 2009-2010 to 2024-2025, start and end cuts, XLSX and CSV, plus thematic files). Source sni_evaluaciones: the SNI evaluation bank, 108 reports 2011-2026 evaluating public programs and projects (PDF; a few .rar or .zip), each with `categoria` (sector), `entidad_ejecutora`, `entidad_evaluadora`, evaluation `tipo`, `anio` and `objetivo`; read_pdf reads them. Source mef_deuda: the MEF monthly public-debt bulletin, still published (the CKAN copy stopped in 2021); per month an XLSX workbook (`tipo` base_datos: balances, disbursements, amortizations, interest and arrears of external and internal debt, in thousands of USD; read it sheet by sheet with read_zip_member) and a PPTX deck (`tipo` presentacion), with `periodo` (YYYY-MM) and upload `fecha`; a revised month has two files of the same tipo and the later `fecha` is the revision."
       },
       {
         "name": "list_archivo_secciones",
@@ -2854,13 +2897,13 @@
     "tools": [
       {
         "name": "search_capas_geo",
-        "description": "Geoportal layers: INAMHI and MAG (rainfall, land cover, agriculture) and electricity-sector ArcGIS (ARCONEL, CELEC).",
+        "description": "Geoportal layers: INAMHI, MAG, IGM and MAATE (rainfall, agriculture, cartography, environment) and ArcGIS from ARCONEL, CELEC, MSP and the Municipality of Guayaquil.",
         "params": [
           {
             "name": "fuente",
             "type": "Fuente",
             "default": null,
-            "description": "inamhi, mag, arconel or celec."
+            "description": "inamhi, mag, igm, maate, arconel, celec, msp or guayaquil."
           },
           {
             "name": "query",
@@ -2872,7 +2915,7 @@
             "name": "solo_wfs",
             "type": "bool",
             "default": "False",
-            "description": "Only return layers with WFS (attribute data). Ignored for arconel and celec."
+            "description": "Only return layers with WFS (attribute data). Ignored for the ArcGIS sources (arconel, celec, msp, guayaquil)."
           },
           {
             "name": "categoria",
@@ -2887,7 +2930,7 @@
             "description": "Output format: `text` (default) or `json`."
           }
         ],
-        "long_description": "Searches one geoportal's layer catalog: inamhi (precipitation normals, anomalies, WRF grids, watersheds), mag (agro-ecological zoning, land cover, agricultural censuses, rural cadastre), arconel (energy balance and losses by distributor and month 1999-Apr 2024, billing, collection, subsidies and customers 1999-2025, plants, lines, substations, service areas) or celec (CELEC's plants and the March 2025 SNT transmission network; Survey123 layers are excluded on purpose). Each layer carries `capa`, the id get_capa_geo_datos takes. Source igm: 737 WFS layers of official cartography from the Military Geographic Institute (68 national 1:1M from 2024, 505 at 1:50,000 and 164 at 1:25,000; the reserved igm_reservada workspace is left out); categoria picks the scale (nacional, 50k or 25k). Source msp: 9 ArcGIS Online layers of the Ministry of Public Health (6,411 public-network facilities, MSP facilities, 18 sexual and reproductive health indicators by canton 2018-2026, visits and discharges by facility since 2019, fertility, COVID vaccination by canton, EAIS areas, districts). Source maate: 93 WFS layers from the Ministry of Environment and Energy's open GeoServer (land cover for nine years between 1990 and 2024, deforestation by period 1990-2024, SNAP protected areas, protective forests, carbon, ecosystems and mining contamination 2009-2023); the service answers over plain HTTP on port 8080 only."
+        "long_description": "Searches one geoportal's layer catalog: inamhi (precipitation normals, anomalies, WRF grids, watersheds), mag (agro-ecological zoning, land cover, agricultural censuses, rural cadastre), arconel (energy balance and losses by distributor and month 1999-Apr 2024, billing, collection, subsidies and customers 1999-2025, plants, lines, substations, service areas) or celec (CELEC's plants and the March 2025 SNT transmission network; Survey123 layers are excluded on purpose). Each layer carries `capa`, the id get_capa_geo_datos takes. Source igm: 737 WFS layers of official cartography from the Military Geographic Institute (68 national 1:1M from 2024, 505 at 1:50,000 and 164 at 1:25,000; the reserved igm_reservada workspace is left out); categoria picks the scale (nacional, 50k or 25k). Source guayaquil: 15 curated ArcGIS Online layers of the Municipality of Guayaquil (urban parish boundaries, urban, rural and parish-seat land use, urban land classification, landslide susceptibility, flood events, points prone to flooding from piled-up garbage, wildfire hazard, peak ground acceleration (PGA), health and education facilities, fire stations, municipal markets and the urban road network), queried like arconel; layers with personal data (plot owners and debts, cameras, forms) are not reachable. Source msp: 9 ArcGIS Online layers of the Ministry of Public Health (6,411 public-network facilities, MSP facilities, 18 sexual and reproductive health indicators by canton 2018-2026, visits and discharges by facility since 2019, fertility, COVID vaccination by canton, EAIS areas, districts). Source maate: 93 WFS layers from the Ministry of Environment and Energy's open GeoServer (land cover for nine years between 1990 and 2024, deforestation by period 1990-2024, SNAP protected areas, protective forests, carbon, ecosystems and mining contamination 2009-2023); the service answers over plain HTTP on port 8080 only."
       },
       {
         "name": "get_capa_geo_datos",
@@ -2897,7 +2940,7 @@
             "name": "fuente",
             "type": "Fuente",
             "default": null,
-            "description": "inamhi, mag, arconel or celec."
+            "description": "inamhi, mag, igm, maate, arconel, celec, msp or guayaquil."
           },
           {
             "name": "capa",
@@ -2909,13 +2952,13 @@
             "name": "count",
             "type": "int",
             "default": "5",
-            "description": "Features to fetch: 1-20 for inamhi/mag, 1-500 for arconel/celec (default 5)."
+            "description": "Features to fetch: 1-20 for inamhi/mag, 1-500 for the ArcGIS sources (arconel, celec, msp, guayaquil; default 5)."
           },
           {
             "name": "filtro",
             "type": "str",
             "default": "''",
-            "description": "arconel/celec only: SQL where clause; empty for all rows."
+            "description": "ArcGIS sources only: SQL where clause; empty for all rows."
           },
           {
             "name": "offset",
@@ -2930,7 +2973,7 @@
             "description": "Output format: `text` (default) or `json`."
           }
         ],
-        "long_description": "Fetches the attributes of a layer from search_capas_geo, geometry coordinates dropped. For inamhi and mag it is a WFS GetFeature sample with no filters; layers without WFS return an error. For arconel and celec it is an ArcGIS REST query: `filtro` is a SQL where clause on the layer's fields (listed in `campos`), e.g. \"Anio = 2024 AND IdMes = 4\" or \"Empresa LIKE 'CNEL%'\"; `total_features_en_capa` counts the rows matching it and `hay_mas` says whether to page on with `offset`. Dates come back as ISO dates. For igm the sample carries attributes only (DescribeFeatureType then GetFeature with propertyName), no geometry: one province weighs ~1.5 MB. For maate the sample also carries attributes only: the land cover and deforestation layers have hundreds of thousands of polygons."
+        "long_description": "Fetches the attributes of a layer from search_capas_geo, geometry coordinates dropped. For inamhi and mag it is a WFS GetFeature sample with no filters; layers without WFS return an error. For arconel, celec, msp and guayaquil it is an ArcGIS REST query: `filtro` is a SQL where clause on the layer's fields (listed in `campos`), e.g. \"Anio = 2024 AND IdMes = 4\" or \"Empresa LIKE 'CNEL%'\"; `total_features_en_capa` counts the rows matching it and `hay_mas` says whether to page on with `offset`. Dates come back as ISO dates. For igm the sample carries attributes only (DescribeFeatureType then GetFeature with propertyName), no geometry: one province weighs ~1.5 MB. For maate the sample also carries attributes only: the land cover and deforestation layers have hundreds of thousands of polygons."
       }
     ]
   }
