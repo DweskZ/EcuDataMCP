@@ -213,21 +213,23 @@ async def retry(
     *,
     attempts: int = 3,
     retry_on: type[BaseException] | tuple[type[BaseException], ...] = httpx.TransportError,
+    retry_if: Callable[[BaseException], bool] | None = None,
     backoff: Callable[[int], float] = lambda attempt: 2.0 * attempt,
     label: str = "",
     sleep: Callable[[float], Awaitable[None]] = _sleep,
 ) -> T:
     """Await ``call()``, retrying when it raises ``retry_on``.
 
-    ``backoff(attempt)`` gives the wait after a failed attempt (1-based). The
-    last attempt's error is raised as is. With a ``label`` each retry is
-    logged as a warning.
+    ``retry_if`` narrows that further (an HTTPStatusError only for some
+    statuses, say). ``backoff(attempt)`` gives the wait after a failed
+    attempt (1-based). The last attempt's error is raised as is. With a
+    ``label`` each retry is logged as a warning.
     """
     for attempt in range(1, attempts + 1):
         try:
             return await call()
         except retry_on as exc:
-            if attempt == attempts:
+            if attempt == attempts or (retry_if is not None and not retry_if(exc)):
                 raise
             if label:
                 logger.warning(

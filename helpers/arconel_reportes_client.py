@@ -42,10 +42,9 @@ from typing import Any
 import httpx
 
 from helpers.cache import TtlCache
-from helpers.geo_proxy import proxy_for
+from helpers.http_client import os_trust_client, retry
 from helpers.logging import MAIN_LOGGER_NAME
 from helpers.text_utils import strip_accents as _strip
-from helpers.tls import os_trust_context
 
 logger = logging.getLogger(MAIN_LOGGER_NAME)
 
@@ -203,14 +202,12 @@ async def _request(client: httpx.AsyncClient, method: str, **kwargs: Any) -> htt
     # backoff retry rides through it. Only connection-level failures are
     # retried: a POST that reached the server has already moved the
     # session's state forward.
-    for attempt in range(3):
-        try:
-            return await client.request(method, _URL, **kwargs)
-        except (httpx.ConnectError, httpx.ConnectTimeout):
-            if attempt == 2:
-                raise
-            await asyncio.sleep(2.0 * (attempt + 1))
-    raise AssertionError("unreachable")
+    return await retry(
+        lambda: client.request(method, _URL, **kwargs),
+        attempts=3,
+        retry_on=(httpx.ConnectError, httpx.ConnectTimeout),
+        backoff=lambda attempt: 2.0 * attempt,
+    )
 
 
 class _Session:
@@ -319,12 +316,11 @@ def _check_option(opciones: list[tuple[str, str]], value: str, what: str) -> Non
 def _client() -> httpx.AsyncClient:
     # reportes.arconel.gob.ec omits its GoGetSSL intermediate; the bundled
     # one completes the chain with verification still on (helpers/tls.py).
-    return httpx.AsyncClient(
+    return os_trust_client(
+        "https://reportes.arconel.gob.ec/",
         headers={"User-Agent": _USER_AGENT},
         timeout=_TIMEOUT,
-        verify=os_trust_context(),
         follow_redirects=True,
-        proxy=proxy_for("https://reportes.arconel.gob.ec/"),
     )
 
 
