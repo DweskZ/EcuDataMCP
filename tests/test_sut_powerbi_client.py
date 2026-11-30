@@ -3,7 +3,7 @@ import json
 import httpx
 import pytest
 
-from helpers import sut_powerbi_client as sut
+from helpers.sources import sut_powerbi_client as sut
 
 _RESOURCE_KEY = "19718e1d-8f2d-4aa5-9528-80af28eaacfa"
 

@@ -1,6 +1,6 @@
 import pytest
 
-from helpers import salarios_sectoriales_client as ssc
+from helpers.sources import salarios_sectoriales_client as ssc
 
 # A trimmed excerpt reproducing the real page's anchor shape, mixing in the
 # confirmed "Salarios Mínimos Sectoriales" entries for several years with

@@ -3,11 +3,11 @@ from typing import Annotated, Any, Literal
 from mcp.server.mcpserver import MCPServer
 from mcp.types import CallToolResult
 
-from helpers import nasa_power_client
 from helpers.format_out import render_structured
 from helpers.geo_data import canton_centroide, find_cantones
 from helpers.logging import log_tool
 from helpers.result_types import ResultadoSerie
+from helpers.sources import nasa_power_client
 from helpers.text_utils import strip_accents
 from helpers.tool_errors import tool_errors
 from helpers.tool_meta import READ_ONLY

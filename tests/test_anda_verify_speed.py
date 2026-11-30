@@ -6,7 +6,7 @@ import json
 import pytest
 from mcp.server.mcpserver import MCPServer
 
-from helpers import anda_client
+from helpers.sources import anda_client
 from tools.search_anda import register_search_anda_tool
 
 BASE = "https://anda.inec.gob.ec/anda5/index.php"

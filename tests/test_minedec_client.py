@@ -1,6 +1,6 @@
 import pytest
 
-from helpers import minedec_client
+from helpers.sources import minedec_client
 
 # Trimmed from the real live markup (educacion.gob.ec/datos-abiertos-minedec/,
 # confirmed 2026-09-03): file links are <a> tags wrapping icon <img>s with no

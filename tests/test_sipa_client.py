@@ -2,7 +2,7 @@ import asyncio
 
 import pytest
 
-from helpers import sipa_client
+from helpers.sources import sipa_client
 
 _MODULE_HTML_TOLERANT = """
 <html><body>

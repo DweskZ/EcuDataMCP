@@ -1,7 +1,7 @@
 import pytest
 
-from helpers import bce_client
 from helpers.cache import TtlCache
+from helpers.sources import bce_client
 
 _TREE = [
     {"desc_clasificador": "1.  SECCION A", "id_grupo": None, "num_nivel": 1},

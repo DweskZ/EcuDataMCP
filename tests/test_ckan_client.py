@@ -1,8 +1,8 @@
 import httpx
 import pytest
 
-from helpers import ckan_client
 from helpers.cache import categories_cache
+from helpers.sources import ckan_client
 
 
 async def test_connect_timeout_names_the_host(httpx_mock):

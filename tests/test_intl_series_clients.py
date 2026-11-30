@@ -2,15 +2,8 @@ import re
 
 import pytest
 
-from helpers import (
-    comtrade_client,
-    ilo_client,
-    imf_client,
-    intl_http,
-    sdmx_json,
-    unhcr_client,
-    who_client,
-)
+from helpers import intl_http, sdmx_json
+from helpers.sources import comtrade_client, ilo_client, imf_client, unhcr_client, who_client
 from tools import serie_internacional as tool
 
 

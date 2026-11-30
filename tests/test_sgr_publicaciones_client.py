@@ -1,6 +1,6 @@
 import pytest
 
-from helpers import sgr_publicaciones_client as client
+from helpers.sources import sgr_publicaciones_client as client
 
 # Trimmed but structurally faithful excerpt of the real
 # https://www.gestionderiesgos.gob.ec/informes-de-situacion-actual-por-eventos-adversos-ecuador/

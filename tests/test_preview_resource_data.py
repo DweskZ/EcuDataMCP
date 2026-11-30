@@ -4,9 +4,9 @@ from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 
 import tools.preview_resource_data as preview_resource_data_module
-from helpers import ckan_client
 from helpers.preview_dispatch import PREVIEW_DISPATCH
 from helpers.safe_download import UnsafeUrlError
+from helpers.sources import ckan_client
 from tools.preview_resource_data import (
     classify_from_content_type,
     classify_resource_format,

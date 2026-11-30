@@ -2,8 +2,8 @@ import re
 
 import pytest
 
-from helpers import inamhi_tiempo_client as client
 from helpers import intl_http
+from helpers.sources import inamhi_tiempo_client as client
 from tools import get_tiempo_inamhi as tool
 
 _BASE = "https://servicios.inamhi.gob.ec/wp-json/inamhi/v1"

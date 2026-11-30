@@ -2,7 +2,8 @@ import re
 
 import pytest
 
-from helpers import intl_http, pip_client
+from helpers import intl_http
+from helpers.sources import pip_client
 from tools import serie_internacional as tool
 
 _URL = "https://api.worldbank.org/pip/v1/pip?country=ECU&year=all"

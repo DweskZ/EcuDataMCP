@@ -4,13 +4,13 @@ from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import CallToolResult
 
-from helpers import sercop_client
 from helpers.ecuador_time import today_ecuador
 from helpers.env_config import get_base_url
 from helpers.format_out import render_structured
 from helpers.logging import log_tool
 from helpers.result_types import ResultadoTabla
-from helpers.sercop_client import SUMMARY_MAX_PAGES, SercopRateLimitError
+from helpers.sources import sercop_client
+from helpers.sources.sercop_client import SUMMARY_MAX_PAGES, SercopRateLimitError
 from helpers.tool_errors import tool_errors
 from helpers.tool_meta import READ_ONLY
 

@@ -6,7 +6,7 @@ Parte de [RESEARCH.md](../RESEARCH.md), el índice de las notas de investigació
 
 ### SRI — página de datasets
 
-Hecho: tool `search_sri_datasets` + `helpers/sri_client.py`. Verificado en
+Hecho: tool `search_sri_datasets` + `helpers/sources/sri_client.py`. Verificado en
 vivo (2026-08-16, con acceso real al portal): 130 enlaces directos (71 CSV,
 46 ZIP, 13 XLSX — el desglose por formato cambió un poco vs. la cifra
 original de este ítem, pero el total ronda igual ~130; el portal se
@@ -27,12 +27,12 @@ solo y ya reachable con los tools genéricos.
 ### Banco Central del Ecuador (BCE)
 
 Hecho: tools `search_indicadores_bce`/`get_indicador_bce` +
-`helpers/bce_client.py` sobre la API pública sin autenticación de BCEData
+`helpers/sources/bce_client.py` sobre la API pública sin autenticación de BCEData
 (`contenido.bce.fin.ec/wp-json/bcedata/v1/`), no documentada oficialmente
 pero confirmada con `curl` plano.
 
 **Remesas de trabajadores — `search_bce_remesas`
-(`helpers/bce_remesas_client.py`).** Cubre resultados agregados, serie
+(`helpers/sources/bce_remesas_client.py`).** Cubre resultados agregados, serie
 histórica y bases mensuales de remesas, incluida la desagregación por
 entidad remisora/receptora disponible desde julio de 2025
 (`https://contenido.bce.fin.ec/series-de-datos-remesas-de-trabajadores/`).
@@ -57,7 +57,7 @@ base devengado, % del PIB), y más secciones no leídas todavía (sector
 externo, cuentas nacionales, precios, sector real). Mucho más rico que los
 indicadores curados de BCEData. También hay un PDF de la publicación
 completa por boletín (`IEM{n}.pdf`). Candidato real y fuerte para una
-integración nueva (`helpers/bce_iem_client.py` o similar) — el volumen de
+integración nueva (`helpers/sources/bce_iem_client.py` o similar) — el volumen de
 cuadros por boletín es grande, no trivial, pero el acceso en sí no tiene
 fricción (sin registro, sin captcha).
 
@@ -68,7 +68,7 @@ Hecho: directorio de compañías (`search_companias`/`get_compania_info`,
 estático del portal), ranking financiero (`search_ranking`/`get_financials`,
 ~38 ratios financieros por compañía y año fiscal, años fiscales 2008-2025 sin
 huecos, ratios desde 2018, sobre un SQLite local construido en segundo plano
-por `helpers/supercias_financials_build.py`; ver § Supercías — cobertura por
+por `helpers/sources/supercias_financials_build.py`; ver § Supercías — cobertura por
 año del Ranking de Compañías) y registro de auditores externos
 (`search_auditores`/`get_auditor_info`).
 
@@ -107,7 +107,7 @@ decirlo.
 
 ### Ecuador en Cifras / portal BI del INEC
 
-**Construido 2026-08-29:** `helpers/inec_client.py` +
+**Construido 2026-08-29:** `helpers/sources/inec_client.py` +
 `search_inec_estadisticas`/`get_inec_estadistica_files`. Confirmado en vivo
 que cada página de tema (~75 en total) es HTML plano de WordPress, sin JS —
 los links a boletín/metodología/series históricas están directamente en el
@@ -137,7 +137,7 @@ dominio ni `/estadisticas/` sirven para esto, confirmado en vivo:**
   no del sitio en general.
 
 **Comparado contra ANDA, 2026-08-29 (pedido de Daniel: "analiza contra
-ANDA").** `/estadisticas/` no es redundante con ANDA (`helpers/anda_client.py`,
+ANDA").** `/estadisticas/` no es redundante con ANDA (`helpers/sources/anda_client.py`,
 ya construido) — son capas distintas de lo que publica el INEC:
 
 - **IPC** está catalogado en ANDA para cada año 2020-2026, pero cada entrada
@@ -153,7 +153,7 @@ ya construido) — son capas distintas de lo que publica el INEC:
   por diseño — el agregado publicado es el dato en sí, y ese agregado solo
   está en `/estadisticas/`.
 - **Conclusión: `/estadisticas/` sigue siendo el objetivo correcto y de
-  mayor prioridad** para `helpers/inec_client.py` — es la única fuente para
+  mayor prioridad** para `helpers/sources/inec_client.py` — es la única fuente para
   el tipo de contenido que ANDA estructuralmente no puede tener (series
   agregadas publicadas + boletines/metodología), no algo que se pueda cubrir
   ampliando ANDA.
@@ -191,7 +191,7 @@ ViewState es estable entre pasos o cambia por cada postback (lo normal en
 JSF es que cambie), lo cual determinaría si vale la pena automatizarlo.
 Candidato interesante por el volumen y la organización taxonómica, pero
 requiere una investigación de sesión aparte antes de decidir construir
-`helpers/inec_client.py` contra este endpoint en vez de (o además de)
+`helpers/sources/inec_client.py` contra este endpoint en vez de (o además de)
 `/estadisticas/`.
 
 **BIINEC contra ANDA, 2026-08-29:** en su mayoría es redundante. Probado en
@@ -289,7 +289,7 @@ antes, es conocido y acotado (~4 pasos de postback JSF por archivo).
 
 **Construido 2026-08-29 (pedido de Daniel: versión "targeted", con aviso de
 búsqueda manual si no se encuentra):** en vez de ese scraper de sesión,
-`helpers/biinec_extras.py` + `helpers/data/biinec_extras.json` +
+`helpers/sources/biinec_extras.py` + `helpers/data/biinec_extras.json` +
 `search_biinec_extras` — una lista pequeña y verificada a mano (sin llamada
 HTTP, mismo patrón que `lookup_ubicacion`/`geo_data.py`) con los 3 registros
 confirmados como exclusivos. Costo real de la alternativa completa vs. esto:
@@ -322,7 +322,7 @@ series históricas completas en Excel y CSV
 (`Tabulados_y_series_historicas_CSV.zip`) — todos son links HTML planos,
 sin JS de por medio, confirmado bajando el PDF y el ZIP directo con `httpx`
 sin browser. Candidato fuerte para una integración real
-(`helpers/inec_client.py` + tools de búsqueda/descarga), simplemente no se
+(`helpers/sources/inec_client.py` + tools de búsqueda/descarga), simplemente no se
 construyó nada todavía porque el alcance (decenas de categorías × años de
 histórico) es más grande que una sesión de investigación.
 
@@ -402,7 +402,7 @@ portales que tenemos"):
   IESS — si este patrón resulta automatizable en algún portal,
   probablemente se repite en decenas de instituciones.
 
-**Construido 2026-09-04** (`helpers/iess_client.py`,
+**Construido 2026-09-04** (`helpers/sources/iess_client.py`,
 `tools/list_iess_colecciones.py`, `tools/get_iess_archivos.py`): las tres
 colecciones documentadas arriba (Boletines Estadísticos, Estudios
 Actuariales, Informes de Auditoría) quedaron cubiertas por dos tools —
@@ -466,7 +466,7 @@ de arriba:
   la tabla de carpetas.
 - **Caché**: las tres colecciones son archivos históricos/append-only (un
   boletín o año de auditoría nuevo aparece a lo sumo unas pocas veces al
-  año), TTL de 6 horas (21600s) igual que `helpers/sgr_publicaciones_client.py`.
+  año), TTL de 6 horas (21600s) igual que `helpers/sources/sgr_publicaciones_client.py`.
   `get_iess_archivos(coleccion="informes_auditoria")` exige `anio` (a
   diferencia de las otras dos colecciones, que siempre se resuelven
   completas): un año puede traer hasta 42 documentos, cada uno con su
@@ -573,7 +573,7 @@ real para eso.
 
 **Construido, 2026-09-10:** el archivo de reportes de SIAU descrito arriba
 se confirmó en vivo otra vez y se construyó como `search_senescyt_estadisticas`
-(`helpers/senescyt_client.py`). La página mezcla dos mecanismos de descarga
+(`helpers/sources/senescyt_client.py`). La página mezcla dos mecanismos de descarga
 reales en el mismo acordeón WPBakery ("w-tabs", 10 pestañas): 8 paquetes
 WordPress Download Manager (título propio + badges Size/Last Updated + un
 link `data-downloadurl=".../download/<slug>/?wpdmdl=ID&refresh=..."`, real
@@ -601,9 +601,9 @@ VPN; un reintento bajo esa VPN conectó sin problema (`educacion.gob.ec/` y
 era específico de la ruta de red usada en el primer intento, no del
 servidor. **Construido en el mismo pase, ya con el dominio alcanzable:**
 `list_senescyt_biblioteca_categorias`/`get_senescyt_biblioteca_categoria_archivos`
-(`helpers/senescyt_biblioteca_client.py`), reutilizando exactamente el
-mismo parser de `helpers/sgr_publicaciones_client.py`/
-`helpers/arcsa_client.py` (`ul.ul-downloads`, `li.li-gray1` con `id="cat-N"`,
+(`helpers/sources/senescyt_biblioteca_client.py`), reutilizando exactamente el
+mismo parser de `helpers/sources/sgr_publicaciones_client.py`/
+`helpers/sources/arcsa_client.py` (`ul.ul-downloads`, `li.li-gray1` con `id="cat-N"`,
 pares "ver"/"Descargar" `download.php?id=N&force=0/1`), retargeteado a
 `educacion.gob.ec/edusuperior/biblioteca/`. Confirmado en vivo: 17 categorías
 de primer nivel, 1.259 entradas en el documento completo (coincide
@@ -657,7 +657,7 @@ cliente/tools nuevos y paralelos, los ~10 tools CKAN genéricos
 `download_resource`, `query_resource_data`, `search_organizations`,
 `get_organization_info`, `list_categories`, `get_category_info`, y
 `detect_series_pattern`) ahora aceptan `source="nacional"|"cuenca"`.
-`helpers/ckan_client.py` resuelve la URL base según `source`
+`helpers/sources/ckan_client.py` resuelve la URL base según `source`
 (`_resolve_source`/`_ckan_url`/`site_url`, nuevos), con caché de categorías
 separada por fuente (`group_list:{source}`) para no mezclar las categorías
 de ambos portales. Nuevas variables de entorno opcionales

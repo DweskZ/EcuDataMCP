@@ -3,7 +3,7 @@ import re
 import httpx
 import pytest
 
-from helpers import msp_gacetas_client as client
+from helpers.sources import msp_gacetas_client as client
 
 _WP_URL = re.compile(rf"^{re.escape(client._WP_API_URL)}\?.*search=gaceta")
 

@@ -1,6 +1,6 @@
 import pytest
 
-from helpers import senescyt_biblioteca_client as client
+from helpers.sources import senescyt_biblioteca_client as client
 
 # Trimmed but structurally faithful excerpt of the real
 # https://educacion.gob.ec/edusuperior/biblioteca/ markup (confirmed live

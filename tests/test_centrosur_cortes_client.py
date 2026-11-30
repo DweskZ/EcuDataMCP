@@ -1,7 +1,7 @@
 import httpx
 import pytest
 
-from helpers import centrosur_cortes_client as client
+from helpers.sources import centrosur_cortes_client as client
 
 # Trimmed but structurally faithful excerpt of the real WordPress Media
 # Library REST API response (www.centrosur.gob.ec/wp-json/wp/v2/media,
@@ -169,7 +169,7 @@ def test_parse_item_unescapes_wordpress_rendered_title():
 async def test_concurrent_cache_misses_parse_pdf_once(monkeypatch):
     import asyncio
 
-    from helpers import centrosur_cortes_client as client
+    from helpers.sources import centrosur_cortes_client as client
 
     client._horarios_cache.clear()
     calls = {"download": 0, "parse": 0}

@@ -12,7 +12,7 @@ import time
 
 import pytest
 
-from helpers import supercias_financials
+from helpers.sources import supercias_financials
 
 
 @pytest.fixture(autouse=True)
@@ -58,7 +58,7 @@ def test_wmi_launch_returns_the_pid_and_hands_over_only_the_build_environment(
     assert env["HTTPS_PROXY"] == "http://proxy:3128"
     assert "UNRELATED_SECRET" not in env
     command = calls[0]["env"]["ECUADOR_MCP_WMI_COMMAND"]
-    assert "-m helpers.supercias_detached_launch" in command
+    assert "-m helpers.sources.supercias_detached_launch" in command
     assert str(log_path) in command
     assert calls[0]["env"]["ECUADOR_MCP_WMI_CWD"] == str(supercias_financials._PACKAGE_ROOT)
 
@@ -148,7 +148,7 @@ def test_wmi_build_kill_never_touches_a_reused_pid(monkeypatch):
 
 _HELPER_CODE = """
 import json, pathlib, subprocess, sys, time
-from helpers import supercias_financials as sf
+from helpers.sources import supercias_financials as sf
 
 here = pathlib.Path(sys.argv[1])
 while not (here / "go").exists():

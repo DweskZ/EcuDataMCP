@@ -3,8 +3,8 @@ import json
 import pytest
 from mcp.server.mcpserver import MCPServer
 
-from helpers import igepn_client
 from helpers.cache import TtlCache
+from helpers.sources import igepn_client
 from tools.search_sismos import register_search_sismos_tool
 
 _CSV = (

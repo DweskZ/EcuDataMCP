@@ -20,7 +20,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from helpers import bce_iem_client
+from helpers.sources import bce_iem_client
 
 
 async def _run(hash_xlsx: bool, max_hash_files: int, desde_anio: int, hasta_anio: int) -> int:

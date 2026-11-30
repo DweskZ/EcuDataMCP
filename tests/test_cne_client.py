@@ -3,7 +3,7 @@ import re
 
 import pytest
 
-from helpers import cne_client
+from helpers.sources import cne_client
 
 # Trimmed from the real markup observed live 2026-10-10 on
 # www.cne.gob.ec/estadisticas/bases-de-datos/: the process accordion plus the

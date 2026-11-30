@@ -2,7 +2,7 @@ import asyncio
 
 import pytest
 
-from helpers import ineval_client
+from helpers.sources import ineval_client
 
 # Shaped after the real markup observed live 2026-09-02 on
 # evaluaciones.evaluacion.gob.ec/BI/ser-estudiante-2/: a "Fichas

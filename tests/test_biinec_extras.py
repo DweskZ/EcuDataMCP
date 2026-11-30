@@ -1,4 +1,4 @@
-from helpers.biinec_extras import list_extras, search_extras
+from helpers.sources.biinec_extras import list_extras, search_extras
 
 
 def test_list_extras_has_entries():

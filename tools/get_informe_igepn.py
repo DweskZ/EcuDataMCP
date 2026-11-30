@@ -4,12 +4,12 @@ import httpx
 from mcp.server.mcpserver import MCPServer
 from mcp.types import CallToolResult
 
-from helpers import igepn_informes_client
 from helpers.csv_reader import run_parser_off_loop
 from helpers.format_out import render_structured
 from helpers.logging import log_tool
 from helpers.pdf_reader import MAX_PAGES_PER_CALL, extract_text_from_bytes
 from helpers.result_types import ResultadoFicha
+from helpers.sources import igepn_informes_client
 from helpers.tool_errors import tool_errors
 from helpers.tool_meta import READ_ONLY
 

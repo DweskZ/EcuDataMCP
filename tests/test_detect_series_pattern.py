@@ -3,7 +3,7 @@ from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 
 import tools.detect_series_pattern as detect_series_pattern_module
-from helpers import ckan_client
+from helpers.sources import ckan_client
 from tools.detect_series_pattern import (
     _fetch_table,
     _find_period_columns,

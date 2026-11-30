@@ -1,6 +1,6 @@
 import pytest
 
-from helpers import bce_indicadores_diarios_client as bce
+from helpers.sources import bce_indicadores_diarios_client as bce
 
 _FORMULARIO_URL = f"{bce._BASE}/datos_formulario.json"
 

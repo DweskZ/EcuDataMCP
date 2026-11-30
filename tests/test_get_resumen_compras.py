@@ -6,9 +6,10 @@ import pytest
 from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 
-from helpers import http_client, sercop_client
+from helpers import http_client
 from helpers.cache import TtlCache
-from helpers.sercop_client import summarize_rows
+from helpers.sources import sercop_client
+from helpers.sources.sercop_client import summarize_rows
 from tools.get_resumen_compras import register_get_resumen_compras_tool
 
 

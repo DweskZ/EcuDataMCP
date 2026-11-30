@@ -7,7 +7,6 @@ from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import CallToolResult
 
-from helpers import ckan_client
 from helpers.csv_reader import (
     format_table,
     sniff_content_type,
@@ -17,6 +16,7 @@ from helpers.logging import log_tool
 from helpers.preview_dispatch import PREVIEW_DISPATCH, preview_by_kind
 from helpers.result_types import ResultadoTabla
 from helpers.safe_download import UnsafeUrlError
+from helpers.sources import ckan_client
 from helpers.tool_meta import READ_ONLY
 
 logger = logging.getLogger(__name__)

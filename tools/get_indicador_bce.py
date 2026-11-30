@@ -4,10 +4,10 @@ from typing import Annotated, Literal
 from mcp.server.mcpserver import MCPServer
 from mcp.types import CallToolResult
 
-from helpers import bce_client
 from helpers.format_out import render_structured
 from helpers.logging import MAIN_LOGGER_NAME, log_tool
 from helpers.result_types import ResultadoSerie
+from helpers.sources import bce_client
 from helpers.tool_errors import tool_errors
 from helpers.tool_meta import READ_ONLY
 

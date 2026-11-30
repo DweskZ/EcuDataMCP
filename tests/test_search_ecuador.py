@@ -4,7 +4,7 @@ import pytest
 from mcp.server.mcpserver import MCPServer
 
 import tools.search_ecuador as search_ecuador_module
-from helpers import ckan_client, gobec_client, sercop_client, sgr_client
+from helpers.sources import ckan_client, gobec_client, sercop_client, sgr_client
 from tools.search_ecuador import register_search_ecuador_tool
 
 
