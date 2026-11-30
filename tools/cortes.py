@@ -13,7 +13,6 @@ its rows add `motivo`.
 from typing import Annotated, Any, Literal
 
 from mcp.server.mcpserver import MCPServer
-from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import CallToolResult
 
 from helpers import (
@@ -24,6 +23,7 @@ from helpers import (
 from helpers.format_out import render_structured
 from helpers.logging import log_tool
 from helpers.result_types import ResultadoBusqueda, ResultadoTabla
+from helpers.tool_errors import tool_errors
 from helpers.tool_meta import READ_ONLY
 
 Distribuidora = Literal["eeq", "centrosur", "emelnorte", "elecgalapagos", "eeasa"]
@@ -121,12 +121,8 @@ def register_cortes_tools(mcp: MCPServer) -> None:
                 eeasa: date and sectors). Empty returns all files.
             format: text | json
         """
-        try:
+        with tool_errors(f"Error al consultar el archivo de cortes de {distribuidora}"):
             result = await _search(distribuidora, query)
-        except Exception as e:
-            raise ToolError(
-                f"Error al consultar el archivo de cortes de {distribuidora}: {e}"
-            ) from e
 
         def to_text(data: dict) -> str:
             archivos = data["archivos"]
@@ -205,14 +201,10 @@ def register_cortes_tools(mcp: MCPServer) -> None:
                 every row.
             format: text | json
         """
-        try:
+        with tool_errors(
+            f"Error al procesar el horario de cortes de {distribuidora}", raw=(ValueError,)
+        ):
             result = await _get_horarios(distribuidora, archivo, query)
-        except ValueError as e:
-            raise ToolError(str(e)) from e
-        except Exception as e:
-            raise ToolError(
-                f"Error al procesar el horario de cortes de {distribuidora}: {e}"
-            ) from e
 
         def to_text(data: dict) -> str:
             filas = data["filas"]
