@@ -1,11 +1,13 @@
 """ECUADOR_MCP_HIDE_TOOLS removes the named tools from a registered server."""
 
 import asyncio
+import json
 import logging
 
 import pytest
 from mcp.server.mcpserver import MCPServer
 
+import main
 from helpers.logging import MAIN_LOGGER_NAME
 from tools import register_tools
 
@@ -56,3 +58,33 @@ def test_a_tool_already_hidden_as_geoblocked_is_not_reported_unknown(monkeypatch
 
     assert "search_anda" not in names
     assert "ECUADOR_MCP_HIDE_TOOLS names no registered tool" not in caplog.text
+
+
+# -- /health lists the hidden tools, so the smoke run can skip them ----
+
+
+async def _health_json(monkeypatch=None) -> dict:
+    sent: list[dict] = []
+
+    async def inner(scope, receive, send):
+        raise AssertionError("/health must be answered before the inner app")
+
+    async def receive():
+        return {"type": "http.request", "body": b"", "more_body": False}
+
+    async def send(message):
+        sent.append(message)
+
+    app = main.with_health_endpoint(inner)
+    await app({"type": "http", "path": "/health", "headers": []}, receive, send)
+    return json.loads(sent[1]["body"])
+
+
+async def test_health_lists_the_tools_the_host_hides(monkeypatch):
+    monkeypatch.setenv("ECUADOR_MCP_HIDE_TOOLS", "search_contratos search_sismos")
+
+    assert (await _health_json())["hidden_tools"] == ["search_contratos", "search_sismos"]
+
+
+async def test_health_lists_no_hidden_tools_by_default():
+    assert (await _health_json())["hidden_tools"] == []

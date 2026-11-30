@@ -1,7 +1,11 @@
 import pytest
 
-from helpers.smoke_status import assess_response, degraded_source
-from scripts.smoke_e2e import DegradedChain, chain_step
+from helpers.smoke_status import (
+    GEOBLOCKED_SOURCES,
+    assess_response,
+    degraded_source,
+    is_transient_network_error,
+)
 
 
 def test_classifies_ckan_regional_block_as_degraded():
@@ -163,50 +167,6 @@ def test_is_error_flag_fails_unknown_plain_text_tool_error():
     assessment = assess_response("Error al listar recursos: algo se rompió", [], is_error=True)
 
     assert assessment.status == "failed"
-
-
-# -- chain steps ------------------------------------------------------
-# The dynamic list -> get chains used to hand-roll their own error check,
-# so the recurring datosabiertos.gob.ec 403 failed the workflow even though
-# the flat checks classified the identical response as degraded.
-
-
-def test_chain_step_degrades_on_known_source_block():
-    text = (
-        '{"error": "El portal de Datos Abiertos (datosabiertos.gob.ec) rechazó la conexión (403)."}'
-    )
-
-    with pytest.raises(DegradedChain) as excinfo:
-        chain_step(text)
-
-    assert excinfo.value.source == "datos_abiertos_ckan"
-
-
-def test_chain_step_still_fails_on_an_unknown_error():
-    with pytest.raises(AssertionError):
-        chain_step("Error: unexpected source response")
-
-
-def test_chain_step_returns_a_healthy_response_unchanged():
-    text = '{"results": [{"id": "abc"}]}'
-
-    assert chain_step(text, ['"results"']) == text
-
-
-def test_chain_step_degrades_on_plain_text_tool_error_via_is_error_flag():
-    # Regression: chain_ckan_preview crashed with a JSONDecodeError instead
-    # of degrading, because the ToolError text here doesn't start with
-    # "Error:" and isn't itself JSON -- only the isError flag reveals it's a
-    # failure at all.
-    text = (
-        "Error al buscar datasets: El portal de Datos Abiertos "
-        "(datosabiertos.gob.ec) rechazó la conexión (403)."
-    )
-
-    with pytest.raises(DegradedChain) as excinfo:
-        chain_step(text, is_error=True)
-
-    assert excinfo.value.source == "datos_abiertos_ckan"
 
 
 def test_upstream_5xx_from_unknown_host_stays_a_failure():
@@ -411,3 +371,77 @@ def test_other_maate_and_igm_errors_stay_failures():
         )
         is None
     )
+
+
+# -- transient network errors -----------------------------------------
+# smoke_e2e retries a call only when the error is one of these blips.
+
+CENTROSUR_TIMEOUT = (
+    "Error al consultar el archivo de cortes de centrosur: ConnectTimeout "
+    "(la fuente no respondió a tiempo; reintenta en unos minutos)"
+)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        CENTROSUR_TIMEOUT,
+        "Error al buscar indicadores en CEPALSTAT: ReadTimeout",
+        "Error al buscar archivos de sri_datasets: ConnectError",
+        "Error al consultar wdi: RemoteProtocolError: server disconnected",
+        "Server error '503 Service Unavailable' for url 'https://arconel.example/x'",
+        "Server error '504 Gateway Timeout' for url 'https://arconel.example/x'",
+    ],
+)
+def test_a_timeout_a_dropped_connection_or_a_gateway_error_is_transient(text):
+    assert is_transient_network_error(text)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Error: no hay datos para ese RUC",
+        "Server error '500 Internal Server Error' for url 'https://sri.example/x'",
+        "Client error '404 Not Found' for url 'https://sri.example/x'",
+        "SGR (ArcGIS) devolvió un error: {'code': 500, 'message': '9017$SITE_NOT_INITIALIZED'}",
+    ],
+)
+def test_a_missing_page_or_a_server_bug_is_not_transient(text):
+    assert not is_transient_network_error(text)
+
+
+# Supercías and infoMIES hosts drop datacenter connections; the classifier
+# had no entry for the resulting ConnectTimeout wording (smoke run 2026-10-17).
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        (
+            "Error al consultar el directorio de Supercías: No se pudo conectar a "
+            "mercadodevalores.supercias.gob.ec (ConnectTimeout). Si el servidor corre "
+            "fuera de Ecuador (por ejemplo en Render), el sitio suele descartar esas conexiones."
+        ),
+        (
+            "La base de datos financiera de Supercías no existe todavía (descarga ~356 MB, "
+            "15-20 minutos la primera vez). El último intento de construcción falló "
+            "(2026-10-17T12:57:49+00:00): RuntimeError: No se pudo conectar a "
+            "appscvsmovil.supercias.gob.ec (ConnectTimeout). Se reintentará automáticamente más tarde."
+        ),
+    ],
+)
+def test_supercias_connect_timeout_is_a_known_geoblock(text):
+    assert degraded_source(text) == "supercias_geoblock"
+    assert "supercias_geoblock" in GEOBLOCKED_SOURCES
+    assert assess_response(text, [], is_error=True).status == "degraded"
+
+
+def test_infomies_connect_timeout_is_a_known_geoblock():
+    text = (
+        "Error al consultar infoMIES: No se pudo conectar a "
+        "info.desarrollohumano.gob.ec (ConnectTimeout). Si el servidor corre fuera "
+        "de Ecuador (por ejemplo en Render), el sitio suele descartar esas conexiones."
+    )
+    assert degraded_source(text) == "infomies_geoblock"
+    assert "infomies_geoblock" in GEOBLOCKED_SOURCES
+    assert assess_response(text, [], is_error=True).status == "degraded"
