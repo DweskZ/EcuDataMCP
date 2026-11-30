@@ -2,7 +2,7 @@ import asyncio
 
 import pytest
 
-from helpers import inec_client
+from helpers.sources import inec_client
 from helpers.user_agent import USER_AGENT
 
 _SEED_URLS = inec_client._SEED_PAGE_URLS

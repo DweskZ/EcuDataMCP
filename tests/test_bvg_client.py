@@ -2,7 +2,7 @@ import asyncio
 
 import pytest
 
-from helpers import bvg_client as client
+from helpers.sources import bvg_client as client
 
 # Trimmed excerpt of the real home page (confirmed live 2026-10-10). It keeps
 # the page's quirks: &nbsp; before the labels, Titularizaciones linked twice

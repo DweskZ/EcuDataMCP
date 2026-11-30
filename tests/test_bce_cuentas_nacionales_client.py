@@ -1,6 +1,6 @@
 import pytest
 
-from helpers import bce_cuentas_nacionales_client
+from helpers.sources import bce_cuentas_nacionales_client
 
 # Real markup fetched live 2026-09-09 from
 # https://contenido.bce.fin.ec/cuadros-de-resultados-cuentas-nacionales-anuales/

@@ -137,8 +137,8 @@ Latacunga. Los geoportales municipales (Quito/Riobamba/Portoviejo/Ambato)
 son candidatos reales pero de un tipo distinto (WMS/WFS, no CKAN) — cada
 uno necesitaría su propia pasada de investigación (confirmar URL exacta del
 GeoServer/ArcGIS REST, capas disponibles) antes de decidir si vale la pena
-construirlos, siguiendo el mismo patrón que `helpers/inamhi_client.py`/
-`helpers/sipa_geoportal_client.py`.
+construirlos, siguiendo el mismo patrón que `helpers/sources/inamhi_client.py`/
+`helpers/sources/sipa_geoportal_client.py`.
 
 ---
 
@@ -218,7 +218,7 @@ sanitario de ARCSA). De las cinco:
   parseaba su página correctamente al recibir la URL directa — el gap era
   puramente de descubrimiento (no está linkeada desde ninguno de los dos
   menús semilla de `_SEED_PAGE_URLS`), no de parsing. Agregada a
-  `_EXTRA_TOPICS` en `helpers/inec_client.py`, mismo patrón que el
+  `_EXTRA_TOPICS` en `helpers/sources/inec_client.py`, mismo patrón que el
   Geoportal DPA ya existente ahí. El total de temas pasa de ~90 a ~91.
 - **SNIESE** — sin dataset masivo propio (es un registro interno). El
   contenido real es `educacion.gob.ec/edusuperior/biblioteca/` (1,259
@@ -240,10 +240,10 @@ sanitario de ARCSA). De las cinco:
   lo tenía marcado "caído" desde la Décima pasada) — la falla anterior era
   un `curl`/`httpx` sin User-Agent identificable, no una caída real del
   dominio: con `helpers.user_agent.USER_AGENT` responde 200 sin problema.
-  **Construido el mismo día:** `helpers/arcsa_client.py` +
+  **Construido el mismo día:** `helpers/sources/arcsa_client.py` +
   `list_arcsa_categorias`/`get_arcsa_categoria_archivos`, reutilizando
   literalmente la misma lógica de parsing que
-  `helpers/sgr_publicaciones_client.py`'s Biblioteca (`ul-downloads`/
+  `helpers/sources/sgr_publicaciones_client.py`'s Biblioteca (`ul-downloads`/
   `li-gray1`/`download-monitor`, confirmado byte a byte que es el mismo
   plugin WordPress) — solo cambia el dominio verificado
   (`controlsanitario.gob.ec`). Confirmado en vivo contra la página real:
@@ -365,7 +365,7 @@ obtener las cookies de sesión que el WAF exige, y este proyecto no tiene
 esa dependencia en ningún otro helper (todos usan `httpx`, ver
 `CONTRIBUTING.md`). Agregar Playwright solo para CNE es una dependencia pesada
 y nueva para el proyecto — decisión pendiente de Daniel antes de
-construir `helpers/cne_client.py`. Si se decide seguir, la estructura de
+construir `helpers/sources/cne_client.py`. Si se decide seguir, la estructura de
 datos (procesos electorales 2002-2025 × subcategorías × archivos WPDM) y
 el endpoint `wpdmactask=listsub` ya están mapeados en esta pasada, listos
 para reutilizar.
@@ -493,7 +493,7 @@ implementación futura debe resolver esto primero, no asumirlo.
 no construir el helper todavía.** Se ofrecieron tres alcances (build
 completo con paginación, MVP de una sola página con límite documentado, o
 solo documentar) y se eligió la tercera. Queda como el próximo paso
-natural para `helpers/arconel_reportes_client.py`: toda la mecánica de
+natural para `helpers/sources/arconel_reportes_client.py`: toda la mecánica de
 sesión/postback/delta/anidamiento de tabla ya está resuelta y verificada
 en vivo arriba; lo único pendiente de verificar antes de escribir código
 es el criterio de fin de paginación.
@@ -504,7 +504,7 @@ es el criterio de fin de paginación.
 
 Pedido de Daniel: seguir buscando fuentes más allá de la integración CKAN
 del sector eléctrico recién cerrada. Se exploró el dominio ya integrado
-`ais.aviacioncivil.gob.ec` (base de `helpers/aviacion_client.py`,
+`ais.aviacioncivil.gob.ec` (base de `helpers/sources/aviacion_client.py`,
 METAR/NOTAM/SIGMET) más allá de las tres secciones ya cubiertas.
 
 **"Movimientos/vuelos por aeropuerto" (el ítem que estaba en el
@@ -658,7 +658,7 @@ por una.
 apunta a `/documentos/.../archivo.{xlsx,xls,pdf,csv,zip,docx}`, sin
 excepción, en las 18 páginas verificadas (desde 3 enlaces en las páginas
 simples hasta 80 en el boletín trimestral). `_extract_archivos` en
-`helpers/bce_cuentas_nacionales_client.py` parsea sobre ese hecho
+`helpers/sources/bce_cuentas_nacionales_client.py` parsea sobre ese hecho
 estructural (extensión + prefijo de ruta), no sobre las clases CSS
 específicas de cada página — así una sola función cubre las 18 páginas
 pese a que no comparten marcado. Igual que `_EXTRA_TOPICS` en
@@ -798,7 +798,7 @@ De las 6, 2 son duplicados confirmados, no candidatos nuevos:
   años (349, 2020-2026) que `reporte-monetario-semanal-indices`, ya en el
   catálogo. Mismo contenido, segunda URL.
 - `iem-publicaciones` — es el propio archivo de boletines IEM (367,
-  1996-2026) que `helpers/bce_iem_client.py` ya usa como
+  1996-2026) que `helpers/sources/bce_iem_client.py` ya usa como
   `IEM_ARCHIVE_URL`; `search_bce_iem`/`get_bce_iem_table` ya exponen su
   contenido desglosado en tablas individuales, con más detalle que esta
   página (solo enlaces al boletín completo).
@@ -877,14 +877,14 @@ la página de cada publicación.
 
 **Decisión de privacidad, no solo de diseño.** El CSV real trae columnas
 `RESPONSABLE`/`CORREO DEL RESPONSABLE` — nombre y correo institucional del
-funcionario del BCE asignado a cada publicación. `helpers/bce_calendario_client.py`
+funcionario del BCE asignado a cada publicación. `helpers/sources/bce_calendario_client.py`
 las descarta explícitamente al parsear: son identificadores directos de
 una persona real, sin ninguna relación con la pregunta que este tool
 responde ("¿cuándo se publica X?"). El resto de columnas (fechas, nombre,
 tipo, periodicidad, categoría, período de referencia, enlace,
 observaciones) se exponen tal cual.
 
-Construido `helpers/bce_calendario_client.py` + `search_bce_calendario`
+Construido `helpers/sources/bce_calendario_client.py` + `search_bce_calendario`
 (`query`, `categoria`, `periodicidad`, `desde`/`hasta`, `solo_proximas`).
 5 tests nuevos. Tool count: 108 → 109.
 

@@ -29,7 +29,7 @@ from helpers.logging import (
     uvicorn_logging_config,
 )
 from helpers.mcp_server import EcuadorMCPServer
-from helpers.supercias_financials import ensure_financials_db_fresh, financials_status
+from helpers.sources.supercias_financials import ensure_financials_db_fresh, financials_status
 from helpers.version import get_version
 from prompts import register_prompts
 from resources import register_resources

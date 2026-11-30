@@ -2,7 +2,8 @@ import re
 
 import pytest
 
-from helpers import intl_http, uis_client
+from helpers import intl_http
+from helpers.sources import uis_client
 from tools import serie_internacional as tool
 
 _DATA_URL = re.compile(r"https://api\.uis\.unesco\.org/api/public/data/indicators\?.*")

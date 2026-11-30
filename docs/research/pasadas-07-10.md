@@ -104,7 +104,7 @@ Catastro de Compañías, bloqueado por login, no automatizable.
 **SRI — un gap real más allá de `/datasets`.**
 `sri.gob.ec/estadisticas-generales-de-recaudacion-sri` es una página de
 "Estadísticas de Recaudación" separada de `/datasets` (ya cubierta por
-`helpers/sri_client.py`): reportes XLSX mensuales pre-agregados por
+`helpers/sources/sri_client.py`): reportes XLSX mensuales pre-agregados por
 impuesto/provincia/cantón y por actividad económica, actualizados cada
 mes (verificado con la edición de julio 2026), más una "Bitácora de
 control y registro estadístico", un ZIP de indicadores históricos (2025),
@@ -158,7 +158,7 @@ sesión/captcha; queda como pregunta abierta, no confirmado ni descartado.
 
 **SGR — hay un archivo histórico real fuera del snapshot ArcGIS ya
 integrado.** El sitio principal (`gestionderiesgos.gob.ec`, WordPress,
-separado del backend ArcGIS que ya usa `helpers/sgr_client.py`) tiene un
+separado del backend ArcGIS que ya usa `helpers/sources/sgr_client.py`) tiene un
 archivo de "Informes de Situación" (SITREP) 2016-2026 — terremotos,
 incendios forestales, temporada de lluvias, actividad volcánica — y una
 "Biblioteca" con mapas de amenaza/vulnerabilidad, rutas de evacuación por
@@ -231,7 +231,7 @@ dato ni descarga.
 **Contraloría — un ítem casi gratis, uno bloqueado por verificación de
 identidad, uno inalcanzable por ahora.** "Plan anual de control" usa el
 **mismo patrón `WFDescarga.aspx?id={id}&tipo=doc`** ya implementado en
-`helpers/contraloria_client.py` (ahí con `tipo=pesdoc`) — IDs confirmados
+`helpers/sources/contraloria_client.py` (ahí con `tipo=pesdoc`) — IDs confirmados
 para 2025 (`id=2812`) y 2024 (`id=2775`) — esfuerzo casi nulo, mismo
 cliente ya sirve. "Consulta de declaraciones patrimoniales" es un lookup
 real por funcionario, pero está detrás de verificación de identidad
@@ -928,7 +928,7 @@ menú de ningún seed) y corregir `_FILE_LINK_RE` para tolerar el doble
 slash real que usa el sitio (`.ec//documentos/...`), lo que llevó los
 archivos encontrados en esa página de 19 a 115.
 
-El censo sí necesitó cliente nuevo (`helpers/censo_client.py`) por dos
+El censo sí necesitó cliente nuevo (`helpers/sources/censo_client.py`) por dos
 problemas reales de host, ambos resueltos en `helpers/tls.py`/
 `helpers/csv_reader.py` en vez de en el cliente: el chain TLS de
 `www.censoecuador.gob.ec` verifica contra el almacén del SO pero no
@@ -1052,7 +1052,7 @@ tráfico de red (`window.fetch`/`XMLHttpRequest` hookeados desde
    exactamente ese número (y todos los meses siguientes) antes de
    confiar en él para nada más.
 
-**Resultado:** `helpers/sut_powerbi_client.py` +
+**Resultado:** `helpers/sources/sut_powerbi_client.py` +
 `list_sut_indicadores`/`get_sut_indicador_schema`/`query_sut_indicador`,
 un cliente genérico (no 8 clientes por-dashboard) que aplica a las 8
 dashboards por igual. Catálogo de campos por dashboard (descubierto en
@@ -1107,7 +1107,7 @@ vivo, sin adivinar):
   confirmado también `Function:4` = Min en la misma sesión (usado para
   "última fecha de carga"). Verificado en vivo con datos reales:
   REGISTRADOS enero-2023 = 26,033 personas. Ambos ahora en
-  `_MANUAL_CAMPOS` (`helpers/sut_powerbi_client.py`), fusionados con el
+  `_MANUAL_CAMPOS` (`helpers/sources/sut_powerbi_client.py`), fusionados con el
   descubrimiento automático — **los 8 dashboards de SUT quedan
   completamente cubiertos.**
 
@@ -1177,7 +1177,7 @@ widgets; no se recorrió el mega-menú completo de "Estadísticas" del
 sitio (bloqueado por un menú que solo se expande con JS, no con fetch
 crudo) — es razonable esperar más páginas con el mismo patrón sin
 descubrir todavía. Pendiente de construir: un cliente
-(`helpers/bce_indicadores_diarios_client.py` o similar) que parsee estos
+(`helpers/sources/bce_indicadores_diarios_client.py` o similar) que parsee estos
 JSON directamente — sin necesidad de ningún truco de scraping, el mismo
 nivel de esfuerzo que cualquier cliente basado en archivo estático de
 este proyecto (SIPA, Superbancos estático).
@@ -1221,7 +1221,7 @@ autoservicio, no fuentes de datos agregados — mismo patrón ya
 descartado para trámites individuales en otras instituciones (Fiscalía,
 inspecciones laborales). **Conclusión: no queda ningún dashboard o
 sección de datos sin explorar en `sut.trabajo.gob.ec`** más allá de los
-8 ya catalogados en `helpers/sut_powerbi_client.py`.
+8 ya catalogados en `helpers/sources/sut_powerbi_client.py`.
 
 ### ARCSA (Agencia Nacional de Regulación, Control y Vigilancia Sanitaria)
 
@@ -1421,7 +1421,7 @@ consultable. Confirma la sospecha de la Octava pasada, ahora con
 evidencia directa en vez de inferencia por ausencia de enlaces de
 descarga.
 
-Construido `helpers/cenace_client.py` (`get_cenace_tablero`) igual: el
+Construido `helpers/sources/cenace_client.py` (`get_cenace_tablero`) igual: el
 snapshot en sí es información real y sin duplicado en el resto del MCP
 (mezcla de generación eléctrica y demanda nacional en vivo). El HTML
 descargado con un GET plano (~260 KB) contiene:

@@ -1,4 +1,4 @@
-from helpers.gobec_client import _clean_html
+from helpers.sources.gobec_client import _clean_html
 
 
 def test_clean_html_unescapes_double_encoded_quotes():

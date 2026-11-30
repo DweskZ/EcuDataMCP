@@ -1,6 +1,6 @@
 import pytest
 
-from helpers import bce_precios_comex_client
+from helpers.sources import bce_precios_comex_client
 
 # Real markup fetched live 2026-09-02 from
 # https://contenido.bce.fin.ec/indices-de-precios-de-importacion/ (trimmed

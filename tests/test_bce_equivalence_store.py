@@ -1,6 +1,6 @@
 import json
 
-from helpers import bce_equivalence_store
+from helpers.sources import bce_equivalence_store
 
 
 def test_persist_review_map_keeps_latest_copy(tmp_path, monkeypatch):

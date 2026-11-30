@@ -219,7 +219,7 @@ reemplaza por completo la cobertura actual de `detect_series_pattern`/
 cacao vía MPCEIP: es la fuente real y mucho más rica para todo lo
 agropecuario.
 
-**Integrado 2026-08-29** (`helpers/sipa_client.py`,
+**Integrado 2026-08-29** (`helpers/sources/sipa_client.py`,
 `tools/list_sipa_modulos.py`, `tools/get_sipa_modulo_archivos.py`). No solo
 el módulo económico tiene descargas directas — los otros tres
 ("estadisticas-productivas", "estadisticas-social",
@@ -303,7 +303,7 @@ de cada trimestre, visibles en el HTML de la página). Probablemente el
 hallazgo más *inmediatamente accionable* de toda la investigación — sin
 JS, sin login, sin captcha, datos estructurados de verdad.
 
-**Integrado 2026-08-29** (`helpers/contraloria_client.py`,
+**Integrado 2026-08-29** (`helpers/sources/contraloria_client.py`,
 `tools/list_contraloria_informes.py`, `tools/get_contraloria_informe.py`).
 El `id`/`tipo` de cada trimestre se scrapea en vivo desde
 `contraloria.gob.ec/Portal/24287` (no hardcodeado, a diferencia de SIPA —

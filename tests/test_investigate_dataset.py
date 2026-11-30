@@ -2,8 +2,8 @@ import asyncio
 
 from mcp.server.mcpserver import MCPServer
 
-from helpers import ckan_client
 from helpers.preview_dispatch import PREVIEW_DISPATCH
+from helpers.sources import ckan_client
 from helpers.user_agent import USER_AGENT
 from tools import investigate_dataset as investigate_dataset_module
 from tools.investigate_dataset import register_investigate_dataset_tool
@@ -146,7 +146,7 @@ async def test_investigate_dataset_lets_download_own_its_session(monkeypatch):
 
 
 async def test_investigate_dataset_bounds_content_type_sniffs(monkeypatch):
-    from helpers import ckan_client
+    from helpers.sources import ckan_client
 
     resources = [
         # "HTML" with no extension is UNKNOWN to classify_resource_format (an

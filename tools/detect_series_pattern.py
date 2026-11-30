@@ -6,13 +6,13 @@ from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import CallToolResult
 
-from helpers import ckan_client
 from helpers.csv_reader import sniff_content_type
 from helpers.format_out import render_structured
 from helpers.geo_proxy import proxy_for
 from helpers.logging import log_tool
 from helpers.preview_dispatch import preview_by_kind
 from helpers.result_types import ResultadoFicha
+from helpers.sources import ckan_client
 from helpers.text_utils import strip_accents
 from helpers.tool_errors import tool_errors
 from helpers.tool_meta import READ_ONLY

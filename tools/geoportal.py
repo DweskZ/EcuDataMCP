@@ -6,7 +6,7 @@ sampler with identical result shapes. `fuente` now picks the geoportal;
 each layer carries `capa`, the id get_capa_geo_datos takes (INAMHI's
 workspace-qualified name, MAG's categoria/store/name triple, a short curated
 id for the ArcGIS sources). ARCONEL and CELEC are ArcGIS REST services
-(helpers/arcgis_client.py) whose layers are mostly tables, so for them
+(helpers/sources/arcgis_client.py) whose layers are mostly tables, so for them
 get_capa_geo_datos also takes a `filtro` and an `offset` and returns up to
 500 rows, or server-side sums with `sumar`/`agrupar`.
 """
@@ -16,16 +16,16 @@ from typing import Annotated, Any, Literal
 from mcp.server.mcpserver import MCPServer
 from mcp.types import CallToolResult
 
-from helpers import (
+from helpers.format_out import render_structured
+from helpers.logging import log_tool
+from helpers.result_types import ResultadoBusqueda, ResultadoTabla
+from helpers.sources import (
     arcgis_client,
     igm_client,
     inamhi_client,
     maate_client,
     sipa_geoportal_client,
 )
-from helpers.format_out import render_structured
-from helpers.logging import log_tool
-from helpers.result_types import ResultadoBusqueda, ResultadoTabla
 from helpers.tool_errors import tool_errors
 from helpers.tool_meta import READ_ONLY
 

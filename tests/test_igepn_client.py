@@ -2,8 +2,8 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from helpers import igepn_client
 from helpers.cache import TtlCache
+from helpers.sources import igepn_client
 
 SAMPLE_CSV = (
     "latitude,longitude,mag,depth,time,status,id,place\n"

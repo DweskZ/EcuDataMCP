@@ -1,8 +1,9 @@
 import httpx
 import pytest
 
-from helpers import http_client, sercop_client
+from helpers import http_client
 from helpers.cache import TtlCache
+from helpers.sources import sercop_client
 
 
 @pytest.fixture(autouse=True)

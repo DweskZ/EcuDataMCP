@@ -1,4 +1,4 @@
-"""Stand-in for helpers.supercias_detached_launch in the real-WMI test.
+"""Stand-in for helpers.sources.supercias_detached_launch in the real-WMI test.
 
 Same command line (ENV_FILE LOG_FILE) and the same duty of deleting the env
 file, but it just sleeps instead of running a build.

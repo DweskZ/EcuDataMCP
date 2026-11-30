@@ -6,7 +6,7 @@ into rows). Same two steps, and the rows share a core -- page, date text,
 time blocks, sectors -- plus location fields (EEQ: substation; Centrosur:
 province/canton/zone). `distribuidora` now picks the utility. Emelnorte,
 ElecGalápagos and EEASA joined with their routine maintenance notices
-(helpers/cortes_programados_client.py): one notice is one `archivo`, and
+(helpers/sources/cortes_programados_client.py): one notice is one `archivo`, and
 its rows add `motivo`.
 """
 
@@ -15,14 +15,10 @@ from typing import Annotated, Any, Literal
 from mcp.server.mcpserver import MCPServer
 from mcp.types import CallToolResult
 
-from helpers import (
-    centrosur_cortes_client,
-    cortes_programados_client,
-    eeq_cortes_client,
-)
 from helpers.format_out import render_structured
 from helpers.logging import log_tool
 from helpers.result_types import ResultadoBusqueda, ResultadoTabla
+from helpers.sources import centrosur_cortes_client, cortes_programados_client, eeq_cortes_client
 from helpers.tool_errors import tool_errors
 from helpers.tool_meta import READ_ONLY
 

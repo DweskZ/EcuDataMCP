@@ -38,7 +38,7 @@ fechados desde la primera página de cada PDF: `desconexion-30-31-01-1-`,
 anterior, no 2024 como sugerían los slugs); `22-abril`, `23-04-2024`,
 `25-04-2024`, `26-04-2024`, `29_04_2024`, `30_04_2024`, `21-06-2024`,
 `23-al-29-09-24`, `04-al-06-oct`, `25-27`, `mf-09-10-nov`. Quedan como
-lista semilla fija en `helpers/eeq_cortes_client.py`; probablemente hay
+lista semilla fija en `helpers/sources/eeq_cortes_client.py`; probablemente hay
 huecos (p. ej. 1-22 de septiembre y 7-13 de octubre de 2024).
 
 **TLS:** `www.eeq.com.ec` no envía el intermedio Sectigo DV R36 — mismo
@@ -114,7 +114,7 @@ segunda red de seguridad, nunca datos repetidos. Tamaños reales de
 `ConnectTimeout` ocurrió durante la prueba. Un reporte de 6 páginas ronda
 el minuto — el cliente necesita timeouts generosos y caché larga.
 
-**Construido (mismo día):** `helpers/arconel_reportes_client.py` +
+**Construido (mismo día):** `helpers/sources/arconel_reportes_client.py` +
 `list_arconel_reportes` / `get_arconel_reporte`. Probado en vivo:
 "Balance Energía" 2023/Todos → 240 filas (20 distribuidoras × 12 meses),
 6 páginas, `completo`, ~11 s; "Medidores Catastro" 2024/enero con
@@ -139,7 +139,7 @@ construirlo:
 ## Trigésimo tercera pasada — PDFs de cortes de EEQ convertidos a filas (2026-09-25)
 
 Ítem A6 del alcance "módulos de luz": pasar de "lista de PDFs" a "¿cuándo
-estuvo sin luz tal barrio?". Construido `helpers/eeq_cortes_pdf.py` +
+estuvo sin luz tal barrio?". Construido `helpers/sources/eeq_cortes_pdf.py` +
 `get_eeq_cortes_horarios`.
 
 **Por qué no alcanza el texto plano:** los PDFs son láminas diseñadas, no
@@ -185,7 +185,7 @@ Centrosur (otro diseño, no revisado).
 
 ## Trigésimo cuarta pasada — PDFs de cortes de Centrosur convertidos a filas (2026-09-25)
 
-Segundo paso de A6, tras EEQ. `helpers/centrosur_cortes_pdf.py` +
+Segundo paso de A6, tras EEQ. `helpers/sources/centrosur_cortes_pdf.py` +
 `get_centrosur_cortes_horarios`.
 
 **El archivo real es chico y heterogéneo** (los 8 PDFs que lista
@@ -666,7 +666,7 @@ httpx.
   paginable. La búsqueda recorre toda la biblioteca (contratos, hojas de
   vida, imágenes), así que cada sección del cliente combina varios términos
   con un filtro por nombre de archivo.
-- Secciones construidas (`helpers/ministerio_energia_client.py`, expuestas
+- Secciones construidas (`helpers/sources/ministerio_energia_client.py`, expuestas
   como `fuente="energia"` de `list_archivo_secciones`):
   - `estadistica_hidrocarburos` (34 archivos): estadística hidrocarburífera
     de crudo y derivados, resúmenes, 2002-2024 con huecos (no aparecen 2012,
@@ -727,7 +727,7 @@ Objetivo: datos abiertos de siniestros de la Agencia Nacional de Tránsito.
   anuarios "Estadísticas de Transporte" 2017-2023. Cada entrada trae
   resultados y nota técnica (PDF), tabulados (XLSX), CSV (ZIP), microdatos
   SPSS (ZIP), datos abiertos (ZIP), diccionario (XLSX) y sintaxis.
-- Implementado en `helpers/ant_client.py` + `tools/search_siniestros_ant.py`:
+- Implementado en `helpers/sources/ant_client.py` + `tools/search_siniestros_ant.py`:
   reutiliza `inec_client` y `ckan_client`, sin scraping nuevo. Si la ANT
   vuelve a ser accesible, valdría añadir su visor/estadísticas como tercera
   fuente.
@@ -780,7 +780,7 @@ abierta leerlos con `pyreadstat` si hay demanda, dependencia nueva.
 
 Ambas publican sus estadísticas históricas como enlaces directos a XLS/XLSX,
 sin login ni CAPTCHA, y responden con el User-Agent del proyecto. Código:
-`helpers/bvg_client.py`, `helpers/bvq_client.py`, `helpers/bolsas_common.py`;
+`helpers/sources/bvg_client.py`, `helpers/sources/bvq_client.py`, `helpers/sources/bolsas_common.py`;
 expuestas como `fuente="bvg"` y `fuente="bvq"` en `list_archivo_secciones` /
 `get_archivo_seccion`.
 
@@ -892,7 +892,7 @@ publica SDMX 3.0, no probado; Comtrade con clave de suscripción (sin tope de
 
 Se cierra el pendiente "Consejo de la Judicatura — Portal de Estadística Judicial"
 (ver Vigésimo tercera pasada) reutilizando el protocolo Power BI del SUT
-(`helpers/sut_powerbi_client.py`, Décima pasada).
+(`helpers/sources/sut_powerbi_client.py`, Décima pasada).
 
 - Cada página `fsweb.funcionjudicial.gob.ec/estadisticas/<nombre>.html` incrusta un
   `<iframe src="https://app.powerbi.com/view?r=<base64>">`; el base64 decodifica a

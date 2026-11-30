@@ -3,10 +3,10 @@ from typing import Annotated, Literal
 from mcp.server.mcpserver import MCPServer
 from mcp.types import CallToolResult
 
-from helpers.biinec_extras import BIINEC_URL, search_extras
 from helpers.format_out import render_structured
 from helpers.logging import log_tool
 from helpers.result_types import ResultadoBusqueda
+from helpers.sources.biinec_extras import BIINEC_URL, search_extras
 from helpers.tool_errors import tool_errors
 from helpers.tool_meta import READ_ONLY
 

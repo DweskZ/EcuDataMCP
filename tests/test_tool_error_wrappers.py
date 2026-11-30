@@ -6,7 +6,7 @@ import pytest
 from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 
-from helpers import (
+from helpers.sources import (
     aviacion_client,
     cenace_client,
     iess_client,

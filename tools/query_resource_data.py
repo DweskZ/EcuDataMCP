@@ -6,11 +6,11 @@ from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import CallToolResult
 
-from helpers import ckan_client
 from helpers.csv_reader import format_table
 from helpers.format_out import render_structured
 from helpers.logging import log_tool
 from helpers.result_types import ResultadoTabla
+from helpers.sources import ckan_client
 from helpers.tool_errors import tool_errors
 from helpers.tool_meta import READ_ONLY
 

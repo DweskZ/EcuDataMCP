@@ -1,6 +1,6 @@
 import pytest
 
-from helpers import arconel_reportes_client as client
+from helpers.sources import arconel_reportes_client as client
 
 # Fixtures below are trimmed but structurally faithful copies of what
 # reportes.arconel.gob.ec returned on 2026-09-25: the MS AJAX delta format,

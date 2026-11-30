@@ -1,9 +1,9 @@
 import pytest
 from fpdf import FPDF
 
-from helpers import centrosur_cortes_client, centrosur_cortes_pdf
-from helpers.centrosur_cortes_pdf import _split_place, parse_pdf
-from helpers.eeq_cortes_pdf import parse_horario
+from helpers.sources import centrosur_cortes_client, centrosur_cortes_pdf
+from helpers.sources.centrosur_cortes_pdf import _split_place, parse_pdf
+from helpers.sources.eeq_cortes_pdf import parse_horario
 
 # Synthetic PDFs reproducing the positions and font sizes measured on the
 # real Centrosur files (Oct 2023 tables, Apr 2024 infographic).

@@ -31,7 +31,7 @@ hallazgos y callejones sin salida detrás de cada fila) y
 - `prompts/`, `resources/` — prompts y recursos MCP.
 - `scripts/` — mantenimiento: `smoke_e2e.py` y el
   wrapper de la base de Supercías (la construcción vive en
-  `helpers/supercias_financials_build.py` para que las instalaciones
+  `helpers/sources/supercias_financials_build.py` para que las instalaciones
   PyPI/MCPB, sin `scripts/`, también puedan ejecutarla).
 - Los datos escritos en tiempo de ejecución (base de Supercías, snapshots
   del BCE) van a `helpers/paths.data_dir()`: `data/` en un clon, el
@@ -51,7 +51,7 @@ uv run python main.py --transport stdio  # transporte stdio
 uv run pytest                            # tests
 uv run ruff check .                      # lint
 uv run ruff format .                     # formato (CI corre --check)
-uv run python -m helpers.supercias_financials_build  # reconstruir la base de Supercías
+uv run python -m helpers.sources.supercias_financials_build  # reconstruir la base de Supercías
 ```
 
 ## Convenciones

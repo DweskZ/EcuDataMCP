@@ -3,7 +3,7 @@ import socket
 
 import pytest
 
-from helpers import gremios_client, sut_powerbi_client
+from helpers.sources import gremios_client, sut_powerbi_client
 
 
 @pytest.fixture(autouse=True)

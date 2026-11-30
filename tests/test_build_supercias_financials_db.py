@@ -5,7 +5,7 @@ from pathlib import Path
 import httpx
 import pytest
 
-from helpers import supercias_financials_build as build_script
+from helpers.sources import supercias_financials_build as build_script
 
 
 def _valid_db(path: Path) -> None:
@@ -179,7 +179,7 @@ def test_check_not_shrunk_rejects_sharp_drop(tmp_path):
 
 @pytest.fixture
 def isolated_state(tmp_path, monkeypatch):
-    from helpers import supercias_financials
+    from helpers.sources import supercias_financials
 
     monkeypatch.setattr(supercias_financials, "DB_PATH", tmp_path / "data" / "financials.sqlite3")
     return supercias_financials

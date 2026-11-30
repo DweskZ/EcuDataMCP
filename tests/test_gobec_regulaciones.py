@@ -3,7 +3,7 @@ import asyncio
 import httpx
 import pytest
 
-from helpers import gobec_client
+from helpers.sources import gobec_client
 
 
 @pytest.mark.asyncio

@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from helpers import arconel_publicaciones_client as client
+from helpers.sources import arconel_publicaciones_client as client
 
 _DM = "https://arconel.gob.ec/wp-content/plugins/download-monitor/download.php"
 _UP = "https://arconel.gob.ec/wp-content/uploads/downloads"
