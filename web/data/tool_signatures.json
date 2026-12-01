@@ -1025,7 +1025,7 @@
     "description": "Documents in one IESS collection with direct links. anio is required for informes_auditoria.",
     "summary": "List one IESS (Instituto Ecuatoriano de Seguridad Social) document collection's actual documents, each resolved to a direct download URL, título, and formato. Call list_catalogo(fuente='iess') first to see what years/counts each collection has.",
     "args_doc": {
-      "coleccion": "\"boletines\" (Boletines Estadísticos, annual, 1978- 2024 confirmed), \"estudios_actuariales\" (actuarial valuation studies per fund, published only for a handful of years so far), or \"informes_auditoria\" (audit reports, 2007-2026 confirmed, folders by year).",
+      "coleccion": "\"boletines\" (Boletines Estadísticos, annual, 1978- 2024 confirmed), \"estudios_actuariales\" (actuarial valuation studies per fund, sets for 2010, 2013, 2018, 2020, 2022 and 2024 confirmed), or \"informes_auditoria\" (audit reports, 2007-2026 confirmed, folders by year).",
       "anio": "Filter to one year. REQUIRED for \"informes_auditoria\" (a year can hold up to ~42 documents, each needing its own detail-page fetch to resolve — there's no cheap \"all years\" call). Optional for the other two collections, which are small enough to always resolve in full.",
       "query": "Free text matched (accent-insensitive) against título (and descripción/grupo where the collection has one).",
       "format": "text | json"
