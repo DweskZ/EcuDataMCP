@@ -1,6 +1,6 @@
 {
-  "extracted_at": "2026-11-23",
-  "server_version": "0.15.0",
+  "extracted_at": "2026-11-30",
+  "server_version": "0.15.3",
   "answers": [
     {
       "id": "pasaporte",
@@ -13,7 +13,7 @@
     {
       "id": "sismos",
       "question": "Were there any strong earthquakes in Ecuador this week?",
-      "answer": "The strongest within Ecuadorian territory was magnitude 5.1, 19.3 km from Duran (Guayas), on November 19 at 00:49, at a depth of 75.4 km. There was also a 3.5 near Riobamba (Chimborazo).",
+      "answer": "The strongest within Ecuadorian territory was magnitude 4.2, 5.6 km from Jipijapa (Manabi), on November 24 at 16:40, at a depth of 21.9 km. There was also a 3.7 near Quininde (Esmeraldas).",
       "tools": ["search_sismos"],
       "source": "IG-EPN · seismic catalog",
       "url": "https://www.igepn.edu.ec/portal/eventos/www/events.csv"
@@ -24,7 +24,8 @@
       "answer": "In 2025, remittances reached US$ 7,728 million, 18.2% more than in 2024 (US$ 6,540 million). In the second quarter of 2026, US$ 2,041 million arrived.",
       "tools": ["search_indicadores_bce", "get_indicador_bce"],
       "source": "Central Bank of Ecuador · Balance of payments",
-      "url": "https://contenido.bce.fin.ec/"
+      "url": "https://contenido.bce.fin.ec/",
+      "extracted_at": "2026-11-23"
     },
     {
       "id": "favorita",
@@ -47,7 +48,7 @@
     {
       "id": "cortes-luz",
       "question": "Are there scheduled power outages in Ambato or Puyo?",
-      "answer": "Yes, 5 active notices. For example: Tuesday, November 24, from 09:00 to 13:00, in Provincia: Pastaza, Cantón: Pastaza, Parroquia: Puyo, Barrio: Recreo, Calle Edwar Travez Ruiz y Anturios; Tuesday, November 24, from 10:00 to 14:00, in Sector Cunchibamba Salida a Píllaro, Ingreso a Yambo, Chasoaló.",
+      "answer": "Yes, 4 active notices. For example: Tuesday, December 1, from 09:00 to 12:00, in Huapante, Cardo Santo, Yatchi, Andahualo del Cantón Píllaro; Tuesday, December 1, from 09:00 to 13:00, in the El Recreo neighborhood.",
       "tools": ["search_cortes", "get_cortes_horarios"],
       "source": "EEASA · scheduled works",
       "url": "https://www.eeasa.com.ec/trabajos-programados/"

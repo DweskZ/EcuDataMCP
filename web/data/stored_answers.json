@@ -1,6 +1,6 @@
 {
-  "extracted_at": "2026-11-23",
-  "server_version": "0.15.0",
+  "extracted_at": "2026-11-30",
+  "server_version": "0.15.3",
   "answers": [
     {
       "id": "pasaporte",
@@ -13,7 +13,7 @@
     {
       "id": "sismos",
       "question": "¿Hubo temblores fuertes en Ecuador esta semana?",
-      "answer": "El más fuerte en territorio ecuatoriano fue de magnitud 5,1, a 19,3 km de Duran (Guayas), el 19 de noviembre a las 00:49, a 75,4 km de profundidad. También hubo uno de 3,5 cerca de Riobamba (Chimborazo).",
+      "answer": "El más fuerte en territorio ecuatoriano fue de magnitud 4,2, a 5,6 km de Jipijapa (Manabi), el 24 de noviembre a las 16:40, a 21,9 km de profundidad. También hubo uno de 3,7 cerca de Quininde (Esmeraldas).",
       "tools": ["search_sismos"],
       "source": "IG-EPN · catálogo sísmico",
       "url": "https://www.igepn.edu.ec/portal/eventos/www/events.csv"
@@ -24,7 +24,8 @@
       "answer": "En 2025 ingresaron US$ 7.728 millones en remesas, 18,2 % más que en 2024 (US$ 6.540 millones). En el segundo trimestre de 2026 llegaron US$ 2.041 millones.",
       "tools": ["search_indicadores_bce", "get_indicador_bce"],
       "source": "Banco Central del Ecuador · Balanza de pagos",
-      "url": "https://contenido.bce.fin.ec/"
+      "url": "https://contenido.bce.fin.ec/",
+      "extracted_at": "2026-11-23"
     },
     {
       "id": "favorita",
@@ -47,7 +48,7 @@
     {
       "id": "cortes-luz",
       "question": "¿Hay cortes de luz programados en Ambato o el Puyo?",
-      "answer": "Sí, 5 avisos vigentes. Por ejemplo: martes 24 de noviembre, de 09:00 a 13:00, en Provincia: Pastaza, Cantón: Pastaza, Parroquia: Puyo, Barrio: Recreo, Calle Edwar Travez Ruiz y Anturios; martes 24, de 10:00 a 14:00, en Sector Cunchibamba Salida a Píllaro, Ingreso a Yambo, Chasoaló.",
+      "answer": "Sí, 4 avisos vigentes. Por ejemplo: martes 1 de diciembre, de 09:00 a 12:00, en Huapante, Cardo Santo, Yatchi, Andahualo del Cantón Píllaro; martes 1, de 09:00 a 13:00, en el barrio El Recreo.",
       "tools": ["search_cortes", "get_cortes_horarios"],
       "source": "EEASA · trabajos programados",
       "url": "https://www.eeasa.com.ec/trabajos-programados/"
