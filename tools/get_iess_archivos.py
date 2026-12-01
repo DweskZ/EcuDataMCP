@@ -39,8 +39,8 @@ def register_get_iess_archivos_tool(mcp: MCPServer) -> None:
         Args:
             coleccion: "boletines" (Boletines Estadísticos, annual, 1978-
                 2024 confirmed), "estudios_actuariales" (actuarial
-                valuation studies per fund, published only for a handful of
-                years so far), or "informes_auditoria" (audit reports,
+                valuation studies per fund, sets for 2010, 2013, 2018, 2020,
+                2022 and 2024 confirmed), or "informes_auditoria" (audit reports,
                 2007-2026 confirmed, folders by year).
             anio: Filter to one year. REQUIRED for "informes_auditoria" (a
                 year can hold up to ~42 documents, each needing its own

@@ -190,6 +190,43 @@ async def test_list_estudios_actuariales_discovers_years_and_both_layouts(httpx_
     assert sin_ext["grupo"] == "Seguro de Riesgos del Trabajo"
 
 
+# 2022 and 2024 link the IVM valuation with an absolute href, next to
+# relative links for the other funds (copied from the live 2024 page).
+_ACT_INDEX_2024_HTML = """
+<html><body>
+<div><a href="https://www.iess.gob.ec/es/web/guest/estudios-actuariales-2024" target="_blank" class="enlace" rel="noopener noreferrer">Estudios<br />Actuariales 2024</a></div>
+</body></html>
+"""
+
+_ACT_2024_URL = "https://www.iess.gob.ec/es/web/guest/estudios-actuariales-2024"
+_ACT_2024_HTML = """
+<html><body>
+<h3> Seguro de Invalidez, Vejez y Muerte</h3>
+<ul><li>
+<a href="/documents/10162/45787792/Analisis_Revision_aprobacion_Estudio_Actuarial_Fondo_Invalidez_Vejez+_Muerte_Seguro_General_2024.pdf" target="_blank">Análisis, Revisión y Aprobación del Estudio Actuarial del Fondo de Invalidez, Vejez y Muerte del Seguro General Obligatorio</a>
+</li><li>
+<a href="https://www.iess.gob.ec/informacion/Estudios_Actuariales/IESS_IVM_estudio_actuarial_2024.pdf" target="_blank">Valuación Actuarial del Fondo del Seguro de Invalidez, Vejez y Muerte del Seguro General Obligatorio</a>
+</li></ul>
+</body></html>
+"""
+
+
+@pytest.mark.asyncio
+async def test_list_estudios_actuariales_keeps_absolute_links(httpx_mock):
+    httpx_mock.add_response(url=iess_client._ACT_INDEX_URL, html=_ACT_INDEX_2024_HTML)
+    httpx_mock.add_response(url=_ACT_2024_URL, html=_ACT_2024_HTML)
+
+    result = await iess_client.list_estudios_actuariales(anio=2024)
+
+    assert result["total"] == 2
+    urls = {d["url"] for d in result["documentos"]}
+    assert (
+        "https://www.iess.gob.ec/informacion/Estudios_Actuariales/IESS_IVM_estudio_actuarial_2024.pdf"
+        in urls
+    )
+    assert all(d["grupo"] == "Seguro de Invalidez, Vejez y Muerte" for d in result["documentos"])
+
+
 @pytest.mark.asyncio
 async def test_list_estudios_actuariales_unknown_anio_raises(httpx_mock):
     httpx_mock.add_response(url=iess_client._ACT_INDEX_URL, html=_ACT_INDEX_HTML)

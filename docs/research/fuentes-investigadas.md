@@ -482,6 +482,19 @@ de arriba:
   `informes_auditoria` — todos devuelven datos reales y URLs que resuelven
   a `documents/10162/...`.
 
+**Actualización 2026-12-01 (Estudios Actuariales):** el índice enlaza ahora
+**6 años** (2010, 2013, 2018, 2020, 2022 y 2024), no 4. El tool los recogió
+solo, porque los años se leen del índice. Pero la revisión encontró un bug
+real: las páginas de 2022 y 2024 enlazan la valuación del fondo IVM con URL
+absoluta (`https://www.iess.gob.ec/documents/10162/45787561/IESS_IVM_estudio_actuarial_2022.pdf`
+y `https://www.iess.gob.ec/informacion/Estudios_Actuariales/IESS_IVM_estudio_actuarial_2024.pdf`),
+y el regex solo aceptaba enlaces relativos. El tool listaba el informe de
+aprobación de IVM pero no la valuación misma. Corregido: ahora acepta ambos.
+Total en vivo: 71 documentos (8 en 2010, 12 en 2013, 13 en 2018, 14 en 2020,
+12 en 2022, 12 en 2024). Las dos valuaciones IVM pesan 12 MB (2022) y 21 MB
+(2024), ambas `Content-Type: application/pdf`, por encima del tope de 5 MB
+de `read_pdf`.
+
 ### SENESCYT / Educación Superior / MINEDEC
 
 Pedido explícitamente por Daniel. Datos de educación superior, becas,
