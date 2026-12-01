@@ -5,6 +5,17 @@
 89 tools in the default profile (one new, `get_tiempo_inamhi`). Fixes from a
 review of 0.15.3.
 
+- **`get_iess_archivos(coleccion="estudios_actuariales")` now returns the IVM
+  valuation for 2022 and 2024.** The year-page parser only accepted relative
+  links (`/documents/...`), and IESS links those two studies with an absolute
+  `https://www.iess.gob.ec/...` URL, so the main pension-fund valuation was
+  silently missing while its approval report was listed. Both kinds of link
+  are now read. The collection has 6 years (2010, 2013, 2018, 2020, 2022,
+  2024) and 71 documents, checked live on 2026-12-01; 2022 and 2024 were
+  already picked up from the index without a code change, only the notes
+  still said 4 years. The two IVM PDFs are 12 MB and 21 MB, above
+  `read_pdf`'s 5 MB cap.
+
 - **`search_capas_geo` / `get_capa_geo_datos`: the Municipality of Guayaquil's
   ArcGIS Online layers (`fuente="guayaquil"`).** 15 curated layers of the 331
   public services in the municipal organisation (`services7.arcgis.com`, org
