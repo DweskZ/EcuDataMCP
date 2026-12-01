@@ -2089,7 +2089,7 @@
 </summary>
 <div class="atlas-category-tools">
 
-<details class="atlas-tool" id="tool-get_iess_archivos" data-search="get_iess_archivos documentos de una colección del iess. lista los documentos reales de una colección del iess, cada uno resuelto a su url de descarga directa, título y formato. llama primero a list_catalogo(fuente='iess') para ver qué años y cantidades tiene disponible cada colección. coleccion &quot;boletines&quot; (anuales, 1978-2024 confirmados), &quot;estudios_actuariales&quot; (por fondo, solo algunos años) o &quot;informes_auditoria&quot; (2007-2026 confirmados, por año). anio filtra a un año. obligatorio para &quot;informes_auditoria&quot;. opcional para las otras dos colecciones. query texto libre contra el título (y descripción/grupo cuando la colección lo tiene), ignora tildes. format text | json">
+<details class="atlas-tool" id="tool-get_iess_archivos" data-search="get_iess_archivos documentos de una colección del iess. lista los documentos reales de una colección del iess, cada uno resuelto a su url de descarga directa, título y formato. llama primero a list_catalogo(fuente='iess') para ver qué años y cantidades tiene disponible cada colección. coleccion &quot;boletines&quot; (anuales, 1978-2024 confirmados), &quot;estudios_actuariales&quot; (por fondo; 2010, 2013, 2018, 2020, 2022 y 2024) o &quot;informes_auditoria&quot; (2007-2026 confirmados, por año). anio filtra a un año. obligatorio para &quot;informes_auditoria&quot;. opcional para las otras dos colecciones. query texto libre contra el título (y descripción/grupo cuando la colección lo tiene), ignora tildes. format text | json">
 <summary class="atlas-tool-summary">
 <code class="atlas-tool-name">get_iess_archivos</code>
 <span class="atlas-tool-desc">Documentos de una colección del IESS.</span>
@@ -2101,7 +2101,7 @@
 <thead><tr><th>Parámetro</th><th>Tipo</th><th>Default</th><th>Descripción</th></tr></thead>
 <tbody>
 
-<tr><td><code>coleccion</code></td><td><code>Literal[&#39;boletines&#39;, &#39;estudios_actuariales&#39;, &#39;informes_auditoria&#39;]</code></td><td><code>requerido</code></td><td>&#34;boletines&#34; (anuales, 1978-2024 confirmados), &#34;estudios_actuariales&#34; (por fondo, solo algunos años) o &#34;informes_auditoria&#34; (2007-2026 confirmados, por año).</td></tr>
+<tr><td><code>coleccion</code></td><td><code>Literal[&#39;boletines&#39;, &#39;estudios_actuariales&#39;, &#39;informes_auditoria&#39;]</code></td><td><code>requerido</code></td><td>&#34;boletines&#34; (anuales, 1978-2024 confirmados), &#34;estudios_actuariales&#34; (por fondo; 2010, 2013, 2018, 2020, 2022 y 2024) o &#34;informes_auditoria&#34; (2007-2026 confirmados, por año).</td></tr>
 
 <tr><td><code>anio</code></td><td><code>int | None</code></td><td><code>ninguno</code></td><td>Filtra a un año. Obligatorio para &#34;informes_auditoria&#34;. Opcional para las otras dos colecciones.</td></tr>
 

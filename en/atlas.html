@@ -2089,7 +2089,7 @@
 </summary>
 <div class="atlas-category-tools">
 
-<details class="atlas-tool" id="tool-get_iess_archivos" data-search="get_iess_archivos documents in one iess collection. lists one iess document collection's actual documents, each resolved to a direct download url, título, and formato. call list_catalogo(fuente='iess') first to see what years/counts each collection has. coleccion &quot;boletines&quot; (annual, 1978-2024 confirmed), &quot;estudios_actuariales&quot; (per fund, only a handful of years), or &quot;informes_auditoria&quot; (2007-2026 confirmed, by year). anio filter to one year. required for &quot;informes_auditoria&quot;. optional for the other two collections. query free text matched (accent-insensitive) against título and, where available, descripción/grupo. format text | json">
+<details class="atlas-tool" id="tool-get_iess_archivos" data-search="get_iess_archivos documents in one iess collection. lists one iess document collection's actual documents, each resolved to a direct download url, título, and formato. call list_catalogo(fuente='iess') first to see what years/counts each collection has. coleccion &quot;boletines&quot; (annual, 1978-2024 confirmed), &quot;estudios_actuariales&quot; (per fund; 2010, 2013, 2018, 2020, 2022 and 2024), or &quot;informes_auditoria&quot; (2007-2026 confirmed, by year). anio filter to one year. required for &quot;informes_auditoria&quot;. optional for the other two collections. query free text matched (accent-insensitive) against título and, where available, descripción/grupo. format text | json">
 <summary class="atlas-tool-summary">
 <code class="atlas-tool-name">get_iess_archivos</code>
 <span class="atlas-tool-desc">Documents in one IESS collection.</span>
@@ -2101,7 +2101,7 @@
 <thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>Description</th></tr></thead>
 <tbody>
 
-<tr><td><code>coleccion</code></td><td><code>Literal[&#39;boletines&#39;, &#39;estudios_actuariales&#39;, &#39;informes_auditoria&#39;]</code></td><td><code>required</code></td><td>&#34;boletines&#34; (annual, 1978-2024 confirmed), &#34;estudios_actuariales&#34; (per fund, only a handful of years), or &#34;informes_auditoria&#34; (2007-2026 confirmed, by year).</td></tr>
+<tr><td><code>coleccion</code></td><td><code>Literal[&#39;boletines&#39;, &#39;estudios_actuariales&#39;, &#39;informes_auditoria&#39;]</code></td><td><code>required</code></td><td>&#34;boletines&#34; (annual, 1978-2024 confirmed), &#34;estudios_actuariales&#34; (per fund; 2010, 2013, 2018, 2020, 2022 and 2024), or &#34;informes_auditoria&#34; (2007-2026 confirmed, by year).</td></tr>
 
 <tr><td><code>anio</code></td><td><code>int | None</code></td><td><code>none</code></td><td>Filter to one year. Required for &#34;informes_auditoria&#34;. Optional for the other two collections.</td></tr>
 
