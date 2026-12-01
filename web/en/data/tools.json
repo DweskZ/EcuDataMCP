@@ -2273,7 +2273,7 @@
             "name": "coleccion",
             "type": "Literal['boletines', 'estudios_actuariales', 'informes_auditoria']",
             "default": null,
-            "description": "\"boletines\" (annual, 1978-2024 confirmed), \"estudios_actuariales\" (per fund, only a handful of years), or \"informes_auditoria\" (2007-2026 confirmed, by year)."
+            "description": "\"boletines\" (annual, 1978-2024 confirmed), \"estudios_actuariales\" (per fund; 2010, 2013, 2018, 2020, 2022 and 2024), or \"informes_auditoria\" (2007-2026 confirmed, by year)."
           },
           {
             "name": "anio",

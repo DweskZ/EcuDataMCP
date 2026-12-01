@@ -10,10 +10,10 @@ document-library engine (`document_library_display`) under
   rows — the archive is paginated (`cur2`/`delta2` query params) and a
   second page holds 6 more, back to "BOLETIN ESTADISTICO 01" (1978).
 - **Estudios Actuariales** (`iess.gob.ec/estudios-actuariales/`) — actuarial
-  valuation studies. The index page currently links **4** year sets (2010,
-  2013, 2018, 2020) — discovered by parsing the page's own
-  "Estudios/Actuariales YYYY" links, never hardcoded, so a year IESS adds or
-  removes later is picked up automatically. Confusingly, the "2013" label
+  valuation studies. The index page links **6** year sets (2010, 2013, 2018,
+  2020, 2022, 2024; 71 documents, checked live 2026-12-01) — discovered by
+  parsing the page's own "Estudios/Actuariales YYYY" links, never hardcoded,
+  so 2022 and 2024 appeared without a code change. Confusingly, the "2013" label
   points at the *base* `estudios-actuariales` URL (no year suffix) rather
   than an `-2013` URL — that URL pattern simply doesn't exist for 2013 (a
   live check of `-2007` through `-2025` found only `-2010`/`-2018`/`-2020`
@@ -21,7 +21,9 @@ document-library engine (`document_library_display`) under
   handled: 2018/2020 (and the 2013 base page) link straight to
   `documents/10162/<folder>/<file>`; 2010 instead uses an entirely
   different static path, `iess.gob.ec/informacion/Estudios_Actuariales_2010/
-  <file>.pdf` — not the Liferay pattern at all.
+  <file>.pdf` — not the Liferay pattern at all. Links on a year page may be
+  relative or absolute: 2022 and 2024 link the IVM valuation as an absolute
+  `https://www.iess.gob.ec/...` URL, both are accepted.
 - **Informes de Auditoría** (`iess.gob.ec/es/informes-de-auditoria`) —
   internal/governmental audit reports. Three levels: an index page listing
   one Liferay folder per year (portlet `vu7F`, **2007-2026 confirmed live,
@@ -298,9 +300,12 @@ _ACT_YEAR_LINK_RE = re.compile(
 # (documents/10162/<folder>/<file>, extension optional -- see module
 # docstring) and 2010's own static path (informacion/Estudios_Actuariales_
 # 2010/<file>.pdf). Neither goes through a Liferay view page first --
-# unlike Boletines/Auditoría, these ARE the final links already.
+# unlike Boletines/Auditoría, these ARE the final links already. The href
+# may be relative or absolute: 2022 and 2024 link their IVM valuation as
+# https://www.iess.gob.ec/..., and a relative-only pattern silently dropped it.
 _ACT_DOC_RE = re.compile(
-    r'href="(?P<url>/(?:documents/10162|informacion)/[^"]+)"[^>]*>(?P<titulo>[^<]*)</a>'
+    r'href="(?P<url>(?:https?://www\.iess\.gob\.ec)?/(?:documents/10162|informacion)/[^"]+)"'
+    r"[^>]*>(?P<titulo>[^<]*)</a>"
 )
 _ACT_GROUP_RE = re.compile(r"<h3[^>]*>([^<]*)</h3>")
 
@@ -389,9 +394,9 @@ async def list_estudios_actuariales(anio: int | None = None, query: str = "") ->
     Riesgos del Trabajo, Seguro Social Campesino, Cesantía, Desempleo).
 
     The set of available years is discovered live from the index page, not
-    hardcoded — IESS has published complete sets for 2010, 2013, 2018, and
-    2020 as of this writing, but a year added later would show up here
-    without a code change.
+    hardcoded — IESS has published sets for 2010, 2013, 2018, 2020, 2022 and
+    2024 as of 2026-12-01, and a year added later shows up here without a
+    code change.
 
     Args:
         anio: Only return documents from this year's set (see años_disponibles
