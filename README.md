@@ -6,6 +6,7 @@ Sitio: [https://dweskz.github.io/EcuDataMCP/](https://dweskz.github.io/EcuDataMC
 [![Python 3.11+](https://img.shields.io/badge/python-3.11+-blue.svg)](https://www.python.org/downloads/)
 [![MCP](https://img.shields.io/badge/MCP-compatible-green.svg)](https://modelcontextprotocol.io)
 [![M8ven Score](https://m8ven.ai/badge/mcp/dweskz-ecudatamcp-17jahx?v=c8c29e44e138a60f6dea98c5659828a5)](https://m8ven.ai/mcp/dweskz-ecudatamcp-17jahx)
+[![EcuDataMCP en Glama](https://glama.ai/mcp/servers/DweskZ/EcuDataMCP/badges/score.svg)](https://glama.ai/mcp/servers/DweskZ/EcuDataMCP)
 
 <!-- mcp-name: io.github.DweskZ/ecudatamcp -->
 
@@ -93,6 +94,10 @@ Este MCP unifica fuentes gubernamentales en un solo servidor:
 ---
 
 ## Conecta tu chatbot al servidor MCP
+
+Para probarlo antes de instalarlo, abre [EcuDataMCP en Glama](https://glama.ai/mcp/servers/DweskZ/EcuDataMCP).
+Ahí puedes ver sus herramientas y su puntaje de calidad, y probarlo en línea
+con el [MCP Inspector](https://glama.ai/mcp/inspector).
 
 ### Claude Desktop
 
