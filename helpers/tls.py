@@ -104,6 +104,9 @@ _OS_TRUST_HOST_SUFFIXES = (
     "eeq.com.ec",
     "arconel.gob.ec",
     "evaluacion.gob.ec",
+    # SIPA's 2026-12-03 smoke test reported a missing local issuer. Retry
+    # with the existing intermediates; the issuer still has to verify.
+    "sipa.agricultura.gob.ec",
 )
 
 _INTERMEDIATE_BUNDLE_PATH = (

@@ -1,3 +1,5 @@
+import ssl
+
 import httpx
 import pytest
 
@@ -5,6 +7,35 @@ from helpers import http_client
 from helpers.cache import TtlCache
 
 URL = "https://fuente.example.test/api"
+
+
+@pytest.mark.asyncio
+async def test_sipa_certificate_failure_retries_with_verified_context(monkeypatch):
+    url = "https://sipa.agricultura.gob.ec/index.php/resumen-de-indicadores/2024"
+    original = object()
+    fallback = object()
+    calls = []
+
+    class FallbackClient:
+        async def __aenter__(self):
+            return fallback
+
+        async def __aexit__(self, *args):
+            pass
+
+    monkeypatch.setattr(http_client, "os_trust_client", lambda url: FallbackClient())
+
+    async def attempt(client):
+        calls.append(client)
+        if client is original:
+            try:
+                raise ssl.SSLCertVerificationError("unable to get local issuer certificate")
+            except ssl.SSLCertVerificationError as exc:
+                raise httpx.ConnectError("TLS failed") from exc
+        return b"page"
+
+    assert await http_client.with_tls_fallback(url, original, attempt) == b"page"
+    assert calls == [original, fallback]
 
 
 @pytest.fixture(autouse=True)
