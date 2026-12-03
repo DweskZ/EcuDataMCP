@@ -2236,6 +2236,49 @@
         "long_description": "Agrupa las filas de un archivo de texto delimitado completo y suma sus columnas numéricas. read_zip_member y preview_resource_data leen solo los primeros 5 MB de un archivo, así que un total sobre un archivo de 5 a 30 MB dejaría filas fuera; este tool lo baja entero y devuelve una fila por grupo con los valores del grupo, el número de filas (`filas`) y la suma de cada columna, más los totales sobre todas las filas que cumplen los filtros. Los nombres de columna se emparejan sin mayúsculas ni tildes (AÑO, año y ano son la misma). El delimitador (coma, `|`, `;` o tabulador) y la codificación (UTF-8 con o sin BOM, o Windows 1252) se detectan; los números pueden traer coma decimal (\"1234,56\") o punto, y una coma suelta es decimal (\"1,234\" es 1,234). Las celdas vacías y las que no son número quedan fuera de las sumas y se cuentan en `celdas_vacias` y `celdas_no_numericas`. Las sumas son exactas (`Decimal`). Un archivo de más de 30 MB se rechaza en vez de sumarlo incompleto; una hoja de cálculo se lee con read_zip_member. Para un CSV dentro de un .zip se pasa el .zip en url y el nombre del archivo en member (list_zip_contents los lista): se descomprime mientras se lee, así que sirve un miembro de cientos de MB (el RUC de Pichincha del SRI pesa 156 MB comprimido y 740 MB de texto), hasta 300 MB comprimido, 2 GB descomprimido y 3 minutos de lectura; uno mayor se rechaza. Un servidor que no puede enviar un trozo del .zip lo baja entero primero, y eso suma tiempo. Ejemplo: los CSV de ventas del SRI (search_archivos con fuente=\"sri_datasets\" y query=\"ventas\"; ~5,5 MB por año, 2017-2026) con group_by=\"PROVINCIA\" y sum_columns=\"TOTAL_VENTAS,TOTAL_COMPRAS\"; filters_json='{\"MES\": [1, 2, 3]}' da el primer trimestre y group_by=\"MES\" el año por mes. Los nombres de columna cambian entre años (VENTAS_NETAS_TARIFA_12 en 2018, VENTAS_NETAS_TARIFA_GRAVADA en 2026): si uno no se encuentra, la respuesta lista las columnas del archivo."
       },
       {
+        "name": "get_download_script",
+        "description": "Para un archivo demasiado grande para el MCP (más de 5 MB, o un CSV completo dentro de un .zip): su tamaño, los archivos del .zip y un script listo en R o Python que lo baja, descomprime el archivo de datos y lo lee.",
+        "params": [
+          {
+            "name": "url",
+            "type": "str",
+            "default": "''",
+            "description": "URL directa del archivo (de search_archivos, get_inec_publicacion_archivos, list_dataset_resources...)."
+          },
+          {
+            "name": "resource_id",
+            "type": "str",
+            "default": "''",
+            "description": "UUID de un recurso CKAN, en vez de url."
+          },
+          {
+            "name": "source",
+            "type": "ckan_client.CkanSource",
+            "default": "'nacional'",
+            "description": "Portal CKAN del resource_id: nacional (default), cuenca, latacunga o iadb."
+          },
+          {
+            "name": "member",
+            "type": "str",
+            "default": "''",
+            "description": "Archivo dentro del .zip que se lee; \"\" elige el de datos."
+          },
+          {
+            "name": "language",
+            "type": "Literal['r', 'python']",
+            "default": "'r'",
+            "description": "r (default) | python"
+          },
+          {
+            "name": "format",
+            "type": "Literal['text', 'json']",
+            "default": "'text'",
+            "description": "text | json"
+          }
+        ],
+        "long_description": "El MCP no puede pasar a la conversación un archivo de decenas de MB: download_resource se detiene en 5 MB, read_zip_member muestra solo los primeros 5 MB de un CSV y aggregate_csv devuelve totales, no filas. Este tool lee solo metadatos (el tamaño en las cabeceras y, para un .zip, la lista de archivos vía HTTP Range) y devuelve un script para correr en la computadora de la persona: baja el archivo a data/raw/, extrae el archivo de datos, borra el .zip y lo lee (R con readr, que adivina separador y codificación, o readxl; Python con polars, UTF-8 o Windows-1252 y separador detectado). Pensado para los balances_* de Supercías y los microdatos del INEC. Un archivo que no es CSV/TSV/TXT ni XLSX/XLS solo se descarga."
+      },
+      {
         "name": "read_pdf",
         "description": "Extrae texto de un documento PDF en una URL directa.",
         "params": [
