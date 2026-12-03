@@ -598,6 +598,7 @@ def _all_fuentes() -> dict:
                     "list_zip_contents",
                     "read_zip_member",
                     "aggregate_csv",
+                    "get_download_script",
                 ],
             },
         ]

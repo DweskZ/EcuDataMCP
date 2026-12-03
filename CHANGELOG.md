@@ -2,8 +2,29 @@
 
 ## Unreleased
 
-89 tools in the default profile (one new, `get_tiempo_inamhi`). Fixes from a
-review of 0.15.3.
+90 tools in the default profile (two new, `get_tiempo_inamhi` and
+`get_download_script`). Fixes from a review of 0.15.3.
+
+- **`get_download_script`: a ready R or Python script for a file too big for
+  the MCP.** A Supercías `balances_*` ZIP holds a CSV of 30 to 80 MB, and
+  none of the existing tools could hand it over: `download_resource` stops
+  at 5 MB, `read_zip_member` shows only a CSV's first 5 MB, and
+  `aggregate_csv` returns totals, not rows. The new tool reads only
+  metadata (the size from the response headers and, for a .zip, the member
+  list via HTTP Range) and returns a script the person runs on their own
+  machine: it downloads the file to `data/raw/`, extracts the data member,
+  deletes the .zip and reads it, in R with readr (separator and encoding
+  guessed) or readxl, or in Python with polars (UTF-8 or Windows-1252, the
+  separator sniffed). It takes a `url` or a CKAN `resource_id`, and picks
+  the member as `preview_resource_data` does unless `member` names one.
+  `download_resource`'s size error now points to it. Checked live on
+  2026-12-02 against `SRI_Vehiculos_Nuevos_2024.csv` (72.1 MB): the size
+  is read with `Accept-Encoding: identity`, since `descargas.sri.gob.ec`
+  gzips the response otherwise and drops `Content-Length`.
+  Both generated scripts were run on that file and read 460,550 rows and 21
+  columns with the accents intact. The R script takes the separator from the
+  header line it reads in the guessed encoding, because `read_delim()`'s own
+  separator guess fails on a Latin-1 file before the encoding is applied.
 
 - **`get_iess_archivos(coleccion="estudios_actuariales")` now returns the IVM
   valuation for 2022 and 2024.** The year-page parser only accepted relative
