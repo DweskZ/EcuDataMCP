@@ -79,7 +79,8 @@ def register_download_resource_tool(mcp: MCPServer) -> None:
             max_mb = MAX_DOWNLOAD_BYTES // (1024 * 1024)
             raise ToolError(
                 f"'{name}' supera el límite de {max_mb} MB para descarga vía MCP. "
-                f"Bájalo directamente desde: {url}"
+                f"Bájalo directamente desde: {url} (get_download_script arma un "
+                "script en R o Python que lo baja y lo lee)."
             )
 
         payload = {

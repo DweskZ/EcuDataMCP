@@ -158,6 +158,29 @@ async def post_json_bytes(
     return b"".join(chunks), False
 
 
+async def probe_headers(url: str) -> httpx.Headers | None:
+    """Response headers of a GET on `url`, read without downloading the body.
+
+    Same safe_stream() path (and TLS fallback) a real download takes, so a
+    host that only answers GET still reports its Content-Length. None when
+    the request fails; callers treat that as "size unknown".
+    """
+
+    # Identity: a host that gzips the response (descargas.sri.gob.ec does)
+    # drops Content-Length, and the size wanted is the stored file's anyway.
+    async def _do(client: httpx.AsyncClient) -> httpx.Headers:
+        async with safe_stream(
+            client, url, timeout=_TIMEOUT, headers={"Accept-Encoding": "identity"}
+        ) as resp:
+            resp.raise_for_status()
+            return resp.headers
+
+    try:
+        return await with_tls_fallback(url, None, _do)
+    except (httpx.HTTPError, UnsafeUrlError):
+        return None
+
+
 async def sniff_content_type(url: str, session: httpx.AsyncClient | None = None) -> str | None:
     """Best-effort Content-Type sniff for a resource with no recognizable
     URL extension and no useful declared CKAN format.

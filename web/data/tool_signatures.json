@@ -959,6 +959,51 @@
       "format": "text | json"
     }
   },
+  "get_download_script": {
+    "file": "get_download_script.py",
+    "params": [
+      {
+        "name": "url",
+        "type": "str",
+        "default": "''"
+      },
+      {
+        "name": "resource_id",
+        "type": "str",
+        "default": "''"
+      },
+      {
+        "name": "source",
+        "type": "ckan_client.CkanSource",
+        "default": "'nacional'"
+      },
+      {
+        "name": "member",
+        "type": "str",
+        "default": "''"
+      },
+      {
+        "name": "language",
+        "type": "Literal['r', 'python']",
+        "default": "'r'"
+      },
+      {
+        "name": "format",
+        "type": "Literal['text', 'json']",
+        "default": "'text'"
+      }
+    ],
+    "description": "For a file too big for the MCP (over download_resource's 5 MB, or a whole CSV inside a ZIP): its size, its ZIP members and a ready R or Python script that downloads it, unzips the data file and reads it. Give url or a CKAN resource_id.",
+    "summary": "Build a script that downloads a large file on the person's own machine. The MCP can't carry a file of tens of MB into the conversation: download_resource stops at 5 MB, read_zip_member shows only the first 5 MB of a CSV, and aggregate_csv returns totals, not rows. This tool reads only metadata -- the size from the response headers and, for a .zip, the member list via HTTP Range (list_zip_contents) -- and returns a script to run locally. The script downloads the file to data/raw/, extracts the data member and deletes the .zip, then reads it: R with readr (separator and encoding guessed) or readxl; Python with polars (encoding UTF-8 or Windows-1252, separator sniffed). A file that is not a CSV/TSV/TXT or XLSX/XLS is only downloaded. The member is chosen as in preview_resource_data (.csv > .tsv > .txt, then a spreadsheet); pass `member` to pick another one by its name in list_zip_contents. Offer the script to the person; don't run it yourself unless they ask.",
+    "args_doc": {
+      "url": "Direct URL of the file (from search_archivos, get_inec_publicacion_archivos, list_dataset_resources...).",
+      "resource_id": "A CKAN resource UUID, instead of url.",
+      "source": "CKAN portal for resource_id: nacional (default), cuenca, latacunga or iadb.",
+      "member": "File inside the .zip to read; \"\" picks the data file.",
+      "language": "r (default) | python",
+      "format": "text | json"
+    }
+  },
   "get_financials": {
     "file": "get_financials.py",
     "params": [

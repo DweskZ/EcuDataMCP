@@ -2236,6 +2236,49 @@
         "long_description": "Groups the rows of a whole delimited text file and totals its numeric columns. read_zip_member and preview_resource_data read only the first 5 MB of a file, so a total over a file of 5 to 30 MB would leave rows out; this tool downloads the file whole and returns one row per group with the group values, the row count (`filas`) and the total of each column, plus the totals over every row that passes the filters. Column names match ignoring case and accents (AÑO, año and ano are the same). The delimiter (comma, `|`, `;` or tab) and the encoding (UTF-8 with or without a BOM, or Windows 1252) are detected; numbers may use a decimal comma (\"1234,56\") or a point, and a lone comma is a decimal mark (\"1,234\" is 1.234). Blank cells and cells that are not numbers are left out of the sums and counted in `celdas_vacias` and `celdas_no_numericas`. Sums are exact (`Decimal`). A file over 30 MB is refused rather than summed in part; a spreadsheet is read with read_zip_member. For a CSV inside a .zip, pass the .zip as url and the file's name as member (list_zip_contents lists them): it is decompressed as it is read, so a member of hundreds of MB works (SRI's RUC file for Pichincha is 156 MB zipped and 740 MB of text), up to 300 MB zipped, 2 GB unzipped and 3 minutes of reading; a bigger one is refused. A host that cannot send part of a .zip is downloaded whole first, which adds time. Example: SRI's sales CSVs (search_archivos with fuente=\"sri_datasets\" and query=\"ventas\"; about 5.5 MB per year, 2017 to 2026) with group_by=\"PROVINCIA\" and sum_columns=\"TOTAL_VENTAS,TOTAL_COMPRAS\"; filters_json='{\"MES\": [1, 2, 3]}' gives the first quarter and group_by=\"MES\" the year by month. Column names change between years (VENTAS_NETAS_TARIFA_12 in 2018, VENTAS_NETAS_TARIFA_GRAVADA in 2026): when one is not found, the answer lists the file's columns."
       },
       {
+        "name": "get_download_script",
+        "description": "For a file too big for the MCP (over 5 MB, or a whole CSV inside a .zip): its size, the .zip's members and a ready R or Python script that downloads it, unzips the data file and reads it.",
+        "params": [
+          {
+            "name": "url",
+            "type": "str",
+            "default": "''",
+            "description": "Direct URL of the file (from search_archivos, get_inec_publicacion_archivos, list_dataset_resources...)."
+          },
+          {
+            "name": "resource_id",
+            "type": "str",
+            "default": "''",
+            "description": "A CKAN resource UUID, instead of url."
+          },
+          {
+            "name": "source",
+            "type": "ckan_client.CkanSource",
+            "default": "'nacional'",
+            "description": "CKAN portal for resource_id: nacional (default), cuenca, latacunga or iadb."
+          },
+          {
+            "name": "member",
+            "type": "str",
+            "default": "''",
+            "description": "File inside the .zip to read; \"\" picks the data file."
+          },
+          {
+            "name": "language",
+            "type": "Literal['r', 'python']",
+            "default": "'r'",
+            "description": "r (default) | python"
+          },
+          {
+            "name": "format",
+            "type": "Literal['text', 'json']",
+            "default": "'text'",
+            "description": "text | json"
+          }
+        ],
+        "long_description": "The MCP can't carry a file of tens of MB into the conversation: download_resource stops at 5 MB, read_zip_member shows only the first 5 MB of a CSV, and aggregate_csv returns totals, not rows. This tool reads only metadata (the size from the response headers and, for a .zip, the member list via HTTP Range) and returns a script to run on the person's own machine: it downloads the file to data/raw/, extracts the data file, deletes the .zip and reads it (R with readr, which guesses separator and encoding, or readxl; Python with polars, UTF-8 or Windows-1252 with a sniffed separator). Built for Supercías' balances_* files and INEC microdata. A file that is not a CSV/TSV/TXT or XLSX/XLS is only downloaded."
+      },
+      {
         "name": "read_pdf",
         "description": "Extract text from a PDF document at a direct URL.",
         "params": [
