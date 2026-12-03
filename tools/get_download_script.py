@@ -89,7 +89,7 @@ def build_r_script(
 
     lines = _header("#", file_name, url, size_bytes)
     if reads_text:
-        lines += ["library(readr)", ""]
+        lines += ["library(readr)", "library(stringr)", ""]
     elif reads_sheet:
         lines += ["library(readxl)", ""]
 
@@ -128,13 +128,19 @@ def build_r_script(
     if reads_text:
         lines += [
             "",
-            "# read_delim() adivina el separador; guess_encoding() distingue UTF-8 de Latin-1.",
+            "# guess_encoding() distingue UTF-8 de Latin-1. El separador sale del",
+            "# encabezado: el que adivina read_delim() falla con archivos en Latin-1.",
             "",
             f"file_encoding <- guess_encoding({data_path})$encoding[1]",
+            "file_locale <- locale(encoding = file_encoding)",
+            f"header_line <- read_lines({data_path}, n_max = 1, locale = file_locale)",
+            'delimiters <- c(",", ";", "\\t", "|")',
+            "file_delim <- delimiters[which.max(str_count(header_line, fixed(delimiters)))]",
             "",
             f"{obj} <- read_delim(",
             f"  {data_path},",
-            "  locale = locale(encoding = file_encoding)",
+            "  delim = file_delim,",
+            "  locale = file_locale",
             ")",
         ]
     elif reads_sheet:
