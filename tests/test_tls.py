@@ -94,6 +94,17 @@ def test_should_retry_with_os_trust_not_gated_by_insecure_flag(monkeypatch):
     assert should_retry_with_os_trust(exc, "https://cdn.other.org/x.csv") is False
 
 
+def test_sipa_verified_retry_is_narrow_and_only_for_certificate_errors(monkeypatch):
+    monkeypatch.delenv("CKAN_INSECURE_TLS", raising=False)
+    url = "https://sipa.agricultura.gob.ec/index.php/resumen-de-indicadores/2024"
+    exc = ssl.SSLCertVerificationError("unable to get local issuer certificate")
+    assert should_retry_with_os_trust(exc, url)
+    assert not should_retry_with_os_trust(ConnectionError("refused"), url)
+    assert not should_retry_with_os_trust(exc, "https://sipa.agricultura.gob.ec.evil.test/")
+    assert not should_retry_with_os_trust(exc, "https://other.agricultura.gob.ec/")
+    assert not host_allows_insecure_tls(url)
+
+
 def test_os_trust_context_still_fully_verifies():
     ctx = os_trust_context()
     assert isinstance(ctx, ssl.SSLContext)
