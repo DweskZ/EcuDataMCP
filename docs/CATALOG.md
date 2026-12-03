@@ -3,7 +3,7 @@
 Generado por `scripts/generate_catalog.py` desde `resources/catalog.py` y las
 descripciones de `tools/*.py`; no editar a mano.
 
-64 fuentes, 89 tools públicas.
+64 fuentes, 90 tools públicas.
 
 ## Datos Abiertos CKAN
 
@@ -576,3 +576,4 @@ descripciones de `tools/*.py`; no editar a mano.
 - `list_zip_contents`: List a remote ZIP's members (name, size) via HTTP Range requests, without downloading it; works for archives far beyond 5 MB, ZIP64 included.
 - `read_zip_member`: Read one CSV/TSV/TXT or XLSX/XLS/XLSB/ODS file inside a remote ZIP as a table, fetching only that file's bytes via HTTP Range (a CSV is read from its first 5 MB; for totals over a whole CSV use aggregate_csv); any sheet, a zip inside the zip (inner_member), or with member='' a spreadsheet published at the URL itself. Names from list_zip_contents.
 - `aggregate_csv`: Group and total a CSV/TSV/TXT at a URL by reading all of it, not just its head: up to 30 MB, or a CSV inside a .zip (member) up to 2 GB unzipped. group_by, sum_columns, exact filters, ordering; reads decimal commas, pipe or semicolon delimiters and a BOM. Built for SRI's sales (sri_ventas_AAAA.csv) and RUC files.
+- `get_download_script`: For a file too big for the MCP (over download_resource's 5 MB, or a whole CSV inside a ZIP): its size, its ZIP members and a ready R or Python script that downloads it, unzips the data file and reads it. Give url or a CKAN resource_id.

@@ -1,6 +1,6 @@
 # Herramientas disponibles
 
-Referencia detallada de las 89 herramientas MCP del perfil público (por defecto)
+Referencia detallada de las 90 herramientas MCP del perfil público (por defecto)
 de EcuDataMCP, más 2 herramientas de mantenimiento (`audit_bce_catalog` y
 `compare_bce_sources`) que solo se registran con otro `MCP_PROFILE`. Casi todas
 aceptan `format="json"` además de texto.
@@ -180,6 +180,7 @@ Los tools CKAN genéricos aceptan `source="nacional"` (default), `source="cuenca
 | `list_zip_contents` | Lista los archivos miembro (nombre, tamaño) de un .zip desde una URL directa, sin descargar el archivo completo. |
 | `read_zip_member` | Lee como tabla un archivo (CSV/TSV/TXT, XLSX/XLS/XLSB/ODS) dentro de un .zip remoto, bajando solo los bytes de ese miembro vía HTTP Range. Un CSV/TSV/TXT de cualquier tamaño se lee desde su inicio (baja a lo más 5 MB y marca `truncated`; para totales sobre un CSV entero, `aggregate_csv`); las hojas de cálculo y los .zip internos se abren completos y pueden pesar hasta 20 MB. Detecta el encabezado bajo el bloque de título de los tabulados y omite columnas vacías. `sheet` elige la hoja por nombre o número y la respuesta lista todas; `inner_member` lee un archivo dentro de un .zip que está dentro del .zip; con `member=''` lee una hoja de cálculo publicada directamente en la URL (hasta 20 MB). |
 | `aggregate_csv` | Agrupa y suma un CSV/TSV/TXT completo desde una URL (hasta 30 MB, no solo su inicio; o un CSV dentro de un .zip con `member`, hasta 2 GB descomprimido): `group_by`, `sum_columns`, filtros exactos (`filters_json`), orden y `limit`. Lee coma decimal, delimitador `\|`, `;`, coma o tabulador y BOM, y ajusta la codificación (UTF-8 o Windows 1252); las columnas se nombran sin importar mayúsculas ni tildes. Suma con precisión decimal exacta y cuenta aparte las celdas vacías y no numéricas. Pensado para los CSV de ventas del SRI (`sri_ventas_AAAA.csv`, ~5,5 MB cada uno): ventas y compras por provincia, cantón y sector. Con `member` lee un CSV dentro de un .zip mientras lo descomprime, sin guardar sus filas: sirve el RUC de Pichincha del SRI (156 MB comprimido, 740 MB de texto). Las hojas de cálculo van por `read_zip_member`. |
+| `get_download_script` | Para un archivo demasiado grande para el MCP (más de 5 MB, o un CSV completo dentro de un .zip): lee solo metadatos (tamaño en las cabeceras y, para un .zip, la lista de archivos vía HTTP Range) y devuelve un script listo en R o Python (`language`) que lo baja a `data/raw/`, extrae el archivo de datos (`member`, o el CSV elegido como en `preview_resource_data`), borra el .zip y lo lee: R con readr (adivina separador y codificación) o readxl, Python con polars (UTF-8 o Windows-1252, separador detectado). Acepta `url` o `resource_id` de CKAN. Pensado para los `balances_*` de Supercías y los microdatos del INEC. |
 | `read_pdf` | Extrae texto de un documento PDF en una URL directa. |
 
 ## SEPS y economía popular
