@@ -21,6 +21,10 @@
   2026-12-02 against `SRI_Vehiculos_Nuevos_2024.csv` (72.1 MB): the size
   is read with `Accept-Encoding: identity`, since `descargas.sri.gob.ec`
   gzips the response otherwise and drops `Content-Length`.
+  Both generated scripts were run on that file and read 460,550 rows and 21
+  columns with the accents intact. The R script takes the separator from the
+  header line it reads in the guessed encoding, because `read_delim()`'s own
+  separator guess fails on a Latin-1 file before the encoding is applied.
 
 - **`get_iess_archivos(coleccion="estudios_actuariales")` now returns the IVM
   valuation for 2022 and 2024.** The year-page parser only accepted relative

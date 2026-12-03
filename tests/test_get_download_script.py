@@ -69,6 +69,7 @@ async def test_zip_picks_csv_over_readme_and_builds_r_script(monkeypatch):
     assert "unzip(file_path, files = member, exdir = extract_dir)" in script
     assert "file.remove(file_path)" in script
     assert "balances_2014_2 <- read_delim(" in script
+    assert "delim = file_delim," in script
     assert "options(timeout = 3600)" in script
 
 
