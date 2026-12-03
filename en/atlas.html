@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Reference – EcuDataMCP</title>
-<meta name="description" content="EcuDataMCP&#39;s 89 tools, with a full description and a direct link to each one.">
+<meta name="description" content="EcuDataMCP&#39;s 90 tools, with a full description and a direct link to each one.">
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
 <link rel="canonical" href="https://dweskz.github.io/EcuDataMCP/en/atlas.html">
 <link rel="alternate" hreflang="es" href="https://dweskz.github.io/EcuDataMCP/atlas.html">
 <link rel="alternate" hreflang="en" href="https://dweskz.github.io/EcuDataMCP/en/atlas.html">
 <link rel="alternate" hreflang="x-default" href="https://dweskz.github.io/EcuDataMCP/atlas.html">
 <meta property="og:title" content="Reference – EcuDataMCP">
-<meta property="og:description" content="EcuDataMCP&#39;s 89 tools, with a full description and a direct link to each one.">
+<meta property="og:description" content="EcuDataMCP&#39;s 90 tools, with a full description and a direct link to each one.">
 <meta property="og:url" content="https://dweskz.github.io/EcuDataMCP/en/atlas.html">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="en_US">
@@ -76,13 +76,13 @@
 <section class="landing hero">
 <div class="container-page">
 <p class="kicker">Reference</p>
-<h1>All <span class="accent">89 tools</span>, one by one.</h1>
+<h1>All <span class="accent">90 tools</span>, one by one.</h1>
 <p class="hero-sub">Find a tool by name, source, or task. Open only the group and detail you need.</p>
 <div class="atlas-filter-wrap">
 <input type="text" id="atlas-filter" class="atlas-filter" placeholder="Filter by name or keyword…" autocomplete="off">
 </div>
 <div class="atlas-toolbar" aria-live="polite">
-<p id="atlas-result-count">89 tools · open a group to see its details.</p>
+<p id="atlas-result-count">90 tools · open a group to see its details.</p>
 <div class="atlas-actions">
 <button type="button" data-atlas-action="open">Expand groups</button>
 <button type="button" data-atlas-action="close">Collapse groups</button>
@@ -1928,7 +1928,7 @@
 
 <details class="atlas-category">
 <summary class="atlas-category-summary">
-<span class="atlas-category-title">Research utilities<span class="tag">5</span></span>
+<span class="atlas-category-title">Research utilities<span class="tag">6</span></span>
 <span class="atlas-category-action">Show</span>
 </summary>
 <div class="atlas-category-tools">
@@ -2046,6 +2046,36 @@
 <tr><td><code>skip_rows</code></td><td><code>int</code></td><td><code>0</code></td><td>Lines above the header line (default 0).</td></tr>
 
 <tr><td><code>member</code></td><td><code>str</code></td><td><code>empty</code></td><td>File inside the .zip at url (exact name, or a unique basename); empty when url is the CSV itself.</td></tr>
+
+<tr><td><code>format</code></td><td><code>Literal[&#39;text&#39;, &#39;json&#39;]</code></td><td><code>text</code></td><td>text | json</td></tr>
+
+</tbody>
+</table>
+
+</div>
+</details>
+
+<details class="atlas-tool" id="tool-get_download_script" data-search="get_download_script for a file too big for the mcp (over 5 mb, or a whole csv inside a .zip): its size, the .zip's members and a ready r or python script that downloads it, unzips the data file and reads it. the mcp can't carry a file of tens of mb into the conversation: download_resource stops at 5 mb, read_zip_member shows only the first 5 mb of a csv, and aggregate_csv returns totals, not rows. this tool reads only metadata (the size from the response headers and, for a .zip, the member list via http range) and returns a script to run on the person's own machine: it downloads the file to data/raw/, extracts the data file, deletes the .zip and reads it (r with readr, which guesses separator and encoding, or readxl; python with polars, utf-8 or windows-1252 with a sniffed separator). built for supercías' balances_* files and inec microdata. a file that is not a csv/tsv/txt or xlsx/xls is only downloaded. url direct url of the file (from search_archivos, get_inec_publicacion_archivos, list_dataset_resources...). resource_id a ckan resource uuid, instead of url. source ckan portal for resource_id: nacional (default), cuenca, latacunga or iadb. member file inside the .zip to read; &quot;&quot; picks the data file. language r (default) | python format text | json">
+<summary class="atlas-tool-summary">
+<code class="atlas-tool-name">get_download_script</code>
+<span class="atlas-tool-desc">For a file too big for the MCP (over 5 MB, or a whole CSV inside a .zip): its size, the .zip&#39;s members and a ready R or Python script that downloads it, unzips the data file and reads it.</span>
+</summary>
+<div class="atlas-tool-body">
+<p class="atlas-tool-long">The MCP can&#39;t carry a file of tens of MB into the conversation: download_resource stops at 5 MB, read_zip_member shows only the first 5 MB of a CSV, and aggregate_csv returns totals, not rows. This tool reads only metadata (the size from the response headers and, for a .zip, the member list via HTTP Range) and returns a script to run on the person&#39;s own machine: it downloads the file to data/raw/, extracts the data file, deletes the .zip and reads it (R with readr, which guesses separator and encoding, or readxl; Python with polars, UTF-8 or Windows-1252 with a sniffed separator). Built for Supercías&#39; balances_* files and INEC microdata. A file that is not a CSV/TSV/TXT or XLSX/XLS is only downloaded.</p>
+
+<table class="atlas-params">
+<thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>Description</th></tr></thead>
+<tbody>
+
+<tr><td><code>url</code></td><td><code>str</code></td><td><code>empty</code></td><td>Direct URL of the file (from search_archivos, get_inec_publicacion_archivos, list_dataset_resources...).</td></tr>
+
+<tr><td><code>resource_id</code></td><td><code>str</code></td><td><code>empty</code></td><td>A CKAN resource UUID, instead of url.</td></tr>
+
+<tr><td><code>source</code></td><td><code>ckan_client.CkanSource</code></td><td><code>nacional</code></td><td>CKAN portal for resource_id: nacional (default), cuenca, latacunga or iadb.</td></tr>
+
+<tr><td><code>member</code></td><td><code>str</code></td><td><code>empty</code></td><td>File inside the .zip to read; &#34;&#34; picks the data file.</td></tr>
+
+<tr><td><code>language</code></td><td><code>Literal[&#39;r&#39;, &#39;python&#39;]</code></td><td><code>r</code></td><td>r (default) | python</td></tr>
 
 <tr><td><code>format</code></td><td><code>Literal[&#39;text&#39;, &#39;json&#39;]</code></td><td><code>text</code></td><td>text | json</td></tr>
 
@@ -2752,7 +2782,7 @@ window.SITE_SEARCH_EMPTY_LABEL = "No results.";
     var count = visibleTools().length;
     resultCount.textContent = query
       ? count + " tool" + (count === 1 ? "" : "s") + " match" + (count === 1 ? "es" : "") + "."
-      : "89 tools · open a group to see its details.";
+      : "90 tools · open a group to see its details.";
   }
 
   function applyFilter(query) {
