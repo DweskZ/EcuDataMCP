@@ -26,6 +26,21 @@
   header line it reads in the guessed encoding, because `read_delim()`'s own
   separator guess fails on a Latin-1 file before the encoding is applied.
 
+- **`get_download_script`: fixes from a review.** The file name taken from
+  the URL is now cut to letters, digits, `.`, `-` and `_`. Before, an
+  encoded newline (`%0A`) in a portal URL ended the script's header comment
+  and turned the rest of the name into code, and an encoded slash (`%2F`)
+  could write outside `data/raw/`. A .zip member with `..` or an absolute
+  path is skipped when picking the data file and refused when passed as
+  `member`, and `member` on a file that is not a .zip is an error instead
+  of being ignored. A resource whose URL has no extension but whose CKAN
+  format is CSV or XLSX now gets that extension, so the script reads it
+  instead of only downloading it. In the scripts, R falls back to UTF-8
+  when `guess_encoding()` returns nothing, Python takes the separator from
+  the header line as R does (`csv.Sniffer` failed on one-column files) and
+  decodes Windows-1252 with `errors="replace"`, and a file named after a
+  reserved word (`class.csv`, `if.csv`) gets a `datos_` prefix.
+
 - **`get_iess_archivos(coleccion="estudios_actuariales")` now returns the IVM
   valuation for 2022 and 2024.** The year-page parser only accepted relative
   links (`/documents/...`), and IESS links those two studies with an absolute
