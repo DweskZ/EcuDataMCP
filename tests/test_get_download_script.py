@@ -177,3 +177,83 @@ def test_spreadsheet_and_other_files():
     py_digit = build_python_script("https://x/2014.csv", "2014.csv", ".csv", None, 10)
     ast.parse(py_digit)
     assert "datos_2014 = pl.read_csv(" in py_digit
+
+
+async def test_encoded_newline_in_url_cannot_inject_code(monkeypatch):
+    _mock_headers(monkeypatch, {"content-length": "10"})
+    tool = _make_tool()
+    url = "https://x.gob.ec/files/a%0Aimport%20os%0A%23.csv"
+
+    for language in ("r", "python"):
+        result = await tool(url=url, language=language, format="json")
+        data = result.structured_content
+        assert "\n" not in data["file_name"]
+        code_lines = [ln for ln in data["script"].splitlines() if not ln.startswith("#")]
+        assert not any(ln.startswith("import os") for ln in code_lines)
+    ast.parse(data["script"])
+
+
+async def test_encoded_slash_cannot_leave_data_raw(monkeypatch):
+    _mock_headers(monkeypatch, {"content-length": "10"})
+    tool = _make_tool()
+
+    result = await tool(url="https://x.gob.ec/f/..%2F..%2F.Rprofile", format="json")
+    file_name = result.structured_content["file_name"]
+
+    assert "/" not in file_name
+    assert ".." not in file_name
+
+
+def test_comment_text_drops_line_breaks():
+    lines = module._header("#", "a\rb c", "https://x/\nd", None)
+    assert all(ln.startswith("#") or ln == "" for ln in lines)
+
+
+async def test_declared_csv_format_without_extension_is_read(monkeypatch):
+    async def fake_get_resource(resource_id, source="nacional", session=None):
+        return {"url": "https://datos.gob.ec/dataset/x/download", "format": "CSV"}
+
+    monkeypatch.setattr(ckan_client, "get_resource", fake_get_resource)
+    _mock_headers(monkeypatch, {"content-length": "9000000"})
+    tool = _make_tool()
+
+    result = await tool(resource_id="abc", format="json")
+    data = result.structured_content
+
+    assert data["file_name"] == "download.csv"
+    assert "download <- read_delim(" in data["script"]
+
+
+async def test_member_outside_extract_dir_is_refused_or_skipped(monkeypatch):
+    _mock_zip(monkeypatch, ["../evil.csv", "datos.csv"])
+    tool = _make_tool()
+
+    result = await tool(url=ZIP_URL, format="json")
+    assert result.structured_content["member"] == "datos.csv"
+
+    with pytest.raises(ToolError, match="fuera de la carpeta"):
+        await tool(url=ZIP_URL, member="../evil.csv")
+
+
+async def test_member_on_a_non_zip_is_refused(monkeypatch):
+    _mock_headers(monkeypatch, {"content-length": "10"})
+    tool = _make_tool()
+
+    with pytest.raises(ToolError, match="solo aplica"):
+        await tool(url="https://x.gob.ec/ventas.csv", member="a.csv")
+
+
+def test_reserved_words_get_a_prefix():
+    py_script = build_python_script("https://x/class.csv", "class.csv", ".csv", None, 10)
+    ast.parse(py_script)
+    assert "datos_class = pl.read_csv(" in py_script
+
+    r_script = build_r_script("https://x/if.csv", "if.csv", ".csv", None, 10)
+    assert "datos_if <- read_delim(" in r_script
+
+
+def test_python_reads_text_without_sniffer():
+    script = build_python_script("https://x/v.csv", "v.csv", ".csv", None, 10)
+    assert "Sniffer" not in script
+    assert 'errors="replace"' in script
+    assert "key=header_line.count" in script
