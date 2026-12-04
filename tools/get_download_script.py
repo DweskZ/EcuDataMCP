@@ -9,7 +9,9 @@ file and reads it into a data frame.
 """
 
 import json
+import keyword
 import re
+import unicodedata
 from typing import Annotated, Literal
 from urllib.parse import unquote, urlparse
 
@@ -39,6 +41,7 @@ _CONTENT_TYPE_EXTS = {
     "ms-excel": ".xls",
 }
 _MAX_LISTED_MEMBERS = 50
+_R_RESERVED = {"if", "else", "repeat", "while", "function", "for", "in", "next", "break"}
 
 
 def _ext_of(name: str) -> str:
@@ -56,7 +59,8 @@ def _object_name(member: str) -> str:
     name = re.sub(r"[^0-9a-z]+", "_", _strip_ext(member).lower()).strip("_")
     if not name:
         return "datos"
-    return f"datos_{name}" if name[0].isdigit() else name
+    reserved = name[0].isdigit() or name in _R_RESERVED or keyword.iskeyword(name)
+    return f"datos_{name}" if reserved else name
 
 
 def _lit(value: str) -> str:
@@ -64,13 +68,36 @@ def _lit(value: str) -> str:
     return json.dumps(value, ensure_ascii=False)
 
 
+def _comment_text(value: str) -> str:
+    """Text safe inside a `#` comment: no character that could end the line."""
+    return "".join(" " if unicodedata.category(c) in ("Cc", "Zl", "Zp") else c for c in value)
+
+
+def _safe_file_name(name: str) -> str:
+    """A local file name: letters, digits, '.', '-' and '_' only, no '..'.
+
+    The name comes from a portal's URL and ends up both in the script's
+    comments and in the path it writes to, so a decoded newline or slash
+    (%0A, %2F) must not survive.
+    """
+    name = re.sub(r"[^\w.-]+", "_", name)
+    name = re.sub(r"\.{2,}", ".", name).lstrip("._")
+    return name or "descarga"
+
+
+def _is_safe_member(name: str) -> bool:
+    """A .zip member that extracts inside extract_dir (no '..', no absolute path)."""
+    parts = name.replace("\\", "/").split("/")
+    return not name.startswith(("/", "\\")) and ":" not in name and ".." not in parts
+
+
 def _header(comment: str, file_name: str, url: str, size_bytes: int | None) -> list[str]:
     size = _human_size(size_bytes) if size_bytes else "desconocido"
     rule = f"{comment} " + "=" * 60
     return [
         rule,
-        f"{comment} Descarga de {file_name}",
-        f"{comment} Fuente: {url}",
+        f"{comment} Descarga de {_comment_text(file_name)}",
+        f"{comment} Fuente: {_comment_text(url)}",
         f"{comment} Tamaño: {size}. Script generado por EcuDataMCP (get_download_script).",
         rule,
         "",
@@ -128,10 +155,11 @@ def build_r_script(
     if reads_text:
         lines += [
             "",
-            "# guess_encoding() distingue UTF-8 de Latin-1. El separador sale del",
-            "# encabezado: el que adivina read_delim() falla con archivos en Latin-1.",
+            "# guess_encoding() distingue UTF-8 de Latin-1 (UTF-8 si no adivina nada).",
+            "# El separador sale del encabezado: el que adivina read_delim() falla con",
+            "# archivos en Latin-1.",
             "",
-            f"file_encoding <- guess_encoding({data_path})$encoding[1]",
+            f'file_encoding <- c(guess_encoding({data_path})$encoding, "UTF-8")[1]',
             "file_locale <- locale(encoding = file_encoding)",
             f"header_line <- read_lines({data_path}, n_max = 1, locale = file_locale)",
             'delimiters <- c(",", ";", "\\t", "|")',
@@ -159,8 +187,6 @@ def build_python_script(
     reads_sheet = data_ext in _SHEET_EXTS
 
     imports = ["shutil", "urllib.request"]
-    if reads_text:
-        imports.append("csv")
     if is_zip:
         imports.append("zipfile")
     lines = _header("#", file_name, url, size_bytes)
@@ -211,15 +237,18 @@ def build_python_script(
     if reads_text:
         lines += [
             "",
-            "# Los portales publican en UTF-8 o Windows-1252; el separador se detecta",
-            "# en el propio texto.",
+            "# Los portales publican en UTF-8 o Windows-1252. El archivo se lee entero",
+            "# en memoria para pasarlo a UTF-8; los cinco bytes que Windows-1252 no",
+            "# define salen como U+FFFD. El separador es el más frecuente en el encabezado.",
             "",
             f"raw_bytes = {data_path}.read_bytes()",
             "try:",
             '    text = raw_bytes.decode("utf-8-sig")',
             "except UnicodeDecodeError:",
-            '    text = raw_bytes.decode("cp1252")',
-            'separator = csv.Sniffer().sniff(text[:65536], delimiters=",;\\t|").delimiter',
+            '    text = raw_bytes.decode("cp1252", errors="replace")',
+            "del raw_bytes",
+            'header_line = text.split("\\n", 1)[0]',
+            'separator = max([",", ";", "\\t", "|"], key=header_line.count)',
             "",
             f"{obj} = pl.read_csv(",
             '    text.encode("utf-8"),',
@@ -238,7 +267,7 @@ def build_python_script(
 
 
 def _file_name_from_url(url: str) -> str:
-    return unquote(urlparse(url).path.rsplit("/", 1)[-1]) or "descarga"
+    return _safe_file_name(unquote(urlparse(url).path.rsplit("/", 1)[-1]))
 
 
 def register_get_download_script_tool(mcp: MCPServer) -> None:
@@ -326,8 +355,16 @@ def register_get_download_script_tool(mcp: MCPServer) -> None:
                 (e for key, e in _CONTENT_TYPE_EXTS.items() if key in content_type),
                 ext,
             )
-            if ext in _KNOWN_EXTS and not file_name.lower().endswith(ext):
-                file_name += ext
+
+        # The script decides how to read the file from its name's extension.
+        if ext in _KNOWN_EXTS and not file_name.lower().endswith(ext):
+            file_name += ext
+
+        chosen: str | None = member.strip() or None
+        if chosen and ext != ".zip":
+            raise ToolError("`member` solo aplica a un archivo .zip.")
+        if chosen and not _is_safe_member(chosen):
+            raise ToolError(f"'{chosen}' se extraería fuera de la carpeta de destino.")
 
         size_bytes: int | None = None
         members: list[dict] | None = None
@@ -345,7 +382,6 @@ def register_get_download_script_tool(mcp: MCPServer) -> None:
             length = (headers or {}).get("content-length", "")
             size_bytes = int(length) if length.isdigit() else None
 
-        chosen: str | None = member.strip() or None
         if ext == ".zip" and members is not None:
             names = [m["name"] for m in members]
             if chosen and chosen not in names:
@@ -354,8 +390,9 @@ def register_get_download_script_tool(mcp: MCPServer) -> None:
                     + ", ".join(names[:_MAX_LISTED_MEMBERS])
                 )
             if not chosen:
-                chosen = _pick_member(names) or next(
-                    (n for n in names if _ext_of(n) in _SHEET_EXTS), None
+                safe_names = [n for n in names if _is_safe_member(n)]
+                chosen = _pick_member(safe_names) or next(
+                    (n for n in safe_names if _ext_of(n) in _SHEET_EXTS), None
                 )
 
         build = build_r_script if language == "r" else build_python_script
