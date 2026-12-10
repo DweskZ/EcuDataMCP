@@ -112,6 +112,14 @@ def test_os_trust_context_still_fully_verifies():
     assert ctx.check_hostname is True
 
 
+def test_os_trust_context_trusts_gogetssl_ssl_ca_2():
+    # SIPA's leaf is issued by "GoGetSSL RSA DV SSL CA 2", which the server
+    # does not send; the bundled copy must be loaded by the verified context.
+    subjects = [cert["subject"] for cert in os_trust_context().get_ca_certs()]
+    names = [dict(item[0] for item in subject).get("commonName") for subject in subjects]
+    assert "GoGetSSL RSA DV SSL CA 2" in names
+
+
 def test_os_trust_context_loads_bundled_intermediates():
     # Regression test for the 2026-09-02 smoke-test failure: the previous
     # implementation retried against ssl.create_default_context()'s bare OS

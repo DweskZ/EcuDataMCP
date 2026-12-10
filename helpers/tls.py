@@ -97,6 +97,11 @@ def should_retry_insecure(exc: BaseException, url: str) -> bool:
 # different CA: its leaf is issued by "GoGetSSL RSA DV CA" (chains to
 # USERTrust RSA, in certifi), bundled separately in gogetssl_rsa_dv_ca.pem
 # (fetched from the leaf's AIA URL 2026-09-25, valid to 2028-09-05).
+# sipa.agricultura.gob.ec (SIPA) sends that same "GoGetSSL RSA DV CA" but its
+# leaf is issued by "GoGetSSL RSA DV SSL CA 2", which no bundle held: bundled
+# in gogetssl_rsa_dv_ssl_ca_2.pem (AIA URL
+# http://crt.sectigo.com/GoGetSSLRSADVSSLCA2.crt, 2026-12-10, valid to
+# 2035-08-19); the verified handshake against the live host passes with it.
 _OS_TRUST_HOST_SUFFIXES = (
     "censoecuador.gob.ec",
     "superbancos.gob.ec",
@@ -105,7 +110,7 @@ _OS_TRUST_HOST_SUFFIXES = (
     "arconel.gob.ec",
     "evaluacion.gob.ec",
     # SIPA's 2026-12-03 smoke test reported a missing local issuer. Retry
-    # with the existing intermediates; the issuer still has to verify.
+    # with the bundled intermediates; the issuer still has to verify.
     "sipa.agricultura.gob.ec",
 )
 
@@ -113,6 +118,7 @@ _INTERMEDIATE_BUNDLE_PATH = (
     Path(__file__).parent / "certs" / "sectigo_public_server_auth_intermediates.pem"
 )
 _GOGETSSL_INTERMEDIATE_PATH = Path(__file__).parent / "certs" / "gogetssl_rsa_dv_ca.pem"
+_GOGETSSL_SSL_CA2_PATH = Path(__file__).parent / "certs" / "gogetssl_rsa_dv_ssl_ca_2.pem"
 
 
 def host_needs_os_trust_store(url: str) -> bool:
@@ -144,6 +150,7 @@ def os_trust_context() -> ssl.SSLContext:
     ctx = ssl.create_default_context(cafile=certifi.where())
     ctx.load_verify_locations(cafile=str(_INTERMEDIATE_BUNDLE_PATH))
     ctx.load_verify_locations(cafile=str(_GOGETSSL_INTERMEDIATE_PATH))
+    ctx.load_verify_locations(cafile=str(_GOGETSSL_SSL_CA2_PATH))
     return ctx
 
 
