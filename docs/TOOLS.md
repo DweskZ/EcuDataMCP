@@ -1,6 +1,6 @@
 # Herramientas disponibles
 
-Referencia detallada de las 90 herramientas MCP del perfil público (por defecto)
+Referencia detallada de las 92 herramientas MCP del perfil público (por defecto)
 de EcuDataMCP, más 2 herramientas de mantenimiento (`audit_bce_catalog` y
 `compare_bce_sources`) que solo se registran con otro `MCP_PROFILE`. Casi todas
 aceptan `format="json"` además de texto.
@@ -171,6 +171,7 @@ Los tools CKAN genéricos aceptan `source="nacional"` (default), `source="cuenca
 | `get_sut_indicador_schema` | Lista las columnas/medidas/niveles de fecha consultables de un tablero Power BI del SUT o de la Judicatura (`fuente`), descubiertos desde la definición propia del reporte (la consulta subyacente de cada visual), no por adivinanza. |
 | `query_sut_indicador` | Ejecuta una consulta en vivo contra el modelo de datos subyacente de un tablero Power BI del SUT o de la Judicatura (`fuente`) — cualquier combinación de sus campos, ej. mes y provincia juntos. `fuente="cfn"`: tablero de estadísticas de la Corporación Financiera Nacional (crédito por provincia, estados financieros mensuales, garantías del FNG). |
 | `search_informes_igepn` | Busca en el archivo de informes PDF del IG-EPN (Instituto Geofísico): boletines sísmicos diarios/semanales/mensuales/especiales, alertas volcánicas "IG Al Instante", informes de campo/anuales, etc. |
+| `get_estadistica_electrica` | Estadística del Sector Eléctrico Ecuatoriano 2024 de ARCONEL en el ANDA del INEC (catálogo 1269): 14 archivos mensuales por distribuidora (21): clientes por parroquia y área (`cobertura`, la única bajo el nivel de empresa), redes, luminarias, acometidas, medidores, energía producida, vendida y comprada, facturación, pérdidas y balance de energía. Filtros `empresa`, `provincia`, `canton`, `parroquia` y `mes` (sin tildes ni mayúsculas); el área de concesión de la EEQ no es el DMQ (usa `canton`). Luminarias llega al tope del .xls (65.535 filas) y se avisa. Listar los archivos pasa por los términos de uso de ANDA. |
 
 ## Utilidades de investigación
 
@@ -254,6 +255,7 @@ Los tools CKAN genéricos aceptan `source="nacional"` (default), `source="cuenca
 | `list_archivo_secciones` (`fuente="senescyt"`) | Categorías de la Biblioteca de Educación Superior (MINEDEC/SENESCYT). |
 | `get_archivo_seccion` (`fuente="senescyt"`) | Documentos de una categoría de la Biblioteca de Educación Superior. |
 | `search_archivos` (`fuente="msp"`) | Gacetas epidemiológicas semanales de enfermedades prevenibles por vacunación (MSP). |
+| `get_observatorio_habitat` | 15 indicadores del Observatorio del Hábitat de Quito (vivienda, servicios básicos, ingreso, expansión urbana, parques) del DMQ frente a Ecuador, 2019-2025: la mayoría de la ENEMDU, con error estándar (`se_*`) y coeficiente de variación (`cv_*`); urbano y rural, sin parroquias. Sin `indicador` los lista con su ficha PDF; filtra por `anio_desde`, `anio_hasta` y `categoria`. |
 
 ## Fuentes internacionales
 

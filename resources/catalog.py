@@ -194,6 +194,7 @@ def _all_fuentes() -> dict:
                     "get_anda_survey_info",
                     "get_anda_materiales",
                     "download_anda_microdata",
+                    "get_estadistica_electrica",
                 ],
             },
             {
@@ -576,6 +577,12 @@ def _all_fuentes() -> dict:
                 "nombre": "Municipio de Quito — Instituto de Investigaciones de la Ciudad (estudios y boletines: mercado laboral, pobreza, vivienda, ENIGHUR del DMQ)",
                 "base": "https://investigaciones.quito.gob.ec/",
                 "tools": ["search_archivos"],
+            },
+            {
+                "id": "observatorio_habitat",
+                "nombre": "Observatorio del Hábitat de Quito (vivienda, servicios, ingreso y expansión urbana del DMQ vs Ecuador, con error estándar)",
+                "base": "https://geoquito.quito.gob.ec/observatorio_habitat/",
+                "tools": ["get_observatorio_habitat"],
             },
             {
                 "id": "nasa_power",

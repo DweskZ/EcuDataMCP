@@ -20,8 +20,9 @@ from helpers.mcp_server import param_descriptions, strip_schema_titles
 
 # Wire size (the JSON the server actually sends). ~95k after the phase 4 cut
 # plus per-parameter descriptions; the margin allows new tools, not a
-# return to long descriptions.
-TOOLS_LIST_BUDGET_CHARS = 110_000
+# return to long descriptions. Raised from 110k to 113k with
+# get_observatorio_habitat and get_estadistica_electrica (+3k, 92 tools).
+TOOLS_LIST_BUDGET_CHARS = 113_000
 DESCRIPTION_MAX_CHARS = 350
 
 

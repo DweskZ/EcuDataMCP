@@ -57,6 +57,7 @@ GEOBLOCKED_TOOLS = frozenset(
         "get_anda_survey_info",
         "get_anda_materiales",
         "download_anda_microdata",
+        "get_estadistica_electrica",
         "search_companias",
         "get_compania_info",
         "search_auditores",

@@ -2063,6 +2063,67 @@
           }
         ],
         "long_description": "Ejecuta un reporte del generador de ARCONEL y devuelve sus filas, p. ej. «Balance Energía» 2023: energía recibida, vendida y perdida por mes y distribuidora, con porcentajes de pérdida técnica y no técnica. Es lento (unas 50 filas por página): max_paginas limita el trabajo y `completo` indica si se leyó todo."
+      },
+      {
+        "name": "get_estadistica_electrica",
+        "description": "Estadística del sector eléctrico 2024 de ARCONEL por distribuidora y mes: clientes por parroquia, pérdidas, balance de energía, facturación, redes y generación (14 archivos, vía ANDA del INEC). Sin `archivo`, los lista.",
+        "params": [
+          {
+            "name": "archivo",
+            "type": "Archivo | None",
+            "default": "None",
+            "description": "Uno de los 14 archivos; vacío los lista."
+          },
+          {
+            "name": "empresa",
+            "type": "str",
+            "default": "''",
+            "description": "Distribuidora, p. ej. quito, centro sur, cnel-guayas."
+          },
+          {
+            "name": "provincia",
+            "type": "str",
+            "default": "''",
+            "description": "Provincia (cobertura, luminarias)."
+          },
+          {
+            "name": "canton",
+            "type": "str",
+            "default": "''",
+            "description": "Cantón (cobertura, luminarias)."
+          },
+          {
+            "name": "parroquia",
+            "type": "str",
+            "default": "''",
+            "description": "Parroquia (solo cobertura)."
+          },
+          {
+            "name": "mes",
+            "type": "str",
+            "default": "''",
+            "description": "Mes, p. ej. ene o enero."
+          },
+          {
+            "name": "limit",
+            "type": "int",
+            "default": "50",
+            "description": "Filas por página (por defecto 50, máximo 500)."
+          },
+          {
+            "name": "offset",
+            "type": "int",
+            "default": "0",
+            "description": "Filas a saltar."
+          },
+          {
+            "name": "format",
+            "type": "Literal['text', 'json']",
+            "default": "'text'",
+            "description": "text | json"
+          }
+        ],
+        "long_description": "Filas de la \"Estadística del Sector Eléctrico Ecuatoriano 2024\" de ARCONEL, los 14 formularios de distribuidoras y generadoras publicados en el ANDA del INEC (catálogo 1269): cobertura (clientes por empresa, provincia, cantón, parroquia, mes y área urbana o rural), redes de media y baja tensión, luminarias, acometidas, medidores, energía producida, vendida y comprada, facturación a clientes regulados y no regulados, pérdidas y balance de energía mensual. 21 distribuidoras, solo 2024, mensual. `cobertura` es el único archivo por debajo del nivel de distribuidora: filtra por `parroquia` o `canton`. El área de concesión de la EEQ no es el DMQ: con empresa=\"quito\" el archivo trae también parroquias de Mejía, Cayambe, Rumiñahui y otros; usa canton=\"distrito metropolitano de quito\" para el DMQ. Las cabeceras \"Suma de ...\" traen la unidad entre paréntesis cuando el formulario la define (p. ej. MWh); el resto está en el Plan de tabulados del catálogo. INF-050 (luminarias) tiene 65.535 filas de datos, el tope del .xls, y probablemente está cortado (la respuesta lo avisa). Las celdas vacías son null, no 0. Los filtros de texto ignoran mayúsculas y tildes y buscan \"contiene\"; un filtro sobre una columna que el archivo no tiene es un error. Listar los archivos pasa por los términos de uso de investigación de ANDA, como download_anda_microdata."
       }
     ]
   },
@@ -2529,6 +2590,43 @@
           }
         ],
         "long_description": "Busca datos de siniestros de tránsito en Ecuador. ant.gob.ec no es accesible, así que combina las publicaciones trimestrales y anuales del INEC (tabulados XLSX y microdatos, construidas con registros de la ANT) con datasets CKAN (fallecidos SPPAT, ANT). Si una fuente falla, la otra responde y el fallo aparece en `avisos`."
+      },
+      {
+        "name": "get_observatorio_habitat",
+        "description": "Series de vivienda, servicios, ingreso y expansión urbana del Distrito Metropolitano de Quito frente a Ecuador (15 indicadores, 2019-2025, ENEMDU con error estándar). Sin `indicador`, los lista.",
+        "params": [
+          {
+            "name": "indicador",
+            "type": "str",
+            "default": "''",
+            "description": "Código, por ejemplo SB_02; vacío lista los 15."
+          },
+          {
+            "name": "anio_desde",
+            "type": "int | None",
+            "default": "None",
+            "description": "Primer año a devolver."
+          },
+          {
+            "name": "anio_hasta",
+            "type": "int | None",
+            "default": "None",
+            "description": "Último año a devolver."
+          },
+          {
+            "name": "categoria",
+            "type": "str",
+            "default": "''",
+            "description": "Filtra filas por código o etiqueta de categoría, p. ej. alcantarillado."
+          },
+          {
+            "name": "format",
+            "type": "Literal['text', 'json']",
+            "default": "'text'",
+            "description": "text | json"
+          }
+        ],
+        "long_description": "Series del Observatorio del Hábitat de Quito (edición Anual 2025): un zip con 15 CSV pequeños, uno por indicador, que compara Quito (cantón 1701, el DMQ) con Ecuador: déficit habitacional (DH_01, DH_02), hacinamiento (DH_03), tenencia (AT_01), servicios básicos (SB_01), saneamiento (SB_02), recolección de basura (SB_03), hogares (CT_01), población (CT_02), ingreso (IN_01), viviendas a construir (ED_01, ED_02), mancha urbana y su expansión (MU_01, MU_02) y cobertura verde en parques (EP_01). La mayoría sale de la ENEMDU del INEC (2019 y 2021-2025; no hay ENEMDU 2020) y trae el error estándar (`se_*`) y el coeficiente de variación (`cv_*`), calculados con el diseño muestral: consérvalos al citar una cifra. Urbano y rural son las áreas de la encuesta, no las parroquias del DMQ; no hay desglose por parroquia. Una celda vacía vuelve como null (no publicada), nunca como 0. Sin `indicador` lista los códigos con nombre, unidad, fuente primaria, años y la ficha metodológica en PDF."
       }
     ]
   },

@@ -38,6 +38,7 @@ from tools.get_contraloria_informe import register_get_contraloria_informe_tool
 from tools.get_contrato_info import register_get_contrato_info_tool
 from tools.get_dataset_info import register_get_dataset_info_tool
 from tools.get_download_script import register_get_download_script_tool
+from tools.get_estadistica_electrica import register_get_estadistica_electrica_tool
 from tools.get_financials import register_get_financials_tool
 from tools.get_iess_archivos import register_get_iess_archivos_tool
 from tools.get_indicador_bce import register_get_indicador_bce_tool
@@ -47,6 +48,7 @@ from tools.get_inec_publicacion_archivos import (
 )
 from tools.get_informe_igepn import register_get_informe_igepn_tool
 from tools.get_institucion_info import register_get_institucion_info_tool
+from tools.get_observatorio_habitat import register_get_observatorio_habitat_tool
 from tools.get_organization_info import register_get_organization_info_tool
 from tools.get_regulacion_info import register_get_regulacion_info_tool
 from tools.get_resource_info import register_get_resource_info_tool
@@ -179,6 +181,7 @@ def register_tools(mcp: MCPServer) -> None:
         register_get_anda_survey_info_tool(mcp)
         register_get_anda_materiales_tool(mcp)
         register_download_anda_microdata_tool(mcp)
+        register_get_estadistica_electrica_tool(mcp)
 
     register_search_inec_estadisticas_tool(mcp)
     register_get_inec_estadistica_files_tool(mcp)
@@ -222,6 +225,7 @@ def register_tools(mcp: MCPServer) -> None:
     register_archivo_secciones_tools(mcp)
     register_geoportal_tools(mcp)
     register_search_archivos_tool(mcp)
+    register_get_observatorio_habitat_tool(mcp)
 
     if not hide_geoblocked():
         register_search_companias_tool(mcp)
