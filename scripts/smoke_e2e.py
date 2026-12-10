@@ -479,6 +479,8 @@ async def main() -> int:
             ("list_catalogo", {"fuente": "sut"}, ["indicador"]),
             ("list_catalogo", {"fuente": "contraloria"}, ["Contraloría"]),
             ("search_anda", {"query": "empleo", "limit": 3}, []),
+            ("get_estadistica_electrica", {"archivo": "perdidas", "empresa": "quito"}, []),
+            ("get_observatorio_habitat", {"indicador": "SB_02", "anio_desde": 2025}, ["SB_02"]),
             ("search_biinec_extras", {"query": "ambiental"}, []),
             ("search_siniestros_ant", {"anio": 2025, "con_archivos": 1}, []),
             ("search_archivos", {"fuente": "censo", "query": "poblacion", "limit": 3}, []),

@@ -3,7 +3,7 @@
 Generado por `scripts/generate_catalog.py` desde `resources/catalog.py` y las
 descripciones de `tools/*.py`; no editar a mano.
 
-64 fuentes, 90 tools públicas.
+65 fuentes, 92 tools públicas.
 
 ## Datos Abiertos CKAN
 
@@ -190,6 +190,7 @@ descripciones de `tools/*.py`; no editar a mano.
 - `get_anda_survey_info`: Full metadata for one ANDA survey (string idno from search_anda): scope, variables, microdata availability and access terms.
 - `get_anda_materiales`: List downloadable related materials for one numeric INEC ANDA catalog ID, including aggregate-only studies such as IPC and canasta. Returns links, not parsed data. Discover the study with search_anda first.
 - `download_anda_microdata`: Links to an ANDA survey's microdata, with tipo_acceso (directo, enlace_externo, registro, solicitud, ninguno); accepts ANDA's research-use terms. External links point to other INEC sites. Check get_anda_survey_info first.
+- `get_estadistica_electrica`: ARCONEL's 2024 electricity statistics by distributor and month: customers by parish, losses, energy balance, billing, networks, generation (14 files, via INEC ANDA). Without `archivo`, lists them.
 
 ## Ecuador en Cifras / INEC (estadísticas publicadas)
 
@@ -552,6 +553,13 @@ descripciones de `tools/*.py`; no editar a mano.
 - Base: https://investigaciones.quito.gob.ec/
 
 - `search_archivos`: File links from one institution's catalog, filtered by text: SRI, MEF, SENAE, Census 2022, MINEDEC, SENESCYT, MSP, CNIG, Trabajo, ARCOTEL and BCE, Turismo, FEDEXPOR, AEADE, ARCOTEL series, MSP drug prices, MIT road status, SNI public-policy evaluations, MEF public-debt bulletins, Quito's IIC studies. Links, not contents.
+
+## Observatorio del Hábitat de Quito (vivienda, servicios, ingreso y expansión urbana del DMQ vs Ecuador, con error estándar)
+
+- Id: `observatorio_habitat`
+- Base: https://geoquito.quito.gob.ec/observatorio_habitat/
+
+- `get_observatorio_habitat`: Housing, services, income and urban-growth series for the Distrito Metropolitano de Quito vs Ecuador (15 indicators, 2019-2025, ENEMDU with standard errors). Without `indicador`, lists them.
 
 ## NASA POWER (clima diario y mensual de satélite y modelo, por cantón o coordenada)
 

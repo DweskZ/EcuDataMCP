@@ -2,8 +2,35 @@
 
 ## Unreleased
 
-90 tools in the default profile (two new, `get_tiempo_inamhi` and
-`get_download_script`). Fixes from a review of 0.15.3.
+92 tools in the default profile (four new, `get_tiempo_inamhi`,
+`get_download_script`, `get_observatorio_habitat` and `get_estadistica_electrica`). Fixes from a review of 0.15.3.
+
+- **`get_observatorio_habitat` and `get_estadistica_electrica`: Quito's
+  housing observatory and ARCONEL's 2024 electricity statistics** (issue
+  192, first two sources). The Observatorio del Hábitat de Quito
+  (`geoquito.quito.gob.ec/observatorio_habitat`) publishes one 12 KB zip of
+  15 CSVs: housing deficit, overcrowding, tenure, basic services, sewerage,
+  garbage collection, households, population, income, new-housing starts,
+  urban footprint and green cover in parks, for the DMQ (cantón 1701) and
+  Ecuador, 2019-2025. Most come from the INEC's ENEMDU and carry the
+  standard error and coefficient of variation; urban and rural are the
+  survey's areas, not parishes. `get_observatorio_habitat` lists the
+  indicators or returns one by year and category; empty cells are `null`,
+  not 0. `get_estadistica_electrica` reads the 14 monthly files of ARCONEL's
+  "Estadística del Sector Eléctrico Ecuatoriano 2024" in INEC's ANDA
+  (catalog 1269) with filters on distributor, province, canton, parish and
+  month. Checked live on 2026-12-10 from the Bogotá VM: `cobertura` has
+  16,836 rows (customers by parish, month and area; 21 distributors, E.E.
+  Quito with 108 parishes, 66 DMQ rows for January) and `perdidas` carries
+  `(MWh)` in its headers. E.E. Quito's concession area is wider than the
+  DMQ (Mejía, Cayambe, Rumiñahui and others), so the DMQ needs `canton`.
+  `luminarias` has 65,535 data rows, the `.xls` limit, and is flagged as
+  probably cut off. Listing the files goes through ANDA's one-click
+  research-use terms, as `download_anda_microdata` does, so the tool is
+  hidden with the other ANDA tools on a geo-blocked host. Not covered from
+  issue 192: Quito Cómo Vamos (only PDFs), EPMAPS (no files found),
+  EPMMOP (unreachable from Canada and Bogotá), the 2012-2017 ARCONEL
+  catalogs.
 
 - **`get_download_script`: a ready R or Python script for a file too big for
   the MCP.** A Supercías `balances_*` ZIP holds a CSV of 30 to 80 MB, and
