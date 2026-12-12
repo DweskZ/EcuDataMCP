@@ -8,8 +8,10 @@
 - **Live-source resilience (2026-12-12).** IG-EPN's report search and
   PDF download now retry a certificate-verification failure using the
   existing verified intermediate bundle, starting a fresh JSF session
-  rather than replaying an old ViewState. The upstream issuer has not
-  been verified yet; a failed verified retry is still a smoke failure.
+  rather than replaying an old ViewState. A live GitHub Actions probe
+  on 2026-12-12 confirmed the missing Sectigo DV R36 intermediate and
+  retrieved an actual 137,629-byte report PDF with verification enabled.
+  A failed verified retry is still a smoke failure.
   Both Superbancos archive sections timed out from GitHub runners
   on 2026-12-10..12 but returned catalogs from the Bogotá deployment
   on 2026-12-12, so the archive host uses the opt-in regional proxy.
