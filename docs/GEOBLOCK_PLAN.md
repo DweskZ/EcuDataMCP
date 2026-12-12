@@ -24,6 +24,7 @@ datacenter IPs (see `RESEARCH.md` and `helpers/smoke_status.py`):
 | `anda.inec.gob.ec`, `censoecuador.gob.ec` | 403 from GitHub runners | datacenter IP or bot filter |
 | `gob.ec` | HTTP 200 with empty body from runners | datacenter IP or bot filter |
 | `mercadodevalores.supercias.gob.ec`, `appscvsmovil.supercias.gob.ec` | TCP connect timeout from Render (2026-10-07); 0.15 s from a Canadian home IP | datacenter IP or country |
+| `www.superbancos.gob.ec` (statistical archive) | TCP connect timeout from GitHub runners 2026-12-10..12; both archive catalogs returned from Bogotá 2026-12-12 | network-dependent restriction (exact cause unconfirmed) |
 | `info.desarrollohumano.gob.ec` (infoMIES) | 30 s connect timeout from Render and GitHub runners (2026-10-24); under 1 s from a Canadian home IP | datacenter IP |
 
 Re-checked 2026-10-02 from a residential IP in Canada (not a datacenter):

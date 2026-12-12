@@ -2063,6 +2063,67 @@
           }
         ],
         "long_description": "Runs one report from ARCONEL's builder and returns its rows, e.g. \"Balance Energía\" 2023: energy received, sold and lost per month and distributor, with technical and non-technical loss percentages. Slow (about 50 rows per page): max_paginas caps the work and `completo` says whether everything was read."
+      },
+      {
+        "name": "get_estadistica_electrica",
+        "description": "ARCONEL's 2024 electricity statistics by distributor and month: customers by parish, losses, energy balance, billing, networks and generation (14 files, via INEC's ANDA). Without `archivo`, lists them.",
+        "params": [
+          {
+            "name": "archivo",
+            "type": "Archivo | None",
+            "default": "None",
+            "description": "One of the 14 files; empty lists them."
+          },
+          {
+            "name": "empresa",
+            "type": "str",
+            "default": "''",
+            "description": "Distributor, e.g. quito, centro sur, cnel-guayas."
+          },
+          {
+            "name": "provincia",
+            "type": "str",
+            "default": "''",
+            "description": "Province (cobertura, luminarias)."
+          },
+          {
+            "name": "canton",
+            "type": "str",
+            "default": "''",
+            "description": "Canton (cobertura, luminarias)."
+          },
+          {
+            "name": "parroquia",
+            "type": "str",
+            "default": "''",
+            "description": "Parish (cobertura only)."
+          },
+          {
+            "name": "mes",
+            "type": "str",
+            "default": "''",
+            "description": "Month, e.g. ene or enero."
+          },
+          {
+            "name": "limit",
+            "type": "int",
+            "default": "50",
+            "description": "Rows per page (default 50, max 500)."
+          },
+          {
+            "name": "offset",
+            "type": "int",
+            "default": "0",
+            "description": "Rows to skip."
+          },
+          {
+            "name": "format",
+            "type": "Literal['text', 'json']",
+            "default": "'text'",
+            "description": "text | json"
+          }
+        ],
+        "long_description": "Rows of ARCONEL's \"Estadística del Sector Eléctrico Ecuatoriano 2024\", the 14 distributor and generator forms published in INEC's ANDA (catalog 1269): coverage (customers by company, province, canton, parish, month and urban/rural area), medium-voltage and secondary networks, street lights, service connections, meters, energy produced, sold and bought, billing to regulated and unregulated customers, losses and the monthly energy balance. 21 distributors, 2024 only, monthly. `cobertura` is the only file below distributor level: filter by `parroquia` or `canton`. EEQ's concession area is not the DMQ: with empresa=\"quito\" the file also has parishes of Mejía, Cayambe, Rumiñahui and others; use canton=\"distrito metropolitano de quito\" for the DMQ. \"Suma de ...\" headers carry the unit in parentheses when the form defines one (e.g. MWh); the rest are in the catalog's Plan de tabulados. INF-050 (luminarias) has 65,535 data rows, the .xls limit, and is probably cut off (the result flags it). Empty cells are null, not 0. Text filters ignore case and accents and match \"contains\"; a filter on a column the file lacks is an error. Listing the files goes through ANDA's research-use terms, as download_anda_microdata does."
       }
     ]
   },
@@ -2529,6 +2590,43 @@
           }
         ],
         "long_description": "Finds road-crash data for Ecuador. ant.gob.ec is unreachable, so it combines INEC's quarterly and annual releases (XLSX tabulations and microdata, built from ANT records) with CKAN datasets (SPPAT deaths, ANT). If one source is down the other still answers and the failure appears in `avisos`."
+      },
+      {
+        "name": "get_observatorio_habitat",
+        "description": "Housing, services, income and urban-growth series for the Distrito Metropolitano de Quito vs Ecuador (15 indicators, 2019-2025, ENEMDU with standard errors). Without `indicador`, lists them.",
+        "params": [
+          {
+            "name": "indicador",
+            "type": "str",
+            "default": "''",
+            "description": "Code such as SB_02; empty lists all 15."
+          },
+          {
+            "name": "anio_desde",
+            "type": "int | None",
+            "default": "None",
+            "description": "First year to return."
+          },
+          {
+            "name": "anio_hasta",
+            "type": "int | None",
+            "default": "None",
+            "description": "Last year to return."
+          },
+          {
+            "name": "categoria",
+            "type": "str",
+            "default": "''",
+            "description": "Filter rows by category code or label, e.g. alcantarillado."
+          },
+          {
+            "name": "format",
+            "type": "Literal['text', 'json']",
+            "default": "'text'",
+            "description": "text | json"
+          }
+        ],
+        "long_description": "Series from the Observatorio del Hábitat de Quito (edition Anual 2025): a zip of 15 small CSVs, one per indicator, comparing Quito (cantón 1701, the DMQ) with Ecuador: housing deficit (DH_01, DH_02), overcrowding (DH_03), tenure (AT_01), basic services (SB_01), sewerage (SB_02), garbage collection (SB_03), households (CT_01), population (CT_02), income (IN_01), new-housing starts (ED_01, ED_02), urban footprint and expansion (MU_01, MU_02) and green cover in parks (EP_01). Most come from the INEC's ENEMDU survey (2019 and 2021-2025; there is no 2020 ENEMDU) and carry the standard error (`se_*`) and coefficient of variation (`cv_*`), computed with the survey design: keep them when quoting a figure. Urban and rural are the survey's areas, not the DMQ's parishes; there is no parish breakdown. An empty cell comes back as null (not published), never 0. Without `indicador` it lists the codes with name, unit, primary source, years and the PDF methodological sheet."
       }
     ]
   },

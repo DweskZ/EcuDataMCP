@@ -629,6 +629,20 @@
             "status": "live"
           }
         ]
+      },
+      {
+        "name": "Municipio de Quito (Observatorio del Hábitat)",
+        "sources": [
+          {
+            "id": "observatorio-habitat",
+            "name": "Observatorio del Hábitat de Quito",
+            "tag": "OUQ",
+            "description": "15 indicadores de vivienda, servicios, ingreso y expansión urbana del DMQ frente a Ecuador, 2019-2025, con error estándar (ENEMDU); tool get_observatorio_habitat",
+            "coverage": "geoquito.quito.gob.ec/observatorio_habitat",
+            "url": "https://geoquito.quito.gob.ec/observatorio_habitat/Descargas.html",
+            "status": "live"
+          }
+        ]
       }
     ],
     "color": "#ef3340"
@@ -761,6 +775,15 @@
             "description": "Estadística anual 1990-2025 y Atlas, mapas, balance nacional vigente, tarifas 2023-2026 y las 51 regulaciones vigentes; list_archivo_secciones con fuente=\"arconel\"",
             "coverage": "arconel.gob.ec",
             "url": "https://arconel.gob.ec",
+            "status": "live"
+          },
+          {
+            "id": "arconel-anda",
+            "name": "Estadística del Sector Eléctrico 2024",
+            "tag": "ANDA",
+            "description": "14 archivos de ARCONEL en el ANDA del INEC: clientes por parroquia, pérdidas, balance de energía, facturación, redes y generación, por distribuidora y mes (2024); tool get_estadistica_electrica",
+            "coverage": "anda.inec.gob.ec (catálogo 1269)",
+            "url": "https://anda.inec.gob.ec/anda5/index.php/catalog/1269",
             "status": "live"
           }
         ]

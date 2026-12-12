@@ -42,6 +42,10 @@ _DEFAULT_GEO_HOSTS = (
     # MINEDEC never completes the TCP handshake from Canada or the GitHub
     # runners (2026-11-07).
     "educacion.gob.ec",
+    # Both archive sections timed out on connect from GitHub runners
+    # 2026-12-10..12; the Bogotá deployment returned both catalogs on
+    # 2026-12-12. Route this host via the regional egress if configured.
+    "www.superbancos.gob.ec",
 )
 
 
@@ -57,6 +61,7 @@ GEOBLOCKED_TOOLS = frozenset(
         "get_anda_survey_info",
         "get_anda_materiales",
         "download_anda_microdata",
+        "get_estadistica_electrica",
         "search_companias",
         "get_compania_info",
         "search_auditores",
