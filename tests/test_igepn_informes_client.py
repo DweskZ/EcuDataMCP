@@ -1,7 +1,11 @@
+import ssl
 from datetime import UTC, datetime
+from urllib.parse import parse_qs
 
+import httpx
 import pytest
 
+from helpers import http_client
 from helpers.ecuador_time import ECUADOR_TZ
 from helpers.sources import igepn_informes_client as c
 
@@ -116,3 +120,84 @@ async def test_default_anio_uses_ecuador_time(httpx_mock, monkeypatch):
     result = await c.search_informes(grupo="volcanico")
 
     assert result["anio"] == 2025
+
+
+def _certificate_error():
+    exc = httpx.ConnectError("unable to get local issuer certificate")
+    exc.__cause__ = ssl.SSLCertVerificationError("unable to get local issuer certificate")
+    return exc
+
+
+async def test_search_retries_missing_issuer_with_verified_context(httpx_mock, monkeypatch):
+    verify_settings = []
+    original = http_client.base_client
+
+    def capture_verify(url, **kwargs):
+        verify_settings.append(kwargs["verify"])
+        return original(url, **kwargs)
+
+    monkeypatch.setattr(http_client, "base_client", capture_verify)
+    httpx_mock.add_exception(_certificate_error(), method="GET", url=c._URL)
+    httpx_mock.add_response(
+        method="GET", url=c._URL, html=_INITIAL_HTML, headers={"set-cookie": "JSESSIONID=new"}
+    )
+    httpx_mock.add_response(method="POST", url=c._URL, text=_TWO_ROWS_XML)
+
+    result = await c.search_informes(grupo="volcanico", anio=2022)
+
+    assert result["coincidencias"] == 3
+    assert verify_settings[0] is True
+    assert len(verify_settings) == 2
+    context = verify_settings[1]
+    assert isinstance(context, ssl.SSLContext)
+    assert context.verify_mode == ssl.CERT_REQUIRED
+    assert context.check_hostname
+    request = httpx_mock.get_requests()[-1]
+    assert request.headers["cookie"] == "JSESSIONID=new"
+    assert parse_qs(request.content.decode())["javax.faces.ViewState"] == ["INITIAL-VS"]
+
+
+async def test_download_tls_retry_restarts_jsf_session(httpx_mock):
+    httpx_mock.add_response(
+        method="GET", html=_INITIAL_HTML, headers={"set-cookie": "JSESSIONID=old"}
+    )
+    httpx_mock.add_response(method="POST", text=_TWO_ROWS_XML)
+    # A separate TLS connection failed during PDF retrieval. The old
+    # ViewState and cookie cannot be replayed in a fresh client.
+    httpx_mock.add_exception(_certificate_error(), method="POST")
+    httpx_mock.add_response(
+        method="GET",
+        html=_INITIAL_HTML.replace("INITIAL-VS", "NEW-INITIAL-VS"),
+        headers={"set-cookie": "JSESSIONID=new"},
+    )
+    httpx_mock.add_response(method="POST", text=_TWO_ROWS_XML.replace("SEARCH-VS", "NEW-SEARCH-VS"))
+    httpx_mock.add_response(
+        method="POST", content=b"%PDF-1.4 fake", headers={"content-type": "application/pdf"}
+    )
+
+    raw, nombre = await c.download_informe(
+        "Informe Diario 2022-365", volcan="Sangay", grupo="volcanico", anio=2022
+    )
+
+    assert raw == b"%PDF-1.4 fake"
+    assert nombre == "Informe Diario 2022-365"
+    requests = httpx_mock.get_requests()
+    assert [req.method for req in requests] == ["GET", "POST", "POST", "GET", "POST", "POST"]
+    assert "cookie" not in requests[3].headers
+    for req, state in [(requests[4], "NEW-INITIAL-VS"), (requests[5], "NEW-SEARCH-VS")]:
+        assert req.headers["cookie"] == "JSESSIONID=new"
+        assert parse_qs(req.content.decode())["javax.faces.ViewState"] == [state]
+
+
+async def test_igepn_does_not_retry_non_tls_connection_error(httpx_mock):
+    httpx_mock.add_exception(httpx.ConnectError("All connection attempts failed"), method="GET")
+    with pytest.raises(httpx.ConnectError, match="All connection attempts failed"):
+        await c.search_informes(grupo="sismico", anio=2022)
+
+
+async def test_igepn_still_fails_when_bundle_cannot_verify(httpx_mock, monkeypatch):
+    monkeypatch.setenv("CKAN_INSECURE_TLS", "1")
+    httpx_mock.add_exception(_certificate_error(), method="GET")
+    httpx_mock.add_exception(_certificate_error(), method="GET")
+    with pytest.raises(httpx.ConnectError, match="unable to get local issuer certificate"):
+        await c.search_informes(grupo="sismico", anio=2022)

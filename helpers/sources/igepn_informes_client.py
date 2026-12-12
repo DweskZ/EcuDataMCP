@@ -47,7 +47,7 @@ from typing import Any
 import httpx
 
 from helpers.ecuador_time import today_ecuador
-from helpers.http_client import base_client
+from helpers.http_client import with_tls_fallback
 from helpers.logging import MAIN_LOGGER_NAME
 from helpers.text_utils import strip_accents as _strip
 
@@ -109,7 +109,7 @@ def _grupo_id(grupo: str) -> str:
 
 
 async def _get_viewstate(client: httpx.AsyncClient) -> str:
-    r = await client.get(_URL)
+    r = await client.get(_URL, timeout=_TIMEOUT, follow_redirects=True)
     r.raise_for_status()
     vs = _extract_viewstate(r.text)
     if vs is None:
@@ -145,7 +145,7 @@ async def _search_page(client: httpx.AsyncClient, viewstate: str, grupo_id: str,
         "Faces-Request": "partial/ajax",
         "X-Requested-With": "XMLHttpRequest",
     }
-    r = await client.post(_URL, data=data, headers=headers)
+    r = await client.post(_URL, data=data, headers=headers, timeout=_TIMEOUT, follow_redirects=True)
     r.raise_for_status()
     return r.text
 
@@ -170,11 +170,14 @@ async def search_informes(
     anio = anio or today_ecuador().year
     grupo_id = _grupo_id(grupo)
 
-    async with base_client(_URL, follow_redirects=True, timeout=_TIMEOUT) as client:
+    async def attempt(client: httpx.AsyncClient) -> list[dict[str, Any]]:
         viewstate = await _get_viewstate(client)
         html = await _search_page(client, viewstate, grupo_id, anio)
-        rows = _extract_rows(html)
+        return _extract_rows(html)
 
+    # The JSF cookie and ViewState belong to a single session. A verified
+    # TLS retry must restart the whole exchange, not just replay a POST.
+    rows = await with_tls_fallback(_URL, None, attempt)
     q = _strip(query)
     matched = [
         row for row in rows if not q or q in _strip(f"{row['nombre']} {row.get('volcan') or ''}")
@@ -217,7 +220,7 @@ async def download_informe(
     anio = anio or today_ecuador().year
     grupo_id = _grupo_id(grupo)
 
-    async with base_client(_URL, follow_redirects=True, timeout=_TIMEOUT) as client:
+    async def attempt(client: httpx.AsyncClient) -> tuple[bytes, str]:
         viewstate = await _get_viewstate(client)
         html = await _search_page(client, viewstate, grupo_id, anio)
         rows = _extract_rows(html)
@@ -272,7 +275,7 @@ async def download_informe(
             match["_button_id"]: match["_button_id"],
             "javax.faces.ViewState": viewstate,
         }
-        r = await client.post(_URL, data=data)
+        r = await client.post(_URL, data=data, timeout=_TIMEOUT, follow_redirects=True)
         r.raise_for_status()
         content_type = r.headers.get("content-type", "")
         if "pdf" not in content_type.lower():
@@ -281,3 +284,5 @@ async def download_informe(
                 f"{content_type or 'desconocido'}); el archivo pudo haberse movido."
             )
         return r.content, nombre
+
+    return await with_tls_fallback(_URL, None, attempt)

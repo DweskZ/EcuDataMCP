@@ -182,6 +182,22 @@ _DEGRADED_SOURCES = (
         "unable to get local issuer certificate",
     ),
     (
+        # Both financial archive sections failed at TCP connect from GitHub
+        # 2026-12-10..12, but the Bogotá deployment returned their catalogs
+        # 2026-12-12. The restriction is network-dependent; its exact cause
+        # is not confirmed, so continue testing and report degradation, not
+        # a geo skip. Other Superbancos errors still fail.
+        "superbancos_connect_timeout",
+        "de superbancos: connecttimeout",
+    ),
+    (
+        # The INAMHI GeoServer failed to connect from GitHub on 2026-12-11
+        # and 12 and from Bogotá on 2026-12-12. This is not evidence of a
+        # geo block. Keep parsing errors and other sources' failures hard.
+        "inamhi_geoserver_unreachable",
+        "de inamhi: all connection attempts failed",
+    ),
+    (
         # Seen 2026-11-16 on the runner and from a local machine: both SGR
         # ArcGIS services (COE2 and SAT) answer HTTP 200 with
         # {"error": {"code": 500, "message": "9017$SITE_NOT_INITIALIZED"}},
@@ -285,7 +301,7 @@ _UPSTREAM_5XX_HOSTS = frozenset(
 # for every host that happens to time out on a given day.
 _TRANSIENT_NETWORK_RE = re.compile(
     r"ConnectTimeout|ReadTimeout|PoolTimeout|ConnectError|ReadError"
-    r"|RemoteProtocolError|la fuente no respondió a tiempo"
+    r"|RemoteProtocolError|All connection attempts failed|la fuente no respondió a tiempo"
     r"|Server error '50[234][^']*' for url",
     re.IGNORECASE,
 )
