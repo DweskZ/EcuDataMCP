@@ -104,9 +104,9 @@ _OS_TRUST_HOST_SUFFIXES = (
     "eeq.com.ec",
     "arconel.gob.ec",
     "evaluacion.gob.ec",
-    # The IG-EPN reports archive reported a missing issuer from the
-    # GitHub runner and Bogotá on 2026-12-12. Try the existing verified
-    # bundle; the live issuing CA has not yet been confirmed.
+    # Confirmed 2026-12-12: informes.igepn.edu.ec serves only its leaf
+    # (issuer Sectigo Public Server Authentication CA DV R36), and both
+    # report search and PDF download work with the bundled intermediate.
     "informes.igepn.edu.ec",
 )
 
