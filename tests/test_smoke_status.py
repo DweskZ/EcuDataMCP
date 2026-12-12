@@ -445,3 +445,49 @@ def test_infomies_connect_timeout_is_a_known_geoblock():
     assert degraded_source(text) == "infomies_geoblock"
     assert "infomies_geoblock" in GEOBLOCKED_SOURCES
     assert assess_response(text, [], is_error=True).status == "degraded"
+
+
+@pytest.mark.parametrize("section", ["indicadores_solidez", "boletines_financieros"])
+def test_superbancos_connect_timeout_is_degraded_not_skipped(section):
+    text = (
+        "Error executing tool get_archivo_seccion: Error al obtener la sección "
+        f"{section} de superbancos: ConnectTimeout "
+        "(la fuente no respondió a tiempo; reintenta en unos minutos)"
+    )
+    assessment = assess_response(text, ["Año 20"], is_error=True)
+    assert assessment.status == "degraded"
+    assert assessment.source == "superbancos_connect_timeout"
+    assert assessment.source not in GEOBLOCKED_SOURCES
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Error al consultar el catálogo de capas de inamhi: All connection attempts failed",
+        "Error al consultar la capa 'geonode:provincias' de inamhi: All connection attempts failed",
+    ],
+)
+def test_inamhi_geoserver_connect_failure_is_degraded_not_skipped(text):
+    assessment = assess_response(text, [], is_error=True)
+    assert assessment.status == "degraded"
+    assert assessment.source == "inamhi_geoserver_unreachable"
+    assert assessment.source not in GEOBLOCKED_SOURCES
+    assert is_transient_network_error(text)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Error al consultar el catálogo de capas de inamhi: mismatched tag",
+        "Error al consultar el catálogo de capas de inamhi: 404 Not Found",
+        "Error al consultar el catálogo de capas de mag: All connection attempts failed",
+        "Error al obtener la sección indicadores_solidez de superbancos: invalid JSON",
+        "Error al obtener la sección indicadores_solidez de superbancos: ReadTimeout",
+        "Error al obtener la sección estudios de seps: ConnectTimeout",
+        "Error al buscar informes IG-EPN: unable to get local issuer certificate",
+    ],
+)
+def test_new_degradations_do_not_cover_other_errors(text):
+    # The IG-EPN TLS fix must be verified live: do not treat a failed
+    # verified retry as success or silently downgrade its certificate.
+    assert assess_response(text, [], is_error=True).status == "failed"
