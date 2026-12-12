@@ -2,8 +2,50 @@
 
 ## Unreleased
 
-90 tools in the default profile (two new, `get_tiempo_inamhi` and
-`get_download_script`). Fixes from a review of 0.15.3.
+92 tools in the default profile (four new, `get_tiempo_inamhi`,
+`get_download_script`, `get_observatorio_habitat` and `get_estadistica_electrica`). Fixes from a review of 0.15.3.
+
+- **`get_observatorio_habitat` and `get_estadistica_electrica`: Quito's
+  housing observatory and ARCONEL's 2024 electricity statistics** (issue
+  192, first two sources). The Observatorio del Hábitat de Quito
+  (`geoquito.quito.gob.ec/observatorio_habitat`) publishes one 12 KB zip of
+  15 CSVs: housing deficit, overcrowding, tenure, basic services, sewerage,
+  garbage collection, households, population, income, new-housing starts,
+  urban footprint and green cover in parks, for the DMQ (cantón 1701) and
+  Ecuador, 2019-2025. Most come from the INEC's ENEMDU and carry the
+  standard error and coefficient of variation; urban and rural are the
+  survey's areas, not parishes. `get_observatorio_habitat` lists the
+  indicators or returns one by year and category; empty cells are `null`,
+  not 0. `get_estadistica_electrica` reads the 14 monthly files of ARCONEL's
+  "Estadística del Sector Eléctrico Ecuatoriano 2024" in INEC's ANDA
+  (catalog 1269) with filters on distributor, province, canton, parish and
+  month. Checked live on 2026-12-10 from the Bogotá VM: `cobertura` has
+  16,836 rows (customers by parish, month and area; 21 distributors, E.E.
+  Quito with 108 parishes, 66 DMQ rows for January) and `perdidas` carries
+  `(MWh)` in its headers. E.E. Quito's concession area is wider than the
+  DMQ (Mejía, Cayambe, Rumiñahui and others), so the DMQ needs `canton`.
+  `luminarias` has 65,535 data rows, the `.xls` limit, and is flagged as
+  probably cut off. Listing the files goes through ANDA's one-click
+  research-use terms, as `download_anda_microdata` does, so the tool is
+  hidden with the other ANDA tools on a geo-blocked host. Not covered from
+  issue 192: Quito Cómo Vamos (only PDFs), EPMAPS (no files found),
+  EPMMOP (unreachable from Canada and Bogotá), the 2012-2017 ARCONEL
+  catalogs.
+
+- **Live-source resilience (2026-12-12).** IG-EPN's report search and
+  PDF download now retry a certificate-verification failure using the
+  existing verified intermediate bundle, starting a fresh JSF session
+  rather than replaying an old ViewState. A live GitHub Actions probe
+  on 2026-12-12 confirmed the missing Sectigo DV R36 intermediate and
+  retrieved an actual 137,629-byte report PDF with verification enabled.
+  A failed verified retry is still a smoke failure.
+  Both Superbancos archive sections timed out from GitHub runners
+  on 2026-12-10..12 but returned catalogs from the Bogotá deployment
+  on 2026-12-12, so the archive host uses the opt-in regional proxy.
+  Smoke reports that particular connect timeout and the INAMHI
+  GeoServer's connection failure (also reproduced from Bogotá) as
+  degraded, not skipped. Parsing failures and other unexpected
+  errors still fail the smoke run.
 
 - **`get_download_script`: a ready R or Python script for a file too big for
   the MCP.** A Supercías `balances_*` ZIP holds a CSV of 30 to 80 MB, and
@@ -25,6 +67,21 @@
   columns with the accents intact. The R script takes the separator from the
   header line it reads in the guessed encoding, because `read_delim()`'s own
   separator guess fails on a Latin-1 file before the encoding is applied.
+
+- **`get_download_script`: fixes from a review.** The file name taken from
+  the URL is now cut to letters, digits, `.`, `-` and `_`. Before, an
+  encoded newline (`%0A`) in a portal URL ended the script's header comment
+  and turned the rest of the name into code, and an encoded slash (`%2F`)
+  could write outside `data/raw/`. A .zip member with `..` or an absolute
+  path is skipped when picking the data file and refused when passed as
+  `member`, and `member` on a file that is not a .zip is an error instead
+  of being ignored. A resource whose URL has no extension but whose CKAN
+  format is CSV or XLSX now gets that extension, so the script reads it
+  instead of only downloading it. In the scripts, R falls back to UTF-8
+  when `guess_encoding()` returns nothing, Python takes the separator from
+  the header line as R does (`csv.Sniffer` failed on one-column files) and
+  decodes Windows-1252 with `errors="replace"`, and a file named after a
+  reserved word (`class.csv`, `if.csv`) gets a `datos_` prefix.
 
 - **`get_iess_archivos(coleccion="estudios_actuariales")` now returns the IVM
   valuation for 2022 and 2024.** The year-page parser only accepted relative
