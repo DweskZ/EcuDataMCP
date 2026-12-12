@@ -5,6 +5,19 @@
 90 tools in the default profile (two new, `get_tiempo_inamhi` and
 `get_download_script`). Fixes from a review of 0.15.3.
 
+- **Live-source resilience (2026-12-12).** IG-EPN's report search and
+  PDF download now retry a certificate-verification failure using the
+  existing verified intermediate bundle, starting a fresh JSF session
+  rather than replaying an old ViewState. The upstream issuer has not
+  been verified yet; a failed verified retry is still a smoke failure.
+  Both Superbancos archive sections timed out from GitHub runners
+  on 2026-12-10..12 but returned catalogs from the Bogotá deployment
+  on 2026-12-12, so the archive host uses the opt-in regional proxy.
+  Smoke reports that particular connect timeout and the INAMHI
+  GeoServer's connection failure (also reproduced from Bogotá) as
+  degraded, not skipped. Parsing failures and other unexpected
+  errors still fail the smoke run.
+
 - **`get_download_script`: a ready R or Python script for a file too big for
   the MCP.** A Supercías `balances_*` ZIP holds a CSV of 30 to 80 MB, and
   none of the existing tools could hand it over: `download_resource` stops

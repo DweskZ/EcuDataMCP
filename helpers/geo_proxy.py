@@ -42,6 +42,10 @@ _DEFAULT_GEO_HOSTS = (
     # MINEDEC never completes the TCP handshake from Canada or the GitHub
     # runners (2026-11-07).
     "educacion.gob.ec",
+    # Both archive sections timed out on connect from GitHub runners
+    # 2026-12-10..12; the Bogotá deployment returned both catalogs on
+    # 2026-12-12. Route this host via the regional egress if configured.
+    "www.superbancos.gob.ec",
 )
 
 
