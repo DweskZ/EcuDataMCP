@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Reference – EcuDataMCP</title>
-<meta name="description" content="EcuDataMCP&#39;s 90 tools, with a full description and a direct link to each one.">
+<meta name="description" content="EcuDataMCP&#39;s 92 tools, with a full description and a direct link to each one.">
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
 <link rel="canonical" href="https://dweskz.github.io/EcuDataMCP/en/atlas.html">
 <link rel="alternate" hreflang="es" href="https://dweskz.github.io/EcuDataMCP/atlas.html">
 <link rel="alternate" hreflang="en" href="https://dweskz.github.io/EcuDataMCP/en/atlas.html">
 <link rel="alternate" hreflang="x-default" href="https://dweskz.github.io/EcuDataMCP/atlas.html">
 <meta property="og:title" content="Reference – EcuDataMCP">
-<meta property="og:description" content="EcuDataMCP&#39;s 90 tools, with a full description and a direct link to each one.">
+<meta property="og:description" content="EcuDataMCP&#39;s 92 tools, with a full description and a direct link to each one.">
 <meta property="og:url" content="https://dweskz.github.io/EcuDataMCP/en/atlas.html">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="en_US">
@@ -76,13 +76,13 @@
 <section class="landing hero">
 <div class="container-page">
 <p class="kicker">Reference</p>
-<h1>All <span class="accent">90 tools</span>, one by one.</h1>
+<h1>All <span class="accent">92 tools</span>, one by one.</h1>
 <p class="hero-sub">Find a tool by name, source, or task. Open only the group and detail you need.</p>
 <div class="atlas-filter-wrap">
 <input type="text" id="atlas-filter" class="atlas-filter" placeholder="Filter by name or keyword…" autocomplete="off">
 </div>
 <div class="atlas-toolbar" aria-live="polite">
-<p id="atlas-result-count">90 tools · open a group to see its details.</p>
+<p id="atlas-result-count">92 tools · open a group to see its details.</p>
 <div class="atlas-actions">
 <button type="button" data-atlas-action="open">Expand groups</button>
 <button type="button" data-atlas-action="close">Collapse groups</button>
@@ -1680,7 +1680,7 @@
 
 <details class="atlas-category">
 <summary class="atlas-category-summary">
-<span class="atlas-category-title">CENACE, SUT, IG-EPN, and power cuts<span class="tag">9</span></span>
+<span class="atlas-category-title">CENACE, SUT, IG-EPN, and power cuts<span class="tag">10</span></span>
 <span class="atlas-category-action">Show</span>
 </summary>
 <div class="atlas-category-tools">
@@ -1916,6 +1916,42 @@
 <tr><td><code>max_paginas</code></td><td><code>int</code></td><td><code>10</code></td><td>Maximum pages to read (1-40).</td></tr>
 
 <tr><td><code>format</code></td><td><code>Literal[&#39;text&#39;, &#39;json&#39;]</code></td><td><code>text</code></td><td>Output format: `text` (default) or `json`.</td></tr>
+
+</tbody>
+</table>
+
+</div>
+</details>
+
+<details class="atlas-tool" id="tool-get_estadistica_electrica" data-search="get_estadistica_electrica arconel's 2024 electricity statistics by distributor and month: customers by parish, losses, energy balance, billing, networks and generation (14 files, via inec's anda). without `archivo`, lists them. rows of arconel's &quot;estadística del sector eléctrico ecuatoriano 2024&quot;, the 14 distributor and generator forms published in inec's anda (catalog 1269): coverage (customers by company, province, canton, parish, month and urban/rural area), medium-voltage and secondary networks, street lights, service connections, meters, energy produced, sold and bought, billing to regulated and unregulated customers, losses and the monthly energy balance. 21 distributors, 2024 only, monthly. `cobertura` is the only file below distributor level: filter by `parroquia` or `canton`. eeq's concession area is not the dmq: with empresa=&quot;quito&quot; the file also has parishes of mejía, cayambe, rumiñahui and others; use canton=&quot;distrito metropolitano de quito&quot; for the dmq. &quot;suma de ...&quot; headers carry the unit in parentheses when the form defines one (e.g. mwh); the rest are in the catalog's plan de tabulados. inf-050 (luminarias) has 65,535 data rows, the .xls limit, and is probably cut off (the result flags it). empty cells are null, not 0. text filters ignore case and accents and match &quot;contains&quot;; a filter on a column the file lacks is an error. listing the files goes through anda's research-use terms, as download_anda_microdata does. archivo one of the 14 files; empty lists them. empresa distributor, e.g. quito, centro sur, cnel-guayas. provincia province (cobertura, luminarias). canton canton (cobertura, luminarias). parroquia parish (cobertura only). mes month, e.g. ene or enero. limit rows per page (default 50, max 500). offset rows to skip. format text | json">
+<summary class="atlas-tool-summary">
+<code class="atlas-tool-name">get_estadistica_electrica</code>
+<span class="atlas-tool-desc">ARCONEL&#39;s 2024 electricity statistics by distributor and month: customers by parish, losses, energy balance, billing, networks and generation (14 files, via INEC&#39;s ANDA). Without `archivo`, lists them.</span>
+</summary>
+<div class="atlas-tool-body">
+<p class="atlas-tool-long">Rows of ARCONEL&#39;s &#34;Estadística del Sector Eléctrico Ecuatoriano 2024&#34;, the 14 distributor and generator forms published in INEC&#39;s ANDA (catalog 1269): coverage (customers by company, province, canton, parish, month and urban/rural area), medium-voltage and secondary networks, street lights, service connections, meters, energy produced, sold and bought, billing to regulated and unregulated customers, losses and the monthly energy balance. 21 distributors, 2024 only, monthly. `cobertura` is the only file below distributor level: filter by `parroquia` or `canton`. EEQ&#39;s concession area is not the DMQ: with empresa=&#34;quito&#34; the file also has parishes of Mejía, Cayambe, Rumiñahui and others; use canton=&#34;distrito metropolitano de quito&#34; for the DMQ. &#34;Suma de ...&#34; headers carry the unit in parentheses when the form defines one (e.g. MWh); the rest are in the catalog&#39;s Plan de tabulados. INF-050 (luminarias) has 65,535 data rows, the .xls limit, and is probably cut off (the result flags it). Empty cells are null, not 0. Text filters ignore case and accents and match &#34;contains&#34;; a filter on a column the file lacks is an error. Listing the files goes through ANDA&#39;s research-use terms, as download_anda_microdata does.</p>
+
+<table class="atlas-params">
+<thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>Description</th></tr></thead>
+<tbody>
+
+<tr><td><code>archivo</code></td><td><code>Archivo | None</code></td><td><code>none</code></td><td>One of the 14 files; empty lists them.</td></tr>
+
+<tr><td><code>empresa</code></td><td><code>str</code></td><td><code>empty</code></td><td>Distributor, e.g. quito, centro sur, cnel-guayas.</td></tr>
+
+<tr><td><code>provincia</code></td><td><code>str</code></td><td><code>empty</code></td><td>Province (cobertura, luminarias).</td></tr>
+
+<tr><td><code>canton</code></td><td><code>str</code></td><td><code>empty</code></td><td>Canton (cobertura, luminarias).</td></tr>
+
+<tr><td><code>parroquia</code></td><td><code>str</code></td><td><code>empty</code></td><td>Parish (cobertura only).</td></tr>
+
+<tr><td><code>mes</code></td><td><code>str</code></td><td><code>empty</code></td><td>Month, e.g. ene or enero.</td></tr>
+
+<tr><td><code>limit</code></td><td><code>int</code></td><td><code>50</code></td><td>Rows per page (default 50, max 500).</td></tr>
+
+<tr><td><code>offset</code></td><td><code>int</code></td><td><code>0</code></td><td>Rows to skip.</td></tr>
+
+<tr><td><code>format</code></td><td><code>Literal[&#39;text&#39;, &#39;json&#39;]</code></td><td><code>text</code></td><td>text | json</td></tr>
 
 </tbody>
 </table>
@@ -2248,7 +2284,7 @@
 
 <details class="atlas-category">
 <summary class="atlas-category-summary">
-<span class="atlas-category-title">Additional sector sources<span class="tag">3</span></span>
+<span class="atlas-category-title">Additional sector sources<span class="tag">4</span></span>
 <span class="atlas-category-action">Show</span>
 </summary>
 <div class="atlas-category-tools">
@@ -2328,6 +2364,34 @@
 <tr><td><code>con_archivos</code></td><td><code>int</code></td><td><code>2</code></td><td>Attach file links to this many newest INEC releases (default 2, max 5; 0 = none)</td></tr>
 
 <tr><td><code>format</code></td><td><code>Literal[&#39;text&#39;, &#39;json&#39;]</code></td><td><code>text</code></td><td>Output format: `text` (default) or `json`.</td></tr>
+
+</tbody>
+</table>
+
+</div>
+</details>
+
+<details class="atlas-tool" id="tool-get_observatorio_habitat" data-search="get_observatorio_habitat housing, services, income and urban-growth series for the distrito metropolitano de quito vs ecuador (15 indicators, 2019-2025, enemdu with standard errors). without `indicador`, lists them. series from the observatorio del hábitat de quito (edition anual 2025): a zip of 15 small csvs, one per indicator, comparing quito (cantón 1701, the dmq) with ecuador: housing deficit (dh_01, dh_02), overcrowding (dh_03), tenure (at_01), basic services (sb_01), sewerage (sb_02), garbage collection (sb_03), households (ct_01), population (ct_02), income (in_01), new-housing starts (ed_01, ed_02), urban footprint and expansion (mu_01, mu_02) and green cover in parks (ep_01). most come from the inec's enemdu survey (2019 and 2021-2025; there is no 2020 enemdu) and carry the standard error (`se_*`) and coefficient of variation (`cv_*`), computed with the survey design: keep them when quoting a figure. urban and rural are the survey's areas, not the dmq's parishes; there is no parish breakdown. an empty cell comes back as null (not published), never 0. without `indicador` it lists the codes with name, unit, primary source, years and the pdf methodological sheet. indicador code such as sb_02; empty lists all 15. anio_desde first year to return. anio_hasta last year to return. categoria filter rows by category code or label, e.g. alcantarillado. format text | json">
+<summary class="atlas-tool-summary">
+<code class="atlas-tool-name">get_observatorio_habitat</code>
+<span class="atlas-tool-desc">Housing, services, income and urban-growth series for the Distrito Metropolitano de Quito vs Ecuador (15 indicators, 2019-2025, ENEMDU with standard errors). Without `indicador`, lists them.</span>
+</summary>
+<div class="atlas-tool-body">
+<p class="atlas-tool-long">Series from the Observatorio del Hábitat de Quito (edition Anual 2025): a zip of 15 small CSVs, one per indicator, comparing Quito (cantón 1701, the DMQ) with Ecuador: housing deficit (DH_01, DH_02), overcrowding (DH_03), tenure (AT_01), basic services (SB_01), sewerage (SB_02), garbage collection (SB_03), households (CT_01), population (CT_02), income (IN_01), new-housing starts (ED_01, ED_02), urban footprint and expansion (MU_01, MU_02) and green cover in parks (EP_01). Most come from the INEC&#39;s ENEMDU survey (2019 and 2021-2025; there is no 2020 ENEMDU) and carry the standard error (`se_*`) and coefficient of variation (`cv_*`), computed with the survey design: keep them when quoting a figure. Urban and rural are the survey&#39;s areas, not the DMQ&#39;s parishes; there is no parish breakdown. An empty cell comes back as null (not published), never 0. Without `indicador` it lists the codes with name, unit, primary source, years and the PDF methodological sheet.</p>
+
+<table class="atlas-params">
+<thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>Description</th></tr></thead>
+<tbody>
+
+<tr><td><code>indicador</code></td><td><code>str</code></td><td><code>empty</code></td><td>Code such as SB_02; empty lists all 15.</td></tr>
+
+<tr><td><code>anio_desde</code></td><td><code>int | None</code></td><td><code>none</code></td><td>First year to return.</td></tr>
+
+<tr><td><code>anio_hasta</code></td><td><code>int | None</code></td><td><code>none</code></td><td>Last year to return.</td></tr>
+
+<tr><td><code>categoria</code></td><td><code>str</code></td><td><code>empty</code></td><td>Filter rows by category code or label, e.g. alcantarillado.</td></tr>
+
+<tr><td><code>format</code></td><td><code>Literal[&#39;text&#39;, &#39;json&#39;]</code></td><td><code>text</code></td><td>text | json</td></tr>
 
 </tbody>
 </table>
@@ -2782,7 +2846,7 @@ window.SITE_SEARCH_EMPTY_LABEL = "No results.";
     var count = visibleTools().length;
     resultCount.textContent = query
       ? count + " tool" + (count === 1 ? "" : "s") + " match" + (count === 1 ? "es" : "") + "."
-      : "90 tools · open a group to see its details.";
+      : "92 tools · open a group to see its details.";
   }
 
   function applyFilter(query) {
