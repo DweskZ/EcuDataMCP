@@ -86,3 +86,14 @@ def test_explicit_hidden_tools_work_without_the_geoblocked_flag(monkeypatch):
     # With the geoblocked flag as well, both sets apply.
     monkeypatch.setenv("ECUADOR_MCP_HIDE_GEOBLOCKED", "1")
     assert hidden_tools() == GEOBLOCKED_TOOLS | {"search_contratos"}
+
+
+def test_superbancos_archive_uses_opt_in_geo_proxy(monkeypatch):
+    url = "https://www.superbancos.gob.ec/estadisticas/portalestudios/bancos/"
+    assert proxy_for(url) is None
+    monkeypatch.setenv("ECUADOR_MCP_GEO_PROXY", "socks5://127.0.0.1:1080")
+    assert proxy_for(url) == "socks5://127.0.0.1:1080"
+    assert proxy_for("https://www.superbancos.gob.ec.evil.example/") is None
+    assert proxy_for("https://notwww.superbancos.gob.ec/") is None
+    # INAMHI's geoportal also fails from Bogotá; do not route it needlessly.
+    assert proxy_for("https://geoservicios.inamhi.gob.ec/geoserver/wms") is None

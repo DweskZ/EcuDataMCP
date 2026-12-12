@@ -128,3 +128,14 @@ def test_insecure_tls_opt_in(monkeypatch):
     monkeypatch.setenv("CKAN_INSECURE_TLS", "1")
 
     assert insecure_tls_enabled() is True
+
+
+def test_igepn_archive_may_retry_only_with_verified_bundle(monkeypatch):
+    monkeypatch.setenv("CKAN_INSECURE_TLS", "1")
+    exc = ssl.SSLCertVerificationError("unable to get local issuer certificate")
+    url = "https://informes.igepn.edu.ec/igepn-registro-web/pages/public/Informes.jsf"
+    assert should_retry_with_os_trust(exc, url)
+    assert not should_retry_with_os_trust(ConnectionError("refused"), url)
+    assert not should_retry_insecure(exc, url)
+    assert not host_needs_os_trust_store("https://informes.igepn.edu.ec.evil.example/")
+    assert not host_needs_os_trust_store("https://www.igepn.edu.ec/")
