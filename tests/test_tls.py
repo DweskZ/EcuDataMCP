@@ -94,11 +94,30 @@ def test_should_retry_with_os_trust_not_gated_by_insecure_flag(monkeypatch):
     assert should_retry_with_os_trust(exc, "https://cdn.other.org/x.csv") is False
 
 
+def test_sipa_verified_retry_is_narrow_and_only_for_certificate_errors(monkeypatch):
+    monkeypatch.delenv("CKAN_INSECURE_TLS", raising=False)
+    url = "https://sipa.agricultura.gob.ec/index.php/resumen-de-indicadores/2024"
+    exc = ssl.SSLCertVerificationError("unable to get local issuer certificate")
+    assert should_retry_with_os_trust(exc, url)
+    assert not should_retry_with_os_trust(ConnectionError("refused"), url)
+    assert not should_retry_with_os_trust(exc, "https://sipa.agricultura.gob.ec.evil.test/")
+    assert not should_retry_with_os_trust(exc, "https://other.agricultura.gob.ec/")
+    assert not host_allows_insecure_tls(url)
+
+
 def test_os_trust_context_still_fully_verifies():
     ctx = os_trust_context()
     assert isinstance(ctx, ssl.SSLContext)
     assert ctx.verify_mode == ssl.CERT_REQUIRED
     assert ctx.check_hostname is True
+
+
+def test_os_trust_context_trusts_gogetssl_ssl_ca_2():
+    # SIPA's leaf is issued by "GoGetSSL RSA DV SSL CA 2", which the server
+    # does not send; the bundled copy must be loaded by the verified context.
+    subjects = [cert["subject"] for cert in os_trust_context().get_ca_certs()]
+    names = [dict(item[0] for item in subject).get("commonName") for subject in subjects]
+    assert "GoGetSSL RSA DV SSL CA 2" in names
 
 
 def test_os_trust_context_loads_bundled_intermediates():
