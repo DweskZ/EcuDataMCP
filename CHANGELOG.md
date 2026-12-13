@@ -5,6 +5,14 @@
 92 tools in the default profile (four new, `get_tiempo_inamhi`,
 `get_download_script`, `get_observatorio_habitat` and `get_estadistica_electrica`). Fixes from a review of 0.15.3.
 
+- **Smoke test: SGR's ArcGIS outage is `degraded`, not a failure** (2026-12-12).
+  Every path under `sgrportal.gestionderiesgos.gob.ec/server/rest/services`
+  answers an IIS 404 and the host root is the default IIS page, from a
+  runner, a home connection and the Bogotá VM, so `search_eventos_riesgo`
+  and `list_sat_tsunami` have no source until the SGR publishes a new URL.
+  INAMHI's GeoServer (`geoservicios.inamhi.gob.ec`) refuses connections on
+  443 and was already classified as degraded.
+
 - **`get_observatorio_habitat` and `get_estadistica_electrica`: Quito's
   housing observatory and ARCONEL's 2024 electricity statistics** (issue
   192, first two sources). The Observatorio del Hábitat de Quito
