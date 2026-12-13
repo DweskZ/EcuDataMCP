@@ -17,6 +17,16 @@ class SmokeAssessment:
 
 _DEGRADED_SOURCES = (
     (
+        # Seen 2026-12-12 from a GitHub runner, a home connection and the
+        # Bogotá VM: every path under /server/rest/services (the folder
+        # listing, COE2, SAT) answers an IIS 404 and the host root is the
+        # default IIS page, so the ArcGIS Server behind it is gone. Not a
+        # regression in the client; revisit if the SGR publishes a new URL.
+        "sgr_arcgis_unavailable",
+        "sgrportal.gestionderiesgos.gob.ec",
+        "404 not found",
+    ),
+    (
         "datos_abiertos_ckan",
         "datosabiertos.gob.ec",
         "rechazó la conexión (403)",
