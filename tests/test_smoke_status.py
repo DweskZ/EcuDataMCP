@@ -478,6 +478,28 @@ def test_inamhi_geoserver_connect_failure_is_degraded_not_skipped(text):
 @pytest.mark.parametrize(
     "text",
     [
+        (
+            "Error executing tool search_eventos_riesgo: Error al consultar eventos SGR: "
+            "Client error '404 Not Found' for url "
+            "'https://sgrportal.gestionderiesgos.gob.ec/server/rest/services/COE2/MapServer'"
+        ),
+        (
+            "Error executing tool list_sat_tsunami: Error al listar estaciones SAT: "
+            "Client error '404 Not Found' for url "
+            "'https://sgrportal.gestionderiesgos.gob.ec/server/rest/services/SAT/MapServer/0'"
+        ),
+    ],
+)
+def test_sgr_arcgis_404_is_degraded_not_skipped(text):
+    assessment = assess_response(text, [], is_error=True)
+    assert assessment.status == "degraded"
+    assert assessment.source == "sgr_arcgis_unavailable"
+    assert assessment.source not in GEOBLOCKED_SOURCES
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
         "Error al consultar el catálogo de capas de inamhi: mismatched tag",
         "Error al consultar el catálogo de capas de inamhi: 404 Not Found",
         "Error al consultar el catálogo de capas de mag: All connection attempts failed",
