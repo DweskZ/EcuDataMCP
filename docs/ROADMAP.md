@@ -101,12 +101,6 @@ de cobertura que falta en cada una.
 |---|---|---|
 | Cifras Institucionales (`eppetroecuador.ec/?p=3721`) | `list_archivo_secciones(fuente="petroecuador")`, `get_archivo_seccion(fuente="petroecuador", …)` | 8 secciones (estados financieros 2015-2025, informes estadísticos mensuales y anuales 2006-presente, exploración y producción con la producción diaria de campo, comercialización, refinación, WTI, gestión de riesgos), enlaces a PDF; solo enlaces, el contenido se lee con `read_pdf` → RESEARCH.md § EP Petroecuador — Cifras Institucionales |
 
-### Ministerio de Ambiente y Energía — IDE ambiental
-
-| Fuente | Herramientas | Qué cubre |
-|---|---|---|
-| GeoServer abierto (`ide.ambiente.gob.ec:8080`) | `search_capas_geo(fuente="maate")`, `get_capa_geo_datos(fuente="maate")` | 93 capas WFS del espacio `mae_ide`, sin login: cobertura de la tierra de nueve años entre 1990 y 2024 (hasta 290.004 polígonos), deforestación por período 1990-2024 (47.895 polígonos en 2022-2024), áreas protegidas del SNAP (81), bosques protectores, carbono por estrato de bosque, ecosistemas y contaminación minera 2009-2023. Solo atributos; el servicio responde únicamente por HTTP en el puerto 8080; la capa de deforestación 2022-2024 no trae provincia ni cantón → RESEARCH.md § Cuadragésima quinta pasada |
-
 ### CNT/ARCOTEL (telecomunicaciones)
 
 | Fuente | Herramientas | Qué cubre |
@@ -423,6 +417,7 @@ Bloqueos reales confirmados en vivo, o decisiones explícitas de no construir �
 
 | Fuente | Por qué |
 |---|---|
+| Ministerio de Ambiente y Energía — IDE ambiental (`ide.ambiente.gob.ec:8080`) | Deprecado 2026-12-14: el puerto 8080 no completa el handshake TCP desde ningún origen probado (Quito, Oracle Bogotá, Render, Azure Chile, Google Santiago), así que `search_capas_geo` y `get_capa_geo_datos` ya no aceptan `fuente="maate"`. Reconsiderar si el ministerio publica un GeoServer nuevo → RESEARCH.md § Cuadragésima quinta pasada |
 | `sisdatbi.arconel.gob.ec` | Bloqueo geográfico confirmado con VPN; app PHP con login obligatorio, sin contenido de invitado → RESEARCH.md § Decimoquinta pasada |
 | CELEC EP (transparencia/rendición de cuentas) | Contenido real solo LOTAIP genérico por unidad de negocio, no dato sectorial; tampoco hay publicación recurrente de niveles de embalse. Excepción: su servidor ArcGIS sí tiene datos (ver Pendiente, ARCONEL ArcGIS) → RESEARCH.md § Decimoquinta y Trigésimo quinta pasada |
 | OLADE sieLAC | API solo con usuario y contraseña enviados por correo, sin registro autoservicio; términos restringen el uso. Reconsiderar si se piden credenciales → RESEARCH.md § Trigésimo quinta pasada |

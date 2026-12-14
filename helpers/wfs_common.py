@@ -1,6 +1,6 @@
-"""What the GeoServer clients share (MAATE, IGM, INAMHI and the MAG geoportal).
+"""What the GeoServer clients share (IGM, INAMHI and the MAG geoportal).
 
-The WFS-only sources (MAATE, IGM) are open GeoServers read the same way: GetCapabilities lists the
+The WFS-only source (IGM) is an open GeoServer read the same way: GetCapabilities lists the
 feature types, DescribeFeatureType names a layer's attributes, and GetFeature
 returns a bounded sample asked for without geometry. `who` is the source's
 name as it reads after "del" in a Spanish message ("IGM", "Ministerio de
