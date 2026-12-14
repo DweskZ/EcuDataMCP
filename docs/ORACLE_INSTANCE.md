@@ -154,45 +154,67 @@ de cada nube (Santiago en GCP, Chile Central en Azure). "Local" es una PC en
 Quito (Telconet), es decir, con IP ecuatoriana. Render se midió con `read_pdf`
 (`ecuador-render`): distingue "conecta" de "no conecta", pero no el código HTTP,
 así que `~` marca hosts donde conecta y el estado no se pudo confirmar. La
-columna "VPN Canadá" no se midió en esta ronda.
+columna "VPN Canadá" no se midió en esta ronda. "Oracle Bogotá" se midió desde la
+propia VM con el mismo script de `curl` (una petición por URL, 12 s de tope):
+`000` en `curl` cuenta como "no".
 
-| Fuente (host) | Local (Quito) | GCP Santiago | Azure Chile | Render | VPN Canadá |
-|---|---|---|---|---|---|
-| `www.datosabiertos.gob.ec` (CKAN) | sí | 403 | 403 | 403 | pendiente |
-| `www.gob.ec` | no | no | no | conecta | pendiente |
-| `www.ecuadorencifras.gob.ec` | sí | sí | sí | sí | pendiente |
-| `anda.inec.gob.ec` | sí (404 en la ruta de prueba) | sí (404) | sí (404) | 403 | pendiente |
-| `censoecuador.gob.ec` | no | no | no | certificado inválido | pendiente |
-| `reportes.arconel.gob.ec` | sí (11 s) | no | no | `~` | pendiente |
-| `www.compraspublicas.gob.ec` | sí | no | no | no | pendiente |
-| `eerssa.gob.ec` | sí | sí | sí | `~` | pendiente |
-| `mercadodevalores.supercias.gob.ec` | sí | sí | sí | sí | pendiente |
-| `appscvsmovil.supercias.gob.ec` | sí | sí | sí | sí | pendiente |
-| `www.supercias.gob.ec` | sí | sí | sí | sí | pendiente |
-| `info.desarrollohumano.gob.ec` (infoMIES) | sí | no | no | no | pendiente |
-| `www.salud.gob.ec` | sí | sí | sí | sí | pendiente |
-| `www.gestionderiesgos.gob.ec` | sí | sí | sí | sí | pendiente |
-| `educacion.gob.ec` (MINEDEC) | sí | no | no | no | pendiente |
-| `www.superbancos.gob.ec` | sí | sí | sí | no | pendiente |
-| `www.sri.gob.ec` | sí | sí | sí | sí | pendiente |
-| `srienlinea.sri.gob.ec` | sí | sí | sí | sí | pendiente |
-| `www.bce.fin.ec` | sí | sí | sí | sí | pendiente |
-| `contenido.bce.fin.ec` | sí | sí | sí | sí | pendiente |
-| `www.igepn.edu.ec` | sí | sí | 403 | sí | pendiente |
-| `www.cne.gob.ec` | sí | 403 | 403 | `~` | pendiente |
-| `www.inamhi.gob.ec` | sí | sí | sí | sí | pendiente |
-| `www.iess.gob.ec` | sí | sí | sí | sí | pendiente |
-| `www.seps.gob.ec` | sí | sí | sí | sí | pendiente |
-| `www.trabajo.gob.ec` | sí | sí | sí | no | pendiente |
-| `www.cenace.gob.ec` | sí | no | no | sí | pendiente |
-| `data.iadb.org` | sí | sí | sí | sí | pendiente |
-| `ide.ambiente.gob.ec` | no | no | no | no | pendiente |
-| **Total que responde (de 29)** | **26** | **19** | **18** | **20** | pendiente |
+| Fuente (host) | Local (Quito) | GCP Santiago | Azure Chile | Render | Oracle Bogotá | VPN Canadá |
+|---|---|---|---|---|---|---|
+| `www.datosabiertos.gob.ec` (CKAN) | sí | 403 | 403 | 403 | 403 | pendiente |
+| `www.gob.ec` | no | no | no | conecta | no (HTTP/2 cerrado) | pendiente |
+| `www.ecuadorencifras.gob.ec` | sí | sí | sí | sí | sí | pendiente |
+| `anda.inec.gob.ec` | sí (404 en la ruta de prueba) | sí (404) | sí (404) | 403 | sí (404) | pendiente |
+| `censoecuador.gob.ec` | no | no | no | certificado inválido | certificado inválido | pendiente |
+| `reportes.arconel.gob.ec` | sí (11 s) | no | no | `~` | no con `curl` (falta la CA intermedia) | pendiente |
+| `www.compraspublicas.gob.ec` | sí | no | no | no | no | pendiente |
+| `eerssa.gob.ec` | sí | sí | sí | `~` | sí | pendiente |
+| `mercadodevalores.supercias.gob.ec` | sí | sí | sí | sí | sí | pendiente |
+| `appscvsmovil.supercias.gob.ec` | sí | sí | sí | sí | sí | pendiente |
+| `www.supercias.gob.ec` | sí | sí | sí | sí | sí | pendiente |
+| `info.desarrollohumano.gob.ec` (infoMIES) | sí | no | no | no | no | pendiente |
+| `www.salud.gob.ec` | sí | sí | sí | sí | sí | pendiente |
+| `www.gestionderiesgos.gob.ec` | sí | sí | sí | sí | sí | pendiente |
+| `educacion.gob.ec` (MINEDEC) | sí | no | no | no | no | pendiente |
+| `www.superbancos.gob.ec` | sí | sí | sí | no | sí | pendiente |
+| `www.sri.gob.ec` | sí | sí | sí | sí | no (conecta, sin respuesta) | pendiente |
+| `srienlinea.sri.gob.ec` | sí | sí | sí | sí | sí (2,1 s); en un reintento no respondió | pendiente |
+| `www.bce.fin.ec` | sí | sí | sí | sí | sí | pendiente |
+| `contenido.bce.fin.ec` | sí | sí | sí | sí | sí | pendiente |
+| `www.igepn.edu.ec` | sí | sí | 403 | sí | sí | pendiente |
+| `www.cne.gob.ec` | sí | 403 | 403 | `~` | 403 | pendiente |
+| `www.inamhi.gob.ec` | sí | sí | sí | sí | sí | pendiente |
+| `www.iess.gob.ec` | sí | sí | sí | sí | sí | pendiente |
+| `www.seps.gob.ec` | sí | sí | sí | sí | sí | pendiente |
+| `www.trabajo.gob.ec` | sí | sí | sí | no | sí | pendiente |
+| `www.cenace.gob.ec` | sí | no | no | sí | no con `curl` (falta la CA intermedia) | pendiente |
+| `data.iadb.org` | sí | sí | sí | sí | sí | pendiente |
+| `ide.ambiente.gob.ec` | no | no | no | no | no | pendiente |
+| **Total que responde (de 29)** | **26** | **19** | **18** | **20** | **18** | pendiente |
 
 Notas: `censoecuador.gob.ec` falla en todos los orígenes por el certificado (en
 Render el error dice "Hostname mismatch"), no por geobloqueo. `ide.ambiente.gob.ec`
 no conecta en ninguno. Render confirmó con sus herramientas reales el 403 del
 CKAN nacional y la respuesta de IG-EPN (`search_informes_igepn`).
+
+Notas sobre la columna de Oracle (2026-12-14):
+
+- **Cuenta 18 de 29 con `curl`, 20 con las herramientas.** ARCONEL y CENACE
+  fallan en `curl` porque sus servidores no envían la CA intermedia
+  ("unable to get local issuer certificate"). Las herramientas la resuelven con
+  `with_tls_fallback` (`helpers/http_client.py`), y la sonda de `/health` las da
+  `ok` desde la VM; `curl` no usa esa escalera, así que subestima esos dos hosts.
+- **El SRI es intermitente desde la VM.** `www.sri.gob.ec` conectó y no
+  respondió; `srienlinea.sri.gob.ec` respondió 200 en la primera pasada (2,1 s)
+  y agotó el tiempo en un reintento de la misma tarde. Esa es la razón de que
+  el SRI vaya a Render en `helpers/routing.py`.
+- `www.gob.ec` cierra el flujo HTTP/2 con `PROTOCOL_ERROR` (la nota de octubre
+  decía que lo reiniciaba). `censoecuador.gob.ec` sin `www` falla por el
+  certificado, igual que desde Render; con `www` responde 200.
+- Frente a Render, Oracle llega a Supercías (las tres URLs), ANDA, Superbancos
+  y Trabajo, que Render no alcanza, y no llega al SRI. Ninguna de las dos llega
+  al CKAN nacional (403), infoMIES, MINEDEC ni a `www.compraspublicas.gob.ec`.
+- El estado vivo de cada fuente, por origen, está en `GET /health` (`sources`);
+  esta tabla es la foto de la encuesta.
 
 ## Estado y mantenimiento (2026-11-17)
 
