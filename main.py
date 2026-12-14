@@ -5,7 +5,7 @@ import sys
 from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime
 
-from helpers import usage
+from helpers import source_health, usage
 from helpers.build_info import get_commit
 from helpers.env_config import (
     get_mcp_auth_token,
@@ -113,6 +113,7 @@ def with_health_endpoint(
             path: str = scope.get("path", "")
 
             if path == "/health":
+                source_health.refresh_if_stale()
                 body = json.dumps(
                     {
                         "status": "ok",
@@ -126,6 +127,10 @@ def with_health_endpoint(
                         # of reporting "Unknown tool" as a regression.
                         "hidden_tools": sorted(hidden_tools()),
                         "supercias_financials": financials_status(),
+                        # What each source did the last time this copy asked
+                        # (helpers/source_health.py); empty until the first
+                        # background refresh ends.
+                        "sources": source_health.snapshot(),
                     }
                 ).encode("utf-8")
                 headers = [
