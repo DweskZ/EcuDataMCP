@@ -56,7 +56,7 @@ def test_oracle_forwards_what_only_render_reaches(monkeypatch):
     _route_as(monkeypatch, "oracle")
     remote = routing.remote_routes()
     assert remote["get_sri_ruc_info"] == ("render",)
-    assert remote["search_contratos"] == ("render",)
+    assert "search_contratos" not in remote
     assert remote["get_cenace_tablero"] == ("render",)
     assert "search_companias" not in remote
     assert "search_auditores" not in remote
@@ -93,6 +93,9 @@ def test_routing_turns_off_hide_geoblocked_but_hides_what_no_origin_reaches(monk
     assert hidden_tools() == {
         "search_infomies_bases_mensuales",
         "search_infomies_boletines_zonales",
+        "search_contratos",
+        "get_contrato_info",
+        "get_resumen_compras",
     }
 
 

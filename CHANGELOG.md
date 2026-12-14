@@ -12,10 +12,15 @@
   refreshes it at most every 10 minutes through the same TLS ladder the tools
   use; `ECUADOR_MCP_SOURCE_PROBES=0` turns it off. See `docs/MULTI_ORIGIN.md`.
 
-- **SERCOP tools wait up to 60 s for a response** (2026-12-14). The OCDS API
-  took 24-31 s from Quito and the Bogotá VM, past the default 30 s budget, so
-  every attempt timed out and `search_contratos` failed after about two minutes
-  of retries. The portal was never blocked.
+- **SERCOP tools wait up to 60 s, and are hidden on the hosted copies**
+  (2026-12-14). The OCDS API took 24-45 s from Quito, past the default 30 s
+  budget, so every attempt timed out and `search_contratos` failed after about
+  two minutes of retries. From Render and the Bogotá VM the host did not even
+  open a connection that day (Render reached it on 2026-10-07), so
+  `search_contratos`, `get_contrato_info` and `get_resumen_compras` joined
+  `GEOBLOCKED_TOOLS`: they are hidden where routing or
+  `ECUADOR_MCP_HIDE_GEOBLOCKED` is on, and a local server in Ecuador still
+  lists them.
 
 - **Multi-origin routing** (2026-12-14). With `ECUADOR_MCP_ORIGIN` and
   `ECUADOR_MCP_PEERS` set, each hosted copy lists every tool and forwards a call

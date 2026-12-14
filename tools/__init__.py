@@ -124,16 +124,18 @@ def _remove_hidden_tools(mcp: MCPServer) -> None:
 
     A name that matches no registered tool is almost always a typo, which
     would leave a broken tool visible without a word; say so in the log.
-    Tools already skipped as geoblocked are not unknown.
+    Some geoblocked tools are skipped at registration and the rest (SERCOP's)
+    are registered and removed here, so a geoblocked name that is not found is
+    not unknown.
     """
-    already_hidden = GEOBLOCKED_TOOLS if hide_geoblocked() else frozenset()
+    skipped = GEOBLOCKED_TOOLS if hide_geoblocked() else frozenset()
     explicit = explicit_hidden_tools()
     unknown = []
-    for name in sorted(hidden_tools() - already_hidden):
+    for name in sorted(hidden_tools()):
         try:
             mcp.remove_tool(name)
         except ToolError:
-            if name in explicit:
+            if name in explicit and name not in skipped:
                 unknown.append(name)
     if unknown:
         logger.warning("ECUADOR_MCP_HIDE_TOOLS names no registered tool: %s", ", ".join(unknown))
