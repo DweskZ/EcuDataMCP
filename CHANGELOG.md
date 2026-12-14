@@ -5,6 +5,12 @@
 92 tools in the default profile (four new, `get_tiempo_inamhi`,
 `get_download_script`, `get_observatorio_habitat` and `get_estadistica_electrica`). Fixes from a review of 0.15.3.
 
+- **SERCOP's search waits for a slow portal** (2026-12-14). The OCDS API took
+  24-45 s from Quito, past the 30 s read budget, so every attempt timed out and
+  `search_contratos`, `get_contrato_info` and `get_resumen_compras` failed after
+  about two minutes of retries. The client now uses the slow-host timeout (60 s
+  to read, as the SRI pages do). A search for "ambulancia" returned data in 45 s.
+
 - **Census links on the bare `censoecuador.gob.ec` go to `https://www`**
   (2026-12-14). The bare host serves www's certificate (hostname mismatch)
   and answers 403 to plain HTTP even from Quito; `www.censoecuador.gob.ec`
