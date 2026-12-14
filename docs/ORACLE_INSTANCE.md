@@ -89,6 +89,111 @@ Una instancia en Azure Container Apps (Brazil South, luego East US) funcionó
 el 2026-11-04 y se retiró el mismo día. Costaba unos 25-40 USD al mes y no
 llegaba a más fuentes que Render.
 
+**Segunda ronda en nubes de Azure y Google (2026-12-14).** Se probaron 29
+URLs, una petición por URL y por origen (`curl`, 12 s de tope, User-Agent de
+navegador), desde contenedores de Azure Container Instances y VMs e2-micro de
+Google Compute Engine creados para la prueba y borrados después. Cuenta como
+respuesta cualquier código HTTP salvo 403 y la falta de conexión (`000`). No se
+probó Oracle ni Render en esta ronda; no son comparables con la tabla anterior
+porque la lista de URLs es otra.
+
+| Origen | URLs que respondieron (de 29) |
+|---|---|
+| PC local, sin proxy (referencia) | 26 |
+| GCP Santiago (`southamerica-west1`) | 19 |
+| Azure Chile Central | 18 |
+| GCP Querétaro (`northamerica-south1`) | 17 |
+| Azure Mexico Central | 16 |
+| Azure East US | 14 |
+| Azure Canada Central | 11 |
+| GCP São Paulo (`southamerica-east1`) | 11 |
+| Azure Brazil South y Brazil Southeast | 10 |
+
+Códigos por host, solo donde los orígenes difieren (`-` = no conecta).
+Columnas: PC local; GCP Santiago, Querétaro, São Paulo; Azure Chile, México,
+East US, Canadá, Brasil (las dos regiones dieron lo mismo).
+
+| Host | PC | GCP Scl | GCP Qro | GCP Sao | AZ Chi | AZ Mex | AZ EUS | AZ Can | AZ Bra |
+|---|---|---|---|---|---|---|---|---|---|
+| `www.datosabiertos.gob.ec` | 200 | 403 | 403 | 403 | 403 | 403 | 403 | 403 | 403 |
+| `anda.inec.gob.ec` | 404 | 404 | 404 | 403 | 404 | 404 | 403 | 403 | 403 |
+| `eerssa.gob.ec` | 301 | 301 | 403 | 301 | 301 | 403 | 403 | 403 | 301 |
+| `mercadodevalores` / `appscvsmovil` / `www.supercias.gob.ec` | 200/302 | 200/302 | 200/302 | - | 200/302 | 200/302 | 200/302 | - | - |
+| `www.salud.gob.ec`, `www.gestionderiesgos.gob.ec` | 200 | 200 | 200 | - | 200 | 200 | 200 | 200 | - |
+| `www.superbancos.gob.ec` | 200 | 200 | 200 | - | 200 | 200 | - | - | - |
+| `www.igepn.edu.ec` | 200 | 200 | 200 | 200 | 403 | 403 | 403 | 403 | 403 |
+| `www.cne.gob.ec` | 200 | 403 | 403 | 403 | 403 | 403 | 403 | 403 | 403 |
+| `www.seps.gob.ec` | 200 | 200 | 200 | 404 | 200 | 200 | 200 | 200 | 404 |
+| `www.trabajo.gob.ec` | 200 | 200 | - | - | 200 | - | - | - | - |
+| `reportes.arconel.gob.ec`, `www.compraspublicas.gob.ec`, `info.desarrollohumano.gob.ec`, `educacion.gob.ec`, `www.cenace.gob.ec` | 200/301 | - | - | - | - | - | - | - | - |
+
+Sin diferencias entre orígenes: `www.ecuadorencifras.gob.ec`, `www.sri.gob.ec`,
+`srienlinea.sri.gob.ec`, `www.bce.fin.ec`, `contenido.bce.fin.ec`,
+`www.inamhi.gob.ec`, `www.iess.gob.ec` y `data.iadb.org` responden en todos;
+`www.gob.ec`, `censoecuador.gob.ec` e `ide.ambiente.gob.ec` no conectan en
+ninguno, la PC local incluida.
+
+Hallazgos:
+
+- **Ninguna región de Azure ni de Google sustituye a una IP en Ecuador.** El
+  CKAN nacional da 403 en todas; infoMIES, MINEDEC, ARCONEL, compras públicas
+  y CENACE no conectan desde ninguna, y CNE da 403 en todas.
+- **Brasil es el peor origen** en ambas nubes (10 y 11 de 29): no llega a
+  Supercías, Salud, la SGR ni Superbancos.
+- **Santiago (GCP) fue el mejor origen en la nube:** además de lo que llegan
+  Chile y México, llega a `www.igepn.edu.ec` (403 desde Azure) y a
+  `www.trabajo.gob.ec`. Querétaro y São Paulo también llegan a IG-EPN.
+- **Chile y México (Azure y GCP)** llegan a Supercías, Salud, la SGR y SEPS,
+  lo mismo que Oracle Bogotá; no hay ganancia frente a la VM actual.
+- Una sola petición por origen: un fallo aislado puede ser ruido de la red.
+  Las VMs de GCP se crearon en el proyecto `hub-app-511108`; el proveedor
+  `Microsoft.ContainerInstance` se registró en la suscripción personal de Azure.
+
+**Tabla general por fuente (2026-12-14).** Mismas 29 URLs, con la mejor región
+de cada nube (Santiago en GCP, Chile Central en Azure). "Local" es una PC en
+Quito (Telconet), es decir, con IP ecuatoriana. Render se midió con `read_pdf`
+(`ecuador-render`): distingue "conecta" de "no conecta", pero no el código HTTP,
+así que `~` marca hosts donde conecta y el estado no se pudo confirmar. La
+columna "VPN Canadá" no se midió en esta ronda.
+
+| Fuente (host) | Local (Quito) | GCP Santiago | Azure Chile | Render | VPN Canadá |
+|---|---|---|---|---|---|
+| `www.datosabiertos.gob.ec` (CKAN) | sí | 403 | 403 | 403 | pendiente |
+| `www.gob.ec` | no | no | no | conecta | pendiente |
+| `www.ecuadorencifras.gob.ec` | sí | sí | sí | sí | pendiente |
+| `anda.inec.gob.ec` | sí (404 en la ruta de prueba) | sí (404) | sí (404) | 403 | pendiente |
+| `censoecuador.gob.ec` | no | no | no | certificado inválido | pendiente |
+| `reportes.arconel.gob.ec` | sí (11 s) | no | no | `~` | pendiente |
+| `www.compraspublicas.gob.ec` | sí | no | no | no | pendiente |
+| `eerssa.gob.ec` | sí | sí | sí | `~` | pendiente |
+| `mercadodevalores.supercias.gob.ec` | sí | sí | sí | sí | pendiente |
+| `appscvsmovil.supercias.gob.ec` | sí | sí | sí | sí | pendiente |
+| `www.supercias.gob.ec` | sí | sí | sí | sí | pendiente |
+| `info.desarrollohumano.gob.ec` (infoMIES) | sí | no | no | no | pendiente |
+| `www.salud.gob.ec` | sí | sí | sí | sí | pendiente |
+| `www.gestionderiesgos.gob.ec` | sí | sí | sí | sí | pendiente |
+| `educacion.gob.ec` (MINEDEC) | sí | no | no | no | pendiente |
+| `www.superbancos.gob.ec` | sí | sí | sí | no | pendiente |
+| `www.sri.gob.ec` | sí | sí | sí | sí | pendiente |
+| `srienlinea.sri.gob.ec` | sí | sí | sí | sí | pendiente |
+| `www.bce.fin.ec` | sí | sí | sí | sí | pendiente |
+| `contenido.bce.fin.ec` | sí | sí | sí | sí | pendiente |
+| `www.igepn.edu.ec` | sí | sí | 403 | sí | pendiente |
+| `www.cne.gob.ec` | sí | 403 | 403 | `~` | pendiente |
+| `www.inamhi.gob.ec` | sí | sí | sí | sí | pendiente |
+| `www.iess.gob.ec` | sí | sí | sí | sí | pendiente |
+| `www.seps.gob.ec` | sí | sí | sí | sí | pendiente |
+| `www.trabajo.gob.ec` | sí | sí | sí | no | pendiente |
+| `www.cenace.gob.ec` | sí | no | no | sí | pendiente |
+| `data.iadb.org` | sí | sí | sí | sí | pendiente |
+| `ide.ambiente.gob.ec` | no | no | no | no | pendiente |
+| **Total que responde (de 29)** | **26** | **19** | **18** | **20** | pendiente |
+
+Notas: `censoecuador.gob.ec` falla en todos los orígenes por el certificado (en
+Render el error dice "Hostname mismatch"), no por geobloqueo. `ide.ambiente.gob.ec`
+no conecta en ninguno. Render confirmó con sus herramientas reales el 403 del
+CKAN nacional y la respuesta de IG-EPN (`search_informes_igepn`).
+
 ## Estado y mantenimiento (2026-11-17)
 
 Lo que sigue describe cómo está la VM hoy y cómo reconstruirla. Las cifras salen
