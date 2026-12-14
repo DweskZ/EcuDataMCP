@@ -16,8 +16,8 @@ complementan y ninguna nube que añada fuentes:
 
 | Origen | Alcanza | No alcanza |
 |---|---|---|
-| Oracle Bogotá (`oracle`) | Supercías, ANDA, Superbancos, SEPS, Trabajo, IG-EPN | SRI (conecta y no responde), SERCOP, CENACE |
-| Render (`render`) | SRI, SERCOP, CENACE, IG-EPN | Supercías (salvo el listado de auditores), ANDA |
+| Oracle Bogotá (`oracle`) | Supercías, ANDA, Superbancos, SEPS, Trabajo, IG-EPN | SRI (conecta y no responde) |
+| Render (`render`) | SRI, CENACE, IG-EPN | Supercías (salvo el listado de auditores), ANDA |
 
 El CKAN nacional, infoMIES, MINEDEC y `www.compraspublicas.gob.ec` no responden
 desde ninguna nube probada. Eso necesita una salida con IP ecuatoriana
@@ -67,11 +67,17 @@ debe listar solo lo que ningún origen alcanza.
 | `search_auditores`, `get_auditor_info` | `oracle`, `render` |
 | `search_anda`, `get_anda_survey_info`, `get_anda_materiales`, `download_anda_microdata`, `get_estadistica_electrica` | `oracle` |
 | `get_sri_ruc_info`, `search_sri_ruc` | `render` |
-| `search_contratos`, `get_contrato_info`, `get_resumen_compras` | `render` |
 | `get_cenace_tablero`, `get_cenace_boletin` | `render` |
 
-Cada copia reenvía lo que no está en su propio origen: `oracle` reenvía 7
+Cada copia reenvía lo que no está en su propio origen: `oracle` reenvía 4
 herramientas a `render` y `render` reenvía 9 a `oracle`.
+
+**SERCOP no tiene ruta.** `search_contratos`, `get_contrato_info` y
+`get_resumen_compras` quedan ocultas en las copias alojadas mientras el
+enrutamiento está activo (están en `GEOBLOCKED_TOOLS`). El 2026-12-14 el host de
+la API no abrió la conexión desde Render ni desde la VM de Bogotá, aunque el
+2026-10-07 Render sí lo alcanzaba; desde Quito responde, lento (24 a 45 s). Un
+servidor local desde Ecuador las sigue mostrando y funcionando.
 
 ## Despliegue
 

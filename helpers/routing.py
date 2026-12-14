@@ -2,8 +2,9 @@
 
 Each hosted copy of this server sees a different slice of the Ecuadorian
 sources (docs/ORACLE_INSTANCE.md, the 2026-12-14 survey): the Bogota VM
-reaches Supercias and ANDA but not the SRI, Render reaches the SRI, SERCOP and
-CENACE but not Supercias. With ECUADOR_MCP_ORIGIN and ECUADOR_MCP_PEERS set,
+reaches Supercias and ANDA but not the SRI, Render reaches the SRI and CENACE
+but not Supercias. SERCOP is in neither list: since 2026-12-14 no hosted copy
+opens a connection to it. With ECUADOR_MCP_ORIGIN and ECUADOR_MCP_PEERS set,
 every copy lists every tool and forwards a call to the origin that reaches its
 source, so a client connected to either copy gets the union. With neither set
 nothing changes: every tool runs where it was called.
@@ -51,7 +52,6 @@ _ANDA = (
     "get_anda_materiales",
     "download_anda_microdata",
 )
-_SERCOP = ("search_contratos", "get_contrato_info", "get_resumen_compras")
 _SRI = ("get_sri_ruc_info", "search_sri_ruc")
 _CENACE = ("get_cenace_tablero", "get_cenace_boletin")
 
@@ -62,10 +62,9 @@ ROUTES: dict[str, tuple[str, ...]] = {
     **dict.fromkeys(_SUPERCIAS_AUDITORS, ("oracle", "render")),
     **dict.fromkeys(_ANDA, ("oracle",)),
     "get_estadistica_electrica": ("oracle",),
-    # The SRI connects from the VM but never answers; SERCOP and CENACE do not
-    # connect from it at all.
+    # The SRI connects from the VM but never answers, and CENACE is slower from
+    # it. SERCOP has no entry: neither copy connects to it (see GEOBLOCKED_TOOLS).
     **dict.fromkeys(_SRI, ("render",)),
-    **dict.fromkeys(_SERCOP, ("render",)),
     **dict.fromkeys(_CENACE, ("render",)),
 }
 
