@@ -35,8 +35,8 @@ cd ~/EcuDataMCP && git pull && uv sync --no-dev && sudo systemctl restart ecuado
 ```
 
 Render redeploys on every push to this fork's `main`; the VM does not, so the
-two can drift. After the release that follows 0.15.3, `/health` on both returns
-`commit`, the SHA the server started from. Compare it with this branch:
+two can drift. Since 0.16.0, `/health` on both returns `version` and `commit`, the
+SHA the server started from. Compare it with this branch:
 
 ```bash
 git ls-remote https://github.com/dsanchezp18/EcuDataMCP.git refs/heads/main
@@ -57,7 +57,10 @@ routing (`docs/MULTI_ORIGIN.md`), so Render lists every tool and forwards the 9
 that only the Bogota VM reaches (Supercias registry, ANDA, electrical
 statistics, `get_financials`, `search_ranking`). `ECUADOR_MCP_HIDE_TOOLS` and
 `ECUADOR_MCP_HIDE_GEOBLOCKED` are gone; the router hides the two infoMIES tools
-by itself. This also keeps the 37 MB company directory off the free instance,
+and the three SERCOP ones by itself (no origin reaches them). Each call to a tool
+that both copies can serve (the auditors, CENACE) picks its origin from what the
+copies measure for its source (`sources` in `/health`; `route_orders` shows the
+last choice). This also keeps the 37 MB company directory off the free instance,
 which it starved before (every `/mcp` call got 503 until a restart).
 Going back means deleting the two routing variables and restoring
 `ECUADOR_MCP_HIDE_GEOBLOCKED=1`. A deploy leaves `/mcp` at 503 for about a minute
