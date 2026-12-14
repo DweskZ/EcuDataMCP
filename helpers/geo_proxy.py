@@ -51,10 +51,12 @@ _DEFAULT_GEO_HOSTS = (
 
 # Tools whose only source refuses every request from Render (2026-10-07):
 # ANDA answers 403, both Supercías hosts drop the connection, and infoMIES
-# (2026-10-24) never completes the TCP handshake. Hidden as a
-# whole family so a search tool never outlives the get tool it points to.
-# CKAN, gob.ec, SERCOP and ARCONEL stay: from Render each either worked or
-# fails only for one `source`/endpoint while the rest of the tool works.
+# (2026-10-24) never completes the TCP handshake. SERCOP's API answers from
+# Quito but, on 2026-12-14, opened no connection from Render or a cloud VM in
+# Bogota (it did on 2026-10-07). Hidden as a whole family so a search tool
+# never outlives the get tool it points to.
+# CKAN, gob.ec and ARCONEL stay: from Render each either worked or fails only
+# for one `source`/endpoint while the rest of the tool works.
 GEOBLOCKED_TOOLS = frozenset(
     {
         "search_anda",
@@ -70,6 +72,9 @@ GEOBLOCKED_TOOLS = frozenset(
         "get_financials",
         "search_infomies_bases_mensuales",
         "search_infomies_boletines_zonales",
+        "search_contratos",
+        "get_contrato_info",
+        "get_resumen_compras",
     }
 )
 
