@@ -15,6 +15,7 @@ from helpers.cache import TtlCache, sercop_search_cache
 from helpers.ecuador_time import ECUADOR_TZ
 from helpers.http_client import RateLimitedError, get_with_retry, new_client
 from helpers.logging import MAIN_LOGGER_NAME
+from helpers.timeout_retry import SLOW_HOST_TIMEOUT
 
 # Ecuador mainland is UTC-5 year-round (no DST); UTC would flip the default
 # year at 19:00 local time on 31 Dec.
@@ -50,7 +51,14 @@ async def _get_json(
 ) -> Any:
     own = session is None
     if own:
-        session = new_client(url, headers={"Accept": "application/json"})
+        # The OCDS search took 24-45 s from Quito on 2026-12-14, past the default
+        # 30 s read budget: every attempt timed out and the tool failed after
+        # about two minutes of retries.
+        session = new_client(
+            url,
+            headers={"Accept": "application/json"},
+            timeout=SLOW_HOST_TIMEOUT,
+        )
     assert session is not None
     try:
         logger.debug("SERCOP GET %s params=%s", url, params)
