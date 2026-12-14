@@ -5,6 +5,21 @@
 92 tools in the default profile (four new, `get_tiempo_inamhi`,
 `get_download_script`, `get_observatorio_habitat` and `get_estadistica_electrica`). Fixes from a review of 0.15.3.
 
+- **Census links on the bare `censoecuador.gob.ec` go to `https://www`**
+  (2026-12-14). The bare host serves www's certificate (hostname mismatch)
+  and answers 403 to plain HTTP even from Quito; `www.censoecuador.gob.ec`
+  answers 200 from Quito and from the Bogotá VM. The earlier "403 from a
+  Canadian home IP" that put the census site on the geo-proxy list may have
+  come from the bare host, so the entry in `helpers/geo_proxy.py` stays until
+  `www` is rechecked from Render and a GitHub runner.
+
+- **MAATE's GeoServer is deprecated** (2026-12-14). `ide.ambiente.gob.ec:8080`
+  did not complete the TCP handshake from any origin tried on 2026-12-14
+  (a Quito connection, the Bogotá VM, Render, Azure Chile Central and Google
+  Santiago), so `search_capas_geo` and `get_capa_geo_datos` no longer accept
+  `fuente="maate"`. The client, its tests and the smoke-test outage marker
+  are gone; ROADMAP.md lists it under Descartado.
+
 - **Smoke test: SGR's ArcGIS outage is `degraded`, not a failure** (2026-12-12).
   Every path under `sgrportal.gestionderiesgos.gob.ec/server/rest/services`
   answers an IIS 404 and the host root is the default IIS page, from a

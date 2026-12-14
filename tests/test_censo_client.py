@@ -156,3 +156,22 @@ async def test_search_raises_distinct_error_on_403(httpx_mock, monkeypatch):
 
     with pytest.raises(ValueError, match="bloqueo geográfico"):
         await censo_client.search_censo_recursos()
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "http://censoecuador.gob.ec/wp-content/uploads/2024/03/reporte.pdf",
+        "https://censoecuador.gob.ec/wp-content/uploads/2024/03/reporte.pdf",
+        "http://www.censoecuador.gob.ec/wp-content/uploads/2024/03/reporte.pdf",
+    ],
+)
+def test_normalize_url_sends_every_census_link_to_https_www(url):
+    assert censo_client._normalize_url(url) == (
+        "https://www.censoecuador.gob.ec/wp-content/uploads/2024/03/reporte.pdf"
+    )
+
+
+def test_normalize_url_leaves_other_hosts_alone():
+    other = "https://anda.inec.gob.ec/anda/index.php/catalog"
+    assert censo_client._normalize_url(other) == other
