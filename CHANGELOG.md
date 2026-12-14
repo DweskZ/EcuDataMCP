@@ -2,8 +2,16 @@
 
 ## Unreleased
 
-92 tools in the default profile (four new, `get_tiempo_inamhi`,
-`get_download_script`, `get_observatorio_habitat` and `get_estadistica_electrica`). Fixes from a review of 0.15.3.
+Hosted copies only (this fork; not part of the upstream release):
+
+- **Multi-origin routing** (2026-12-14). With `ECUADOR_MCP_ORIGIN` and
+  `ECUADOR_MCP_PEERS` set, each hosted copy lists every tool and forwards a call
+  to the copy that reaches its source (the SRI, SERCOP and CENACE on Render;
+  Supercías and ANDA on the Bogotá VM), so a client connected to either gets the
+  union. A peer that does not answer is skipped for 30 seconds and the next one
+  is tried; a forwarded call is never forwarded again. `/health` reports
+  `origin`, `peers` and `forwarded_tools`. Nothing changes when the variables
+  are unset. See `docs/MULTI_ORIGIN.md`.
 
 - **Routing reads the peers' source states** (2026-12-14). Instead of a fixed
   table, each routed call picks its origin from what every copy measured for the
@@ -14,31 +22,38 @@
   survey was never measured), and a forwarded call runs where it lands. `/health`
   reports `route_orders`. See `docs/MULTI_ORIGIN.md`.
 
-- **`/health` reports the state of each source** (2026-12-14). `sources` holds
-  what each government host did the last time this copy asked: `ok`, `slow`
-  (answers but takes 10 s or more, or never answers within 45 s), `blocked`
-  (401, 403, 451), `tls`, `unreachable` or `down` (404, 5xx). A background probe
-  refreshes it at most every 10 minutes through the same TLS ladder the tools
-  use; `ECUADOR_MCP_SOURCE_PROBES=0` turns it off. See `docs/MULTI_ORIGIN.md`.
+## 0.16.0 — 2026-12-14
 
-- **SERCOP tools wait up to 60 s, and are hidden on the hosted copies**
-  (2026-12-14). The OCDS API took 24-45 s from Quito, past the default 30 s
-  budget, so every attempt timed out and `search_contratos` failed after about
-  two minutes of retries. From Render and the Bogotá VM the host did not even
-  open a connection that day (Render reached it on 2026-10-07), so
-  `search_contratos`, `get_contrato_info` and `get_resumen_compras` joined
-  `GEOBLOCKED_TOOLS`: they are hidden where routing or
-  `ECUADOR_MCP_HIDE_GEOBLOCKED` is on, and a local server in Ecuador still
-  lists them.
+92 tools in the default profile (four new: `get_tiempo_inamhi`, `get_download_script`,
+`get_observatorio_habitat` and `get_estadistica_electrica`). `search_capas_geo` and
+`get_capa_geo_datos` no longer accept `fuente="maate"`, because MAATE's GeoServer
+answered on no network tried, and gain `fuente="guayaquil"`. `get_serie_internacional`
+reads UNESCO's UIS, UNICEF, other World Bank databases and the Poverty and Inequality
+Platform; `search_archivos` gains `iic_quito` and `mef_deuda`; SERCOP's search waits
+up to 60 s for a slow portal and its tools are hidden with
+`ECUADOR_MCP_HIDE_GEOBLOCKED`; `/health` reports the state of each source; and fixes
+from a review of 0.15.3.
 
-- **Multi-origin routing** (2026-12-14). With `ECUADOR_MCP_ORIGIN` and
-  `ECUADOR_MCP_PEERS` set, each hosted copy lists every tool and forwards a call
-  to the copy that reaches its source (the SRI, SERCOP and CENACE on Render;
-  Supercías and ANDA on the Bogotá VM), so a client connected to either gets the
-  union. A peer that does not answer is skipped for 30 seconds and the next one
-  is tried; a forwarded call is never forwarded again. `/health` reports
-  `origin`, `peers` and `forwarded_tools`. Nothing changes when the variables
-  are unset. See `docs/MULTI_ORIGIN.md`.
+- **`/health` reports the state of each source** (2026-12-14). A new
+  `helpers/source_health.py` probes 27 hosts in the background, at most every 10
+  minutes and through the same TLS ladder the tools use, and `/health` returns
+  the last result as `sources` (empty until the first round ends): `ok`,
+  `slow` (answers, but after 10 s or a read timeout), `blocked` (401, 403, 451),
+  `tls`, `unreachable` (no connection) or `down` (404, 5xx), each with the time
+  it took. The same host can read `ok` from one network and `unreachable` from
+  another, so this says what the copy that answers sees. `/health` never waits
+  for a portal. `ECUADOR_MCP_SOURCE_PROBES=0` turns it off.
+- **SERCOP's tools are hidden with `ECUADOR_MCP_HIDE_GEOBLOCKED`** (2026-12-14).
+  The OCDS API's host opened no connection from Render or from a cloud VM in
+  Bogotá on 2026-12-14 (Quito reaches it, slowly), so `search_contratos`,
+  `get_contrato_info` and `get_resumen_compras` join the tools that switch hides.
+  They are registered and then removed, so `ECUADOR_MCP_HIDE_TOOLS` no longer
+  reports a geoblocked name it cannot find as unknown.
+- **SERCOP's search waits for a slow portal** (2026-12-14). The OCDS API took
+  24-45 s from Quito, past the 30 s read budget, so every attempt timed out and
+  `search_contratos`, `get_contrato_info` and `get_resumen_compras` failed after
+  about two minutes of retries. The client now uses the slow-host timeout (60 s
+  to read, as the SRI pages do). A search for "ambulancia" returned data in 45 s.
 
 - **Census links on the bare `censoecuador.gob.ec` go to `https://www`**
   (2026-12-14). The bare host serves www's certificate (hostname mismatch)
