@@ -5,6 +5,18 @@
 92 tools in the default profile (four new, `get_tiempo_inamhi`,
 `get_download_script`, `get_observatorio_habitat` and `get_estadistica_electrica`). Fixes from a review of 0.15.3.
 
+- **`/health` reports the state of each source** (2026-12-14). `sources` holds
+  what each government host did the last time this copy asked: `ok`, `slow`
+  (answers but takes 10 s or more, or never answers within 45 s), `blocked`
+  (401, 403, 451), `tls`, `unreachable` or `down` (404, 5xx). A background probe
+  refreshes it at most every 10 minutes through the same TLS ladder the tools
+  use; `ECUADOR_MCP_SOURCE_PROBES=0` turns it off. See `docs/MULTI_ORIGIN.md`.
+
+- **SERCOP tools wait up to 60 s for a response** (2026-12-14). The OCDS API
+  took 24-31 s from Quito and the Bogotá VM, past the default 30 s budget, so
+  every attempt timed out and `search_contratos` failed after about two minutes
+  of retries. The portal was never blocked.
+
 - **Multi-origin routing** (2026-12-14). With `ECUADOR_MCP_ORIGIN` and
   `ECUADOR_MCP_PEERS` set, each hosted copy lists every tool and forwards a call
   to the copy that reaches its source (the SRI, SERCOP and CENACE on Render;

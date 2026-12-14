@@ -39,6 +39,12 @@ def _no_disk_cache(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 @pytest.fixture(autouse=True)
+def _no_source_probes(monkeypatch: pytest.MonkeyPatch) -> None:
+    """/health starts background probes of real hosts; tests never reach them."""
+    monkeypatch.setenv("ECUADOR_MCP_SOURCE_PROBES", "0")
+
+
+@pytest.fixture(autouse=True)
 def _fresh_anda_access_caches() -> Iterator[None]:
     """The ANDA access caches are module-level; start every test empty."""
     from helpers.sources import anda_client
