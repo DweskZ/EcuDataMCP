@@ -51,10 +51,14 @@ async def _get_json(
 ) -> Any:
     own = session is None
     if own:
-        # The OCDS search took 24-31 s from Quito and the Bogota VM on 2026-12-14,
-        # past the default 30 s read budget: every attempt timed out and the tool
-        # failed after about two minutes of retries.
-        session = new_client(url, headers={"Accept": "application/json"}, timeout=SLOW_HOST_TIMEOUT)
+        # The OCDS search took 24-45 s from Quito on 2026-12-14, past the default
+        # 30 s read budget: every attempt timed out and the tool failed after
+        # about two minutes of retries.
+        session = new_client(
+            url,
+            headers={"Accept": "application/json"},
+            timeout=SLOW_HOST_TIMEOUT,
+        )
     assert session is not None
     try:
         logger.debug("SERCOP GET %s params=%s", url, params)

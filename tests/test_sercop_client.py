@@ -192,3 +192,21 @@ async def test_record_rejects_a_package_whose_lists_are_not_lists(httpx_mock):
     httpx_mock.add_response(json={"records": "none", "releases": {"id": "x"}})
     with pytest.raises(sercop_client.SercopResponseError, match="estructura inesperada"):
         await sercop_client.get_contract_record("ocds-5wno2w-demo")
+
+
+@pytest.mark.asyncio
+async def test_search_gives_the_slow_portal_a_long_read_budget(httpx_mock, monkeypatch):
+    seen = {}
+    real_new_client = sercop_client.new_client
+
+    def spy(url, **kwargs):
+        seen.update(kwargs)
+        return real_new_client(url, **kwargs)
+
+    monkeypatch.setattr(sercop_client, "new_client", spy)
+    httpx_mock.add_response(
+        url="https://datosabiertos.compraspublicas.gob.ec/PLATAFORMA/api/search_ocds?year=2024&search=ambulancia&page=1",
+        json={"total": 0, "page": "1", "pages": 0, "data": []},
+    )
+    await sercop_client.search_contracts(search="ambulancia", year=2024, page=1)
+    assert seen["timeout"].read == 60.0

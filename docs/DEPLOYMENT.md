@@ -106,12 +106,12 @@ es obligatoria salvo `MCP_AUTH_TOKEN` cuando `MCP_REQUIRE_AUTH=1`.
 |----------|-------------|---------|
 | `ECUADOR_MCP_GEO_PROXY` | URL `http://`, `https://` o `socks5://` de un egress dentro de LatAm por el que salen las peticiones a los hosts geobloqueados (ver [GEOBLOCK_PLAN.md](GEOBLOCK_PLAN.md)) | vacío (conexión directa) |
 | `ECUADOR_MCP_GEO_HOSTS` | Lista separada por comas de hosts que usan ese proxy; sustituye la lista por defecto de `helpers/geo_proxy.py` (datosabiertos.gob.ec, www.gob.ec, ANDA, ARCONEL, SERCOP, Supercías, …) | lista interna |
-| `ECUADOR_MCP_HIDE_GEOBLOCKED` | `1` retira de `tools/list` las tools cuya única fuente rechaza tráfico fuera de la región (ANDA y Supercías) cuando no hay proxy | vacío |
+| `ECUADOR_MCP_HIDE_GEOBLOCKED` | `1` retira de `tools/list` las tools cuya única fuente rechaza tráfico fuera de la región (ANDA, Supercías, infoMIES y SERCOP) cuando no hay proxy | vacío |
 | `ECUADOR_MCP_HIDE_TOOLS` | Nombres de tools separados por comas (o espacios) que se retiran de `tools/list`, además de las de `ECUADOR_MCP_HIDE_GEOBLOCKED`. Para un host que llega a unas fuentes y a otras no (p. ej. una VM en Bogotá llega a ANDA y Supercías pero no a SERCOP ni a infoMIES). Un nombre que no corresponde a ninguna tool se avisa en el log | vacío |
 | `ECUADOR_MCP_ORIGIN` | Nombre de esta copia en el enrutamiento multiorigen (`oracle` o `render`); con `ECUADOR_MCP_PEERS`, las herramientas que su origen no alcanza se reenvían al par (ver [MULTI_ORIGIN.md](MULTI_ORIGIN.md)) | vacío (cada tool corre donde se llama) |
 | `ECUADOR_MCP_PEERS` | Pares `nombre=url` separados por comas con el `/mcp` de las otras copias | vacío |
 | `ECUADOR_MCP_PEER_TOKEN` | Token Bearer que se envía a los pares si tienen `MCP_AUTH_TOKEN` | vacío |
-| `ECUADOR_MCP_SOURCE_PROBES` | `0` apaga la sonda en segundo plano que mide el estado de cada fuente (`sources` en `/health`, ver [MULTI_ORIGIN.md](MULTI_ORIGIN.md)) | `1` |
+| `ECUADOR_MCP_SOURCE_PROBES` | `0` apaga la sonda en segundo plano que mide el estado de cada fuente (`sources` en `/health`: `ok`, `slow`, `blocked`, `tls`, `unreachable` o `down`, medido desde esta copia a lo sumo cada 10 minutos) | `1` |
 | `CKAN_INSECURE_TLS` | `1` permite un único reintento sin verificar TLS contra los portales de datos abiertos en la lista de `helpers/tls.py`, solo ante un error real de certificado | `0` |
 
 ### URLs base de las fuentes
