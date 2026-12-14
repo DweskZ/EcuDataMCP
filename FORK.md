@@ -47,6 +47,20 @@ curl -s https://ecuador-mcp-lb0s.onrender.com/health
 Setup details (network rules, proxy, usage logs, and which sources are
 reachable from Bogotá) are in `docs/ORACLE_INSTANCE.md`.
 
+### Render settings
+
+The service is `ecuador-mcp` (Docker, free plan) in the Render workspace named
+`ecuador-mcp`. Its environment has `MCP_HOST`, `MCP_PORT`, `MCP_TRANSPORT` and,
+since 2026-12-14, `ECUADOR_MCP_HIDE_TOOLS` (instead of
+`ECUADOR_MCP_HIDE_GEOBLOCKED`). The list hides the ANDA and infoMIES tools,
+`get_estadistica_electrica`, `get_financials` and `search_ranking` (Render has
+no persistent disk for the financials database), and also `search_companias`
+and `get_compania_info`: the 37 MB company directory starved the free instance
+and every `/mcp` call got 503 until it restarted. `search_auditores` and
+`get_auditor_info` are exposed; `search_auditores` answered from Render with the
+1,500-row xlsx on 2026-12-14. A deploy leaves `/mcp` at 503 for about a minute
+while `/health` is already 200.
+
 ## Upstream sync
 
 Nothing syncs this fork automatically. `sync-upstream.yml` only runs when
