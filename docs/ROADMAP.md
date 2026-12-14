@@ -329,6 +329,8 @@ realmente navegables sin adivinar el slug exacto cada vez.
 |---|---|---|
 | Contrataciones Abiertas OCDS | `search_contratos`, `get_contrato_info`, `get_resumen_compras` | Búsqueda por palabra clave, año, comprador o proveedor; registro OCDS completo de un proceso (comprador, licitación, adjudicaciones, contratos); y `get_resumen_compras`, que totaliza procesos, monto, presupuesto, tipos de procedimiento, meses y proveedores de un comprador en un año (hasta 300 procesos, `parcial` si hay más). El catálogo y las órdenes de compra quedan fuera por CAPTCHA (ver Descartado) → RESEARCH.md § Cuadragésima cuarta pasada |
 
+Acceso (2026-12-14): desde Ecuador la API responde, despacio (24-45 s; el cliente espera hasta 60 s); desde Render y desde una VM en Bogotá el host no abre la conexión, así que las tres herramientas se ocultan en copias alojadas con `ECUADOR_MCP_HIDE_GEOBLOCKED` → RESEARCH.md § Quincuagésima tercera pasada.
+
 ### Calidad, formatos y operación
 
 Capacidades transversales, no atadas a una sola fuente de datos.
