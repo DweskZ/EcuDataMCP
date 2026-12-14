@@ -50,16 +50,23 @@ reachable from Bogotá) are in `docs/ORACLE_INSTANCE.md`.
 ### Render settings
 
 The service is `ecuador-mcp` (Docker, free plan) in the Render workspace named
-`ecuador-mcp`. Its environment has `MCP_HOST`, `MCP_PORT`, `MCP_TRANSPORT` and,
-since 2026-12-14, `ECUADOR_MCP_HIDE_TOOLS` (instead of
-`ECUADOR_MCP_HIDE_GEOBLOCKED`). The list hides the ANDA and infoMIES tools,
-`get_estadistica_electrica`, `get_financials` and `search_ranking` (Render has
-no persistent disk for the financials database), and also `search_companias`
-and `get_compania_info`: the 37 MB company directory starved the free instance
-and every `/mcp` call got 503 until it restarted. `search_auditores` and
-`get_auditor_info` are exposed; `search_auditores` answered from Render with the
-1,500-row xlsx on 2026-12-14. A deploy leaves `/mcp` at 503 for about a minute
-while `/health` is already 200.
+`ecuador-mcp`. Since 2026-12-14 its environment is `MCP_HOST`, `MCP_PORT`,
+`MCP_TRANSPORT`, `ECUADOR_MCP_ORIGIN=render` and
+`ECUADOR_MCP_PEERS=oracle=https://129-38-110-203.sslip.io/mcp`: multi-origin
+routing (`docs/MULTI_ORIGIN.md`), so Render lists every tool and forwards the 9
+that only the Bogota VM reaches (Supercias registry, ANDA, electrical
+statistics, `get_financials`, `search_ranking`). `ECUADOR_MCP_HIDE_TOOLS` and
+`ECUADOR_MCP_HIDE_GEOBLOCKED` are gone; the router hides the two infoMIES tools
+by itself. This also keeps the 37 MB company directory off the free instance,
+which it starved before (every `/mcp` call got 503 until a restart).
+Going back means deleting the two routing variables and restoring
+`ECUADOR_MCP_HIDE_GEOBLOCKED=1`. A deploy leaves `/mcp` at 503 for about a minute
+while `/health` is already 200, and three parallel calls can also get the 503
+"servidor ocupado".
+
+Oracle runs the same routing from `30-routing.conf` in its systemd drop-in
+folder (`ECUADOR_MCP_ORIGIN=oracle`, `ECUADOR_MCP_PEERS=render=...`);
+the old `20-hide-tools.conf` is kept as `~/20-hide-tools.conf.bak-20261214`.
 
 ## Upstream sync
 
