@@ -96,6 +96,33 @@ cargar el directorio de 37 MB en Render porque corren en Oracle.
 
 Para volver atrás, borrar `ECUADOR_MCP_ORIGIN` en cada copia.
 
+## Estado de cada fuente
+
+`GET /health` incluye `sources`: lo que cada fuente respondió la última vez que
+esta copia la consultó (`helpers/source_health.py`). Cada copia mide desde su
+propia red, así que el mismo host puede estar `ok` en Oracle y `blocked` en
+Render, y esa diferencia es la que decide dónde correr cada herramienta.
+
+| Estado | Significa | Ejemplo |
+|---|---|---|
+| `ok` | Respondió 2xx o 3xx en menos de 10 s | SRI desde Render |
+| `slow` | Responde, pero tarda 10 s o más, o abrió la conexión y no contestó en 45 s | SERCOP el 2026-12-14 (24-31 s, a veces sin respuesta) |
+| `blocked` | Rechaza esta IP: 401, 403 o 451 | CKAN nacional desde cualquier nube |
+| `tls` | El certificado no valida, ni con la escalera de `with_tls_fallback` | |
+| `unreachable` | No abre la conexión: tiempo agotado, rechazada o reiniciada | infoMIES desde las nubes |
+| `down` | El host contesta pero el servicio no: 404 o 5xx | SGR (ArcGIS) |
+
+La sonda pide la portada de cada host por la misma escalera de TLS que usan las
+herramientas (cifrados antiguos, CA intermedia ausente), así que un host que las
+herramientas sí alcanzan no sale como `tls`. Corre en segundo plano, como
+máximo cada 10 minutos, lanzada por el primer `/health` pasado ese plazo; el
+endpoint nunca espera a un portal. La primera respuesta trae `sources` vacío.
+`ECUADOR_MCP_SOURCE_PROBES=0` la apaga.
+
+Aún no cambia el enrutamiento: `ROUTES` sigue siendo estática. El siguiente paso
+es que cada copia lea el `sources` de sus pares y envíe cada herramienta al
+origen donde su fuente está `ok`, y que elija entre dos `ok` el más rápido.
+
 ## Límites
 
 - **Parámetros, no herramientas.** La ruta es por herramienta. Una herramienta
@@ -111,9 +138,10 @@ Para volver atrás, borrar `ECUADOR_MCP_ORIGIN` en cada copia.
 - **Latencia.** Una llamada reenviada abre su propia sesión MCP: tres peticiones
   HTTP más el tiempo de la fuente. Tras un despliegue del par el `/mcp` responde
   503 durante cerca de un minuto.
-- **Sin autodiagnóstico.** La tabla es estática y sale de las mediciones del
-  2026-12-14. Si una fuente cambia de alcance (Oracle llegó a SEPS y Trabajo en
-  diciembre, no en noviembre), hay que repetir la medición y editar `ROUTES`.
+- **Tabla estática.** `ROUTES` sale de las mediciones del 2026-12-14. `/health`
+  ya muestra el estado vivo de cada fuente, pero el enrutamiento todavía no lo
+  usa: si una fuente cambia de alcance (Oracle llegó a SEPS y Trabajo en
+  diciembre, no en noviembre), hay que editar `ROUTES`.
 - **Google Santiago.** Alcanza lo mismo que Oracle y Render entre los dos;
   añadirlo solo daría un segundo origen para el SRI, Trabajo y Superbancos y
   cuesta unos 9-13 USD al mes (sin verificar el IPv4 ni el tráfico).

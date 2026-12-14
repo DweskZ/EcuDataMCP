@@ -111,6 +111,7 @@ es obligatoria salvo `MCP_AUTH_TOKEN` cuando `MCP_REQUIRE_AUTH=1`.
 | `ECUADOR_MCP_ORIGIN` | Nombre de esta copia en el enrutamiento multiorigen (`oracle` o `render`); con `ECUADOR_MCP_PEERS`, las herramientas que su origen no alcanza se reenvían al par (ver [MULTI_ORIGIN.md](MULTI_ORIGIN.md)) | vacío (cada tool corre donde se llama) |
 | `ECUADOR_MCP_PEERS` | Pares `nombre=url` separados por comas con el `/mcp` de las otras copias | vacío |
 | `ECUADOR_MCP_PEER_TOKEN` | Token Bearer que se envía a los pares si tienen `MCP_AUTH_TOKEN` | vacío |
+| `ECUADOR_MCP_SOURCE_PROBES` | `0` apaga la sonda en segundo plano que mide el estado de cada fuente (`sources` en `/health`, ver [MULTI_ORIGIN.md](MULTI_ORIGIN.md)) | `1` |
 | `CKAN_INSECURE_TLS` | `1` permite un único reintento sin verificar TLS contra los portales de datos abiertos en la lista de `helpers/tls.py`, solo ante un error real de certificado | `0` |
 
 ### URLs base de las fuentes
