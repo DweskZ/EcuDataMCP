@@ -3,7 +3,12 @@ import logging
 from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 
-from helpers.geo_proxy import GEOBLOCKED_TOOLS, explicit_hidden_tools, hide_geoblocked
+from helpers.geo_proxy import (
+    GEOBLOCKED_TOOLS,
+    explicit_hidden_tools,
+    hidden_tools,
+    hide_geoblocked,
+)
 from helpers.logging import MAIN_LOGGER_NAME
 from tools.aggregate_csv import register_aggregate_csv_tool
 from tools.archivo_secciones import register_archivo_secciones_tools
@@ -113,20 +118,24 @@ from tools.serie_internacional import register_serie_internacional_tools
 logger = logging.getLogger(MAIN_LOGGER_NAME)
 
 
-def _remove_explicitly_hidden_tools(mcp: MCPServer) -> None:
-    """Drop the tools named in ECUADOR_MCP_HIDE_TOOLS (helpers/geo_proxy).
+def _remove_hidden_tools(mcp: MCPServer) -> None:
+    """Drop the tools named in ECUADOR_MCP_HIDE_TOOLS and the geoblocked ones left.
 
     A name that matches no registered tool is almost always a typo, which
     would leave a broken tool visible without a word; say so in the log.
-    Tools already skipped as geoblocked are not unknown.
+    Some geoblocked tools are skipped at registration and the rest (SERCOP's)
+    are registered and removed here, so a geoblocked name that is not found is
+    not unknown.
     """
-    already_hidden = GEOBLOCKED_TOOLS if hide_geoblocked() else frozenset()
+    skipped = GEOBLOCKED_TOOLS if hide_geoblocked() else frozenset()
+    explicit = explicit_hidden_tools()
     unknown = []
-    for name in sorted(explicit_hidden_tools() - already_hidden):
+    for name in sorted(hidden_tools()):
         try:
             mcp.remove_tool(name)
         except ToolError:
-            unknown.append(name)
+            if name in explicit and name not in skipped:
+                unknown.append(name)
     if unknown:
         logger.warning("ECUADOR_MCP_HIDE_TOOLS names no registered tool: %s", ", ".join(unknown))
 
@@ -241,7 +250,7 @@ def register_tools(mcp: MCPServer) -> None:
     register_get_clima_nasa_power_tool(mcp)
     register_get_tiempo_inamhi_tool(mcp)
 
-    _remove_explicitly_hidden_tools(mcp)
+    _remove_hidden_tools(mcp)
 
 
 def register_maintenance_tools(mcp: MCPServer) -> None:

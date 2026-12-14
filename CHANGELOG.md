@@ -5,6 +5,21 @@
 92 tools in the default profile (four new, `get_tiempo_inamhi`,
 `get_download_script`, `get_observatorio_habitat` and `get_estadistica_electrica`). Fixes from a review of 0.15.3.
 
+- **`/health` reports the state of each source** (2026-12-14). A new
+  `helpers/source_health.py` probes 27 hosts in the background, at most every 10
+  minutes and through the same TLS ladder the tools use, and `/health` returns
+  the last result as `sources` (empty until the first round ends): `ok`,
+  `slow` (answers, but after 10 s or a read timeout), `blocked` (401, 403, 451),
+  `tls`, `unreachable` (no connection) or `down` (404, 5xx), each with the time
+  it took. The same host can read `ok` from one network and `unreachable` from
+  another, so this says what the copy that answers sees. `/health` never waits
+  for a portal. `ECUADOR_MCP_SOURCE_PROBES=0` turns it off.
+- **SERCOP's tools are hidden with `ECUADOR_MCP_HIDE_GEOBLOCKED`** (2026-12-14).
+  The OCDS API's host opened no connection from Render or from a cloud VM in
+  Bogotá on 2026-12-14 (Quito reaches it, slowly), so `search_contratos`,
+  `get_contrato_info` and `get_resumen_compras` join the tools that switch hides.
+  They are registered and then removed, so `ECUADOR_MCP_HIDE_TOOLS` no longer
+  reports a geoblocked name it cannot find as unknown.
 - **SERCOP's search waits for a slow portal** (2026-12-14). The OCDS API took
   24-45 s from Quito, past the 30 s read budget, so every attempt timed out and
   `search_contratos`, `get_contrato_info` and `get_resumen_compras` failed after

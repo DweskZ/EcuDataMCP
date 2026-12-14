@@ -97,8 +97,9 @@ def test_hidden_geoblocked_tools_leave_tools_and_catalog(monkeypatch):
 
     assert not registered & GEOBLOCKED_TOOLS
     assert not listed & GEOBLOCKED_TOOLS
-    assert {"anda", "supercias", "supercias-financials"}.isdisjoint(source_ids)
-    assert {"search_datasets", "search_contratos", "get_sri_ruc_info"} <= registered
+    assert {"anda", "supercias", "supercias-financials", "sercop"}.isdisjoint(source_ids)
+    assert {"search_datasets", "get_sri_ruc_info"} <= registered
+    assert "search_contratos" not in registered
     assert registered <= listed
 
 
