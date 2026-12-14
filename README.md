@@ -327,7 +327,7 @@ El contrato JSON para agentes de BCEData/IEM está en
 | Endpoint | Descripción |
 |----------|-------------|
 | `POST /mcp` | Mensajes JSON-RPC (cliente → servidor) |
-| `GET /health` | Health check: `{"status":"ok","uptime_since":"...","version":"...","commit":"..."}` (`commit` es el SHA del que arrancó el servidor, o `null` en una instalación sin checkout) |
+| `GET /health` | Health check: `{"status":"ok","uptime_since":"...","version":"...","commit":"...","sources":{...}}` (`commit` es el SHA del que arrancó el servidor, o `null` en una instalación sin checkout; `sources` es el estado de cada fuente según esta copia, vacío hasta la primera medición) |
 | `GET /usage` | Llamadas, errores y latencia p50/p95 por tool desde el arranque |
 
 Cuando `MCP_AUTH_TOKEN` está definido, `POST /mcp` requiere el encabezado
