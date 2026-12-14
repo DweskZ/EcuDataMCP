@@ -5,6 +5,15 @@
 92 tools in the default profile (four new, `get_tiempo_inamhi`,
 `get_download_script`, `get_observatorio_habitat` and `get_estadistica_electrica`). Fixes from a review of 0.15.3.
 
+- **Multi-origin routing** (2026-12-14). With `ECUADOR_MCP_ORIGIN` and
+  `ECUADOR_MCP_PEERS` set, each hosted copy lists every tool and forwards a call
+  to the copy that reaches its source (the SRI, SERCOP and CENACE on Render;
+  Supercías and ANDA on the Bogotá VM), so a client connected to either gets the
+  union. A peer that does not answer is skipped for 30 seconds and the next one
+  is tried; a forwarded call is never forwarded again. `/health` reports
+  `origin`, `peers` and `forwarded_tools`. Nothing changes when the variables
+  are unset. See `docs/MULTI_ORIGIN.md`.
+
 - **Census links on the bare `censoecuador.gob.ec` go to `https://www`**
   (2026-12-14). The bare host serves www's certificate (hostname mismatch)
   and answers 403 to plain HTTP even from Quito; `www.censoecuador.gob.ec`
