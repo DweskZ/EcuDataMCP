@@ -85,6 +85,11 @@
 <div class="container-page">
 
 <div class="release-row">
+<div class="release-meta"><span class="release-version">v0.16.0</span><span class="release-date">2026-12-14</span></div>
+<p class="release-summary">92 tools in the default profile (four new: get_tiempo_inamhi, get_download_script, get_observatorio_habitat and get_estadistica_electrica). search_capas_geo and get_capa_geo_datos no longer accept fuente=&#34;maate&#34;, because MAATE&#39;s GeoServer answered on no network tried, and gain fuente=&#34;guayaquil&#34; (15 layers of the Municipality of Guayaquil). get_serie_internacional reads UNESCO&#39;s UIS, UNICEF, other World Bank databases and the Poverty and Inequality Platform; search_archivos gains iic_quito and mef_deuda. Census links on the bare host go to https://www.censoecuador.gob.ec; SERCOP&#39;s search waits up to 60 s for a slow portal and its tools are hidden with ECUADOR_MCP_HIDE_GEOBLOCKED; the IESS actuarial valuations for 2022 and 2024 are no longer missing; IG-EPN&#39;s report search retries a certificate failure with the verified intermediate; aggregate_csv reads a Windows-1252 file whose first accent comes late; and /health reports the commit and the state of each source (sources).</p>
+</div>
+
+<div class="release-row">
 <div class="release-meta"><span class="release-version">v0.15.3</span><span class="release-date">2026-11-27</span></div>
 <p class="release-summary">88 tools in the default profile (none new). aggregate_csv takes member and reads a CSV inside a .zip however large, decompressing it as it reads and checking size and CRC32 at the end: the SRI&#39;s RUC file for Pichincha (156 MB zipped, 741 MiB of text, 2.16 million rows) grouped in 338 s on Render. Range requests send Accept-Encoding: identity, so descargas.sri.gob.ec honors them after all (listing the Azuay .zip went from 51 s to 3 s). A .zip from a server that ignores Range can weigh up to 400 MB and goes to a temporary file beyond 20 MB. get_clima_nasa_power warns that the latest days of the daily rain series are provisional (GEOS-IT), with a change of product on 2026-11-01 that is not weather. The smoke test gives a check that only timed out a second try.</p>
 </div>

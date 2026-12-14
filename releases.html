@@ -85,6 +85,11 @@
 <div class="container-page">
 
 <div class="release-row">
+<div class="release-meta"><span class="release-version">v0.16.0</span><span class="release-date">2026-12-14</span></div>
+<p class="release-summary">92 tools en el perfil por defecto (cuatro nuevas: get_tiempo_inamhi, get_download_script, get_observatorio_habitat y get_estadistica_electrica). search_capas_geo y get_capa_geo_datos ya no aceptan fuente=&#34;maate&#34;, porque el GeoServer del MAATE no respondió desde ninguna red probada, y suman fuente=&#34;guayaquil&#34; (15 capas del municipio de Guayaquil). get_serie_internacional lee el UIS de la UNESCO, UNICEF, otras bases del Banco Mundial y la Plataforma de Pobreza y Desigualdad; search_archivos suma iic_quito y mef_deuda. Los enlaces al censo sin www pasan a https://www.censoecuador.gob.ec; la búsqueda de SERCOP espera hasta 60 s a un portal lento y sus herramientas se ocultan con ECUADOR_MCP_HIDE_GEOBLOCKED; las valoraciones actuariales del IESS de 2022 y 2024 ya no faltan; la búsqueda de informes del IG-EPN reintenta un fallo de certificado con el intermedio verificado; aggregate_csv lee bien un archivo Windows-1252 cuyo primer acento llega tarde; y /health informa el commit y el estado de cada fuente (sources).</p>
+</div>
+
+<div class="release-row">
 <div class="release-meta"><span class="release-version">v0.15.3</span><span class="release-date">2026-11-27</span></div>
 <p class="release-summary">88 tools en el perfil por defecto (ninguno nuevo). aggregate_csv acepta member y lee un CSV dentro de un .zip sin importar su tamaño, descomprimiéndolo mientras lo lee y comprobando tamaño y CRC32 al final: el RUC de Pichincha del SRI (156 MB comprimido, 741 MiB de texto, 2,16 millones de filas) se agrupó en 338 s en Render. Las peticiones Range mandan Accept-Encoding: identity, con lo que descargas.sri.gob.ec sí las admite (listar el .zip de Azuay pasó de 51 s a 3 s). Un .zip de un servidor que ignora Range puede pesar hasta 400 MB y pasa a un archivo temporal más allá de 20 MB. get_clima_nasa_power avisa de que los últimos días de la lluvia diaria son provisionales (GEOS-IT), con un salto de producto el 2026-11-01 que no es clima. El smoke test da una segunda oportunidad al chequeo que solo falló por un timeout.</p>
 </div>
