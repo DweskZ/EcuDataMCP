@@ -148,6 +148,11 @@ def _label_from_url(url: str) -> str:
 
 def _normalize_url(url: str) -> str:
     url = unescape(url).strip()
+    # The bare host serves www's certificate (hostname mismatch over HTTPS) and
+    # answers 403 to plain HTTP, even from Quito, so its links go to www.
+    url = re.sub(
+        r"^https?://censoecuador\.gob\.ec(?=[/?#]|$)", "https://www.censoecuador.gob.ec", url
+    )
     if url.startswith("http://www.censoecuador.gob.ec"):
         url = "https://" + url[len("http://") :]
     return url
