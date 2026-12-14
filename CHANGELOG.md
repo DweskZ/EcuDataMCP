@@ -5,6 +5,15 @@
 92 tools in the default profile (four new, `get_tiempo_inamhi`,
 `get_download_script`, `get_observatorio_habitat` and `get_estadistica_electrica`). Fixes from a review of 0.15.3.
 
+- **Routing reads the peers' source states** (2026-12-14). Instead of a fixed
+  table, each routed call picks its origin from what every copy measured for the
+  tool's source: origins where it is blocked, unreachable, down or fails TLS are
+  dropped, `ok` beats `slow`, and a tie goes to the copy that received the call.
+  `ROUTES` now only says which origins may serve a tool. CENACE can run on the
+  Bogotá VM too (0.2 s there; it was Render-only because that column of the
+  survey was never measured), and a forwarded call runs where it lands. `/health`
+  reports `route_orders`. See `docs/MULTI_ORIGIN.md`.
+
 - **`/health` reports the state of each source** (2026-12-14). `sources` holds
   what each government host did the last time this copy asked: `ok`, `slow`
   (answers but takes 10 s or more, or never answers within 45 s), `blocked`
