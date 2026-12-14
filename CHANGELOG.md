@@ -1,9 +1,16 @@
 # Changelog
 
-## Unreleased
+## 0.16.0 — 2026-12-14
 
-92 tools in the default profile (four new, `get_tiempo_inamhi`,
-`get_download_script`, `get_observatorio_habitat` and `get_estadistica_electrica`). Fixes from a review of 0.15.3.
+92 tools in the default profile (four new: `get_tiempo_inamhi`, `get_download_script`,
+`get_observatorio_habitat` and `get_estadistica_electrica`). `search_capas_geo` and
+`get_capa_geo_datos` no longer accept `fuente="maate"`, because MAATE's GeoServer
+answered on no network tried, and gain `fuente="guayaquil"`. `get_serie_internacional`
+reads UNESCO's UIS, UNICEF, other World Bank databases and the Poverty and Inequality
+Platform; `search_archivos` gains `iic_quito` and `mef_deuda`; SERCOP's search waits
+up to 60 s for a slow portal and its tools are hidden with
+`ECUADOR_MCP_HIDE_GEOBLOCKED`; `/health` reports the state of each source; and fixes
+from a review of 0.15.3.
 
 - **`/health` reports the state of each source** (2026-12-14). A new
   `helpers/source_health.py` probes 27 hosts in the background, at most every 10
