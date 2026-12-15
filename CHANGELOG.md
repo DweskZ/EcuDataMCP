@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- **Benchmark in `benchmarks/`** (2026-12-15). 25 questions about Ecuadorian public
+  data, answered by the same model with no tools, with web search, with the hosted
+  EcuDataMCP (Bogotá) and with a local EcuDataMCP, graded for accuracy, official
+  source and concrete data (10%, 58%, 62% and 72%). Includes the raw answers, the
+  grades with reference answers, `score.py` and `run_benchmark.py` to rerun it
+  against the Claude API, and a table of what failed from Bogotá.
+
 ## 0.16.0 — 2026-12-14
 
 92 tools in the default profile (four new: `get_tiempo_inamhi`, `get_download_script`,

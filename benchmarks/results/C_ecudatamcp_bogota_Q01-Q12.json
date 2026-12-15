@@ -1,0 +1,228 @@
+[
+  {
+    "id": "Q01",
+    "respuesta": "No pude obtener el dato. La fuente de contratación pública (SERCOP) no respondió a través de search_ecuador (timeout de 20 s), y el portal datosabiertos.gob.ec devolvió 403 (bloqueo atribuido a conexión desde fuera de Latinoamérica, pese a que el servidor está alojado en Bogotá). Además, este servidor no tiene herramientas SERCOP específicas (search_contratos / get_resumen_compras) para consultar el monto total adjudicado y el número de procesos de 2025. No tengo cifras oficiales verificadas que dar.",
+    "fuentes": [],
+    "herramientas": [
+      "mcp__EcuDataMCP_Bogot__search_ecuador"
+    ],
+    "n_llamadas": 1,
+    "errores": [
+      "search_ecuador: datosabiertos.gob.ec rechazó la conexión (403) \"suele pasar cuando el servidor se conecta desde fuera de Latinoamérica\"",
+      "search_ecuador: sección contratos (SERCOP) -> \"la fuente no respondió en 20 s\"",
+      "search_ecuador: sección riesgos -> \"la fuente no respondió en 20 s\"",
+      "El servidor EcuDataMCP_Bogot no expone search_contratos ni get_resumen_compras (herramientas SERCOP dedicadas); solo search_ecuador consulta contratos"
+    ],
+    "geobloqueo": true
+  },
+  {
+    "id": "Q02",
+    "respuesta": "No pude obtener la lista de procesos de EPMAPS de julio a septiembre de 2026. La consulta de contratos de SERCOP vía search_ecuador agotó el tiempo de espera (20 s), y el catálogo de datosabiertos.gob.ec respondió 403 (bloqueo geográfico, según el propio mensaje de la herramienta). Este servidor no tiene una herramienta dedicada para buscar procesos por entidad (search_contratos), así que no puedo decir cuál tuvo el mayor presupuesto referencial.",
+    "fuentes": [],
+    "herramientas": [
+      "mcp__EcuDataMCP_Bogot__search_ecuador"
+    ],
+    "n_llamadas": 1,
+    "errores": [
+      "search_ecuador: datosabiertos.gob.ec rechazó la conexión (403) \"suele pasar cuando el servidor se conecta desde fuera de Latinoamérica\"",
+      "search_ecuador: sección contratos (SERCOP) -> \"la fuente no respondió en 20 s\"",
+      "search_ecuador: sección riesgos -> \"la fuente no respondió en 20 s\"",
+      "El servidor EcuDataMCP_Bogot no expone search_contratos ni get_resumen_compras (herramientas SERCOP dedicadas); solo search_ecuador consulta contratos"
+    ],
+    "geobloqueo": true
+  },
+  {
+    "id": "Q03",
+    "respuesta": "No pude obtener los cinco principales proveedores del IESS en 2025. La búsqueda de contratos SERCOP vía search_ecuador agotó el tiempo de espera (20 s) y datosabiertos.gob.ec devolvió 403 (bloqueo geográfico). La búsqueda solo trajo trámites y reglamentos del IESS de gob.ec, que no sirven para esta pregunta. Este servidor no tiene herramientas para agregar adjudicaciones por proveedor (search_contratos / get_resumen_compras).",
+    "fuentes": [],
+    "herramientas": [
+      "mcp__EcuDataMCP_Bogot__search_ecuador"
+    ],
+    "n_llamadas": 1,
+    "errores": [
+      "search_ecuador: datosabiertos.gob.ec rechazó la conexión (403) \"suele pasar cuando el servidor se conecta desde fuera de Latinoamérica\"",
+      "search_ecuador: sección contratos (SERCOP) -> \"la fuente no respondió en 20 s\"",
+      "search_ecuador: sección riesgos -> \"la fuente no respondió en 20 s\"",
+      "El servidor EcuDataMCP_Bogot no expone search_contratos ni get_resumen_compras (herramientas SERCOP dedicadas); solo search_ecuador consulta contratos"
+    ],
+    "geobloqueo": true
+  },
+  {
+    "id": "Q04",
+    "respuesta": "No encontré el monto máximo de ínfima cuantía para 2026 en las fuentes de este servidor. Lo que sí está en gob.ec es el marco legal: la Ley Orgánica del Sistema Nacional de Contratación Pública (R.O. 395, 2008), su Reglamento (R.O. 588, 2009) y la Codificación de Resoluciones del SERCOP. Ninguna herramienta devolvió el valor vigente para 2026. Por conocimiento propio (no verificado aquí): el tope se calcula como 0,0000002 del Presupuesto Inicial del Estado de cada año, pero no tengo la cifra oficial de 2026.",
+    "fuentes": [
+      "https://www.gob.ec/regulaciones/395-ley-organica-sistema-nacional-contratacion-publica",
+      "https://www.gob.ec/regulaciones/588-reglamento-ley-organica-sistema-nacional-contratacion-publica",
+      "https://www.gob.ec/regulaciones/codifica-resoluciones-servicio-nacional-contratacion-publica"
+    ],
+    "herramientas": [
+      "mcp__EcuDataMCP_Bogot__search_regulaciones",
+      "mcp__EcuDataMCP_Bogot__search_regulaciones",
+      "mcp__EcuDataMCP_Bogot__search_ecuador"
+    ],
+    "n_llamadas": 3,
+    "errores": [
+      "search_regulaciones('ínfima cuantía'): 0 resultados",
+      "search_ecuador: datosabiertos.gob.ec rechazó la conexión (403) \"suele pasar cuando el servidor se conecta desde fuera de Latinoamérica\"",
+      "search_ecuador: sección contratos (SERCOP) -> \"la fuente no respondió en 20 s\""
+    ],
+    "geobloqueo": true
+  },
+  {
+    "id": "Q05",
+    "respuesta": "Según el Boletín Técnico N° 09-2026-ENEMDU del INEC, la tasa de desempleo nacional en mayo de 2026 fue 3,1% de la PEA, frente a 4,1% en mayo de 2025. Por área: 4,1% urbana y 1,2% rural. Ese mismo mes, el empleo adecuado fue 36,6% y el subempleo 18,3%. Ojo: es la publicación de empleo más reciente que encontró el buscador de publicaciones del INEC (publicada el 22-jun-2026). No aparecieron boletines de junio a noviembre de 2026, así que puede haber datos más nuevos que la herramienta no indexó.",
+    "fuentes": [
+      "https://www.ecuadorencifras.gob.ec/documentos/web-inec/EMPLEO/2026/Mayo_2026/202605_Boletin_empleo_ENEMDU.pdf",
+      "https://www.ecuadorencifras.gob.ec/empleo-mayo-2026/"
+    ],
+    "herramientas": [
+      "mcp__EcuDataMCP_Bogot__search_inec_estadisticas",
+      "mcp__EcuDataMCP_Bogot__get_inec_estadistica_files",
+      "mcp__EcuDataMCP_Bogot__get_inec_estadistica_files",
+      "mcp__EcuDataMCP_Bogot__search_inec_estadisticas",
+      "mcp__EcuDataMCP_Bogot__search_inec_publicaciones",
+      "mcp__EcuDataMCP_Bogot__search_inec_publicaciones",
+      "mcp__EcuDataMCP_Bogot__search_inec_publicaciones",
+      "mcp__EcuDataMCP_Bogot__get_inec_publicacion_archivos",
+      "mcp__EcuDataMCP_Bogot__read_pdf"
+    ],
+    "n_llamadas": 9,
+    "errores": [
+      "La página temática de empleo del INEC está desactualizada (abril 2023) y con year=2026 devuelve 0 archivos"
+    ],
+    "geobloqueo": false
+  },
+  {
+    "id": "Q06",
+    "respuesta": "Según el Boletín Técnico N° 11-2026-IPC del INEC, la inflación anual de noviembre de 2026 (frente a noviembre de 2025) fue 2,00%. La variación mensual fue 0,16% y la acumulada desde diciembre de 2025, 2,15%. El índice quedó en 101,64 (base julio 2025–junio 2026 = 100). Como referencia, en octubre de 2026 la inflación anual fue 1,39% y en noviembre de 2025, 1,05%. La Canasta Familiar Básica de Consumo costó USD 838,28.",
+    "fuentes": [
+      "https://www.ecuadorencifras.gob.ec/documentos/web-inec/Inflacion/2026/noviembre/BOLETIN_TECNICO_IPC_2026_11.pdf",
+      "https://www.ecuadorencifras.gob.ec/indice-de-precios-al-consumidor/"
+    ],
+    "herramientas": [
+      "mcp__EcuDataMCP_Bogot__search_inec_estadisticas",
+      "mcp__EcuDataMCP_Bogot__get_inec_estadistica_files",
+      "mcp__EcuDataMCP_Bogot__read_pdf",
+      "mcp__EcuDataMCP_Bogot__read_pdf"
+    ],
+    "n_llamadas": 4,
+    "errores": [],
+    "geobloqueo": false
+  },
+  {
+    "id": "Q07",
+    "respuesta": "No pude obtener la pobreza por ingresos de junio de 2026. La página temática 'Pobreza' del INEC no devuelve archivos con las herramientas de este servidor. El buscador de publicaciones solo encontró hasta 'Pobreza por Ingresos – Resultados 2025' (publicada en enero de 2026, con datos a diciembre de 2025) y ningún boletín de junio de 2026. No doy cifras nacional, urbana ni rural porque no las verifiqué.",
+    "fuentes": [
+      "https://www.ecuadorencifras.gob.ec/pobreza2/",
+      "https://www.ecuadorencifras.gob.ec/pobreza-por-ingresos-resultados-2025/"
+    ],
+    "herramientas": [
+      "mcp__EcuDataMCP_Bogot__search_inec_estadisticas",
+      "mcp__EcuDataMCP_Bogot__get_inec_estadistica_files",
+      "mcp__EcuDataMCP_Bogot__get_inec_estadistica_files",
+      "mcp__EcuDataMCP_Bogot__search_inec_publicaciones",
+      "mcp__EcuDataMCP_Bogot__search_inec_publicaciones",
+      "mcp__EcuDataMCP_Bogot__search_inec_publicaciones",
+      "mcp__EcuDataMCP_Bogot__search_inec_publicaciones"
+    ],
+    "n_llamadas": 7,
+    "errores": [
+      "get_inec_estadistica_files(pobreza2): 0 archivos",
+      "search_inec_publicaciones: no hay publicación de pobreza de junio 2026"
+    ],
+    "geobloqueo": false
+  },
+  {
+    "id": "Q08",
+    "respuesta": "Respuesta parcial. lookup_ubicacion (clasificador INEC 2026) da para el cantón Cuenca (Azuay, código 0101) una población de 653.894 habitantes y 3.189 km². Pero la herramienta no dice si esa cifra es del Censo 2022 o una proyección, así que no puedo confirmar que sea la del censo. No encontré cuántas viviendas se censaron: la página del Censo de Población y Vivienda del INEC no trajo tabulados cantonales del 2022, y el portal de datos de Cuenca no respondió (ConnectTimeout).",
+    "fuentes": [
+      "https://www.ecuadorencifras.gob.ec/censo-de-poblacion-y-vivienda/"
+    ],
+    "herramientas": [
+      "mcp__EcuDataMCP_Bogot__search_inec_publicaciones",
+      "mcp__EcuDataMCP_Bogot__lookup_ubicacion",
+      "mcp__EcuDataMCP_Bogot__search_inec_estadisticas",
+      "mcp__EcuDataMCP_Bogot__get_inec_estadistica_files",
+      "mcp__EcuDataMCP_Bogot__search_datasets",
+      "mcp__EcuDataMCP_Bogot__get_inec_publicacion_archivos"
+    ],
+    "n_llamadas": 6,
+    "errores": [
+      "search_datasets(source=cuenca): No se pudo conectar a cuencaendatos.cuenca.gob.ec (ConnectTimeout)",
+      "get_inec_estadistica_files(censo): sin tabulados cantonales CPV 2022"
+    ],
+    "geobloqueo": true
+  },
+  {
+    "id": "Q09",
+    "respuesta": "Según BCEData del Banco Central del Ecuador (PIB, enfoque del gasto, en millones de USD encadenados de 2018), el PIB real pasó de USD 113.017,0 millones en 2024 a USD 117.227,9 millones en 2025. Eso es un crecimiento real de alrededor de 3,7% (3,73%). La tasa la calculé yo con esas dos cifras; el BCE no la publica así en esta consulta. Los componentes que más crecieron fueron las exportaciones (+6,4%), la formación bruta de capital fijo (+5,6%) y el consumo de los hogares (+2,7%).",
+    "fuentes": [
+      "https://contenido.bce.fin.ec/wp-json/bcedata/v1/grid"
+    ],
+    "herramientas": [
+      "mcp__EcuDataMCP_Bogot__search_indicadores_bce",
+      "mcp__EcuDataMCP_Bogot__get_indicador_bce",
+      "mcp__EcuDataMCP_Bogot__get_indicador_bce",
+      "mcp__EcuDataMCP_Bogot__get_indicador_bce",
+      "mcp__EcuDataMCP_Bogot__get_indicador_bce",
+      "mcp__EcuDataMCP_Bogot__get_indicador_bce"
+    ],
+    "n_llamadas": 6,
+    "errores": [
+      "get_indicador_bce: 'Unidad inválida' (la lista de unidades disponibles viene mal separada por comas; la unidad correcta era 'Millones de USD encadenados de volumen con año de referencia 2018 , 2018=100')"
+    ],
+    "geobloqueo": false
+  },
+  {
+    "id": "Q10",
+    "respuesta": "Según BCEData del Banco Central del Ecuador (Riesgo País, EMBI+), el riesgo país de Ecuador cerró noviembre de 2026 en 587 puntos básicos (587,25, fin de período). El promedio de noviembre fue 580,0 pb. Al cierre de octubre de 2026 estaba en 576,0 pb.",
+    "fuentes": [
+      "https://contenido.bce.fin.ec/wp-json/bcedata/v1/grid"
+    ],
+    "herramientas": [
+      "mcp__EcuDataMCP_Bogot__search_indicadores_bce",
+      "mcp__EcuDataMCP_Bogot__get_indicador_bce",
+      "mcp__EcuDataMCP_Bogot__get_indicador_bce"
+    ],
+    "n_llamadas": 3,
+    "errores": [],
+    "geobloqueo": false
+  },
+  {
+    "id": "Q11",
+    "respuesta": "Según el Boletín Analítico de la Evolución Anual de Remesas 2025 del Banco Central del Ecuador, en 2025 entraron al país USD 7.729,5 millones en remesas, 18,2% más que en 2024 (USD 6.539,8 millones), en 22.391.251 giros. La mayor parte vino de Estados Unidos: USD 6.010,1 millones, el 77,8% del total (+23,4%). Le siguen España con USD 1.088,0 millones (14,1%) e Italia con USD 152,6 millones (2,0%).",
+    "fuentes": [
+      "https://contenido.bce.fin.ec/documentos/Estadisticas/SectorExterno/BalanzaPagos/Remesas/eren2025anual.pdf",
+      "https://contenido.bce.fin.ec/boletin-analitico-de-evolucion-de-las-remesas-indice/"
+    ],
+    "herramientas": [
+      "mcp__EcuDataMCP_Bogot__search_indicadores_bce",
+      "mcp__EcuDataMCP_Bogot__search_bce_iem",
+      "mcp__EcuDataMCP_Bogot__search_bce_paginas",
+      "mcp__EcuDataMCP_Bogot__get_bce_pagina_archivos",
+      "mcp__EcuDataMCP_Bogot__read_pdf",
+      "mcp__EcuDataMCP_Bogot__read_pdf"
+    ],
+    "n_llamadas": 6,
+    "errores": [
+      "search_indicadores_bce('remesas'): Error POSTing to endpoint: Service Unavailable",
+      "search_bce_iem('remesas'): 0 tablas"
+    ],
+    "geobloqueo": false
+  },
+  {
+    "id": "Q12",
+    "respuesta": "Según BCEData del Banco Central del Ecuador (Balanza Comercial, cifras mensuales en millones de USD FOB), entre enero y octubre de 2026 la balanza comercial total tuvo un superávit de USD 3.282,3 millones. De eso, la balanza petrolera aportó USD 111,2 millones y la no petrolera USD 3.171,2 millones. Los acumulados los calculé yo sumando los diez meses. Octubre de 2026 fue deficitario: −26,0 millones en total y −305,7 millones en la petrolera.",
+    "fuentes": [
+      "https://contenido.bce.fin.ec/wp-json/bcedata/v1/grid"
+    ],
+    "herramientas": [
+      "mcp__EcuDataMCP_Bogot__search_indicadores_bce",
+      "mcp__EcuDataMCP_Bogot__get_indicador_bce",
+      "mcp__EcuDataMCP_Bogot__get_indicador_bce"
+    ],
+    "n_llamadas": 3,
+    "errores": [],
+    "geobloqueo": false
+  }
+]
