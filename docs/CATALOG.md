@@ -3,7 +3,7 @@
 Generado por `scripts/generate_catalog.py` desde `resources/catalog.py` y las
 descripciones de `tools/*.py`; no editar a mano.
 
-66 fuentes, 95 tools públicas.
+67 fuentes, 96 tools públicas.
 
 ## Datos Abiertos CKAN
 
@@ -567,6 +567,13 @@ descripciones de `tools/*.py`; no editar a mano.
 - Base: https://ojoalconcejo.org/
 
 - `search_proyectos_concejo`: Ordinance and resolution bills of the Quito, Guayaquil and Cuenca councils from FCD's Ojo al Concejo (civil society, to 2025): name, sponsor, filing date and stage, by text, stage, sponsor or year.
+
+## Banderas rojas en contratación pública de la Fundación Ciudadanía y Desarrollo (sociedad civil: puntajes por procedimiento sobre el OCDS de SERCOP, 2015 a marzo de 2024)
+
+- Id: `fcd_banderas_rojas`
+- Base: https://www.contratostransparentes.ec/banderas-rojas
+
+- `get_banderas_rojas`: FCD's red-flag scores for SERCOP procedures, 2015 to March 2024 (civil society): 0-1 scores for competitiveness, traceability, transparency and timeliness plus ~20 indicators. Without `anio`, the yearly files; 2024 is filterable here.
 
 ## NASA POWER (clima diario y mensual de satélite y modelo, por cantón o coordenada)
 

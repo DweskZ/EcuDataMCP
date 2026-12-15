@@ -3273,6 +3273,67 @@
           }
         ],
         "long_description": "Proyectos que tramitan los concejos municipales de Quito, Guayaquil y Cuenca según Ojo al Concejo, observatorio de la Fundación Ciudadanía y Desarrollo: nombre, nombre largo cuando FCD lo tiene, proponente, fecha de presentación y etapa (iniciativa, informe para primer o segundo debate, sanción u observación del alcalde, promulgación y publicación), con conteo por etapa. Datos de sociedad civil; la fuente primaria son los registros de cada concejo. El sitio no se actualiza desde mayo de 2025. Quito es el más completo (199 ordenanzas de 2023-05 a 2025-04 y 97 resoluciones); Guayaquil (70) y Cuenca (15) solo tienen ordenanzas, casi sin fecha."
+      },
+      {
+        "name": "get_banderas_rojas",
+        "description": "Banderas rojas de FCD para los procedimientos de SERCOP, de 2015 a marzo de 2024 (sociedad civil): puntajes de 0 a 1 en competitividad, trazabilidad, transparencia y temporalidad, más unos 20 indicadores. Sin `anio`, los archivos anuales; 2024 se filtra aquí.",
+        "params": [
+          {
+            "name": "anio",
+            "type": "int | None",
+            "default": "None",
+            "description": "Año del archivo, 2015-2024; vacío lista los archivos."
+          },
+          {
+            "name": "entidad",
+            "type": "str",
+            "default": "''",
+            "description": "Nombre o RUC de la entidad contratante."
+          },
+          {
+            "name": "proveedor",
+            "type": "str",
+            "default": "''",
+            "description": "Nombre o RUC del proveedor."
+          },
+          {
+            "name": "ocid",
+            "type": "str",
+            "default": "''",
+            "description": "Identificador OCDS del procedimiento."
+          },
+          {
+            "name": "bandera",
+            "type": "str",
+            "default": "''",
+            "description": "Columna del indicador marcado, p. ej. tender_single_bidder_only."
+          },
+          {
+            "name": "puntaje_max",
+            "type": "float | None",
+            "default": "None",
+            "description": "Deja los procedimientos cuyo peor puntaje es menor o igual, p. ej. 0.5."
+          },
+          {
+            "name": "limit",
+            "type": "int",
+            "default": "20",
+            "description": "Procedimientos por página (máx. 100)."
+          },
+          {
+            "name": "offset",
+            "type": "int",
+            "default": "0",
+            "description": "Procedimientos a saltar."
+          },
+          {
+            "name": "format",
+            "type": "Literal['text', 'json']",
+            "default": "'text'",
+            "description": "text | json"
+          }
+        ],
+        "long_description": "Banderas rojas del Observatorio de Contratación Pública de la Fundación Ciudadanía y Desarrollo (contratostransparentes.ec), calculadas sobre el OCDS de SERCOP con el motor Flagfetti. Cada procedimiento tiene cuatro puntajes de categoría (competitividad, trazabilidad, transparencia y temporalidad) y unos 20 indicadores (un solo oferente, oferta en números redondos, empresas en paraísos fiscales, fechas sospechosas...). La escala va de 0 a 1 y 1 es mejor: un valor bajo pide verificación, no prueba una irregularidad. Datos congelados desde agosto de 2024. Sin `anio` lista los CSV anuales con URL y tamaño, las categorías, los indicadores y el diccionario. Con `anio=2024` (solo del 2 de enero al 6 de marzo) filtra por entidad, proveedor, ocid, indicador o puntaje máximo, con el peor puntaje primero. Los años 2015-2023 pesan 104-232 MB: devuelve una muestra y remite a get_download_script."
       }
     ]
   }

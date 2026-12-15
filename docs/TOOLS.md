@@ -1,6 +1,6 @@
 # Herramientas disponibles
 
-Referencia detallada de las 95 herramientas MCP del perfil público (por defecto)
+Referencia detallada de las 96 herramientas MCP del perfil público (por defecto)
 de EcuDataMCP, más 2 herramientas de mantenimiento (`audit_bce_catalog` y
 `compare_bce_sources`) que solo se registran con otro `MCP_PROFILE`. Casi todas
 aceptan `format="json"` además de texto.
@@ -221,6 +221,7 @@ Datos de sociedad civil: los mantiene la Fundación Ciudadanía y Desarrollo, no
 | `search_votaciones_asamblea` | Votaciones del Pleno desde mayo de 2025 (405 al 2026-12-15): busca por texto, `anio`, `tema` (tipo, tema, subtema o categoría) y `estado` (Aprobado/Rechazado, cargado en menos de la mitad). Con `votacion_id`, el voto de cada uno de los 151 asambleístas (SI, NO, AB, BL, AU, y si votó el suplente) y los totales por partido. |
 | `list_asambleistas` | Los 151 asambleístas en funciones: partido, bancada, género, tipo de circunscripción y provincia o distrito del exterior, comisiones y suplente; filtra por nombre, `organizacion`, `circunscripcion` y `comision`. A cerca de un tercio le falta la provincia o la comisión en los datos de FCD. |
 | `search_proyectos_concejo` | Proyectos de ordenanza y de resolución de los concejos de Quito, Guayaquil y Cuenca según Ojo al Concejo (FCD): nombre, proponente, fecha de presentación y etapa, con conteo por etapa; filtra por `query`, `estado`, `proponente` y `anio`. Quito es el más completo (199 ordenanzas de 2023-05 a 2025-04 y 97 resoluciones); Guayaquil y Cuenca solo ordenanzas, casi sin fecha. El sitio no se actualiza desde mayo de 2025. |
+| `get_banderas_rojas` | Banderas rojas de contratostransparentes.ec (FCD) sobre el OCDS de SERCOP: puntajes de 0 a 1 (1 es mejor) en competitividad, trazabilidad, transparencia y temporalidad, más unos 20 indicadores por procedimiento. Sin `anio`, los CSV anuales 2015-2024 con URL y tamaño, las categorías y el diccionario. Con `anio=2024` (solo 2024-01-02 a 2024-03-06) filtra por `entidad`, `proveedor`, `ocid`, `bandera` y `puntaje_max`, con el peor puntaje primero. Los años 2015-2023 pesan 104-232 MB: devuelve una muestra y remite a `get_download_script`. |
 
 ## Aviación civil (DGAC)
 
