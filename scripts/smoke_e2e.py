@@ -489,6 +489,11 @@ async def main() -> int:
                 {"anio": 2024, "puntaje_max": 0.5, "limit": 3},
                 ["Banderas rojas"],
             ),
+            (
+                "search_funcionarios_patrimonio",
+                {"cargo": "asambleista", "limit": 3},
+                ["Radiografía"],
+            ),
             ("search_biinec_extras", {"query": "ambiental"}, []),
             ("search_siniestros_ant", {"anio": 2025, "con_archivos": 1}, []),
             ("search_archivos", {"fuente": "censo", "query": "poblacion", "limit": 3}, []),

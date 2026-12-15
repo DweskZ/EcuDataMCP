@@ -972,6 +972,15 @@
             "coverage": "contratostransparentes.ec",
             "url": "https://www.contratostransparentes.ec/banderas-rojas",
             "status": "live"
+          },
+          {
+            "id": "fcd-radiografia-politica",
+            "name": "Radiografía Política",
+            "tag": "FCD",
+            "description": "Declaraciones patrimoniales, impuestos pagados y estudios de funcionarios, candidatos, jueces y fiscales; tool search_funcionarios_patrimonio",
+            "coverage": "radiografiapolitica.org",
+            "url": "https://www.radiografiapolitica.org/datos-abiertos",
+            "status": "live"
           }
         ]
       }

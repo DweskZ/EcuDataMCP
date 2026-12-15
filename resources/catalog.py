@@ -597,6 +597,12 @@ def _all_fuentes() -> dict:
                 "tools": ["get_banderas_rojas"],
             },
             {
+                "id": "fcd_radiografia_politica",
+                "nombre": "Radiografía Política de la Fundación Ciudadanía y Desarrollo (sociedad civil: declaraciones patrimoniales, impuestos pagados y estudios de funcionarios, candidatos, jueces y fiscales)",
+                "base": "https://www.radiografiapolitica.org/datos-abiertos",
+                "tools": ["search_funcionarios_patrimonio"],
+            },
+            {
                 "id": "nasa_power",
                 "nombre": "NASA POWER (clima diario y mensual de satélite y modelo, por cantón o coordenada)",
                 "base": "https://power.larc.nasa.gov/api/temporal",

@@ -3,7 +3,7 @@
 Generado por `scripts/generate_catalog.py` desde `resources/catalog.py` y las
 descripciones de `tools/*.py`; no editar a mano.
 
-67 fuentes, 96 tools públicas.
+68 fuentes, 97 tools públicas.
 
 ## Datos Abiertos CKAN
 
@@ -574,6 +574,13 @@ descripciones de `tools/*.py`; no editar a mano.
 - Base: https://www.contratostransparentes.ec/banderas-rojas
 
 - `get_banderas_rojas`: FCD's red-flag scores for SERCOP procedures, 2015 to March 2024 (civil society): 0-1 scores for competitiveness, traceability, transparency and timeliness plus ~20 indicators. Without `anio`, the yearly files; 2024 is filterable here.
+
+## Radiografía Política de la Fundación Ciudadanía y Desarrollo (sociedad civil: declaraciones patrimoniales, impuestos pagados y estudios de funcionarios, candidatos, jueces y fiscales)
+
+- Id: `fcd_radiografia_politica`
+- Base: https://www.radiografiapolitica.org/datos-abiertos
+
+- `search_funcionarios_patrimonio`: Public officials' and candidates' sworn asset declarations (net worth, assets, liabilities, houses, cars, companies), SRI tax paid per year and education, from FCD's Radiografía Política; `alcance=judicial` for judges and prosecutors.
 
 ## NASA POWER (clima diario y mensual de satélite y modelo, por cantón o coordenada)
 

@@ -97,6 +97,9 @@ from tools.search_contratos import register_search_contratos_tool
 from tools.search_datasets import register_search_datasets_tool
 from tools.search_ecuador import register_search_ecuador_tool
 from tools.search_eventos_riesgo import register_search_eventos_riesgo_tool
+from tools.search_funcionarios_patrimonio import (
+    register_search_funcionarios_patrimonio_tool,
+)
 from tools.search_indicadores_bce import register_search_indicadores_bce_tool
 from tools.search_inec_estadisticas import register_search_inec_estadisticas_tool
 from tools.search_inec_publicaciones import register_search_inec_publicaciones_tool
@@ -243,6 +246,7 @@ def register_tools(mcp: MCPServer) -> None:
     register_list_asambleistas_tool(mcp)
     register_search_proyectos_concejo_tool(mcp)
     register_get_banderas_rojas_tool(mcp)
+    register_search_funcionarios_patrimonio_tool(mcp)
 
     if not hide_geoblocked():
         register_search_companias_tool(mcp)

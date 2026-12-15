@@ -3334,6 +3334,67 @@
           }
         ],
         "long_description": "Banderas rojas del Observatorio de Contratación Pública de la Fundación Ciudadanía y Desarrollo (contratostransparentes.ec), calculadas sobre el OCDS de SERCOP con el motor Flagfetti. Cada procedimiento tiene cuatro puntajes de categoría (competitividad, trazabilidad, transparencia y temporalidad) y unos 20 indicadores (un solo oferente, oferta en números redondos, empresas en paraísos fiscales, fechas sospechosas...). La escala va de 0 a 1 y 1 es mejor: un valor bajo pide verificación, no prueba una irregularidad. Datos congelados desde agosto de 2024. Sin `anio` lista los CSV anuales con URL y tamaño, las categorías, los indicadores y el diccionario. Con `anio=2024` (solo del 2 de enero al 6 de marzo) filtra por entidad, proveedor, ocid, indicador o puntaje máximo, con el peor puntaje primero. Los años 2015-2023 pesan 104-232 MB: devuelve una muestra y remite a get_download_script."
+      },
+      {
+        "name": "search_funcionarios_patrimonio",
+        "description": "Declaraciones juramentadas de bienes de funcionarios y candidatos (patrimonio, activos, pasivos, casas, carros, compañías), impuestos pagados al SRI por año y estudios, de Radiografía Política de FCD; `alcance=judicial` para jueces y fiscales.",
+        "params": [
+          {
+            "name": "query",
+            "type": "str",
+            "default": "''",
+            "description": "Parte del nombre."
+          },
+          {
+            "name": "cargo",
+            "type": "str",
+            "default": "''",
+            "description": "Parte del cargo, p. ej. Asambleísta."
+          },
+          {
+            "name": "funcion",
+            "type": "str",
+            "default": "''",
+            "description": "Función del Estado, p. ej. Legislativa."
+          },
+          {
+            "name": "alcance",
+            "type": "radiografia_politica_client.Alcance",
+            "default": "'politica'",
+            "description": "politica o judicial."
+          },
+          {
+            "name": "con_patrimonio",
+            "type": "bool",
+            "default": "False",
+            "description": "Solo personas con declaración patrimonial."
+          },
+          {
+            "name": "orden",
+            "type": "Literal['nombre', 'patrimonio']",
+            "default": "'nombre'",
+            "description": "nombre o patrimonio (último patrimonio, mayor primero)."
+          },
+          {
+            "name": "limit",
+            "type": "int",
+            "default": "20",
+            "description": "Personas por página (máx. 50)."
+          },
+          {
+            "name": "offset",
+            "type": "int",
+            "default": "0",
+            "description": "Personas a saltar."
+          },
+          {
+            "name": "format",
+            "type": "Literal['text', 'json']",
+            "default": "'text'",
+            "description": "text | json"
+          }
+        ],
+        "long_description": "Perfiles de Radiografía Política, observatorio de datos abiertos de la Fundación Ciudadanía y Desarrollo (licencia CC-BY-SA; cita a FCD). Con alcance politica: 850 funcionarios actuales y pasados y candidatos (Asamblea, Ejecutivo, Corte Nacional, Corte Constitucional, CPCCS, CNE, Procuraduría), 259 con declaración patrimonial. Con alcance judicial: 912 jueces y fiscales, 870 con declaración. Cada persona trae sus cargos, función, género, cada declaración (fecha, patrimonio, activos, pasivos, número de casas, carros y compañías, cargo de entonces), estudios y, por año, el impuesto a la renta y el impuesto a la salida de divisas pagados. Montos en USD. FCD los compila de las declaraciones de la Contraloría y del SRI, que son la fuente primaria."
       }
     ]
   }
