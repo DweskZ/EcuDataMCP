@@ -3,7 +3,7 @@
 Generado por `scripts/generate_catalog.py` desde `resources/catalog.py` y las
 descripciones de `tools/*.py`; no editar a mano.
 
-65 fuentes, 94 tools públicas.
+66 fuentes, 95 tools públicas.
 
 ## Datos Abiertos CKAN
 
@@ -560,6 +560,13 @@ descripciones de `tools/*.py`; no editar a mano.
 
 - `search_votaciones_asamblea`: Plenary votes of the Asamblea Nacional since May 2025, from FCD's Observatorio Legislativo (civil society): search by text, year, topic or outcome; with `votacion_id`, each legislator's vote and the count by party.
 - `list_asambleistas`: The 151 members of the Asamblea Nacional (2025-2029) from FCD's Observatorio Legislativo: party, caucus, gender, province or overseas district, committees and alternate, filtered by name, party, constituency or committee.
+
+## Ojo al Concejo de la Fundación Ciudadanía y Desarrollo (sociedad civil: proyectos de ordenanza y resolución de los concejos de Quito, Guayaquil y Cuenca, hasta 2025)
+
+- Id: `fcd_ojo_al_concejo`
+- Base: https://ojoalconcejo.org/
+
+- `search_proyectos_concejo`: Ordinance and resolution bills of the Quito, Guayaquil and Cuenca councils from FCD's Ojo al Concejo (civil society, to 2025): name, sponsor, filing date and stage, by text, stage, sponsor or year.
 
 ## NASA POWER (clima diario y mensual de satélite y modelo, por cantón o coordenada)
 

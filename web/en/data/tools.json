@@ -3212,6 +3212,67 @@
           }
         ],
         "long_description": "Current members of the Asamblea Nacional as profiled by the Fundación Ciudadanía y Desarrollo's Observatorio Legislativo: name, gender, party, caucus, constituency type (Provincial, Nacional, Exterior) and province or overseas district, committees, alternate and profile link, with counts by gender and caucus. Civil-society data; about a third lack the province or committee, so an empty list is missing data. For how each one voted, use search_votaciones_asamblea with `votacion_id`."
+      },
+      {
+        "name": "search_proyectos_concejo",
+        "description": "Ordinance and resolution bills of the Quito, Guayaquil and Cuenca councils from FCD's Ojo al Concejo (civil society, to 2025): name, sponsor, filing date and stage, by text, stage, sponsor or year.",
+        "params": [
+          {
+            "name": "ciudad",
+            "type": "ojo_al_concejo_client.Ciudad",
+            "default": "'quito'",
+            "description": "quito, guayaquil or cuenca."
+          },
+          {
+            "name": "tipo",
+            "type": "ojo_al_concejo_client.Tipo",
+            "default": "'ordenanza'",
+            "description": "ordenanza or resolucion."
+          },
+          {
+            "name": "query",
+            "type": "str",
+            "default": "''",
+            "description": "Text in the bill's name, e.g. tránsito."
+          },
+          {
+            "name": "estado",
+            "type": "str",
+            "default": "''",
+            "description": "Stage, e.g. primer debate."
+          },
+          {
+            "name": "proponente",
+            "type": "str",
+            "default": "''",
+            "description": "Sponsoring council member."
+          },
+          {
+            "name": "anio",
+            "type": "int | None",
+            "default": "None",
+            "description": "Filing year."
+          },
+          {
+            "name": "limit",
+            "type": "int",
+            "default": "20",
+            "description": "Bills per page (max 100)."
+          },
+          {
+            "name": "offset",
+            "type": "int",
+            "default": "0",
+            "description": "Bills to skip."
+          },
+          {
+            "name": "format",
+            "type": "Literal['text', 'json']",
+            "default": "'text'",
+            "description": "text | json"
+          }
+        ],
+        "long_description": "Bills handled by the municipal councils of Quito, Guayaquil and Cuenca as recorded by Ojo al Concejo, an observatory of the Fundación Ciudadanía y Desarrollo: name, longer name when FCD has one, sponsor, filing date and stage (initiative, report for first or second debate, mayor's sanction or objection, promulgation and publication), with counts by stage. Civil-society data; the councils' records are the primary source. The site stopped updating in May 2025. Quito is the most complete (199 ordinances filed 2023-05 to 2025-04 and 97 resolutions); Guayaquil (70) and Cuenca (15) have ordinances only, mostly undated."
       }
     ]
   }

@@ -107,6 +107,7 @@ from tools.search_infomies_boletines_zonales import (
 )
 from tools.search_informes_igepn import register_search_informes_igepn_tool
 from tools.search_organizations import register_search_organizations_tool
+from tools.search_proyectos_concejo import register_search_proyectos_concejo_tool
 from tools.search_ranking import register_search_ranking_tool
 from tools.search_regulaciones import register_search_regulaciones_tool
 from tools.search_sgr_sitreps import register_search_sgr_sitreps_tool
@@ -239,6 +240,7 @@ def register_tools(mcp: MCPServer) -> None:
     register_get_observatorio_habitat_tool(mcp)
     register_search_votaciones_asamblea_tool(mcp)
     register_list_asambleistas_tool(mcp)
+    register_search_proyectos_concejo_tool(mcp)
 
     if not hide_geoblocked():
         register_search_companias_tool(mcp)

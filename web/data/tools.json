@@ -3212,6 +3212,67 @@
           }
         ],
         "long_description": "Asambleístas en funciones según los perfiles del Observatorio Legislativo de la Fundación Ciudadanía y Desarrollo: nombre, género, partido, bancada, tipo de circunscripción (Provincial, Nacional, Exterior) y provincia o distrito del exterior, comisiones, suplente y enlace al perfil, con conteos por género y bancada. Son datos de sociedad civil; a cerca de un tercio le falta la provincia o la comisión, así que una lista vacía es dato faltante. Para ver cómo votó cada uno, usa search_votaciones_asamblea con `votacion_id`."
+      },
+      {
+        "name": "search_proyectos_concejo",
+        "description": "Proyectos de ordenanza y de resolución de los concejos de Quito, Guayaquil y Cuenca según Ojo al Concejo de FCD (sociedad civil, hasta 2025): nombre, proponente, fecha y etapa, por texto, etapa, proponente o año.",
+        "params": [
+          {
+            "name": "ciudad",
+            "type": "ojo_al_concejo_client.Ciudad",
+            "default": "'quito'",
+            "description": "quito, guayaquil o cuenca."
+          },
+          {
+            "name": "tipo",
+            "type": "ojo_al_concejo_client.Tipo",
+            "default": "'ordenanza'",
+            "description": "ordenanza o resolucion."
+          },
+          {
+            "name": "query",
+            "type": "str",
+            "default": "''",
+            "description": "Texto en el nombre del proyecto, p. ej. tránsito."
+          },
+          {
+            "name": "estado",
+            "type": "str",
+            "default": "''",
+            "description": "Etapa, p. ej. primer debate."
+          },
+          {
+            "name": "proponente",
+            "type": "str",
+            "default": "''",
+            "description": "Concejal proponente."
+          },
+          {
+            "name": "anio",
+            "type": "int | None",
+            "default": "None",
+            "description": "Año de presentación."
+          },
+          {
+            "name": "limit",
+            "type": "int",
+            "default": "20",
+            "description": "Proyectos por página (máx. 100)."
+          },
+          {
+            "name": "offset",
+            "type": "int",
+            "default": "0",
+            "description": "Proyectos a saltar."
+          },
+          {
+            "name": "format",
+            "type": "Literal['text', 'json']",
+            "default": "'text'",
+            "description": "text | json"
+          }
+        ],
+        "long_description": "Proyectos que tramitan los concejos municipales de Quito, Guayaquil y Cuenca según Ojo al Concejo, observatorio de la Fundación Ciudadanía y Desarrollo: nombre, nombre largo cuando FCD lo tiene, proponente, fecha de presentación y etapa (iniciativa, informe para primer o segundo debate, sanción u observación del alcalde, promulgación y publicación), con conteo por etapa. Datos de sociedad civil; la fuente primaria son los registros de cada concejo. El sitio no se actualiza desde mayo de 2025. Quito es el más completo (199 ordenanzas de 2023-05 a 2025-04 y 97 resoluciones); Guayaquil (70) y Cuenca (15) solo tienen ordenanzas, casi sin fecha."
       }
     ]
   }
