@@ -1,6 +1,6 @@
 {
-  "extracted_at": "2026-12-07",
-  "server_version": "0.15.3",
+  "extracted_at": "2026-12-15",
+  "server_version": "0.16.0",
   "answers": [
     {
       "id": "pasaporte",
@@ -13,7 +13,7 @@
     {
       "id": "sismos",
       "question": "Were there any strong earthquakes in Ecuador this week?",
-      "answer": "The strongest within Ecuadorian territory was magnitude 3.8, 27.4 km from Puyo (Pastaza), on December 5 at 04:12, at a depth of 154.6 km. There was also a 3.7 near Quito (Pichincha).",
+      "answer": "The strongest within Ecuadorian territory was magnitude 5.1, 81.8 km from Gualaquiza (Morona Santiago), on December 10 at 08:16, at a depth of 2.0 km.",
       "tools": ["search_sismos"],
       "source": "IG-EPN · seismic catalog",
       "url": "https://www.igepn.edu.ec/portal/eventos/www/events.csv"
@@ -47,7 +47,7 @@
     {
       "id": "cortes-luz",
       "question": "Are there scheduled power outages in Ambato or Puyo?",
-      "answer": "Yes, 3 active notices. For example: Tuesday, December 8, from 09:30 to 13:30, in Provincia: Pastaza, Cantón: Pastaza, Parroquia: Puyo, Sector: Primavera, Santa Rosa y Te Zulay; Tuesday, December 8, from 10:30 to 14:00, in Avenida los Andes Entre Cotacachi y Avenida el Rey de la Ciudadela Ferroviaria.",
+      "answer": "Yes, 2 active notices. For example: Tuesday, December 15, from 09:30 to 13:30, in Provincia: Pastaza, Cantón: Pastaza, Parroquia: Fátima, Sector: Colonia Independiente; Wednesday, December 16, from 08:30 to 12:30, in the Mexico y Mariscal: Calles Amazonas neighborhood (Puyo).",
       "tools": ["search_cortes", "get_cortes_horarios"],
       "source": "EEASA · scheduled works",
       "url": "https://www.eeasa.com.ec/trabajos-programados/"
