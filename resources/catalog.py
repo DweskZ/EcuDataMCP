@@ -579,6 +579,12 @@ def _all_fuentes() -> dict:
                 "tools": ["get_observatorio_habitat"],
             },
             {
+                "id": "fcd_observatorio_legislativo",
+                "nombre": "Observatorio Legislativo de la Fundación Ciudadanía y Desarrollo (sociedad civil: votaciones del Pleno de la Asamblea y asambleístas, 2025-2029)",
+                "base": "https://observatoriolegislativo.ec/",
+                "tools": ["search_votaciones_asamblea", "list_asambleistas"],
+            },
+            {
                 "id": "nasa_power",
                 "nombre": "NASA POWER (clima diario y mensual de satélite y modelo, por cantón o coordenada)",
                 "base": "https://power.larc.nasa.gov/api/temporal",

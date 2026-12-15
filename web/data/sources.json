@@ -942,6 +942,20 @@
             "status": "live"
           }
         ]
+      },
+      {
+        "name": "Fundación Ciudadanía y Desarrollo (FCD, sociedad civil)",
+        "sources": [
+          {
+            "id": "fcd-observatorio-legislativo",
+            "name": "Observatorio Legislativo",
+            "tag": "FCD",
+            "description": "Votaciones del Pleno de la Asamblea Nacional desde mayo de 2025, con el voto de cada asambleísta, y los 151 asambleístas en funciones; tools search_votaciones_asamblea y list_asambleistas",
+            "coverage": "observatoriolegislativo.ec",
+            "url": "https://observatoriolegislativo.ec/analisis-de-voto/",
+            "status": "live"
+          }
+        ]
       }
     ],
     "color": "#9f1239"

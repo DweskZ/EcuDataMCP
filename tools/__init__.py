@@ -69,6 +69,7 @@ from tools.get_tramite_estadisticas import register_get_tramite_estadisticas_too
 from tools.get_tramite_info import register_get_tramite_info_tool
 from tools.investigate_dataset import register_investigate_dataset_tool
 from tools.list_aip_aerodromos import register_list_aip_aerodromos_tool
+from tools.list_asambleistas import register_list_asambleistas_tool
 from tools.list_catalogo import register_list_catalogo_tool
 from tools.list_categories import register_list_categories_tool
 from tools.list_dataset_resources import register_list_dataset_resources_tool
@@ -113,6 +114,7 @@ from tools.search_siniestros_ant import register_search_siniestros_ant_tool
 from tools.search_sismos import register_search_sismos_tool
 from tools.search_sri_ruc import register_search_sri_ruc_tool
 from tools.search_tramites import register_search_tramites_tool
+from tools.search_votaciones_asamblea import register_search_votaciones_asamblea_tool
 from tools.serie_internacional import register_serie_internacional_tools
 
 logger = logging.getLogger(MAIN_LOGGER_NAME)
@@ -235,6 +237,8 @@ def register_tools(mcp: MCPServer) -> None:
     register_geoportal_tools(mcp)
     register_search_archivos_tool(mcp)
     register_get_observatorio_habitat_tool(mcp)
+    register_search_votaciones_asamblea_tool(mcp)
+    register_list_asambleistas_tool(mcp)
 
     if not hide_geoblocked():
         register_search_companias_tool(mcp)

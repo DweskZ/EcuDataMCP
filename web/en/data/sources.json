@@ -942,6 +942,20 @@
             "status": "live"
           }
         ]
+      },
+      {
+        "name": "Fundación Ciudadanía y Desarrollo (FCD, civil society)",
+        "sources": [
+          {
+            "id": "fcd-observatorio-legislativo",
+            "name": "Observatorio Legislativo",
+            "tag": "FCD",
+            "description": "Plenary votes of the Asamblea Nacional since May 2025, with each legislator's vote, and the 151 sitting members; tools search_votaciones_asamblea and list_asambleistas",
+            "coverage": "observatoriolegislativo.ec",
+            "url": "https://observatoriolegislativo.ec/analisis-de-voto/",
+            "status": "live"
+          }
+        ]
       }
     ],
     "color": "#9f1239"

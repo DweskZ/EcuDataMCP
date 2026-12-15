@@ -3117,5 +3117,102 @@
         "long_description": "Fetches the attributes of a layer from search_capas_geo, geometry coordinates dropped. For inamhi and mag it is a WFS GetFeature sample with no filters; layers without WFS return an error. For arconel, celec, msp and guayaquil it is an ArcGIS REST query: `filtro` is a SQL where clause on the layer's fields (listed in `campos`), e.g. \"Anio = 2024 AND IdMes = 4\" or \"Empresa LIKE 'CNEL%'\"; `total_features_en_capa` counts the rows matching it and `hay_mas` says whether to page on with `offset`. Dates come back as ISO dates. For igm the sample carries attributes only (DescribeFeatureType then GetFeature with propertyName), no geometry: one province weighs ~1.5 MB."
       }
     ]
+  },
+  {
+    "category": "Civil society: Fundación Ciudadanía y Desarrollo (FCD)",
+    "tools": [
+      {
+        "name": "search_votaciones_asamblea",
+        "description": "Plenary votes of the Asamblea Nacional since May 2025, from FCD's Observatorio Legislativo (civil society): search by text, year, topic or outcome; with `votacion_id`, each legislator's vote and the count by party.",
+        "params": [
+          {
+            "name": "query",
+            "type": "str",
+            "default": "''",
+            "description": "Text in the motion, short name or session, e.g. presupuesto."
+          },
+          {
+            "name": "anio",
+            "type": "int | None",
+            "default": "None",
+            "description": "Year of the vote."
+          },
+          {
+            "name": "tema",
+            "type": "str",
+            "default": "''",
+            "description": "Type, topic, subtopic or category, e.g. Proyecto de Ley."
+          },
+          {
+            "name": "estado",
+            "type": "str",
+            "default": "''",
+            "description": "aprobado or rechazado (only where FCD filled it in)."
+          },
+          {
+            "name": "votacion_id",
+            "type": "int | None",
+            "default": "None",
+            "description": "Id of one vote: returns each legislator's vote."
+          },
+          {
+            "name": "limit",
+            "type": "int",
+            "default": "20",
+            "description": "Votes per page (max 100)."
+          },
+          {
+            "name": "offset",
+            "type": "int",
+            "default": "0",
+            "description": "Votes to skip."
+          },
+          {
+            "name": "format",
+            "type": "Literal['text', 'json']",
+            "default": "'text'",
+            "description": "text | json"
+          }
+        ],
+        "long_description": "Plenary votes of the Asamblea Nacional in the 2025-2029 period (405 from 2025-05-14 to 2026-05-21, checked 2026-12-15) as recorded by the Fundación Ciudadanía y Desarrollo's Observatorio Legislativo. This is civil-society data: FCD transcribes the votes and the primary source is the Asamblea's voting system. Without `votacion_id` it searches the votes, newest first, with date, session, number, short name, motion text, type, topic, subtopic, categories, outcome and link; `estado` (Aprobado/Rechazado) is filled in for fewer than half. With `votacion_id` it returns that vote's 151 rows: legislator, party, vote (SI, NO, AB abstention, BL blank, AU absent) and whether the alternate voted, plus totals by vote and by party."
+      },
+      {
+        "name": "list_asambleistas",
+        "description": "The 151 members of the Asamblea Nacional (2025-2029) from FCD's Observatorio Legislativo: party, caucus, gender, province or overseas district, committees and alternate, filtered by name, party, constituency or committee.",
+        "params": [
+          {
+            "name": "query",
+            "type": "str",
+            "default": "''",
+            "description": "Part of the member's or alternate's name."
+          },
+          {
+            "name": "organizacion",
+            "type": "str",
+            "default": "''",
+            "description": "Party or caucus, e.g. ADN."
+          },
+          {
+            "name": "circunscripcion",
+            "type": "str",
+            "default": "''",
+            "description": "Province, overseas district or type, e.g. Pichincha."
+          },
+          {
+            "name": "comision",
+            "type": "str",
+            "default": "''",
+            "description": "Committee, e.g. Fiscalización."
+          },
+          {
+            "name": "format",
+            "type": "Literal['text', 'json']",
+            "default": "'text'",
+            "description": "text | json"
+          }
+        ],
+        "long_description": "Current members of the Asamblea Nacional as profiled by the Fundación Ciudadanía y Desarrollo's Observatorio Legislativo: name, gender, party, caucus, constituency type (Provincial, Nacional, Exterior) and province or overseas district, committees, alternate and profile link, with counts by gender and caucus. Civil-society data; about a third lack the province or committee, so an empty list is missing data. For how each one voted, use search_votaciones_asamblea with `votacion_id`."
+      }
+    ]
   }
 ]
