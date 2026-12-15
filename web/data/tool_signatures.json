@@ -2726,6 +2726,69 @@
       "format": "text | json"
     }
   },
+  "search_funcionarios_patrimonio": {
+    "file": "search_funcionarios_patrimonio.py",
+    "params": [
+      {
+        "name": "query",
+        "type": "str",
+        "default": "''"
+      },
+      {
+        "name": "cargo",
+        "type": "str",
+        "default": "''"
+      },
+      {
+        "name": "funcion",
+        "type": "str",
+        "default": "''"
+      },
+      {
+        "name": "alcance",
+        "type": "radiografia_politica_client.Alcance",
+        "default": "'politica'"
+      },
+      {
+        "name": "con_patrimonio",
+        "type": "bool",
+        "default": "False"
+      },
+      {
+        "name": "orden",
+        "type": "Literal['nombre', 'patrimonio']",
+        "default": "'nombre'"
+      },
+      {
+        "name": "limit",
+        "type": "int",
+        "default": "20"
+      },
+      {
+        "name": "offset",
+        "type": "int",
+        "default": "0"
+      },
+      {
+        "name": "format",
+        "type": "Literal['text', 'json']",
+        "default": "'text'"
+      }
+    ],
+    "description": "Public officials' and candidates' sworn asset declarations (net worth, assets, liabilities, houses, cars, companies), SRI tax paid per year and education, from FCD's Radiografía Política; `alcance=judicial` for judges and prosecutors.",
+    "summary": "Profiles from Radiografía Política, an open-data observatory of the Fundación Ciudadanía y Desarrollo (radiografiapolitica.org, licence CC-BY-SA, cite FCD). `alcance=\"politica\"`: 850 current and past officials and candidates (Asamblea, Ejecutivo, Corte Nacional, Corte Constitucional, CPCCS, CNE, Procuraduría), 259 of them with an asset declaration. `alcance=\"judicial\"`: 912 judges and prosecutors (judicial.radiografiapolitica.org), 870 with a declaration. Each person: posts held, branch (función), gender, every asset declaration (date, net worth, assets, liabilities, number of houses, cars and companies, post at the time), education (field, profession, undergraduate, graduate and PhD degrees) and, per year, the income tax (impuesto a la renta) and currency-outflow tax (ISD) paid. Amounts in USD. FCD compiles them from the Contraloría's sworn declarations and the SRI: those are the primary sources.",
+    "args_doc": {
+      "query": "Part of the person's name, e.g. \"Lasso\".",
+      "cargo": "Part of the post, e.g. \"Asambleísta\", \"Corte Nacional\", \"Agente Fiscal de Pichincha\".",
+      "funcion": "Branch: Legislativa, Ejecutiva, Judicial, Electoral, Transparencia y Control Social...",
+      "alcance": "politica (default) | judicial",
+      "con_patrimonio": "Only people with an asset declaration.",
+      "orden": "nombre (default) | patrimonio (latest net worth, highest first)",
+      "limit": "People per page (max 50).",
+      "offset": "People to skip.",
+      "format": "text | json"
+    }
+  },
   "search_indicadores_bce": {
     "file": "search_indicadores_bce.py",
     "params": [

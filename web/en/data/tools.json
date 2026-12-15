@@ -3334,6 +3334,67 @@
           }
         ],
         "long_description": "Red flags from the Fundación Ciudadanía y Desarrollo's public-procurement observatory (contratostransparentes.ec), computed on SERCOP's OCDS data with the Flagfetti engine. Each procedure has four category scores (competitiveness, traceability, transparency and timeliness) and about 20 indicators (single bidder, round-number winning bid, tax-haven companies, suspicious dates...). Scores run 0-1 and 1 is best: a low value calls for checking, not proof of wrongdoing. Frozen since August 2024. Without `anio` it lists the yearly CSVs with URL and size, the categories, the indicators and the dictionary. With `anio=2024` (January 2 to March 6 only) it filters by buyer, supplier, ocid, indicator or maximum score, worst first. The 2015-2023 files are 104-232 MB: it returns a sample and points to get_download_script."
+      },
+      {
+        "name": "search_funcionarios_patrimonio",
+        "description": "Public officials' and candidates' sworn asset declarations (net worth, assets, liabilities, houses, cars, companies), SRI tax paid per year and education, from FCD's Radiografía Política; `alcance=judicial` for judges and prosecutors.",
+        "params": [
+          {
+            "name": "query",
+            "type": "str",
+            "default": "''",
+            "description": "Part of the name."
+          },
+          {
+            "name": "cargo",
+            "type": "str",
+            "default": "''",
+            "description": "Part of the post, e.g. Asambleísta."
+          },
+          {
+            "name": "funcion",
+            "type": "str",
+            "default": "''",
+            "description": "Branch, e.g. Legislativa."
+          },
+          {
+            "name": "alcance",
+            "type": "radiografia_politica_client.Alcance",
+            "default": "'politica'",
+            "description": "politica or judicial."
+          },
+          {
+            "name": "con_patrimonio",
+            "type": "bool",
+            "default": "False",
+            "description": "Only people with an asset declaration."
+          },
+          {
+            "name": "orden",
+            "type": "Literal['nombre', 'patrimonio']",
+            "default": "'nombre'",
+            "description": "nombre or patrimonio (latest net worth, highest first)."
+          },
+          {
+            "name": "limit",
+            "type": "int",
+            "default": "20",
+            "description": "People per page (max 50)."
+          },
+          {
+            "name": "offset",
+            "type": "int",
+            "default": "0",
+            "description": "People to skip."
+          },
+          {
+            "name": "format",
+            "type": "Literal['text', 'json']",
+            "default": "'text'",
+            "description": "text | json"
+          }
+        ],
+        "long_description": "Profiles from Radiografía Política, an open-data observatory of the Fundación Ciudadanía y Desarrollo (CC-BY-SA licence; cite FCD). With alcance politica: 850 current and past officials and candidates (Asamblea, Executive, Corte Nacional, Corte Constitucional, CPCCS, CNE, Procuraduría), 259 with an asset declaration. With alcance judicial: 912 judges and prosecutors, 870 with a declaration. Each person has posts, branch, gender, every declaration (date, net worth, assets, liabilities, number of houses, cars and companies, post at the time), education and, per year, income tax and currency-outflow tax paid. Amounts in USD. FCD compiles them from the Contraloría's declarations and the SRI, the primary sources."
       }
     ]
   }
