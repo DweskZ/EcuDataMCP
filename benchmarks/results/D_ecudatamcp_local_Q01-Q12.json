@@ -1,0 +1,219 @@
+[
+  {
+    "id": "Q01",
+    "respuesta": "No pude obtener el dato. Las herramientas del MCP no traen un agregado nacional de montos y procesos adjudicados por SERCOP en 2025: search_ecuador no devolvió contratos para la consulta, y solo identificó el dataset 'Contrataciones Abiertas Ecuador' (SERCOP) en datosabiertos.gob.ec, que no llegué a procesar. get_resumen_compras solo resume por comprador, no a nivel nacional.",
+    "fuentes": [
+      "https://datosabiertos.gob.ec (dataset contrataciones-abiertas-ecuador, SERCOP)"
+    ],
+    "herramientas": [
+      "mcp__remote-devices__ecuador-datos__search_ecuador",
+      "mcp__remote-devices__ecuador-datos__search_ecuador"
+    ],
+    "n_llamadas": 2,
+    "errores": [
+      "search_ecuador: contratos total 0 para 'monto adjudicado compras públicas 2025'",
+      "search_ecuador: sección riesgos 'la fuente no respondió en 20 s' (timeout SGR)"
+    ],
+    "geobloqueo": false
+  },
+  {
+    "id": "Q02",
+    "respuesta": "Respuesta parcial. Según SERCOP (OCDS), get_resumen_compras encontró 133 procesos 2026 de la EPMAPS (se leyeron 132; resultado marcado como parcial). Por mes del registro: julio 16 procesos (USD 5,24 M), agosto 24 (USD 25,35 M) y septiembre 8 (USD 0,18 M), es decir, 48 procesos y unos USD 30,77 M entre julio y septiembre. La herramienta no lista cada proceso, así que no pude identificar con certeza el de mayor presupuesto referencial. En la primera página de search_contratos el mayor visible con fecha en ese periodo es RE-CEP-EPMAPS-2026-001-258814 (suscripción a una plataforma de ciberseguridad, 23/07/2026), con presupuesto de USD 3.950.321,20. Pero el total de agosto hace pensar que hay un proceso mayor que no alcancé a ver.",
+    "fuentes": [
+      "https://datosabiertos.compraspublicas.gob.ec/PLATAFORMA/procedimientos"
+    ],
+    "herramientas": [
+      "mcp__remote-devices__ecuador-datos__get_resumen_compras",
+      "mcp__remote-devices__ecuador-datos__search_contratos",
+      "mcp__remote-devices__ecuador-datos__search_contratos",
+      "mcp__remote-devices__ecuador-datos__get_contrato_info",
+      "mcp__remote-devices__ecuador-datos__search_contratos",
+      "mcp__remote-devices__ecuador-datos__get_resumen_compras"
+    ],
+    "n_llamadas": 6,
+    "errores": [
+      "get_resumen_compras con el nombre completo: solo 1 proceso, sin monto",
+      "search_contratos buyer='EPMAPS': 0 resultados",
+      "get_contrato_info LICSG-EPMAPS-2026-001: solo etapa planning, sin tender ni montos",
+      "get_resumen_compras: parcial=true (132 de 133)"
+    ],
+    "geobloqueo": false
+  },
+  {
+    "id": "Q03",
+    "respuesta": "No pude determinarlo. get_resumen_compras para 'Instituto Ecuatoriano de Seguridad Social' 2025 solo encontró 8 procesos (USD 3,19 M, con la búsqueda de texto de SERCOP) y no tenía proveedores. Con 'IESS' encontró 58 procesos (USD 8,9 M), casi todos del Hospital General IESS Santo Domingo, y solo dos proveedores: Cisneros Cedeño Kevin Xavier (USD 287.280) y Saltos Rodríguez Katherine Ximena (USD 52.110). Estas cifras no representan todo lo que compró el IESS, así que no doy un top 5.",
+    "fuentes": [
+      "https://datosabiertos.compraspublicas.gob.ec/PLATAFORMA/procedimientos"
+    ],
+    "herramientas": [
+      "mcp__remote-devices__ecuador-datos__get_resumen_compras",
+      "mcp__remote-devices__ecuador-datos__get_resumen_compras",
+      "mcp__remote-devices__ecuador-datos__search_contratos"
+    ],
+    "n_llamadas": 3,
+    "errores": [
+      "La búsqueda OCDS por palabra clave devuelve una cobertura muy baja del IESS y casi sin datos de proveedores"
+    ],
+    "geobloqueo": false
+  },
+  {
+    "id": "Q04",
+    "respuesta": "No pude obtener el dato con el MCP. search_regulaciones ('ínfima cuantía') leyó 6 páginas de gob.ec sin resultados, y search_ecuador tampoco encontró nada. No doy una cifra porque no la pude verificar en una fuente oficial.",
+    "fuentes": [],
+    "herramientas": [
+      "mcp__remote-devices__ecuador-datos__search_regulaciones",
+      "mcp__remote-devices__ecuador-datos__search_ecuador"
+    ],
+    "n_llamadas": 2,
+    "errores": [
+      "search_regulaciones: 0 resultados",
+      "search_ecuador: sección riesgos 'la fuente no respondió en 20 s' (timeout SGR)"
+    ],
+    "geobloqueo": false
+  },
+  {
+    "id": "Q05",
+    "respuesta": "El último dato mensual de la ENEMDU que encontré es el de mayo de 2026: desempleo nacional de 3,1% de la PEA (4,1% en mayo de 2025), 4,1% urbano y 1,2% rural. Fuente: INEC, Boletín Técnico N° 09-2026-ENEMDU (publicado en junio de 2026). La serie del BCE (datos_tes) también termina en mayo de 2026. No encontré publicaciones de meses posteriores en el índice del INEC.",
+    "fuentes": [
+      "https://www.ecuadorencifras.gob.ec/documentos/web-inec/EMPLEO/2026/Mayo_2026/202605_Boletin_empleo_ENEMDU.pdf",
+      "https://www.ecuadorencifras.gob.ec/empleo-mayo-2026/"
+    ],
+    "herramientas": [
+      "mcp__remote-devices__ecuador-datos__search_inec_estadisticas",
+      "mcp__remote-devices__ecuador-datos__get_inec_estadistica_files",
+      "mcp__remote-devices__ecuador-datos__search_inec_publicaciones",
+      "mcp__remote-devices__ecuador-datos__search_inec_publicaciones",
+      "mcp__remote-devices__ecuador-datos__search_inec_publicaciones",
+      "mcp__remote-devices__ecuador-datos__get_inec_publicacion_archivos",
+      "mcp__remote-devices__ecuador-datos__read_pdf"
+    ],
+    "n_llamadas": 7,
+    "errores": [
+      "get_inec_estadistica_files (página empleo): sin archivos, página desactualizada (abril 2023)"
+    ],
+    "geobloqueo": false
+  },
+  {
+    "id": "Q06",
+    "respuesta": "La inflación anual de noviembre de 2026 fue de 2,00% (en noviembre de 2025 fue 1,05%). La variación mensual fue de 0,16% y la acumulada de 2,15%. El IPC (base julio 2025–junio 2026 = 100) se ubicó en 101,64, y la Canasta Familiar Básica de Consumo costó USD 838,28. Fuente: INEC, Boletín Técnico N° 11-2026-IPC.",
+    "fuentes": [
+      "https://www.ecuadorencifras.gob.ec/documentos/web-inec/Inflacion/2026/noviembre/BOLETIN_TECNICO_IPC_2026_11.pdf"
+    ],
+    "herramientas": [
+      "mcp__remote-devices__ecuador-datos__search_inec_estadisticas",
+      "mcp__remote-devices__ecuador-datos__get_inec_estadistica_files",
+      "mcp__remote-devices__ecuador-datos__read_pdf",
+      "mcp__remote-devices__ecuador-datos__read_pdf"
+    ],
+    "n_llamadas": 4,
+    "errores": [],
+    "geobloqueo": false
+  },
+  {
+    "id": "Q07",
+    "respuesta": "No encontré la publicación de pobreza por ingresos de junio de 2026. La página 'Pobreza' del INEC no devolvió archivos, y la publicación más reciente es 'Pobreza por Ingresos – Resultados 2025' (enero de 2026). No doy cifras.",
+    "fuentes": [
+      "https://www.ecuadorencifras.gob.ec/pobreza2/",
+      "https://www.ecuadorencifras.gob.ec/pobreza-por-ingresos-resultados-2025/"
+    ],
+    "herramientas": [
+      "mcp__remote-devices__ecuador-datos__search_inec_estadisticas",
+      "mcp__remote-devices__ecuador-datos__get_inec_estadistica_files",
+      "mcp__remote-devices__ecuador-datos__search_inec_publicaciones",
+      "mcp__remote-devices__ecuador-datos__search_inec_publicaciones",
+      "mcp__remote-devices__ecuador-datos__search_inec_publicaciones"
+    ],
+    "n_llamadas": 5,
+    "errores": [
+      "get_inec_estadistica_files (pobreza2): sin archivos"
+    ],
+    "geobloqueo": false
+  },
+  {
+    "id": "Q08",
+    "respuesta": "Respuesta parcial. lookup_ubicacion da para el cantón Cuenca (Azuay, código 0101) una población de 653.894 habitantes y 3.189 km². Pero la herramienta no dice si la cifra viene del Censo 2022 o de una proyección (su clasificador es de 2026), así que no la puedo confirmar como población censal. No encontré el número de viviendas censadas en Cuenca: la página del Censo de Población y Vivienda del INEC no trajo tabulados cantonales de 2022.",
+    "fuentes": [
+      "https://www.ecuadorencifras.gob.ec/censo-de-poblacion-y-vivienda/"
+    ],
+    "herramientas": [
+      "mcp__remote-devices__ecuador-datos__lookup_ubicacion",
+      "mcp__remote-devices__ecuador-datos__search_inec_publicaciones",
+      "mcp__remote-devices__ecuador-datos__search_inec_estadisticas",
+      "mcp__remote-devices__ecuador-datos__get_inec_estadistica_files"
+    ],
+    "n_llamadas": 4,
+    "errores": [
+      "No hay herramienta o archivo con tabulados cantonales de viviendas del Censo 2022"
+    ],
+    "geobloqueo": false
+  },
+  {
+    "id": "Q09",
+    "respuesta": "Según el Banco Central del Ecuador, el PIB real creció 3,7% en 2025, después de caer 1,9% en 2024. En volumen (USD encadenados de 2018), pasó de USD 113.017 M en 2024 a USD 117.228 M en 2025. El PIB nominal de 2025 fue de USD 130.321 M. Fuentes: BCE, IEM N° 2097 (noviembre 2026), tabla 4.3.1, e indicador 'Crecimiento Anual PIB' (datos_cna).",
+    "fuentes": [
+      "https://contenido.bce.fin.ec/documentos/PublicacionesNotas/Catalogo/IEMensual/m2097/IEM-431-e.xlsx",
+      "https://contenido.bce.fin.ec/documentos/PublicacionesNotas/Catalogo/IEMensual/Indices/m2097112026.html"
+    ],
+    "herramientas": [
+      "mcp__remote-devices__ecuador-datos__search_indicadores_bce",
+      "mcp__remote-devices__ecuador-datos__search_indicadores_bce",
+      "mcp__remote-devices__ecuador-datos__get_indicador_bce",
+      "mcp__remote-devices__ecuador-datos__search_bce_iem",
+      "mcp__remote-devices__ecuador-datos__get_bce_iem_table",
+      "mcp__remote-devices__ecuador-datos__get_bce_indicador_diario"
+    ],
+    "n_llamadas": 6,
+    "errores": [
+      "search_indicadores_bce 'PIB variación anual': 0 resultados",
+      "get_indicador_bce grupo 93: solo hasta 2024 y en valores nominales"
+    ],
+    "geobloqueo": false
+  },
+  {
+    "id": "Q10",
+    "respuesta": "Según el BCE, el riesgo país (EMBI) de Ecuador cerró noviembre de 2026 en 587,25 puntos básicos (dato del 30/11/2026). Una semana antes, el 24/11, estaba en 631,42.",
+    "fuentes": [
+      "BCE — indicadores diarios, datos_formulario.json (Riesgo País)"
+    ],
+    "herramientas": [
+      "mcp__remote-devices__ecuador-datos__list_catalogo",
+      "mcp__remote-devices__ecuador-datos__get_bce_indicador_diario"
+    ],
+    "n_llamadas": 2,
+    "errores": [],
+    "geobloqueo": false
+  },
+  {
+    "id": "Q11",
+    "respuesta": "Según la balanza de pagos del BCE, las remesas de trabajadores recibidas en 2025 sumaron unos USD 7.728 M (suma de los cuatro trimestres: 1.724,3 + 2.000,5 + 1.987,7 + 2.015,5). No pude obtener el desglose por país de origen con las herramientas del MCP, así que no indico de qué país vino la mayor parte.",
+    "fuentes": [
+      "BCE — datos_bpa.json, código 542 'Remesas de Trabajadores Recibidas'"
+    ],
+    "herramientas": [
+      "mcp__remote-devices__ecuador-datos__search_indicadores_bce",
+      "mcp__remote-devices__ecuador-datos__search_bce_iem",
+      "mcp__remote-devices__ecuador-datos__get_bce_indicador_diario",
+      "mcp__remote-devices__ecuador-datos__search_ecuador"
+    ],
+    "n_llamadas": 4,
+    "errores": [
+      "search_bce_iem 'remesas': 0 tablas",
+      "search_ecuador: sección riesgos 'la fuente no respondió en 20 s' (timeout SGR)"
+    ],
+    "geobloqueo": false
+  },
+  {
+    "id": "Q12",
+    "respuesta": "Según el BCE, entre enero y octubre de 2026 la balanza comercial tuvo un superávit de USD 3.282,3 M. La balanza petrolera aportó USD 111,2 M y la no petrolera USD 3.171,2 M. Son sumas de las cifras mensuales: octubre tuvo un déficit total de USD 26,0 M, con una petrolera de -305,7 M. Fuente: BCE, IEM N° 2097, tabla 3.2.3 'Balanza Comercial – Cifras Mensuales'.",
+    "fuentes": [
+      "https://contenido.bce.fin.ec/documentos/PublicacionesNotas/Catalogo/IEMensual/m2097/IEM-323-e.xlsx"
+    ],
+    "herramientas": [
+      "mcp__remote-devices__ecuador-datos__search_bce_iem",
+      "mcp__remote-devices__ecuador-datos__get_bce_iem_table"
+    ],
+    "n_llamadas": 2,
+    "errores": [],
+    "geobloqueo": false
+  }
+]

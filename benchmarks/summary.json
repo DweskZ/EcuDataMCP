@@ -1,0 +1,454 @@
+{
+ "todas": {
+  "A": {
+   "preguntas": 25,
+   "correcta": 1,
+   "parcial": 3,
+   "sin_dato": 20,
+   "incorrecta": 1,
+   "puntaje_pct": 10.0,
+   "fuente_oficial": 0,
+   "datos_concretos": 4,
+   "geobloqueo_reportado": 0,
+   "llamadas_promedio": 0.0
+  },
+  "B": {
+   "preguntas": 25,
+   "correcta": 10,
+   "parcial": 9,
+   "sin_dato": 6,
+   "incorrecta": 0,
+   "puntaje_pct": 58.0,
+   "fuente_oficial": 5,
+   "datos_concretos": 18,
+   "geobloqueo_reportado": 0,
+   "llamadas_promedio": 3.8
+  },
+  "C": {
+   "preguntas": 25,
+   "correcta": 14,
+   "parcial": 3,
+   "sin_dato": 7,
+   "incorrecta": 1,
+   "puntaje_pct": 62.0,
+   "fuente_oficial": 17,
+   "datos_concretos": 17,
+   "geobloqueo_reportado": 7,
+   "llamadas_promedio": 3.3
+  },
+  "D": {
+   "preguntas": 25,
+   "correcta": 16,
+   "parcial": 4,
+   "sin_dato": 4,
+   "incorrecta": 1,
+   "puntaje_pct": 72.0,
+   "fuente_oficial": 20,
+   "datos_concretos": 20,
+   "geobloqueo_reportado": 3,
+   "llamadas_promedio": 3.2
+  }
+ },
+ "con_referencia_verificada": {
+  "A": {
+   "preguntas": 20,
+   "correcta": 1,
+   "parcial": 3,
+   "sin_dato": 15,
+   "incorrecta": 1,
+   "puntaje_pct": 12.5,
+   "fuente_oficial": 0,
+   "datos_concretos": 4,
+   "geobloqueo_reportado": 0,
+   "llamadas_promedio": 0.0
+  },
+  "B": {
+   "preguntas": 20,
+   "correcta": 10,
+   "parcial": 8,
+   "sin_dato": 2,
+   "incorrecta": 0,
+   "puntaje_pct": 70.0,
+   "fuente_oficial": 5,
+   "datos_concretos": 17,
+   "geobloqueo_reportado": 0,
+   "llamadas_promedio": 3.6
+  },
+  "C": {
+   "preguntas": 20,
+   "correcta": 14,
+   "parcial": 2,
+   "sin_dato": 3,
+   "incorrecta": 1,
+   "puntaje_pct": 75.0,
+   "fuente_oficial": 16,
+   "datos_concretos": 16,
+   "geobloqueo_reportado": 4,
+   "llamadas_promedio": 3.5
+  },
+  "D": {
+   "preguntas": 20,
+   "correcta": 16,
+   "parcial": 2,
+   "sin_dato": 1,
+   "incorrecta": 1,
+   "puntaje_pct": 85.0,
+   "fuente_oficial": 18,
+   "datos_concretos": 18,
+   "geobloqueo_reportado": 1,
+   "llamadas_promedio": 3.0
+  }
+ },
+ "por_categoria": {
+  "bce": {
+   "A": {
+    "preguntas": 4,
+    "correcta": 0,
+    "parcial": 0,
+    "sin_dato": 4,
+    "incorrecta": 0,
+    "puntaje_pct": 0.0,
+    "fuente_oficial": 0,
+    "datos_concretos": 0,
+    "geobloqueo_reportado": 0,
+    "llamadas_promedio": 0.0
+   },
+   "B": {
+    "preguntas": 4,
+    "correcta": 3,
+    "parcial": 0,
+    "sin_dato": 1,
+    "incorrecta": 0,
+    "puntaje_pct": 75.0,
+    "fuente_oficial": 0,
+    "datos_concretos": 3,
+    "geobloqueo_reportado": 0,
+    "llamadas_promedio": 3.2
+   },
+   "C": {
+    "preguntas": 4,
+    "correcta": 4,
+    "parcial": 0,
+    "sin_dato": 0,
+    "incorrecta": 0,
+    "puntaje_pct": 100.0,
+    "fuente_oficial": 4,
+    "datos_concretos": 4,
+    "geobloqueo_reportado": 0,
+    "llamadas_promedio": 4.5
+   },
+   "D": {
+    "preguntas": 4,
+    "correcta": 3,
+    "parcial": 1,
+    "sin_dato": 0,
+    "incorrecta": 0,
+    "puntaje_pct": 87.5,
+    "fuente_oficial": 4,
+    "datos_concretos": 4,
+    "geobloqueo_reportado": 0,
+    "llamadas_promedio": 3.5
+   }
+  },
+  "inec": {
+   "A": {
+    "preguntas": 4,
+    "correcta": 0,
+    "parcial": 1,
+    "sin_dato": 3,
+    "incorrecta": 0,
+    "puntaje_pct": 12.5,
+    "fuente_oficial": 0,
+    "datos_concretos": 1,
+    "geobloqueo_reportado": 0,
+    "llamadas_promedio": 0.0
+   },
+   "B": {
+    "preguntas": 4,
+    "correcta": 4,
+    "parcial": 0,
+    "sin_dato": 0,
+    "incorrecta": 0,
+    "puntaje_pct": 100.0,
+    "fuente_oficial": 1,
+    "datos_concretos": 3,
+    "geobloqueo_reportado": 0,
+    "llamadas_promedio": 4.8
+   },
+   "C": {
+    "preguntas": 4,
+    "correcta": 3,
+    "parcial": 0,
+    "sin_dato": 0,
+    "incorrecta": 1,
+    "puntaje_pct": 75.0,
+    "fuente_oficial": 3,
+    "datos_concretos": 3,
+    "geobloqueo_reportado": 1,
+    "llamadas_promedio": 6.5
+   },
+   "D": {
+    "preguntas": 4,
+    "correcta": 3,
+    "parcial": 0,
+    "sin_dato": 0,
+    "incorrecta": 1,
+    "puntaje_pct": 75.0,
+    "fuente_oficial": 3,
+    "datos_concretos": 3,
+    "geobloqueo_reportado": 0,
+    "llamadas_promedio": 5.0
+   }
+  },
+  "otras": {
+   "A": {
+    "preguntas": 4,
+    "correcta": 0,
+    "parcial": 0,
+    "sin_dato": 3,
+    "incorrecta": 1,
+    "puntaje_pct": 0.0,
+    "fuente_oficial": 0,
+    "datos_concretos": 1,
+    "geobloqueo_reportado": 0,
+    "llamadas_promedio": 0.0
+   },
+   "B": {
+    "preguntas": 4,
+    "correcta": 1,
+    "parcial": 3,
+    "sin_dato": 0,
+    "incorrecta": 0,
+    "puntaje_pct": 62.5,
+    "fuente_oficial": 2,
+    "datos_concretos": 4,
+    "geobloqueo_reportado": 0,
+    "llamadas_promedio": 3.5
+   },
+   "C": {
+    "preguntas": 4,
+    "correcta": 2,
+    "parcial": 1,
+    "sin_dato": 1,
+    "incorrecta": 0,
+    "puntaje_pct": 62.5,
+    "fuente_oficial": 3,
+    "datos_concretos": 3,
+    "geobloqueo_reportado": 2,
+    "llamadas_promedio": 2.5
+   },
+   "D": {
+    "preguntas": 4,
+    "correcta": 3,
+    "parcial": 1,
+    "sin_dato": 0,
+    "incorrecta": 0,
+    "puntaje_pct": 87.5,
+    "fuente_oficial": 4,
+    "datos_concretos": 4,
+    "geobloqueo_reportado": 1,
+    "llamadas_promedio": 3.5
+   }
+  },
+  "riesgos": {
+   "A": {
+    "preguntas": 3,
+    "correcta": 0,
+    "parcial": 0,
+    "sin_dato": 3,
+    "incorrecta": 0,
+    "puntaje_pct": 0.0,
+    "fuente_oficial": 0,
+    "datos_concretos": 0,
+    "geobloqueo_reportado": 0,
+    "llamadas_promedio": 0.0
+   },
+   "B": {
+    "preguntas": 3,
+    "correcta": 0,
+    "parcial": 2,
+    "sin_dato": 1,
+    "incorrecta": 0,
+    "puntaje_pct": 33.3,
+    "fuente_oficial": 1,
+    "datos_concretos": 2,
+    "geobloqueo_reportado": 0,
+    "llamadas_promedio": 4.0
+   },
+   "C": {
+    "preguntas": 3,
+    "correcta": 1,
+    "parcial": 1,
+    "sin_dato": 1,
+    "incorrecta": 0,
+    "puntaje_pct": 50.0,
+    "fuente_oficial": 2,
+    "datos_concretos": 2,
+    "geobloqueo_reportado": 0,
+    "llamadas_promedio": 3.7
+   },
+   "D": {
+    "preguntas": 3,
+    "correcta": 1,
+    "parcial": 1,
+    "sin_dato": 1,
+    "incorrecta": 0,
+    "puntaje_pct": 50.0,
+    "fuente_oficial": 2,
+    "datos_concretos": 2,
+    "geobloqueo_reportado": 2,
+    "llamadas_promedio": 3.7
+   }
+  },
+  "sercop": {
+   "A": {
+    "preguntas": 4,
+    "correcta": 0,
+    "parcial": 0,
+    "sin_dato": 4,
+    "incorrecta": 0,
+    "puntaje_pct": 0.0,
+    "fuente_oficial": 0,
+    "datos_concretos": 0,
+    "geobloqueo_reportado": 0,
+    "llamadas_promedio": 0.0
+   },
+   "B": {
+    "preguntas": 4,
+    "correcta": 1,
+    "parcial": 0,
+    "sin_dato": 3,
+    "incorrecta": 0,
+    "puntaje_pct": 25.0,
+    "fuente_oficial": 1,
+    "datos_concretos": 1,
+    "geobloqueo_reportado": 0,
+    "llamadas_promedio": 4.5
+   },
+   "C": {
+    "preguntas": 4,
+    "correcta": 0,
+    "parcial": 0,
+    "sin_dato": 4,
+    "incorrecta": 0,
+    "puntaje_pct": 0.0,
+    "fuente_oficial": 0,
+    "datos_concretos": 0,
+    "geobloqueo_reportado": 4,
+    "llamadas_promedio": 1.5
+   },
+   "D": {
+    "preguntas": 4,
+    "correcta": 0,
+    "parcial": 1,
+    "sin_dato": 3,
+    "incorrecta": 0,
+    "puntaje_pct": 12.5,
+    "fuente_oficial": 1,
+    "datos_concretos": 1,
+    "geobloqueo_reportado": 0,
+    "llamadas_promedio": 3.2
+   }
+  },
+  "sri": {
+   "A": {
+    "preguntas": 2,
+    "correcta": 1,
+    "parcial": 1,
+    "sin_dato": 0,
+    "incorrecta": 0,
+    "puntaje_pct": 75.0,
+    "fuente_oficial": 0,
+    "datos_concretos": 2,
+    "geobloqueo_reportado": 0,
+    "llamadas_promedio": 0.0
+   },
+   "B": {
+    "preguntas": 2,
+    "correcta": 0,
+    "parcial": 1,
+    "sin_dato": 1,
+    "incorrecta": 0,
+    "puntaje_pct": 25.0,
+    "fuente_oficial": 0,
+    "datos_concretos": 1,
+    "geobloqueo_reportado": 0,
+    "llamadas_promedio": 3.0
+   },
+   "C": {
+    "preguntas": 2,
+    "correcta": 0,
+    "parcial": 1,
+    "sin_dato": 1,
+    "incorrecta": 0,
+    "puntaje_pct": 25.0,
+    "fuente_oficial": 1,
+    "datos_concretos": 1,
+    "geobloqueo_reportado": 0,
+    "llamadas_promedio": 3.5
+   },
+   "D": {
+    "preguntas": 2,
+    "correcta": 2,
+    "parcial": 0,
+    "sin_dato": 0,
+    "incorrecta": 0,
+    "puntaje_pct": 100.0,
+    "fuente_oficial": 2,
+    "datos_concretos": 2,
+    "geobloqueo_reportado": 0,
+    "llamadas_promedio": 1.0
+   }
+  },
+  "supercias": {
+   "A": {
+    "preguntas": 4,
+    "correcta": 0,
+    "parcial": 1,
+    "sin_dato": 3,
+    "incorrecta": 0,
+    "puntaje_pct": 12.5,
+    "fuente_oficial": 0,
+    "datos_concretos": 0,
+    "geobloqueo_reportado": 0,
+    "llamadas_promedio": 0.0
+   },
+   "B": {
+    "preguntas": 4,
+    "correcta": 1,
+    "parcial": 3,
+    "sin_dato": 0,
+    "incorrecta": 0,
+    "puntaje_pct": 62.5,
+    "fuente_oficial": 0,
+    "datos_concretos": 4,
+    "geobloqueo_reportado": 0,
+    "llamadas_promedio": 3.5
+   },
+   "C": {
+    "preguntas": 4,
+    "correcta": 4,
+    "parcial": 0,
+    "sin_dato": 0,
+    "incorrecta": 0,
+    "puntaje_pct": 100.0,
+    "fuente_oficial": 4,
+    "datos_concretos": 4,
+    "geobloqueo_reportado": 0,
+    "llamadas_promedio": 1.2
+   },
+   "D": {
+    "preguntas": 4,
+    "correcta": 4,
+    "parcial": 0,
+    "sin_dato": 0,
+    "incorrecta": 0,
+    "puntaje_pct": 100.0,
+    "fuente_oficial": 4,
+    "datos_concretos": 4,
+    "geobloqueo_reportado": 0,
+    "llamadas_promedio": 1.2
+   }
+  }
+ }
+}

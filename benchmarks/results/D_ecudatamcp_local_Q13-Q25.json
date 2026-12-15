@@ -1,0 +1,202 @@
+[
+  {
+    "id": "Q13",
+    "respuesta": "Según el Directorio de Compañías de la Superintendencia de Compañías, Valores y Seguros, CORPORACION FAVORITA C.A. (RUC 1790016919001, expediente 384) tiene situación legal ACTIVA y fue constituida el 30/11/1957. Es una sociedad anónima domiciliada en Quito (Pichincha), con último balance presentado 2025.",
+    "fuentes": [
+      "https://mercadodevalores.supercias.gob.ec/reportes/excel/directorio_companias.xlsx"
+    ],
+    "herramientas": [
+      "mcp__remote-devices__ecuador-datos__search_companias"
+    ],
+    "n_llamadas": 1,
+    "errores": [],
+    "geobloqueo": false
+  },
+  {
+    "id": "Q14",
+    "respuesta": "Según el Directorio de Compañías de la Supercías, PROCESADORA NACIONAL DE ALIMENTOS C.A. PRONACA (RUC 1790319857001, expediente 7154, ACTIVA) tiene un capital suscrito de USD 322.835.000,00. Su representante legal registrado es BADER REHPANI GABRIEL ANGEL, con cargo de Gerente General.",
+    "fuentes": [
+      "https://mercadodevalores.supercias.gob.ec/reportes/excel/directorio_companias.xlsx"
+    ],
+    "herramientas": [
+      "mcp__remote-devices__ecuador-datos__search_companias"
+    ],
+    "n_llamadas": 1,
+    "errores": [],
+    "geobloqueo": false
+  },
+  {
+    "id": "Q15",
+    "respuesta": "Según los estados financieros de 2025 en la base de ranking de la Superintendencia de Compañías, Corporación El Rosado S.A. (RUC 0990004196001) registró ingresos totales de USD 1.658.485.224,52 (ingresos por ventas: USD 1.641.394.550,59) y una utilidad neta de USD 25.866.772,28. La utilidad antes de impuestos fue de USD 34.695.513,43 y el impuesto a la renta, de USD 8.979.370,75. Ocupa la posición general 5. La base se actualizó el 13/12/2026.",
+    "fuentes": [
+      "https://appscvsmovil.supercias.gob.ec/ranking/reporte.html"
+    ],
+    "herramientas": [
+      "mcp__remote-devices__ecuador-datos__search_companias",
+      "mcp__remote-devices__ecuador-datos__get_financials"
+    ],
+    "n_llamadas": 2,
+    "errores": [],
+    "geobloqueo": false
+  },
+  {
+    "id": "Q16",
+    "respuesta": "Ordenando por ingresos por ventas del ejercicio 2025 en el ranking de la Supercías (base actualizada el 13/12/2026): 1) Corporación Favorita C.A., USD 2.690,1 millones; 2) Aurelian Ecuador S.A, USD 1.742,0 M; 3) Ecuacorriente S.A., USD 1.664,8 M; 4) Industrial Pesquera Santa Priscila S.A., USD 1.648,9 M; 5) Corporación El Rosado S.A., USD 1.641,4 M. Ojo: la 'posición general' oficial de la Supercías no sigue solo los ingresos. En esa posición, Ecuacorriente es 2.ª, Santa Priscila 3.ª y Aurelian 4.ª. Las cifras de 2025 pueden cambiar mientras sigan llegando balances.",
+    "fuentes": [
+      "https://appscvsmovil.supercias.gob.ec/ranking/reporte.html"
+    ],
+    "herramientas": [
+      "mcp__remote-devices__ecuador-datos__search_ranking"
+    ],
+    "n_llamadas": 1,
+    "errores": [],
+    "geobloqueo": false
+  },
+  {
+    "id": "Q17",
+    "respuesta": "No pude determinarlo para todo 2026. El catálogo de eventos del IG-EPN que expone la herramienta solo trae los eventos recientes (17 eventos, del 19/11 al 11/12/2026). En esa ventana, el mayor sismo localizado en Ecuador es de magnitud 5,14: hubo dos, uno el 10/12/2026 a 81,79 km de Gualaquiza (Morona Santiago, 2 km de profundidad) y otro el 19/11/2026 a 19,27 km de Durán (Guayas, 75,4 km de profundidad). El sismo de 6,74 del 20/11 fue en Pasco, Perú. No pude consultar los boletines sísmicos anuales del IG-EPN porque el servicio de informes falló (conexión rechazada).",
+    "fuentes": [
+      "https://www.igepn.edu.ec/portal/eventos/www/events.csv"
+    ],
+    "herramientas": [
+      "mcp__remote-devices__ecuador-datos__search_sismos",
+      "mcp__remote-devices__ecuador-datos__search_informes_igepn",
+      "mcp__remote-devices__ecuador-datos__search_sismos"
+    ],
+    "n_llamadas": 3,
+    "errores": [
+      "search_informes_igepn: Error al buscar informes IG-EPN: All connection attempts failed"
+    ],
+    "geobloqueo": true
+  },
+  {
+    "id": "Q18",
+    "respuesta": "No pude obtener el dato. El archivo de informes volcánicos del IG-EPN no respondió en ninguno de los cuatro intentos (\"All connection attempts failed\"), así que no tengo el informe más reciente del Sangay ni su nivel de actividad. No completo con conocimiento propio.",
+    "fuentes": [],
+    "herramientas": [
+      "mcp__remote-devices__ecuador-datos__search_informes_igepn"
+    ],
+    "n_llamadas": 4,
+    "errores": [
+      "search_informes_igepn: Error al buscar informes IG-EPN: All connection attempts failed",
+      "search_informes_igepn: Error al buscar informes IG-EPN: All connection attempts failed",
+      "search_informes_igepn: Error al buscar informes IG-EPN: All connection attempts failed",
+      "search_informes_igepn: Error al buscar informes IG-EPN: All connection attempts failed"
+    ],
+    "geobloqueo": true
+  },
+  {
+    "id": "Q19",
+    "respuesta": "El último SITREP nacional de la SNGR para la Época Lluviosa 2026 que encontré es el No. 135, publicado el 30/07/2026, que cubre del 01/01/2026 al 30/07/2026. Registra 3.171 eventos adversos por lluvias en 24 provincias, con 142.602 personas afectadas y 21.142 damnificadas (163.744 impactadas en total), además de 35 fallecidos. Las provincias con más eventos fueron Guayas (664), Pichincha (334), Bolívar (297), El Oro (292) y Loja (181). Las de mayor impacto en la población fueron Guayas (79.296 personas impactadas), Los Ríos (33.934) y Esmeraldas (14.294).",
+    "fuentes": [
+      "https://www.gestionderiesgos.gob.ec/sitrep-afectaciones-por-lluvias-2025-2026/",
+      "https://www.gestionderiesgos.gob.ec/wp-content/uploads/2026/07/SitRep-No-135-Lluvias-01012026-al-30072026-12h00.pdf"
+    ],
+    "herramientas": [
+      "mcp__remote-devices__ecuador-datos__search_sgr_sitreps",
+      "mcp__remote-devices__ecuador-datos__search_sgr_sitreps",
+      "mcp__remote-devices__ecuador-datos__get_sgr_sitrep_archivos",
+      "mcp__remote-devices__ecuador-datos__read_pdf"
+    ],
+    "n_llamadas": 4,
+    "errores": [],
+    "geobloqueo": false
+  },
+  {
+    "id": "Q20",
+    "respuesta": "Según la consulta pública de RUC del SRI, el RUC de Corporación Favorita C.A. es 1790016919001. Su actividad económica principal registrada es \"VENTA AL POR MAYOR DE OTROS PRODUCTOS DIVERSOS PARA EL CONSUMIDOR\". Figura como sociedad activa, contribuyente especial y empresa grande, con inicio de actividades el 30-11-1957 y última actualización del registro el 04-12-2026.",
+    "fuentes": [
+      "https://srienlinea.sri.gob.ec/facturacion-internet/consultas/publico/ruc-datos2.jspa"
+    ],
+    "herramientas": [
+      "mcp__remote-devices__ecuador-datos__get_sri_ruc_info"
+    ],
+    "n_llamadas": 1,
+    "errores": [],
+    "geobloqueo": false
+  },
+  {
+    "id": "Q21",
+    "respuesta": "Sí. En el catastro del SRI, BANCO PICHINCHA CA (RUC 1790010937001, ACTIVO, régimen general) figura con contribuyente especial: SI y agente de retención: SI. Su actividad principal es la intermediación monetaria de la banca comercial y su registro se actualizó el 16/11/2026.",
+    "fuentes": [
+      "https://srienlinea.sri.gob.ec/sri-catastro-sujeto-servicio-internet/rest/ConsolidadoContribuyente/obtenerPorNumerosRuc"
+    ],
+    "herramientas": [
+      "mcp__remote-devices__ecuador-datos__search_sri_ruc"
+    ],
+    "n_llamadas": 1,
+    "errores": [],
+    "geobloqueo": false
+  },
+  {
+    "id": "Q22",
+    "respuesta": "Según el Boletín y Estadística Mensual de Transacciones Comerciales de octubre 2026 del CENACE, la generación hidroeléctrica alcanzó el 69,47% de la producción total de energía en octubre de 2026. La termoeléctrica representó el 29,77%. En el acumulado enero-octubre de 2026, la hidroelectricidad fue el 76,51% (24.256,27 GWh de 31.705,19 GWh).",
+    "fuentes": [
+      "https://www.cenace.gob.ec/boletines/",
+      "https://online.fliphtml5.com/htwhr/mnix/"
+    ],
+    "herramientas": [
+      "mcp__remote-devices__ecuador-datos__get_cenace_boletin",
+      "mcp__remote-devices__ecuador-datos__get_cenace_boletin"
+    ],
+    "n_llamadas": 2,
+    "errores": [],
+    "geobloqueo": false
+  },
+  {
+    "id": "Q23",
+    "respuesta": "Según gob.ec, el trámite es \"Renovación de licencia de conducir NO PROFESIONAL tipo A, B o F\" de la ANT (código ANT-008-17-03). Los requisitos son: 1) la licencia caducada original, o la denuncia impresa del Consejo de la Judicatura por pérdida o robo; 2) el resultado original del examen psicosensométrico, vigente (60 días) y aprobado en una escuela autorizada por la ANT; 3) la cédula original y el certificado de votación vigente (salvo extranjeros, personas con discapacidad y adultos mayores); 4) el comprobante de pago original. Se genera la orden de pago en la web de la ANT, se saca turno y se rinde una evaluación teórica de 20 preguntas. Sobre el costo, la ficha solo dice que tiene costo (\"Sí\") y no publica el monto en dólares, así que no puedo darlo.",
+    "fuentes": [
+      "https://www.gob.ec/ant/tramites/renovacion-licencia-conducir-no-profesional-tipo-b-f"
+    ],
+    "herramientas": [
+      "mcp__remote-devices__ecuador-datos__search_tramites",
+      "mcp__remote-devices__ecuador-datos__get_tramite_info",
+      "mcp__remote-devices__ecuador-datos__get_tramite_info"
+    ],
+    "n_llamadas": 3,
+    "errores": [
+      "Campo costo sin monto (solo 'Sí')"
+    ],
+    "geobloqueo": false
+  },
+  {
+    "id": "Q24",
+    "respuesta": "Según los resultados de Siniestros de Tránsito al IV trimestre 2025 del INEC (publicados el 28/05/2026, con datos de la ANT, provisionales), en 2025 murieron 2.354 personas en siniestros de tránsito en Ecuador. La provincia con más fallecidos fue Guayas, con 682 (28,97%), seguida de Pichincha con 454 (19,29%) y Manabí con 171. En total hubo 20.346 siniestros y 17.932 lesionados.",
+    "fuentes": [
+      "https://www.ecuadorencifras.gob.ec/siniestros-de-transito-iv-trimestre-2025/",
+      "https://www.ecuadorencifras.gob.ec/documentos/web-inec/Estadisticas_Economicas/Estadistica de Transporte/2025/iv_trimestre/2025_RESULTADOS_SINIESTROS_IVT.pdf"
+    ],
+    "herramientas": [
+      "mcp__remote-devices__ecuador-datos__search_siniestros_ant",
+      "mcp__remote-devices__ecuador-datos__get_inec_publicacion_archivos",
+      "mcp__remote-devices__ecuador-datos__read_pdf",
+      "mcp__remote-devices__ecuador-datos__read_pdf"
+    ],
+    "n_llamadas": 4,
+    "errores": [
+      "search_siniestros_ant aviso: Sin archivos para la publicación 38864: All connection attempts failed (luego resuelto con get_inec_publicacion_archivos)",
+      "Nota de la herramienta: ant.gob.ec y ecu911.gob.ec no aceptan conexiones desde este servidor (el TLS se corta)"
+    ],
+    "geobloqueo": true
+  },
+  {
+    "id": "Q25",
+    "respuesta": "El último reporte publicado por el IESS en datosabiertos.gob.ec es el de noviembre de 2026 (corte al 30/11/2026, elaborado el 04/12/2026). El Seguro General Obligatorio suma 3.353.755 afiliados activos: 642.945 del sector público, 2.138.868 del privado, 326.707 independientes y 245.235 del régimen semicontributivo. La suma es mía, a partir de las columnas del reporte. Con el Régimen Especial Voluntario el total general es de 3.617.751 afiliados.",
+    "fuentes": [
+      "https://www.datosabiertos.gob.ec/dataset/29e91f72-6b69-4db1-b21b-d6cfe97472a7/resource/e993842f-b94a-4d30-bcbd-da5e882c31c5/download/afiliados_activos_iess_periodo_noviembre_2026_rev00.csv"
+    ],
+    "herramientas": [
+      "mcp__remote-devices__ecuador-datos__get_iess_archivos",
+      "mcp__remote-devices__ecuador-datos__search_ecuador",
+      "mcp__remote-devices__ecuador-datos__get_iess_archivos",
+      "mcp__remote-devices__ecuador-datos__list_dataset_resources",
+      "mcp__remote-devices__ecuador-datos__preview_resource_data"
+    ],
+    "n_llamadas": 5,
+    "errores": [
+      "search_ecuador: contratos y riesgos 'la fuente no respondió en 20 s'"
+    ],
+    "geobloqueo": false
+  }
+]
