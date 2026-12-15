@@ -3,7 +3,7 @@
 Generado por `scripts/generate_catalog.py` desde `resources/catalog.py` y las
 descripciones de `tools/*.py`; no editar a mano.
 
-64 fuentes, 92 tools públicas.
+65 fuentes, 94 tools públicas.
 
 ## Datos Abiertos CKAN
 
@@ -552,6 +552,14 @@ descripciones de `tools/*.py`; no editar a mano.
 - Base: https://geoquito.quito.gob.ec/observatorio_habitat/
 
 - `get_observatorio_habitat`: Housing, services, income and urban-growth series for the Distrito Metropolitano de Quito vs Ecuador (15 indicators, 2019-2025, ENEMDU with standard errors). Without `indicador`, lists them.
+
+## Observatorio Legislativo de la Fundación Ciudadanía y Desarrollo (sociedad civil: votaciones del Pleno de la Asamblea y asambleístas, 2025-2029)
+
+- Id: `fcd_observatorio_legislativo`
+- Base: https://observatoriolegislativo.ec/
+
+- `search_votaciones_asamblea`: Plenary votes of the Asamblea Nacional since May 2025, from FCD's Observatorio Legislativo (civil society): search by text, year, topic or outcome; with `votacion_id`, each legislator's vote and the count by party.
+- `list_asambleistas`: The 151 members of the Asamblea Nacional (2025-2029) from FCD's Observatorio Legislativo: party, caucus, gender, province or overseas district, committees and alternate, filtered by name, party, constituency or committee.
 
 ## NASA POWER (clima diario y mensual de satélite y modelo, por cantón o coordenada)
 

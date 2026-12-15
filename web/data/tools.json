@@ -3117,5 +3117,102 @@
         "long_description": "Trae los atributos de una capa de search_capas_geo, sin coordenadas de geometría. En inamhi y mag es una muestra por WFS GetFeature, sin filtros; las capas sin WFS devuelven error. En arconel, celec, msp y guayaquil es una consulta ArcGIS REST: `filtro` es una cláusula SQL sobre los campos de la capa (listados en `campos`), p. ej. \"Anio = 2024 AND IdMes = 4\" o \"Empresa LIKE 'CNEL%'\"; `total_features_en_capa` cuenta las filas que cumplen el filtro y `hay_mas` indica si seguir con `offset`. Las fechas llegan como fechas ISO. Para igm la muestra trae solo atributos (DescribeFeatureType y GetFeature con propertyName), sin geometría: una provincia pesa ~1,5 MB."
       }
     ]
+  },
+  {
+    "category": "Sociedad civil: Fundación Ciudadanía y Desarrollo (FCD)",
+    "tools": [
+      {
+        "name": "search_votaciones_asamblea",
+        "description": "Votaciones del Pleno de la Asamblea Nacional desde mayo de 2025, del Observatorio Legislativo de FCD (sociedad civil): busca por texto, año, tema o resultado; con `votacion_id`, el voto de cada asambleísta y el conteo por partido.",
+        "params": [
+          {
+            "name": "query",
+            "type": "str",
+            "default": "''",
+            "description": "Texto en la moción, el nombre corto o la sesión, p. ej. presupuesto."
+          },
+          {
+            "name": "anio",
+            "type": "int | None",
+            "default": "None",
+            "description": "Año de la votación."
+          },
+          {
+            "name": "tema",
+            "type": "str",
+            "default": "''",
+            "description": "Tipo, tema, subtema o categoría, p. ej. Proyecto de Ley."
+          },
+          {
+            "name": "estado",
+            "type": "str",
+            "default": "''",
+            "description": "aprobado o rechazado (solo donde FCD lo cargó)."
+          },
+          {
+            "name": "votacion_id",
+            "type": "int | None",
+            "default": "None",
+            "description": "Id de una votación: devuelve el voto de cada asambleísta."
+          },
+          {
+            "name": "limit",
+            "type": "int",
+            "default": "20",
+            "description": "Votaciones por página (máx. 100)."
+          },
+          {
+            "name": "offset",
+            "type": "int",
+            "default": "0",
+            "description": "Votaciones a saltar."
+          },
+          {
+            "name": "format",
+            "type": "Literal['text', 'json']",
+            "default": "'text'",
+            "description": "text | json"
+          }
+        ],
+        "long_description": "Votaciones del Pleno de la Asamblea Nacional del periodo 2025-2029 (405 del 2025-05-14 al 2026-05-21, revisado el 2026-12-15) registradas por el Observatorio Legislativo de la Fundación Ciudadanía y Desarrollo. Son datos de sociedad civil: FCD transcribe las votaciones y la fuente primaria es el sistema de votación de la Asamblea. Sin `votacion_id` busca las votaciones, de la más reciente a la más antigua, con fecha, sesión, número, nombre corto, texto de la moción, tipo, tema, subtema, categorías, estado y enlace; `estado` (Aprobado/Rechazado) está cargado en menos de la mitad. Con `votacion_id` devuelve las 151 filas de esa votación: asambleísta, partido, voto (SI, NO, AB abstención, BL blanco, AU ausente) y si votó el suplente, más los totales por voto y por partido."
+      },
+      {
+        "name": "list_asambleistas",
+        "description": "Los 151 asambleístas en funciones (2025-2029) según el Observatorio Legislativo de FCD: partido, bancada, género, provincia o distrito del exterior, comisiones y suplente, filtrados por nombre, partido, circunscripción o comisión.",
+        "params": [
+          {
+            "name": "query",
+            "type": "str",
+            "default": "''",
+            "description": "Parte del nombre del asambleísta o del suplente."
+          },
+          {
+            "name": "organizacion",
+            "type": "str",
+            "default": "''",
+            "description": "Partido o bancada, p. ej. ADN."
+          },
+          {
+            "name": "circunscripcion",
+            "type": "str",
+            "default": "''",
+            "description": "Provincia, distrito del exterior o tipo, p. ej. Pichincha."
+          },
+          {
+            "name": "comision",
+            "type": "str",
+            "default": "''",
+            "description": "Comisión, p. ej. Fiscalización."
+          },
+          {
+            "name": "format",
+            "type": "Literal['text', 'json']",
+            "default": "'text'",
+            "description": "text | json"
+          }
+        ],
+        "long_description": "Asambleístas en funciones según los perfiles del Observatorio Legislativo de la Fundación Ciudadanía y Desarrollo: nombre, género, partido, bancada, tipo de circunscripción (Provincial, Nacional, Exterior) y provincia o distrito del exterior, comisiones, suplente y enlace al perfil, con conteos por género y bancada. Son datos de sociedad civil; a cerca de un tercio le falta la provincia o la comisión, así que una lista vacía es dato faltante. Para ver cómo votó cada uno, usa search_votaciones_asamblea con `votacion_id`."
+      }
+    ]
   }
 ]

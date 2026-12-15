@@ -481,6 +481,8 @@ async def main() -> int:
             ("search_anda", {"query": "empleo", "limit": 3}, []),
             ("get_estadistica_electrica", {"archivo": "perdidas", "empresa": "quito"}, []),
             ("get_observatorio_habitat", {"indicador": "SB_02", "anio_desde": 2025}, ["SB_02"]),
+            ("search_votaciones_asamblea", {"query": "presupuesto", "limit": 3}, ["FCD"]),
+            ("list_asambleistas", {"circunscripcion": "azuay"}, ["Asambleístas"]),
             ("search_biinec_extras", {"query": "ambiental"}, []),
             ("search_siniestros_ant", {"anio": 2025, "con_archivos": 1}, []),
             ("search_archivos", {"fuente": "censo", "query": "poblacion", "limit": 3}, []),

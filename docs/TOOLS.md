@@ -1,6 +1,6 @@
 # Herramientas disponibles
 
-Referencia detallada de las 92 herramientas MCP del perfil público (por defecto)
+Referencia detallada de las 94 herramientas MCP del perfil público (por defecto)
 de EcuDataMCP, más 2 herramientas de mantenimiento (`audit_bce_catalog` y
 `compare_bce_sources`) que solo se registran con otro `MCP_PROFILE`. Casi todas
 aceptan `format="json"` además de texto.
@@ -211,6 +211,15 @@ Los tools CKAN genéricos aceptan `source="nacional"` (default), `source="cuenca
 |------|-------------|
 | `list_archivo_secciones` (`fuente="cne"`) | Procesos electorales 2002-2025 con base de datos del CNE. |
 | `get_archivo_seccion` (`fuente="cne"`) | Enlaces de un proceso: diccionarios, organizaciones, candidatos, registro electoral y resultados por parroquia (SPSS `.sav`). |
+
+## Asamblea Nacional (Observatorio Legislativo, FCD)
+
+Datos de sociedad civil: los mantiene la Fundación Ciudadanía y Desarrollo, no la Asamblea.
+
+| Tool | Descripción |
+|------|-------------|
+| `search_votaciones_asamblea` | Votaciones del Pleno desde mayo de 2025 (405 al 2026-12-15): busca por texto, `anio`, `tema` (tipo, tema, subtema o categoría) y `estado` (Aprobado/Rechazado, cargado en menos de la mitad). Con `votacion_id`, el voto de cada uno de los 151 asambleístas (SI, NO, AB, BL, AU, y si votó el suplente) y los totales por partido. |
+| `list_asambleistas` | Los 151 asambleístas en funciones: partido, bancada, género, tipo de circunscripción y provincia o distrito del exterior, comisiones y suplente; filtra por nombre, `organizacion`, `circunscripcion` y `comision`. A cerca de un tercio le falta la provincia o la comisión en los datos de FCD. |
 
 ## Aviación civil (DGAC)
 

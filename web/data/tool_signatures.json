@@ -1676,6 +1676,45 @@
       "format": "text | json"
     }
   },
+  "list_asambleistas": {
+    "file": "list_asambleistas.py",
+    "params": [
+      {
+        "name": "query",
+        "type": "str",
+        "default": "''"
+      },
+      {
+        "name": "organizacion",
+        "type": "str",
+        "default": "''"
+      },
+      {
+        "name": "circunscripcion",
+        "type": "str",
+        "default": "''"
+      },
+      {
+        "name": "comision",
+        "type": "str",
+        "default": "''"
+      },
+      {
+        "name": "format",
+        "type": "Literal['text', 'json']",
+        "default": "'text'"
+      }
+    ],
+    "description": "The 151 members of the Asamblea Nacional (2025-2029) from FCD's Observatorio Legislativo: party, caucus, gender, province or overseas district, committees and alternate, filtered by name, party, constituency or committee.",
+    "summary": "Current members of the Asamblea Nacional as profiled by the Observatorio Legislativo of the Fundación Ciudadanía y Desarrollo (observatoriolegislativo.ec/perfil): name, gender, party, caucus (bancada), constituency type (Provincial, Nacional, Exterior) and province or overseas district, committees, alternate and profile link, with counts by gender and caucus. Civil-society data, kept by FCD. It lacks the province or the committee for about a third of the members: an empty list is missing data. Filters are accent- and case-insensitive substrings. For how a legislator voted, use search_votaciones_asamblea with `votacion_id`.",
+    "args_doc": {
+      "query": "Part of the member's or alternate's name.",
+      "organizacion": "Party or caucus, e.g. \"ADN\", \"Revolución Ciudadana\".",
+      "circunscripcion": "Province, overseas district or type, e.g. \"Pichincha\", \"Nacional\".",
+      "comision": "Committee, e.g. \"Fiscalización\".",
+      "format": "text | json"
+    }
+  },
   "list_catalogo": {
     "file": "list_catalogo.py",
     "params": [
@@ -3107,6 +3146,63 @@
       "query": "Keywords to filter results (e.g. \"RUC\", \"inscripción RUC persona natural\"). Each word must appear in the trámite name or description.",
       "institution_id": "Institution ID (strongly recommended for relevant results)",
       "page": "Page number (1-based, default: 1). Ignored when query is provided (all pages are searched automatically).",
+      "format": "text | json"
+    }
+  },
+  "search_votaciones_asamblea": {
+    "file": "search_votaciones_asamblea.py",
+    "params": [
+      {
+        "name": "query",
+        "type": "str",
+        "default": "''"
+      },
+      {
+        "name": "anio",
+        "type": "int | None",
+        "default": "None"
+      },
+      {
+        "name": "tema",
+        "type": "str",
+        "default": "''"
+      },
+      {
+        "name": "estado",
+        "type": "str",
+        "default": "''"
+      },
+      {
+        "name": "votacion_id",
+        "type": "int | None",
+        "default": "None"
+      },
+      {
+        "name": "limit",
+        "type": "int",
+        "default": "20"
+      },
+      {
+        "name": "offset",
+        "type": "int",
+        "default": "0"
+      },
+      {
+        "name": "format",
+        "type": "Literal['text', 'json']",
+        "default": "'text'"
+      }
+    ],
+    "description": "Plenary votes of the Asamblea Nacional since May 2025, from FCD's Observatorio Legislativo (civil society): search by text, year, topic or outcome; with `votacion_id`, each legislator's vote and the count by party.",
+    "summary": "Plenary votes of the Asamblea Nacional (period 2025-2029, 405 votes from 2025-05-14 to 2026-05-21 when checked on 2026-12-15), as recorded by the Observatorio Legislativo of the Fundación Ciudadanía y Desarrollo (observatoriolegislativo.ec). It is civil-society data: FCD transcribes the votes, and the Asamblea's voting system is the primary source. Say so when quoting it. Without `votacion_id` it searches the votes, newest first: id, date, session, number, short name, full motion text, type, topic, subtopic, categories, outcome and link. `estado` (Aprobado/Rechazado) is filled in for fewer than half the votes; null is missing, not rejected. With `votacion_id` (from a search) it returns that vote's 151 rows: legislator, party, vote (SI a favor, NO en contra, AB abstención, BL blanco, AU ausente) and whether the alternate voted, plus totals by vote and by party. To profile the legislators themselves (province, caucus, committees), use list_asambleistas.",
+    "args_doc": {
+      "query": "Text in the motion, short name or session, e.g. \"presupuesto\", \"juicio político\".",
+      "anio": "Year of the vote, e.g. 2025.",
+      "tema": "Type, topic, subtopic or category, e.g. \"Proyecto de Ley\", \"Elección de autoridades\".",
+      "estado": "\"aprobado\" or \"rechazado\" (only where FCD filled it in).",
+      "votacion_id": "Id of one vote; returns each legislator's vote.",
+      "limit": "Votes per page (max 100).",
+      "offset": "Votes to skip.",
       "format": "text | json"
     }
   },
