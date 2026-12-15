@@ -585,6 +585,12 @@ def _all_fuentes() -> dict:
                 "tools": ["search_votaciones_asamblea", "list_asambleistas"],
             },
             {
+                "id": "fcd_ojo_al_concejo",
+                "nombre": "Ojo al Concejo de la Fundación Ciudadanía y Desarrollo (sociedad civil: proyectos de ordenanza y resolución de los concejos de Quito, Guayaquil y Cuenca, hasta 2025)",
+                "base": "https://ojoalconcejo.org/",
+                "tools": ["search_proyectos_concejo"],
+            },
+            {
                 "id": "nasa_power",
                 "nombre": "NASA POWER (clima diario y mensual de satélite y modelo, por cantón o coordenada)",
                 "base": "https://power.larc.nasa.gov/api/temporal",

@@ -954,6 +954,15 @@
             "coverage": "observatoriolegislativo.ec",
             "url": "https://observatoriolegislativo.ec/analisis-de-voto/",
             "status": "live"
+          },
+          {
+            "id": "fcd-ojo-al-concejo",
+            "name": "Ojo al Concejo",
+            "tag": "FCD",
+            "description": "Ordinance and resolution bills of the Quito, Guayaquil and Cuenca councils, up to May 2025; tool search_proyectos_concejo",
+            "coverage": "ojoalconcejo.org",
+            "url": "https://ojoalconcejo.org/",
+            "status": "live"
           }
         ]
       }

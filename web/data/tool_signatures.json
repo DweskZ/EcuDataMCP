@@ -2912,6 +2912,69 @@
       "format": "text | json"
     }
   },
+  "search_proyectos_concejo": {
+    "file": "search_proyectos_concejo.py",
+    "params": [
+      {
+        "name": "ciudad",
+        "type": "ojo_al_concejo_client.Ciudad",
+        "default": "'quito'"
+      },
+      {
+        "name": "tipo",
+        "type": "ojo_al_concejo_client.Tipo",
+        "default": "'ordenanza'"
+      },
+      {
+        "name": "query",
+        "type": "str",
+        "default": "''"
+      },
+      {
+        "name": "estado",
+        "type": "str",
+        "default": "''"
+      },
+      {
+        "name": "proponente",
+        "type": "str",
+        "default": "''"
+      },
+      {
+        "name": "anio",
+        "type": "int | None",
+        "default": "None"
+      },
+      {
+        "name": "limit",
+        "type": "int",
+        "default": "20"
+      },
+      {
+        "name": "offset",
+        "type": "int",
+        "default": "0"
+      },
+      {
+        "name": "format",
+        "type": "Literal['text', 'json']",
+        "default": "'text'"
+      }
+    ],
+    "description": "Ordinance and resolution bills of the Quito, Guayaquil and Cuenca councils from FCD's Ojo al Concejo (civil society, to 2025): name, sponsor, filing date and stage, by text, stage, sponsor or year.",
+    "summary": "Bills handled by the municipal councils of Quito, Guayaquil and Cuenca as recorded by Ojo al Concejo, an observatory of the Fundación Ciudadanía y Desarrollo (ojoalconcejo.org): name, longer name when FCD has one, sponsor (proponente), filing date and stage (iniciativa, informe para primer o segundo debate, sanción u observación del alcalde, promulgación y publicación), with counts by stage. Civil-society data; the councils' records are the primary source. The site stopped updating in May 2025. Quito is the most complete (199 ordinances filed 2023-05 to 2025-04, 97 resolutions); Guayaquil (70) and Cuenca (15) have ordinances only, mostly undated. The stage is the last one FCD recorded, not necessarily today's.",
+    "args_doc": {
+      "ciudad": "quito | guayaquil | cuenca",
+      "tipo": "ordenanza | resolucion",
+      "query": "Text in the bill's name, e.g. \"tránsito\", \"patrimonio\".",
+      "estado": "Stage, e.g. \"primer debate\", \"promulgación\".",
+      "proponente": "Sponsoring council member, e.g. \"Analía Ledesma\".",
+      "anio": "Filing year.",
+      "limit": "Bills per page (max 100).",
+      "offset": "Bills to skip.",
+      "format": "text | json"
+    }
+  },
   "search_ranking": {
     "file": "search_ranking.py",
     "params": [
