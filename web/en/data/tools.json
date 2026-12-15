@@ -3273,6 +3273,67 @@
           }
         ],
         "long_description": "Bills handled by the municipal councils of Quito, Guayaquil and Cuenca as recorded by Ojo al Concejo, an observatory of the Fundación Ciudadanía y Desarrollo: name, longer name when FCD has one, sponsor, filing date and stage (initiative, report for first or second debate, mayor's sanction or objection, promulgation and publication), with counts by stage. Civil-society data; the councils' records are the primary source. The site stopped updating in May 2025. Quito is the most complete (199 ordinances filed 2023-05 to 2025-04 and 97 resolutions); Guayaquil (70) and Cuenca (15) have ordinances only, mostly undated."
+      },
+      {
+        "name": "get_banderas_rojas",
+        "description": "FCD's red-flag scores for SERCOP procedures, 2015 to March 2024 (civil society): 0-1 scores for competitiveness, traceability, transparency and timeliness plus ~20 indicators. Without `anio`, the yearly files; 2024 is filterable here.",
+        "params": [
+          {
+            "name": "anio",
+            "type": "int | None",
+            "default": "None",
+            "description": "Year of the file, 2015-2024; empty lists the files."
+          },
+          {
+            "name": "entidad",
+            "type": "str",
+            "default": "''",
+            "description": "Buyer name or RUC id."
+          },
+          {
+            "name": "proveedor",
+            "type": "str",
+            "default": "''",
+            "description": "Supplier name or RUC id."
+          },
+          {
+            "name": "ocid",
+            "type": "str",
+            "default": "''",
+            "description": "OCDS id of the procedure."
+          },
+          {
+            "name": "bandera",
+            "type": "str",
+            "default": "''",
+            "description": "Flagged indicator column, e.g. tender_single_bidder_only."
+          },
+          {
+            "name": "puntaje_max",
+            "type": "float | None",
+            "default": "None",
+            "description": "Keep procedures whose lowest score is at or below this, e.g. 0.5."
+          },
+          {
+            "name": "limit",
+            "type": "int",
+            "default": "20",
+            "description": "Procedures per page (max 100)."
+          },
+          {
+            "name": "offset",
+            "type": "int",
+            "default": "0",
+            "description": "Procedures to skip."
+          },
+          {
+            "name": "format",
+            "type": "Literal['text', 'json']",
+            "default": "'text'",
+            "description": "text | json"
+          }
+        ],
+        "long_description": "Red flags from the Fundación Ciudadanía y Desarrollo's public-procurement observatory (contratostransparentes.ec), computed on SERCOP's OCDS data with the Flagfetti engine. Each procedure has four category scores (competitiveness, traceability, transparency and timeliness) and about 20 indicators (single bidder, round-number winning bid, tax-haven companies, suspicious dates...). Scores run 0-1 and 1 is best: a low value calls for checking, not proof of wrongdoing. Frozen since August 2024. Without `anio` it lists the yearly CSVs with URL and size, the categories, the indicators and the dictionary. With `anio=2024` (January 2 to March 6 only) it filters by buyer, supplier, ocid, indicator or maximum score, worst first. The 2015-2023 files are 104-232 MB: it returns a sample and points to get_download_script."
       }
     ]
   }

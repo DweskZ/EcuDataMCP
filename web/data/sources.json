@@ -963,6 +963,15 @@
             "coverage": "ojoalconcejo.org",
             "url": "https://ojoalconcejo.org/",
             "status": "live"
+          },
+          {
+            "id": "fcd-banderas-rojas",
+            "name": "Banderas rojas en contratación pública",
+            "tag": "FCD",
+            "description": "Puntajes de riesgo por procedimiento sobre el OCDS de SERCOP, 2015 a marzo de 2024; tool get_banderas_rojas",
+            "coverage": "contratostransparentes.ec",
+            "url": "https://www.contratostransparentes.ec/banderas-rojas",
+            "status": "live"
           }
         ]
       }

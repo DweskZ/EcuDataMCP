@@ -963,6 +963,15 @@
             "coverage": "ojoalconcejo.org",
             "url": "https://ojoalconcejo.org/",
             "status": "live"
+          },
+          {
+            "id": "fcd-banderas-rojas",
+            "name": "Red flags in public procurement",
+            "tag": "FCD",
+            "description": "Risk scores per procedure on SERCOP's OCDS data, 2015 to March 2024; tool get_banderas_rojas",
+            "coverage": "contratostransparentes.ec",
+            "url": "https://www.contratostransparentes.ec/banderas-rojas",
+            "status": "live"
           }
         ]
       }

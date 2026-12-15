@@ -575,6 +575,69 @@
       "format": "text | json"
     }
   },
+  "get_banderas_rojas": {
+    "file": "get_banderas_rojas.py",
+    "params": [
+      {
+        "name": "anio",
+        "type": "int | None",
+        "default": "None"
+      },
+      {
+        "name": "entidad",
+        "type": "str",
+        "default": "''"
+      },
+      {
+        "name": "proveedor",
+        "type": "str",
+        "default": "''"
+      },
+      {
+        "name": "ocid",
+        "type": "str",
+        "default": "''"
+      },
+      {
+        "name": "bandera",
+        "type": "str",
+        "default": "''"
+      },
+      {
+        "name": "puntaje_max",
+        "type": "float | None",
+        "default": "None"
+      },
+      {
+        "name": "limit",
+        "type": "int",
+        "default": "20"
+      },
+      {
+        "name": "offset",
+        "type": "int",
+        "default": "0"
+      },
+      {
+        "name": "format",
+        "type": "Literal['text', 'json']",
+        "default": "'text'"
+      }
+    ],
+    "description": "FCD's red-flag scores for SERCOP procedures, 2015 to March 2024 (civil society): 0-1 scores for competitiveness, traceability, transparency and timeliness plus ~20 indicators. Without `anio`, the yearly files; 2024 is filterable here.",
+    "summary": "Red flags in public procurement from the Fundación Ciudadanía y Desarrollo's Observatorio de Contratación Pública (contratostransparentes.ec), computed on SERCOP's OCDS data with the Flagfetti rules engine. Each procedure gets four category scores, `comp` (competitiveness), `traz` (traceability), `trans` (transparency) and `temp` (timeliness), and ~20 indicators (single bidder, round-number winning bid, tax-haven companies, suspicious dates...). Scores run 0-1 and 1 is best: a low value is a flag that calls for checking, not proof of wrongdoing. Civil-society data, frozen since August 2024. Without `anio`: the yearly CSV files (2015-2024) with URL and size, the categories, the indicators and the data dictionary. With `anio=2024` (only 2024-01-02 to 2024-03-06, 1,563 procedures): the procedures, worst score first, filtered by `entidad`, `proveedor`, `ocid`, one `bandera` (indicator column) or `puntaje_max` (lowest category score at or below it), with counts by indicator. With another year (104-232 MB files): a sample of the first rows only; to filter or total a whole year, pass its URL to get_download_script. For the procedure's full OCDS record, use get_contrato_info with the `ocid`.",
+    "args_doc": {
+      "anio": "Year of the file, 2015-2024. Empty lists the files.",
+      "entidad": "Buyer name or RUC id, e.g. \"Hospital Eugenio Espejo\".",
+      "proveedor": "Supplier name or RUC id.",
+      "ocid": "OCDS id, e.g. \"ocds-5wno2w-CE-20240002563993-2711\".",
+      "bandera": "Indicator column flagged (value below 1), e.g. \"tender_single_bidder_only\".",
+      "puntaje_max": "Keep procedures whose lowest category score is at or below this, e.g. 0.5.",
+      "limit": "Procedures per page (max 100).",
+      "offset": "Procedures to skip.",
+      "format": "text | json"
+    }
+  },
   "get_bce_iem_table": {
     "file": "get_bce_iem_table.py",
     "params": [

@@ -591,6 +591,12 @@ def _all_fuentes() -> dict:
                 "tools": ["search_proyectos_concejo"],
             },
             {
+                "id": "fcd_banderas_rojas",
+                "nombre": "Banderas rojas en contratación pública de la Fundación Ciudadanía y Desarrollo (sociedad civil: puntajes por procedimiento sobre el OCDS de SERCOP, 2015 a marzo de 2024)",
+                "base": "https://www.contratostransparentes.ec/banderas-rojas",
+                "tools": ["get_banderas_rojas"],
+            },
+            {
                 "id": "nasa_power",
                 "nombre": "NASA POWER (clima diario y mensual de satélite y modelo, por cantón o coordenada)",
                 "base": "https://power.larc.nasa.gov/api/temporal",

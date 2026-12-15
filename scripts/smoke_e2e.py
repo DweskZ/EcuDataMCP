@@ -484,6 +484,11 @@ async def main() -> int:
             ("search_votaciones_asamblea", {"query": "presupuesto", "limit": 3}, ["FCD"]),
             ("list_asambleistas", {"circunscripcion": "azuay"}, ["Asambleístas"]),
             ("search_proyectos_concejo", {"ciudad": "quito", "limit": 3}, ["Ojo al Concejo"]),
+            (
+                "get_banderas_rojas",
+                {"anio": 2024, "puntaje_max": 0.5, "limit": 3},
+                ["Banderas rojas"],
+            ),
             ("search_biinec_extras", {"query": "ambiental"}, []),
             ("search_siniestros_ant", {"anio": 2025, "con_archivos": 1}, []),
             ("search_archivos", {"fuente": "censo", "query": "poblacion", "limit": 3}, []),
