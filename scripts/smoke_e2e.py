@@ -494,6 +494,11 @@ async def main() -> int:
                 {"cargo": "asambleista", "limit": 3},
                 ["Radiografía"],
             ),
+            (
+                "get_observatorio_judicial",
+                {"dataset": "destituciones", "anio": 2012},
+                ["Destituciones"],
+            ),
             ("search_biinec_extras", {"query": "ambiental"}, []),
             ("search_siniestros_ant", {"anio": 2025, "con_archivos": 1}, []),
             ("search_archivos", {"fuente": "censo", "query": "poblacion", "limit": 3}, []),

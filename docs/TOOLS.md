@@ -1,6 +1,6 @@
 # Herramientas disponibles
 
-Referencia detallada de las 97 herramientas MCP del perfil público (por defecto)
+Referencia detallada de las 98 herramientas MCP del perfil público (por defecto)
 de EcuDataMCP, más 2 herramientas de mantenimiento (`audit_bce_catalog` y
 `compare_bce_sources`) que solo se registran con otro `MCP_PROFILE`. Casi todas
 aceptan `format="json"` además de texto.
@@ -223,6 +223,7 @@ Datos de sociedad civil: los mantiene la Fundación Ciudadanía y Desarrollo, no
 | `search_proyectos_concejo` | Proyectos de ordenanza y de resolución de los concejos de Quito, Guayaquil y Cuenca según Ojo al Concejo (FCD): nombre, proponente, fecha de presentación y etapa, con conteo por etapa; filtra por `query`, `estado`, `proponente` y `anio`. Quito es el más completo (199 ordenanzas de 2023-05 a 2025-04 y 97 resoluciones); Guayaquil y Cuenca solo ordenanzas, casi sin fecha. El sitio no se actualiza desde mayo de 2025. |
 | `get_banderas_rojas` | Banderas rojas de contratostransparentes.ec (FCD) sobre el OCDS de SERCOP: puntajes de 0 a 1 (1 es mejor) en competitividad, trazabilidad, transparencia y temporalidad, más unos 20 indicadores por procedimiento. Sin `anio`, los CSV anuales 2015-2024 con URL y tamaño, las categorías y el diccionario. Con `anio=2024` (solo 2024-01-02 a 2024-03-06) filtra por `entidad`, `proveedor`, `ocid`, `bandera` y `puntaje_max`, con el peor puntaje primero. Los años 2015-2023 pesan 104-232 MB: devuelve una muestra y remite a `get_download_script`. |
 | `search_funcionarios_patrimonio` | Radiografía Política (FCD, CC-BY-SA): declaraciones juramentadas de bienes (patrimonio, activos, pasivos, casas, carros, compañías y fecha), impuesto a la renta e ISD pagados por año y estudios de 850 funcionarios actuales y pasados y candidatos (259 con declaración); `alcance="judicial"`: 912 jueces y fiscales (870 con declaración). Filtra por nombre, `cargo`, `funcion` y `con_patrimonio`; `orden="patrimonio"` ordena por el último patrimonio declarado. |
+| `get_observatorio_judicial` | Observatorio Judicial (FCD, CC0), foto histórica congelada en octubre de 2019: `movimiento_causas` (causas recibidas, resueltas y pendientes por sala de la Corte Nacional, 2012-2019), `destituciones` (1.625 destituciones de jueces y servidores por provincia, año y causal, 2009-2019, con total), `consultorios` (71 consultorios jurídicos gratuitos y sus patrocinios de 2019), `accesibilidad` (12 parámetros en 569 edificios judiciales, 2015) y `servidores` (Consejo de la Judicatura, 2019). Filtra por `provincia` y `anio`; sin `dataset` lista los cinco. |
 
 ## Aviación civil (DGAC)
 

@@ -3395,6 +3395,37 @@
           }
         ],
         "long_description": "Profiles from Radiografía Política, an open-data observatory of the Fundación Ciudadanía y Desarrollo (CC-BY-SA licence; cite FCD). With alcance politica: 850 current and past officials and candidates (Asamblea, Executive, Corte Nacional, Corte Constitucional, CPCCS, CNE, Procuraduría), 259 with an asset declaration. With alcance judicial: 912 judges and prosecutors, 870 with a declaration. Each person has posts, branch, gender, every declaration (date, net worth, assets, liabilities, number of houses, cars and companies, post at the time), education and, per year, income tax and currency-outflow tax paid. Amounts in USD. FCD compiles them from the Contraloría's declarations and the SRI, the primary sources."
+      },
+      {
+        "name": "get_observatorio_judicial",
+        "description": "Historical justice data from FCD's Observatorio Judicial (CC0, frozen in 2019): cases per chamber of the Corte Nacional, dismissals of judges and staff, free legal-aid clinics, accessibility of court buildings and Consejo de la Judicatura staff.",
+        "params": [
+          {
+            "name": "dataset",
+            "type": "observatorio_judicial_client.Dataset | None",
+            "default": "None",
+            "description": "movimiento_causas, destituciones, consultorios, accesibilidad or servidores; empty lists the datasets."
+          },
+          {
+            "name": "provincia",
+            "type": "str",
+            "default": "''",
+            "description": "Filter by province (accents and case ignored)."
+          },
+          {
+            "name": "anio",
+            "type": "int | None",
+            "default": "None",
+            "description": "Filter by year."
+          },
+          {
+            "name": "format",
+            "type": "Literal['text', 'json']",
+            "default": "'text'",
+            "description": "text | json"
+          }
+        ],
+        "long_description": "Five datasets from the open-data API of observatoriojudicial.ec (Fundación Ciudadanía y Desarrollo, CC0 licence). movimiento_causas: cases received, resolved and pending per chamber of the Corte Nacional de Justicia, 2012-2019. destituciones: 1,625 dismissals of judges and staff by province, year and ground, 2009-2019. consultorios: 71 free legal-aid clinics with province, canton, lawyers and cases taken in 2019. accesibilidad: 12 accessibility criteria in 569 court buildings, 2015. servidores: jurisdictional and administrative staff of the Consejo de la Judicatura, 2019. The site has not been updated since October 2019: it is a historical snapshot. Figures come from the Consejo de la Judicatura and the Corte Nacional."
       }
     ]
   }

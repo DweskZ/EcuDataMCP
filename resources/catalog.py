@@ -603,6 +603,12 @@ def _all_fuentes() -> dict:
                 "tools": ["search_funcionarios_patrimonio"],
             },
             {
+                "id": "fcd_observatorio_judicial",
+                "nombre": "Observatorio Judicial de la Fundación Ciudadanía y Desarrollo (sociedad civil: causas de la Corte Nacional, destituciones judiciales, consultorios jurídicos, accesibilidad y servidores; histórico 2009-2019, CC0)",
+                "base": "https://observatoriojudicial.ec/datos-abiertos-observatorio-judicial",
+                "tools": ["get_observatorio_judicial"],
+            },
+            {
                 "id": "nasa_power",
                 "nombre": "NASA POWER (clima diario y mensual de satélite y modelo, por cantón o coordenada)",
                 "base": "https://power.larc.nasa.gov/api/temporal",

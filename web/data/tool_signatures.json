@@ -1400,6 +1400,39 @@
       "format": "text | json"
     }
   },
+  "get_observatorio_judicial": {
+    "file": "get_observatorio_judicial.py",
+    "params": [
+      {
+        "name": "dataset",
+        "type": "observatorio_judicial_client.Dataset | None",
+        "default": "None"
+      },
+      {
+        "name": "provincia",
+        "type": "str",
+        "default": "''"
+      },
+      {
+        "name": "anio",
+        "type": "int | None",
+        "default": "None"
+      },
+      {
+        "name": "format",
+        "type": "Literal['text', 'json']",
+        "default": "'text'"
+      }
+    ],
+    "description": "Historical justice data from FCD's Observatorio Judicial (CC0, frozen in 2019): Corte Nacional caseload 2012-2019, dismissals of judges and staff 2009-2019, free legal-aid clinics, court-building accessibility, Judicatura staff. Without `dataset`, lists them.",
+    "summary": "The open-data API of the Observatorio Judicial of the Fundación Ciudadanía y Desarrollo (observatoriojudicial.ec), licence CC0. A historical snapshot: last modified in October 2019. Datasets: `movimiento_causas` (cases received, resolved and pending per chamber of the Corte Nacional de Justicia, 2012-2019), `destituciones` (dismissals of judges and judicial staff by province, year and ground, 2009-2019, with the total), `consultorios` (71 free legal-aid clinics with province, canton, lead lawyers and cases taken in 2019), `accesibilidad` (569 court buildings against 12 accessibility criteria, 2015) and `servidores` (Consejo de la Judicatura staff, 2019). For current Judicatura data, use list_catalogo(fuente=\"judicatura\").",
+    "args_doc": {
+      "dataset": "One of the five; empty lists them.",
+      "provincia": "Province filter (destituciones, consultorios).",
+      "anio": "Year filter.",
+      "format": "text | json"
+    }
+  },
   "get_organization_info": {
     "file": "get_organization_info.py",
     "params": [

@@ -55,6 +55,7 @@ from tools.get_inec_publicacion_archivos import (
 from tools.get_informe_igepn import register_get_informe_igepn_tool
 from tools.get_institucion_info import register_get_institucion_info_tool
 from tools.get_observatorio_habitat import register_get_observatorio_habitat_tool
+from tools.get_observatorio_judicial import register_get_observatorio_judicial_tool
 from tools.get_organization_info import register_get_organization_info_tool
 from tools.get_regulacion_info import register_get_regulacion_info_tool
 from tools.get_resource_info import register_get_resource_info_tool
@@ -247,6 +248,7 @@ def register_tools(mcp: MCPServer) -> None:
     register_search_proyectos_concejo_tool(mcp)
     register_get_banderas_rojas_tool(mcp)
     register_search_funcionarios_patrimonio_tool(mcp)
+    register_get_observatorio_judicial_tool(mcp)
 
     if not hide_geoblocked():
         register_search_companias_tool(mcp)
