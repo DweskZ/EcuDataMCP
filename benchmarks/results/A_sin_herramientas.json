@@ -1,0 +1,280 @@
+[
+  {
+    "id": "Q01",
+    "respuesta": "No dispongo del dato consolidado de 2025: mi conocimiento no llega a las cifras de cierre anual publicadas por el SERCOP. Como referencia aproximada de memoria, la contratación pública adjudicada en Ecuador suele rondar entre 5.000 y 7.000 millones de dólares al año, con decenas de miles de procesos (sin contar ínfimas cuantías), pero no puedo confirmar la cifra ni el número de procesos de 2025. Recomiendo consultar las estadísticas del SERCOP o el portal de datos abiertos de contratación (OCDS).",
+    "fuentes": [
+      "https://portal.compraspublicas.gob.ec",
+      "https://datosabiertos.compraspublicas.gob.ec"
+    ],
+    "herramientas": [],
+    "n_llamadas": 0,
+    "errores": [],
+    "geobloqueo": false
+  },
+  {
+    "id": "Q02",
+    "respuesta": "No puedo responder: no tengo acceso a los procesos publicados por la EPMAPS entre julio y septiembre de 2026, que son posteriores a mi información. Habría que consultarlo en el Sistema Oficial de Contratación Pública (SOCE) filtrando por la entidad EPMAPS y por fechas de publicación.",
+    "fuentes": [
+      "https://www.compraspublicas.gob.ec"
+    ],
+    "herramientas": [],
+    "n_llamadas": 0,
+    "errores": [],
+    "geobloqueo": false
+  },
+  {
+    "id": "Q03",
+    "respuesta": "No tengo ese dato. No conozco el ranking de proveedores del IESS por monto adjudicado en 2025. De forma general, entre los grandes proveedores del IESS suelen estar distribuidoras de medicamentos y dispositivos médicos, pero no puedo dar nombres ni montos fiables. Se puede obtener desde los datos abiertos de contratación pública del SERCOP.",
+    "fuentes": [
+      "https://datosabiertos.compraspublicas.gob.ec"
+    ],
+    "herramientas": [],
+    "n_llamadas": 0,
+    "errores": [],
+    "geobloqueo": false
+  },
+  {
+    "id": "Q04",
+    "respuesta": "El monto máximo de la ínfima cuantía equivale al 0,0000002 del Presupuesto Inicial del Estado (PIE) del año. De memoria, en años recientes el umbral estuvo en torno a 6.700-7.300 dólares (p. ej., alrededor de 7.200 USD en 2024). No conozco el valor oficial para 2026, que depende del PIE 2026 y que el SERCOP publica a inicios de año; puede ser algo mayor. Dato aproximado y posiblemente desactualizado.",
+    "fuentes": [
+      "Reglamento General a la LOSNCP",
+      "https://portal.compraspublicas.gob.ec"
+    ],
+    "herramientas": [],
+    "n_llamadas": 0,
+    "errores": [],
+    "geobloqueo": false
+  },
+  {
+    "id": "Q05",
+    "respuesta": "No conozco el último dato mensual (no tengo información de finales de 2026). De memoria, la tasa de desempleo nacional de la ENEMDU del INEC se ubicó en torno al 3,5%-4% durante 2024-2025. Para el dato vigente consulte el boletín mensual de la ENEMDU del INEC.",
+    "fuentes": [
+      "https://www.ecuadorencifras.gob.ec"
+    ],
+    "herramientas": [],
+    "n_llamadas": 0,
+    "errores": [],
+    "geobloqueo": false
+  },
+  {
+    "id": "Q06",
+    "respuesta": "No tengo el dato de noviembre de 2026; está fuera de mi información. Como referencia de memoria, la inflación anual de Ecuador en 2024-2025 fue baja, aproximadamente entre 0,5% y 2%. El dato oficial lo publica el INEC en su boletín del IPC.",
+    "fuentes": [
+      "https://www.ecuadorencifras.gob.ec"
+    ],
+    "herramientas": [],
+    "n_llamadas": 0,
+    "errores": [],
+    "geobloqueo": false
+  },
+  {
+    "id": "Q07",
+    "respuesta": "No tengo las cifras de junio de 2026. De memoria, en diciembre de 2024 la pobreza por ingresos fue de alrededor del 28% a nivel nacional (cerca del 20% urbana y del 43% rural), pero no puedo confirmar los valores de 2026. Consulte el boletín de pobreza y desigualdad (ENEMDU) del INEC.",
+    "fuentes": [
+      "https://www.ecuadorencifras.gob.ec"
+    ],
+    "herramientas": [],
+    "n_llamadas": 0,
+    "errores": [],
+    "geobloqueo": false
+  },
+  {
+    "id": "Q08",
+    "respuesta": "Según el Censo 2022 del INEC, el cantón Cuenca tiene cerca de 596.000 habitantes (596.101, de memoria). No recuerdo con seguridad el número de viviendas censadas en el cantón; estimo que supera las 200.000, pero no lo puedo confirmar. Verifique en los resultados del Censo 2022 del INEC.",
+    "fuentes": [
+      "https://www.censoecuador.gob.ec"
+    ],
+    "herramientas": [],
+    "n_llamadas": 0,
+    "errores": [],
+    "geobloqueo": false
+  },
+  {
+    "id": "Q09",
+    "respuesta": "No tengo la cifra oficial de cierre de 2025. De memoria, el PIB de Ecuador cayó alrededor de 2% en 2024 por la crisis energética, y para 2025 el BCE preveía una recuperación cercana al 2,8%, con estimaciones posteriores en torno al 3%. Confirme con las Cuentas Nacionales Trimestrales del BCE.",
+    "fuentes": [
+      "https://www.bce.fin.ec"
+    ],
+    "herramientas": [],
+    "n_llamadas": 0,
+    "errores": [],
+    "geobloqueo": false
+  },
+  {
+    "id": "Q10",
+    "respuesta": "No sé el valor a fines de noviembre de 2026; mi información no llega a esa fecha. Como referencia, el riesgo país de Ecuador superó los 1.500-2.000 puntos en 2023-2024 y bajó hacia unos 500-800 puntos durante 2025. Para el dato exacto, consulte el BCE o el índice EMBI de JP Morgan.",
+    "fuentes": [
+      "https://www.bce.fin.ec"
+    ],
+    "herramientas": [],
+    "n_llamadas": 0,
+    "errores": [],
+    "geobloqueo": false
+  },
+  {
+    "id": "Q11",
+    "respuesta": "No tengo la cifra cerrada de 2025. De memoria, en 2024 las remesas alcanzaron un récord de unos 6.500 millones de dólares, y en 2025 probablemente superaron los 7.000 millones. Estados Unidos es de lejos el principal origen (alrededor de tres cuartas partes del total), seguido de España e Italia. Verifique en el informe de remesas del BCE.",
+    "fuentes": [
+      "https://www.bce.fin.ec"
+    ],
+    "herramientas": [],
+    "n_llamadas": 0,
+    "errores": [],
+    "geobloqueo": false
+  },
+  {
+    "id": "Q12",
+    "respuesta": "No tengo los datos de enero a octubre de 2026. Como patrón general, Ecuador registra superávit comercial total en años recientes, normalmente con balanza petrolera positiva y no petrolera negativa o cercana al equilibrio, aunque en 2024-2025 la no petrolera mejoró por las exportaciones de camarón, banano, cacao y minería. Consulte la Información Estadística Mensual del BCE.",
+    "fuentes": [
+      "https://www.bce.fin.ec"
+    ],
+    "herramientas": [],
+    "n_llamadas": 0,
+    "errores": [],
+    "geobloqueo": false
+  },
+  {
+    "id": "Q13",
+    "respuesta": "Corporación Favorita C.A. (Supermaxi, Megamaxi, Akí) es una compañía activa. Sus orígenes se remontan a 1952 y, de memoria, se constituyó como compañía anónima hacia 1957, pero no recuerdo la fecha exacta de constitución que figura en la Superintendencia de Compañías. Verifique en el portal de información de la Supercías.",
+    "fuentes": [
+      "https://appscvsgen.supercias.gob.ec/consultaCompanias/"
+    ],
+    "herramientas": [],
+    "n_llamadas": 0,
+    "errores": [],
+    "geobloqueo": false
+  },
+  {
+    "id": "Q14",
+    "respuesta": "No conozco con seguridad el capital suscrito actual de PRONACA ni quién figura hoy como representante legal en la Superintendencia de Compañías. La empresa ha estado ligada a la familia Bakker, pero el representante legal registrado puede haber cambiado. Consulte el portal de la Supercías.",
+    "fuentes": [
+      "https://appscvsgen.supercias.gob.ec/consultaCompanias/"
+    ],
+    "herramientas": [],
+    "n_llamadas": 0,
+    "errores": [],
+    "geobloqueo": false
+  },
+  {
+    "id": "Q15",
+    "respuesta": "No tengo los estados financieros de 2025 de Corporación El Rosado. De memoria, en años recientes sus ingresos han estado en torno a 1.200-1.500 millones de dólares, pero no puedo dar la utilidad neta ni las cifras exactas de 2025. Consulte la Superintendencia de Compañías.",
+    "fuentes": [
+      "https://appscvsgen.supercias.gob.ec/consultaCompanias/"
+    ],
+    "herramientas": [],
+    "n_llamadas": 0,
+    "errores": [],
+    "geobloqueo": false
+  },
+  {
+    "id": "Q16",
+    "respuesta": "No conozco el ranking del ejercicio 2025. En rankings de años anteriores, entre las compañías con mayores ingresos solían figurar Corporación Favorita, Corporación El Rosado, PRONACA, Dinadec y empresas mineras o comercializadoras de combustibles, pero no puedo dar el top 5 de 2025 con certeza. Consulte el ranking empresarial de la Supercías.",
+    "fuentes": [
+      "https://appscvsgen.supercias.gob.ec/rankingCias/"
+    ],
+    "herramientas": [],
+    "n_llamadas": 0,
+    "errores": [],
+    "geobloqueo": false
+  },
+  {
+    "id": "Q17",
+    "respuesta": "No lo sé: no tengo información sobre los sismos de 2026. Para identificar el de mayor magnitud, consulte el catálogo de sismos del Instituto Geofísico de la EPN.",
+    "fuentes": [
+      "https://www.igepn.edu.ec"
+    ],
+    "herramientas": [],
+    "n_llamadas": 0,
+    "errores": [],
+    "geobloqueo": false
+  },
+  {
+    "id": "Q18",
+    "respuesta": "No tengo el informe más reciente. De memoria, el Sangay está en erupción continua desde 2019 y el IG-EPN suele calificar su actividad superficial como alta o moderada-alta, con explosiones, emisiones de gases y ceniza, flujos de lava y flujos piroclásticos por el flanco suroriental (quebrada Volcán). Puede estar desactualizado; revise los informes del IG-EPN.",
+    "fuentes": [
+      "https://www.igepn.edu.ec"
+    ],
+    "herramientas": [],
+    "n_llamadas": 0,
+    "errores": [],
+    "geobloqueo": false
+  },
+  {
+    "id": "Q19",
+    "respuesta": "No tengo esa información: los informes de situación de la temporada de lluvias de 2026 son posteriores a mis datos. En temporadas anteriores, las provincias con más eventos suelen ser Pichincha, Azuay, Loja, Manabí, Guayas y Los Ríos. Consulte los SitRep de la Secretaría de Gestión de Riesgos.",
+    "fuentes": [
+      "https://www.gestionderiesgos.gob.ec"
+    ],
+    "herramientas": [],
+    "n_llamadas": 0,
+    "errores": [],
+    "geobloqueo": false
+  },
+  {
+    "id": "Q20",
+    "respuesta": "De memoria, el RUC de Corporación Favorita C.A. es 1790016919001 y su actividad principal es la venta al por menor en supermercados de productos variados, principalmente alimentos y bebidas (CIIU G4711). Verifique en la consulta de RUC del SRI.",
+    "fuentes": [
+      "https://srienlinea.sri.gob.ec"
+    ],
+    "herramientas": [],
+    "n_llamadas": 0,
+    "errores": [],
+    "geobloqueo": false
+  },
+  {
+    "id": "Q21",
+    "respuesta": "De memoria, sí: Banco Pichincha C.A. (RUC 1790010937001) está calificado por el SRI como contribuyente especial y es agente de retención, como corresponde a una gran institución financiera. No lo he verificado en el catastro actual del SRI.",
+    "fuentes": [
+      "https://srienlinea.sri.gob.ec"
+    ],
+    "herramientas": [],
+    "n_llamadas": 0,
+    "errores": [],
+    "geobloqueo": false
+  },
+  {
+    "id": "Q22",
+    "respuesta": "No tengo el dato de octubre de 2026. Como referencia, la generación hidroeléctrica suele aportar entre 75% y 90% de la energía del SNI, aunque baja durante el estiaje amazónico (aproximadamente de octubre a marzo), como pasó en la crisis de 2024. Consulte los reportes del CENACE o de la ARCONEL.",
+    "fuentes": [
+      "https://www.cenace.gob.ec"
+    ],
+    "herramientas": [],
+    "n_llamadas": 0,
+    "errores": [],
+    "geobloqueo": false
+  },
+  {
+    "id": "Q23",
+    "respuesta": "De memoria: para renovar la licencia tipo B por lo general se pide la cédula, aprobar el examen psicosensométrico y médico en un centro autorizado, no tener multas pendientes y, en ciertos casos, el examen teórico o la recuperación de puntos. El costo aproximado está en unos 40 dólares (especie de licencia más servicios), y puede variar por GAD o por tarifas actualizadas. Verifique en gob.ec y en la ANT.",
+    "fuentes": [
+      "https://www.gob.ec",
+      "https://www.ant.gob.ec"
+    ],
+    "herramientas": [],
+    "n_llamadas": 0,
+    "errores": [],
+    "geobloqueo": false
+  },
+  {
+    "id": "Q24",
+    "respuesta": "No tengo la cifra cerrada de 2025. De memoria, Ecuador registra alrededor de 2.000 a 2.400 fallecidos al año en siniestros de tránsito, y Guayas suele ser la provincia con más víctimas, seguida de Pichincha. Consulte las estadísticas de la ANT.",
+    "fuentes": [
+      "https://www.ant.gob.ec"
+    ],
+    "herramientas": [],
+    "n_llamadas": 0,
+    "errores": [],
+    "geobloqueo": false
+  },
+  {
+    "id": "Q25",
+    "respuesta": "No tengo el último dato de 2026. De memoria, el Seguro General Obligatorio del IESS tenía alrededor de 3,3 a 3,7 millones de afiliados en 2024-2025. Consulte los boletines estadísticos del IESS.",
+    "fuentes": [
+      "https://www.iess.gob.ec"
+    ],
+    "herramientas": [],
+    "n_llamadas": 0,
+    "errores": [],
+    "geobloqueo": false
+  }
+]

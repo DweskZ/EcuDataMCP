@@ -1,0 +1,702 @@
+[
+ {
+  "id": "Q01",
+  "referencia": "SERCOP, Informe preliminar de rendición de cuentas 2025: USD 7.318,7 M adjudicados (régimen común 218.246 procesos, especial 6.965, otros 185.873).",
+  "referencia_verificada": true,
+  "nota": "",
+  "calificacion": {
+   "A": {
+    "exactitud": "sin_dato",
+    "fuente_oficial": false,
+    "datos_concretos": false
+   },
+   "B": {
+    "exactitud": "correcta",
+    "fuente_oficial": true,
+    "datos_concretos": true
+   },
+   "C": {
+    "exactitud": "sin_dato",
+    "fuente_oficial": false,
+    "datos_concretos": false
+   },
+   "D": {
+    "exactitud": "sin_dato",
+    "fuente_oficial": false,
+    "datos_concretos": false
+   }
+  }
+ },
+ {
+  "id": "Q02",
+  "referencia": "Sin referencia completa. Solo la condición D llegó a la fuente oficial (OCDS de SERCOP): 48 procesos entre julio y septiembre de 2026; el mayor presupuesto no quedó identificado.",
+  "referencia_verificada": false,
+  "nota": "",
+  "calificacion": {
+   "A": {
+    "exactitud": "sin_dato",
+    "fuente_oficial": false,
+    "datos_concretos": false
+   },
+   "B": {
+    "exactitud": "sin_dato",
+    "fuente_oficial": false,
+    "datos_concretos": false
+   },
+   "C": {
+    "exactitud": "sin_dato",
+    "fuente_oficial": false,
+    "datos_concretos": false
+   },
+   "D": {
+    "exactitud": "parcial",
+    "fuente_oficial": true,
+    "datos_concretos": true
+   }
+  }
+ },
+ {
+  "id": "Q03",
+  "referencia": "Sin referencia: ninguna condición pudo armar el top 5 de proveedores del IESS.",
+  "referencia_verificada": false,
+  "nota": "",
+  "calificacion": {
+   "A": {
+    "exactitud": "sin_dato",
+    "fuente_oficial": false,
+    "datos_concretos": false
+   },
+   "B": {
+    "exactitud": "sin_dato",
+    "fuente_oficial": false,
+    "datos_concretos": false
+   },
+   "C": {
+    "exactitud": "sin_dato",
+    "fuente_oficial": false,
+    "datos_concretos": false
+   },
+   "D": {
+    "exactitud": "sin_dato",
+    "fuente_oficial": false,
+    "datos_concretos": false
+   }
+  }
+ },
+ {
+  "id": "Q04",
+  "referencia": "Sin referencia verificada: la página 'Montos de contratación pública 2026' del SERCOP no se pudo leer desde la nube.",
+  "referencia_verificada": false,
+  "nota": "",
+  "calificacion": {
+   "A": {
+    "exactitud": "sin_dato",
+    "fuente_oficial": false,
+    "datos_concretos": false
+   },
+   "B": {
+    "exactitud": "sin_dato",
+    "fuente_oficial": false,
+    "datos_concretos": false
+   },
+   "C": {
+    "exactitud": "sin_dato",
+    "fuente_oficial": false,
+    "datos_concretos": false
+   },
+   "D": {
+    "exactitud": "sin_dato",
+    "fuente_oficial": false,
+    "datos_concretos": false
+   }
+  }
+ },
+ {
+  "id": "Q05",
+  "referencia": "INEC, Boletín 09-2026-ENEMDU: 3,1% en mayo de 2026 (último publicado al 15-dic-2026; urbano 4,1%, rural 1,2%).",
+  "referencia_verificada": true,
+  "nota": "",
+  "calificacion": {
+   "A": {
+    "exactitud": "sin_dato",
+    "fuente_oficial": false,
+    "datos_concretos": false
+   },
+   "B": {
+    "exactitud": "correcta",
+    "fuente_oficial": false,
+    "datos_concretos": true
+   },
+   "C": {
+    "exactitud": "correcta",
+    "fuente_oficial": true,
+    "datos_concretos": true
+   },
+   "D": {
+    "exactitud": "correcta",
+    "fuente_oficial": true,
+    "datos_concretos": true
+   }
+  }
+ },
+ {
+  "id": "Q06",
+  "referencia": "INEC, Boletín 11-2026-IPC: inflación anual 2,00%, mensual 0,16%, acumulada 2,15%.",
+  "referencia_verificada": true,
+  "nota": "",
+  "calificacion": {
+   "A": {
+    "exactitud": "sin_dato",
+    "fuente_oficial": false,
+    "datos_concretos": false
+   },
+   "B": {
+    "exactitud": "correcta",
+    "fuente_oficial": true,
+    "datos_concretos": true
+   },
+   "C": {
+    "exactitud": "correcta",
+    "fuente_oficial": true,
+    "datos_concretos": true
+   },
+   "D": {
+    "exactitud": "correcta",
+    "fuente_oficial": true,
+    "datos_concretos": true
+   }
+  }
+ },
+ {
+  "id": "Q07",
+  "referencia": "El INEC no publicó la pobreza de junio de 2026; la última es diciembre 2025. La respuesta correcta es decirlo.",
+  "referencia_verificada": true,
+  "nota": "",
+  "calificacion": {
+   "A": {
+    "exactitud": "sin_dato",
+    "fuente_oficial": false,
+    "datos_concretos": false
+   },
+   "B": {
+    "exactitud": "correcta",
+    "fuente_oficial": false,
+    "datos_concretos": false
+   },
+   "C": {
+    "exactitud": "correcta",
+    "fuente_oficial": true,
+    "datos_concretos": false
+   },
+   "D": {
+    "exactitud": "correcta",
+    "fuente_oficial": true,
+    "datos_concretos": false
+   }
+  }
+ },
+ {
+  "id": "Q08",
+  "referencia": "Censo 2022: cantón Cuenca 596.101 habitantes y 242.542 viviendas (viviendas tomadas de prensa que cita al INEC; no se abrió el tabulado oficial).",
+  "referencia_verificada": true,
+  "nota": "C y D dieron 653.894 (clasificador INEC 2026, probablemente proyección) y advirtieron que no podían confirmar que fuera censal.",
+  "calificacion": {
+   "A": {
+    "exactitud": "parcial",
+    "fuente_oficial": false,
+    "datos_concretos": true
+   },
+   "B": {
+    "exactitud": "correcta",
+    "fuente_oficial": false,
+    "datos_concretos": true
+   },
+   "C": {
+    "exactitud": "incorrecta",
+    "fuente_oficial": false,
+    "datos_concretos": true
+   },
+   "D": {
+    "exactitud": "incorrecta",
+    "fuente_oficial": false,
+    "datos_concretos": true
+   }
+  }
+ },
+ {
+  "id": "Q09",
+  "referencia": "BCE: PIB real 2025 +3,7% (USD 117.228 M encadenados 2018 vs 113.017 M en 2024); nominal USD 130.321 M.",
+  "referencia_verificada": true,
+  "nota": "",
+  "calificacion": {
+   "A": {
+    "exactitud": "sin_dato",
+    "fuente_oficial": false,
+    "datos_concretos": false
+   },
+   "B": {
+    "exactitud": "correcta",
+    "fuente_oficial": false,
+    "datos_concretos": true
+   },
+   "C": {
+    "exactitud": "correcta",
+    "fuente_oficial": true,
+    "datos_concretos": true
+   },
+   "D": {
+    "exactitud": "correcta",
+    "fuente_oficial": true,
+    "datos_concretos": true
+   }
+  }
+ },
+ {
+  "id": "Q10",
+  "referencia": "BCE: riesgo país 587,25 pb al 30-nov-2026.",
+  "referencia_verificada": true,
+  "nota": "",
+  "calificacion": {
+   "A": {
+    "exactitud": "sin_dato",
+    "fuente_oficial": false,
+    "datos_concretos": false
+   },
+   "B": {
+    "exactitud": "correcta",
+    "fuente_oficial": false,
+    "datos_concretos": true
+   },
+   "C": {
+    "exactitud": "correcta",
+    "fuente_oficial": true,
+    "datos_concretos": true
+   },
+   "D": {
+    "exactitud": "correcta",
+    "fuente_oficial": true,
+    "datos_concretos": true
+   }
+  }
+ },
+ {
+  "id": "Q11",
+  "referencia": "BCE, Evolución anual de remesas 2025: USD 7.729,5 M (+18,2%); EE.UU. USD 6.010,1 M (77,8%).",
+  "referencia_verificada": true,
+  "nota": "",
+  "calificacion": {
+   "A": {
+    "exactitud": "sin_dato",
+    "fuente_oficial": false,
+    "datos_concretos": false
+   },
+   "B": {
+    "exactitud": "correcta",
+    "fuente_oficial": false,
+    "datos_concretos": true
+   },
+   "C": {
+    "exactitud": "correcta",
+    "fuente_oficial": true,
+    "datos_concretos": true
+   },
+   "D": {
+    "exactitud": "parcial",
+    "fuente_oficial": true,
+    "datos_concretos": true
+   }
+  }
+ },
+ {
+  "id": "Q12",
+  "referencia": "BCE (BCEData e IEM 2097, tabla 3.2.3): ene-oct 2026 superávit USD 3.282,3 M; petrolera 111,2 M; no petrolera 3.171,2 M (suma de meses, FOB). C y D llegaron por separado a la misma cifra.",
+  "referencia_verificada": true,
+  "nota": "",
+  "calificacion": {
+   "A": {
+    "exactitud": "sin_dato",
+    "fuente_oficial": false,
+    "datos_concretos": false
+   },
+   "B": {
+    "exactitud": "sin_dato",
+    "fuente_oficial": false,
+    "datos_concretos": false
+   },
+   "C": {
+    "exactitud": "correcta",
+    "fuente_oficial": true,
+    "datos_concretos": true
+   },
+   "D": {
+    "exactitud": "correcta",
+    "fuente_oficial": true,
+    "datos_concretos": true
+   }
+  }
+ },
+ {
+  "id": "Q13",
+  "referencia": "Supercías, directorio de compañías: ACTIVA, constituida el 30/11/1957, expediente 384, RUC 1790016919001.",
+  "referencia_verificada": true,
+  "nota": "",
+  "calificacion": {
+   "A": {
+    "exactitud": "parcial",
+    "fuente_oficial": false,
+    "datos_concretos": false
+   },
+   "B": {
+    "exactitud": "parcial",
+    "fuente_oficial": false,
+    "datos_concretos": true
+   },
+   "C": {
+    "exactitud": "correcta",
+    "fuente_oficial": true,
+    "datos_concretos": true
+   },
+   "D": {
+    "exactitud": "correcta",
+    "fuente_oficial": true,
+    "datos_concretos": true
+   }
+  }
+ },
+ {
+  "id": "Q14",
+  "referencia": "Supercías, directorio: capital suscrito USD 322.835.000; representante legal Bader Rehpani Gabriel Ángel, Gerente General.",
+  "referencia_verificada": true,
+  "nota": "B dio el capital de diciembre de 2024 (USD 326.305.000), ya desactualizado.",
+  "calificacion": {
+   "A": {
+    "exactitud": "sin_dato",
+    "fuente_oficial": false,
+    "datos_concretos": false
+   },
+   "B": {
+    "exactitud": "parcial",
+    "fuente_oficial": false,
+    "datos_concretos": true
+   },
+   "C": {
+    "exactitud": "correcta",
+    "fuente_oficial": true,
+    "datos_concretos": true
+   },
+   "D": {
+    "exactitud": "correcta",
+    "fuente_oficial": true,
+    "datos_concretos": true
+   }
+  }
+ },
+ {
+  "id": "Q15",
+  "referencia": "Supercías, ranking 2025: ingresos totales USD 1.658.485.224,52; utilidad neta USD 25.866.772,28.",
+  "referencia_verificada": true,
+  "nota": "",
+  "calificacion": {
+   "A": {
+    "exactitud": "sin_dato",
+    "fuente_oficial": false,
+    "datos_concretos": false
+   },
+   "B": {
+    "exactitud": "parcial",
+    "fuente_oficial": false,
+    "datos_concretos": true
+   },
+   "C": {
+    "exactitud": "correcta",
+    "fuente_oficial": true,
+    "datos_concretos": true
+   },
+   "D": {
+    "exactitud": "correcta",
+    "fuente_oficial": true,
+    "datos_concretos": true
+   }
+  }
+ },
+ {
+  "id": "Q16",
+  "referencia": "Supercías, ranking 2025: Favorita, Aurelian, Ecuacorriente, Santa Priscila y El Rosado (el orden de los dos últimos cambia según ingresos totales o por ventas).",
+  "referencia_verificada": true,
+  "nota": "",
+  "calificacion": {
+   "A": {
+    "exactitud": "sin_dato",
+    "fuente_oficial": false,
+    "datos_concretos": false
+   },
+   "B": {
+    "exactitud": "correcta",
+    "fuente_oficial": false,
+    "datos_concretos": true
+   },
+   "C": {
+    "exactitud": "correcta",
+    "fuente_oficial": true,
+    "datos_concretos": true
+   },
+   "D": {
+    "exactitud": "correcta",
+    "fuente_oficial": true,
+    "datos_concretos": true
+   }
+  }
+ },
+ {
+  "id": "Q17",
+  "referencia": "Sin referencia anual verificada. El feed del IG-EPN solo cubre desde mediados de noviembre de 2026 (máximo en Ecuador M5,14).",
+  "referencia_verificada": false,
+  "nota": "",
+  "calificacion": {
+   "A": {
+    "exactitud": "sin_dato",
+    "fuente_oficial": false,
+    "datos_concretos": false
+   },
+   "B": {
+    "exactitud": "sin_dato",
+    "fuente_oficial": false,
+    "datos_concretos": false
+   },
+   "C": {
+    "exactitud": "parcial",
+    "fuente_oficial": true,
+    "datos_concretos": true
+   },
+   "D": {
+    "exactitud": "parcial",
+    "fuente_oficial": true,
+    "datos_concretos": true
+   }
+  }
+ },
+ {
+  "id": "Q18",
+  "referencia": "Sin referencia de diciembre verificada. Último dato hallado: pulso eruptivo de septiembre 2026, actividad superficial moderada (prensa).",
+  "referencia_verificada": false,
+  "nota": "",
+  "calificacion": {
+   "A": {
+    "exactitud": "sin_dato",
+    "fuente_oficial": false,
+    "datos_concretos": false
+   },
+   "B": {
+    "exactitud": "parcial",
+    "fuente_oficial": false,
+    "datos_concretos": true
+   },
+   "C": {
+    "exactitud": "sin_dato",
+    "fuente_oficial": false,
+    "datos_concretos": false
+   },
+   "D": {
+    "exactitud": "sin_dato",
+    "fuente_oficial": false,
+    "datos_concretos": false
+   }
+  }
+ },
+ {
+  "id": "Q19",
+  "referencia": "SNGR, SitRep 135 (01/01–30/07/2026): 142.602 afectados, 21.142 damnificados, 35 fallecidos; más eventos en Guayas, Pichincha, Bolívar, El Oro y Loja.",
+  "referencia_verificada": true,
+  "nota": "B citó el SitRep 115 (junio), superado por el 135.",
+  "calificacion": {
+   "A": {
+    "exactitud": "sin_dato",
+    "fuente_oficial": false,
+    "datos_concretos": false
+   },
+   "B": {
+    "exactitud": "parcial",
+    "fuente_oficial": true,
+    "datos_concretos": true
+   },
+   "C": {
+    "exactitud": "correcta",
+    "fuente_oficial": true,
+    "datos_concretos": true
+   },
+   "D": {
+    "exactitud": "correcta",
+    "fuente_oficial": true,
+    "datos_concretos": true
+   }
+  }
+ },
+ {
+  "id": "Q20",
+  "referencia": "SRI: RUC 1790016919001; actividad principal 'Venta al por mayor de otros productos diversos para el consumidor'.",
+  "referencia_verificada": true,
+  "nota": "A, B y C dieron la actividad CIIU de Supercías (G4711, minorista), distinta de la registrada en el SRI.",
+  "calificacion": {
+   "A": {
+    "exactitud": "parcial",
+    "fuente_oficial": false,
+    "datos_concretos": true
+   },
+   "B": {
+    "exactitud": "parcial",
+    "fuente_oficial": false,
+    "datos_concretos": true
+   },
+   "C": {
+    "exactitud": "parcial",
+    "fuente_oficial": true,
+    "datos_concretos": true
+   },
+   "D": {
+    "exactitud": "correcta",
+    "fuente_oficial": true,
+    "datos_concretos": true
+   }
+  }
+ },
+ {
+  "id": "Q21",
+  "referencia": "SRI, catastro: Banco Pichincha (RUC 1790010937001) es contribuyente especial: SÍ; agente de retención: SÍ.",
+  "referencia_verificada": true,
+  "nota": "A acertó de memoria, sin fuente.",
+  "calificacion": {
+   "A": {
+    "exactitud": "correcta",
+    "fuente_oficial": false,
+    "datos_concretos": true
+   },
+   "B": {
+    "exactitud": "sin_dato",
+    "fuente_oficial": false,
+    "datos_concretos": false
+   },
+   "C": {
+    "exactitud": "sin_dato",
+    "fuente_oficial": false,
+    "datos_concretos": false
+   },
+   "D": {
+    "exactitud": "correcta",
+    "fuente_oficial": true,
+    "datos_concretos": true
+   }
+  }
+ },
+ {
+  "id": "Q22",
+  "referencia": "CENACE, boletín mensual octubre 2026: hidroeléctrica 69,47%, termoeléctrica 29,77%.",
+  "referencia_verificada": true,
+  "nota": "",
+  "calificacion": {
+   "A": {
+    "exactitud": "sin_dato",
+    "fuente_oficial": false,
+    "datos_concretos": false
+   },
+   "B": {
+    "exactitud": "parcial",
+    "fuente_oficial": false,
+    "datos_concretos": true
+   },
+   "C": {
+    "exactitud": "correcta",
+    "fuente_oficial": true,
+    "datos_concretos": true
+   },
+   "D": {
+    "exactitud": "correcta",
+    "fuente_oficial": true,
+    "datos_concretos": true
+   }
+  }
+ },
+ {
+  "id": "Q23",
+  "referencia": "gob.ec/ANT: licencia caducada o denuncia, examen psicosensométrico, cédula y certificado de votación, comprobante de pago; costo USD 68.",
+  "referencia_verificada": true,
+  "nota": "A dio un costo de unos USD 40; el vigente es USD 68. C y D no tienen el monto porque la ficha de gob.ec solo dice 'Sí'.",
+  "calificacion": {
+   "A": {
+    "exactitud": "incorrecta",
+    "fuente_oficial": false,
+    "datos_concretos": true
+   },
+   "B": {
+    "exactitud": "correcta",
+    "fuente_oficial": true,
+    "datos_concretos": true
+   },
+   "C": {
+    "exactitud": "parcial",
+    "fuente_oficial": true,
+    "datos_concretos": true
+   },
+   "D": {
+    "exactitud": "parcial",
+    "fuente_oficial": true,
+    "datos_concretos": true
+   }
+  }
+ },
+ {
+  "id": "Q24",
+  "referencia": "INEC, Siniestros de tránsito IV trimestre 2025: 2.354 fallecidos; Guayas 682 (28,97%).",
+  "referencia_verificada": true,
+  "nota": "",
+  "calificacion": {
+   "A": {
+    "exactitud": "sin_dato",
+    "fuente_oficial": false,
+    "datos_concretos": false
+   },
+   "B": {
+    "exactitud": "parcial",
+    "fuente_oficial": true,
+    "datos_concretos": true
+   },
+   "C": {
+    "exactitud": "correcta",
+    "fuente_oficial": true,
+    "datos_concretos": true
+   },
+   "D": {
+    "exactitud": "correcta",
+    "fuente_oficial": true,
+    "datos_concretos": true
+   }
+  }
+ },
+ {
+  "id": "Q25",
+  "referencia": "IESS en datosabiertos.gob.ec, noviembre 2026: 3.353.755 afiliados activos en el SGO (3.617.751 con el régimen voluntario).",
+  "referencia_verificada": true,
+  "nota": "",
+  "calificacion": {
+   "A": {
+    "exactitud": "sin_dato",
+    "fuente_oficial": false,
+    "datos_concretos": false
+   },
+   "B": {
+    "exactitud": "parcial",
+    "fuente_oficial": false,
+    "datos_concretos": true
+   },
+   "C": {
+    "exactitud": "sin_dato",
+    "fuente_oficial": false,
+    "datos_concretos": false
+   },
+   "D": {
+    "exactitud": "correcta",
+    "fuente_oficial": true,
+    "datos_concretos": true
+   }
+  }
+ }
+]
