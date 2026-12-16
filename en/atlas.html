@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Reference – EcuDataMCP</title>
-<meta name="description" content="EcuDataMCP&#39;s 92 tools, with a full description and a direct link to each one.">
+<meta name="description" content="EcuDataMCP&#39;s 98 tools, with a full description and a direct link to each one.">
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
 <link rel="canonical" href="https://dweskz.github.io/EcuDataMCP/en/atlas.html">
 <link rel="alternate" hreflang="es" href="https://dweskz.github.io/EcuDataMCP/atlas.html">
 <link rel="alternate" hreflang="en" href="https://dweskz.github.io/EcuDataMCP/en/atlas.html">
 <link rel="alternate" hreflang="x-default" href="https://dweskz.github.io/EcuDataMCP/atlas.html">
 <meta property="og:title" content="Reference – EcuDataMCP">
-<meta property="og:description" content="EcuDataMCP&#39;s 92 tools, with a full description and a direct link to each one.">
+<meta property="og:description" content="EcuDataMCP&#39;s 98 tools, with a full description and a direct link to each one.">
 <meta property="og:url" content="https://dweskz.github.io/EcuDataMCP/en/atlas.html">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="en_US">
@@ -76,13 +76,13 @@
 <section class="landing hero">
 <div class="container-page">
 <p class="kicker">Reference</p>
-<h1>All <span class="accent">92 tools</span>, one by one.</h1>
+<h1>All <span class="accent">98 tools</span>, one by one.</h1>
 <p class="hero-sub">Find a tool by name, source, or task. Open only the group and detail you need.</p>
 <div class="atlas-filter-wrap">
 <input type="text" id="atlas-filter" class="atlas-filter" placeholder="Filter by name or keyword…" autocomplete="off">
 </div>
 <div class="atlas-toolbar" aria-live="polite">
-<p id="atlas-result-count">92 tools · open a group to see its details.</p>
+<p id="atlas-result-count">98 tools · open a group to see its details.</p>
 <div class="atlas-actions">
 <button type="button" data-atlas-action="open">Expand groups</button>
 <button type="button" data-atlas-action="close">Collapse groups</button>
@@ -2766,6 +2766,212 @@
 </div>
 </details>
 
+<details class="atlas-category">
+<summary class="atlas-category-summary">
+<span class="atlas-category-title">Civil society: Fundación Ciudadanía y Desarrollo (FCD)<span class="tag">6</span></span>
+<span class="atlas-category-action">Show</span>
+</summary>
+<div class="atlas-category-tools">
+
+<details class="atlas-tool" id="tool-search_votaciones_asamblea" data-search="search_votaciones_asamblea plenary votes of the asamblea nacional since may 2025, from fcd's observatorio legislativo (civil society): search by text, year, topic or outcome; with `votacion_id`, each legislator's vote and the count by party. plenary votes of the asamblea nacional in the 2025-2029 period (405 from 2025-05-14 to 2026-05-21, checked 2026-12-15) as recorded by the fundación ciudadanía y desarrollo's observatorio legislativo. this is civil-society data: fcd transcribes the votes and the primary source is the asamblea's voting system. without `votacion_id` it searches the votes, newest first, with date, session, number, short name, motion text, type, topic, subtopic, categories, outcome and link; `estado` (aprobado/rechazado) is filled in for fewer than half. with `votacion_id` it returns that vote's 151 rows: legislator, party, vote (si, no, ab abstention, bl blank, au absent) and whether the alternate voted, plus totals by vote and by party. query text in the motion, short name or session, e.g. presupuesto. anio year of the vote. tema type, topic, subtopic or category, e.g. proyecto de ley. estado aprobado or rechazado (only where fcd filled it in). votacion_id id of one vote: returns each legislator's vote. limit votes per page (max 100). offset votes to skip. format text | json">
+<summary class="atlas-tool-summary">
+<code class="atlas-tool-name">search_votaciones_asamblea</code>
+<span class="atlas-tool-desc">Plenary votes of the Asamblea Nacional since May 2025, from FCD&#39;s Observatorio Legislativo (civil society): search by text, year, topic or outcome; with `votacion_id`, each legislator&#39;s vote and the count by party.</span>
+</summary>
+<div class="atlas-tool-body">
+<p class="atlas-tool-long">Plenary votes of the Asamblea Nacional in the 2025-2029 period (405 from 2025-05-14 to 2026-05-21, checked 2026-12-15) as recorded by the Fundación Ciudadanía y Desarrollo&#39;s Observatorio Legislativo. This is civil-society data: FCD transcribes the votes and the primary source is the Asamblea&#39;s voting system. Without `votacion_id` it searches the votes, newest first, with date, session, number, short name, motion text, type, topic, subtopic, categories, outcome and link; `estado` (Aprobado/Rechazado) is filled in for fewer than half. With `votacion_id` it returns that vote&#39;s 151 rows: legislator, party, vote (SI, NO, AB abstention, BL blank, AU absent) and whether the alternate voted, plus totals by vote and by party.</p>
+
+<table class="atlas-params">
+<thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>Description</th></tr></thead>
+<tbody>
+
+<tr><td><code>query</code></td><td><code>str</code></td><td><code>empty</code></td><td>Text in the motion, short name or session, e.g. presupuesto.</td></tr>
+
+<tr><td><code>anio</code></td><td><code>int | None</code></td><td><code>none</code></td><td>Year of the vote.</td></tr>
+
+<tr><td><code>tema</code></td><td><code>str</code></td><td><code>empty</code></td><td>Type, topic, subtopic or category, e.g. Proyecto de Ley.</td></tr>
+
+<tr><td><code>estado</code></td><td><code>str</code></td><td><code>empty</code></td><td>aprobado or rechazado (only where FCD filled it in).</td></tr>
+
+<tr><td><code>votacion_id</code></td><td><code>int | None</code></td><td><code>none</code></td><td>Id of one vote: returns each legislator&#39;s vote.</td></tr>
+
+<tr><td><code>limit</code></td><td><code>int</code></td><td><code>20</code></td><td>Votes per page (max 100).</td></tr>
+
+<tr><td><code>offset</code></td><td><code>int</code></td><td><code>0</code></td><td>Votes to skip.</td></tr>
+
+<tr><td><code>format</code></td><td><code>Literal[&#39;text&#39;, &#39;json&#39;]</code></td><td><code>text</code></td><td>text | json</td></tr>
+
+</tbody>
+</table>
+
+</div>
+</details>
+
+<details class="atlas-tool" id="tool-list_asambleistas" data-search="list_asambleistas the 151 members of the asamblea nacional (2025-2029) from fcd's observatorio legislativo: party, caucus, gender, province or overseas district, committees and alternate, filtered by name, party, constituency or committee. current members of the asamblea nacional as profiled by the fundación ciudadanía y desarrollo's observatorio legislativo: name, gender, party, caucus, constituency type (provincial, nacional, exterior) and province or overseas district, committees, alternate and profile link, with counts by gender and caucus. civil-society data; about a third lack the province or committee, so an empty list is missing data. for how each one voted, use search_votaciones_asamblea with `votacion_id`. query part of the member's or alternate's name. organizacion party or caucus, e.g. adn. circunscripcion province, overseas district or type, e.g. pichincha. comision committee, e.g. fiscalización. format text | json">
+<summary class="atlas-tool-summary">
+<code class="atlas-tool-name">list_asambleistas</code>
+<span class="atlas-tool-desc">The 151 members of the Asamblea Nacional (2025-2029) from FCD&#39;s Observatorio Legislativo: party, caucus, gender, province or overseas district, committees and alternate, filtered by name, party, constituency or committee.</span>
+</summary>
+<div class="atlas-tool-body">
+<p class="atlas-tool-long">Current members of the Asamblea Nacional as profiled by the Fundación Ciudadanía y Desarrollo&#39;s Observatorio Legislativo: name, gender, party, caucus, constituency type (Provincial, Nacional, Exterior) and province or overseas district, committees, alternate and profile link, with counts by gender and caucus. Civil-society data; about a third lack the province or committee, so an empty list is missing data. For how each one voted, use search_votaciones_asamblea with `votacion_id`.</p>
+
+<table class="atlas-params">
+<thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>Description</th></tr></thead>
+<tbody>
+
+<tr><td><code>query</code></td><td><code>str</code></td><td><code>empty</code></td><td>Part of the member&#39;s or alternate&#39;s name.</td></tr>
+
+<tr><td><code>organizacion</code></td><td><code>str</code></td><td><code>empty</code></td><td>Party or caucus, e.g. ADN.</td></tr>
+
+<tr><td><code>circunscripcion</code></td><td><code>str</code></td><td><code>empty</code></td><td>Province, overseas district or type, e.g. Pichincha.</td></tr>
+
+<tr><td><code>comision</code></td><td><code>str</code></td><td><code>empty</code></td><td>Committee, e.g. Fiscalización.</td></tr>
+
+<tr><td><code>format</code></td><td><code>Literal[&#39;text&#39;, &#39;json&#39;]</code></td><td><code>text</code></td><td>text | json</td></tr>
+
+</tbody>
+</table>
+
+</div>
+</details>
+
+<details class="atlas-tool" id="tool-search_proyectos_concejo" data-search="search_proyectos_concejo ordinance and resolution bills of the quito, guayaquil and cuenca councils from fcd's ojo al concejo (civil society, to 2025): name, sponsor, filing date and stage, by text, stage, sponsor or year. bills handled by the municipal councils of quito, guayaquil and cuenca as recorded by ojo al concejo, an observatory of the fundación ciudadanía y desarrollo: name, longer name when fcd has one, sponsor, filing date and stage (initiative, report for first or second debate, mayor's sanction or objection, promulgation and publication), with counts by stage. civil-society data; the councils' records are the primary source. the site stopped updating in may 2025. quito is the most complete (199 ordinances filed 2023-05 to 2025-04 and 97 resolutions); guayaquil (70) and cuenca (15) have ordinances only, mostly undated. ciudad quito, guayaquil or cuenca. tipo ordenanza or resolucion. query text in the bill's name, e.g. tránsito. estado stage, e.g. primer debate. proponente sponsoring council member. anio filing year. limit bills per page (max 100). offset bills to skip. format text | json">
+<summary class="atlas-tool-summary">
+<code class="atlas-tool-name">search_proyectos_concejo</code>
+<span class="atlas-tool-desc">Ordinance and resolution bills of the Quito, Guayaquil and Cuenca councils from FCD&#39;s Ojo al Concejo (civil society, to 2025): name, sponsor, filing date and stage, by text, stage, sponsor or year.</span>
+</summary>
+<div class="atlas-tool-body">
+<p class="atlas-tool-long">Bills handled by the municipal councils of Quito, Guayaquil and Cuenca as recorded by Ojo al Concejo, an observatory of the Fundación Ciudadanía y Desarrollo: name, longer name when FCD has one, sponsor, filing date and stage (initiative, report for first or second debate, mayor&#39;s sanction or objection, promulgation and publication), with counts by stage. Civil-society data; the councils&#39; records are the primary source. The site stopped updating in May 2025. Quito is the most complete (199 ordinances filed 2023-05 to 2025-04 and 97 resolutions); Guayaquil (70) and Cuenca (15) have ordinances only, mostly undated.</p>
+
+<table class="atlas-params">
+<thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>Description</th></tr></thead>
+<tbody>
+
+<tr><td><code>ciudad</code></td><td><code>ojo_al_concejo_client.Ciudad</code></td><td><code>quito</code></td><td>quito, guayaquil or cuenca.</td></tr>
+
+<tr><td><code>tipo</code></td><td><code>ojo_al_concejo_client.Tipo</code></td><td><code>ordenanza</code></td><td>ordenanza or resolucion.</td></tr>
+
+<tr><td><code>query</code></td><td><code>str</code></td><td><code>empty</code></td><td>Text in the bill&#39;s name, e.g. tránsito.</td></tr>
+
+<tr><td><code>estado</code></td><td><code>str</code></td><td><code>empty</code></td><td>Stage, e.g. primer debate.</td></tr>
+
+<tr><td><code>proponente</code></td><td><code>str</code></td><td><code>empty</code></td><td>Sponsoring council member.</td></tr>
+
+<tr><td><code>anio</code></td><td><code>int | None</code></td><td><code>none</code></td><td>Filing year.</td></tr>
+
+<tr><td><code>limit</code></td><td><code>int</code></td><td><code>20</code></td><td>Bills per page (max 100).</td></tr>
+
+<tr><td><code>offset</code></td><td><code>int</code></td><td><code>0</code></td><td>Bills to skip.</td></tr>
+
+<tr><td><code>format</code></td><td><code>Literal[&#39;text&#39;, &#39;json&#39;]</code></td><td><code>text</code></td><td>text | json</td></tr>
+
+</tbody>
+</table>
+
+</div>
+</details>
+
+<details class="atlas-tool" id="tool-get_banderas_rojas" data-search="get_banderas_rojas fcd's red-flag scores for sercop procedures, 2015 to march 2024 (civil society): 0-1 scores for competitiveness, traceability, transparency and timeliness plus ~20 indicators. without `anio`, the yearly files; 2024 is filterable here. red flags from the fundación ciudadanía y desarrollo's public-procurement observatory (contratostransparentes.ec), computed on sercop's ocds data with the flagfetti engine. each procedure has four category scores (competitiveness, traceability, transparency and timeliness) and about 20 indicators (single bidder, round-number winning bid, tax-haven companies, suspicious dates...). scores run 0-1 and 1 is best: a low value calls for checking, not proof of wrongdoing. frozen since august 2024. without `anio` it lists the yearly csvs with url and size, the categories, the indicators and the dictionary. with `anio=2024` (january 2 to march 6 only) it filters by buyer, supplier, ocid, indicator or maximum score, worst first. the 2015-2023 files are 104-232 mb: it returns a sample and points to get_download_script. anio year of the file, 2015-2024; empty lists the files. entidad buyer name or ruc id. proveedor supplier name or ruc id. ocid ocds id of the procedure. bandera flagged indicator column, e.g. tender_single_bidder_only. puntaje_max keep procedures whose lowest score is at or below this, e.g. 0.5. limit procedures per page (max 100). offset procedures to skip. format text | json">
+<summary class="atlas-tool-summary">
+<code class="atlas-tool-name">get_banderas_rojas</code>
+<span class="atlas-tool-desc">FCD&#39;s red-flag scores for SERCOP procedures, 2015 to March 2024 (civil society): 0-1 scores for competitiveness, traceability, transparency and timeliness plus ~20 indicators. Without `anio`, the yearly files; 2024 is filterable here.</span>
+</summary>
+<div class="atlas-tool-body">
+<p class="atlas-tool-long">Red flags from the Fundación Ciudadanía y Desarrollo&#39;s public-procurement observatory (contratostransparentes.ec), computed on SERCOP&#39;s OCDS data with the Flagfetti engine. Each procedure has four category scores (competitiveness, traceability, transparency and timeliness) and about 20 indicators (single bidder, round-number winning bid, tax-haven companies, suspicious dates...). Scores run 0-1 and 1 is best: a low value calls for checking, not proof of wrongdoing. Frozen since August 2024. Without `anio` it lists the yearly CSVs with URL and size, the categories, the indicators and the dictionary. With `anio=2024` (January 2 to March 6 only) it filters by buyer, supplier, ocid, indicator or maximum score, worst first. The 2015-2023 files are 104-232 MB: it returns a sample and points to get_download_script.</p>
+
+<table class="atlas-params">
+<thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>Description</th></tr></thead>
+<tbody>
+
+<tr><td><code>anio</code></td><td><code>int | None</code></td><td><code>none</code></td><td>Year of the file, 2015-2024; empty lists the files.</td></tr>
+
+<tr><td><code>entidad</code></td><td><code>str</code></td><td><code>empty</code></td><td>Buyer name or RUC id.</td></tr>
+
+<tr><td><code>proveedor</code></td><td><code>str</code></td><td><code>empty</code></td><td>Supplier name or RUC id.</td></tr>
+
+<tr><td><code>ocid</code></td><td><code>str</code></td><td><code>empty</code></td><td>OCDS id of the procedure.</td></tr>
+
+<tr><td><code>bandera</code></td><td><code>str</code></td><td><code>empty</code></td><td>Flagged indicator column, e.g. tender_single_bidder_only.</td></tr>
+
+<tr><td><code>puntaje_max</code></td><td><code>float | None</code></td><td><code>none</code></td><td>Keep procedures whose lowest score is at or below this, e.g. 0.5.</td></tr>
+
+<tr><td><code>limit</code></td><td><code>int</code></td><td><code>20</code></td><td>Procedures per page (max 100).</td></tr>
+
+<tr><td><code>offset</code></td><td><code>int</code></td><td><code>0</code></td><td>Procedures to skip.</td></tr>
+
+<tr><td><code>format</code></td><td><code>Literal[&#39;text&#39;, &#39;json&#39;]</code></td><td><code>text</code></td><td>text | json</td></tr>
+
+</tbody>
+</table>
+
+</div>
+</details>
+
+<details class="atlas-tool" id="tool-search_funcionarios_patrimonio" data-search="search_funcionarios_patrimonio public officials' and candidates' sworn asset declarations (net worth, assets, liabilities, houses, cars, companies), sri tax paid per year and education, from fcd's radiografía política; `alcance=judicial` for judges and prosecutors. profiles from radiografía política, an open-data observatory of the fundación ciudadanía y desarrollo (cc-by-sa licence; cite fcd). with alcance politica: 850 current and past officials and candidates (asamblea, executive, corte nacional, corte constitucional, cpccs, cne, procuraduría), 259 with an asset declaration. with alcance judicial: 912 judges and prosecutors, 870 with a declaration. each person has posts, branch, gender, every declaration (date, net worth, assets, liabilities, number of houses, cars and companies, post at the time), education and, per year, income tax and currency-outflow tax paid. amounts in usd. fcd compiles them from the contraloría's declarations and the sri, the primary sources. query part of the name. cargo part of the post, e.g. asambleísta. funcion branch, e.g. legislativa. alcance politica or judicial. con_patrimonio only people with an asset declaration. orden nombre or patrimonio (latest net worth, highest first). limit people per page (max 50). offset people to skip. format text | json">
+<summary class="atlas-tool-summary">
+<code class="atlas-tool-name">search_funcionarios_patrimonio</code>
+<span class="atlas-tool-desc">Public officials&#39; and candidates&#39; sworn asset declarations (net worth, assets, liabilities, houses, cars, companies), SRI tax paid per year and education, from FCD&#39;s Radiografía Política; `alcance=judicial` for judges and prosecutors.</span>
+</summary>
+<div class="atlas-tool-body">
+<p class="atlas-tool-long">Profiles from Radiografía Política, an open-data observatory of the Fundación Ciudadanía y Desarrollo (CC-BY-SA licence; cite FCD). With alcance politica: 850 current and past officials and candidates (Asamblea, Executive, Corte Nacional, Corte Constitucional, CPCCS, CNE, Procuraduría), 259 with an asset declaration. With alcance judicial: 912 judges and prosecutors, 870 with a declaration. Each person has posts, branch, gender, every declaration (date, net worth, assets, liabilities, number of houses, cars and companies, post at the time), education and, per year, income tax and currency-outflow tax paid. Amounts in USD. FCD compiles them from the Contraloría&#39;s declarations and the SRI, the primary sources.</p>
+
+<table class="atlas-params">
+<thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>Description</th></tr></thead>
+<tbody>
+
+<tr><td><code>query</code></td><td><code>str</code></td><td><code>empty</code></td><td>Part of the name.</td></tr>
+
+<tr><td><code>cargo</code></td><td><code>str</code></td><td><code>empty</code></td><td>Part of the post, e.g. Asambleísta.</td></tr>
+
+<tr><td><code>funcion</code></td><td><code>str</code></td><td><code>empty</code></td><td>Branch, e.g. Legislativa.</td></tr>
+
+<tr><td><code>alcance</code></td><td><code>radiografia_politica_client.Alcance</code></td><td><code>politica</code></td><td>politica or judicial.</td></tr>
+
+<tr><td><code>con_patrimonio</code></td><td><code>bool</code></td><td><code>False</code></td><td>Only people with an asset declaration.</td></tr>
+
+<tr><td><code>orden</code></td><td><code>Literal[&#39;nombre&#39;, &#39;patrimonio&#39;]</code></td><td><code>nombre</code></td><td>nombre or patrimonio (latest net worth, highest first).</td></tr>
+
+<tr><td><code>limit</code></td><td><code>int</code></td><td><code>20</code></td><td>People per page (max 50).</td></tr>
+
+<tr><td><code>offset</code></td><td><code>int</code></td><td><code>0</code></td><td>People to skip.</td></tr>
+
+<tr><td><code>format</code></td><td><code>Literal[&#39;text&#39;, &#39;json&#39;]</code></td><td><code>text</code></td><td>text | json</td></tr>
+
+</tbody>
+</table>
+
+</div>
+</details>
+
+<details class="atlas-tool" id="tool-get_observatorio_judicial" data-search="get_observatorio_judicial historical justice data from fcd's observatorio judicial (cc0, frozen in 2019): cases per chamber of the corte nacional, dismissals of judges and staff, free legal-aid clinics, accessibility of court buildings and consejo de la judicatura staff. five datasets from the open-data api of observatoriojudicial.ec (fundación ciudadanía y desarrollo, cc0 licence). movimiento_causas: cases received, resolved and pending per chamber of the corte nacional de justicia, 2012-2019. destituciones: 1,625 dismissals of judges and staff by province, year and ground, 2009-2019. consultorios: 71 free legal-aid clinics with province, canton, lawyers and cases taken in 2019. accesibilidad: 12 accessibility criteria in 569 court buildings, 2015. servidores: jurisdictional and administrative staff of the consejo de la judicatura, 2019. the site has not been updated since october 2019: it is a historical snapshot. figures come from the consejo de la judicatura and the corte nacional. dataset movimiento_causas, destituciones, consultorios, accesibilidad or servidores; empty lists the datasets. provincia filter by province (accents and case ignored). anio filter by year. format text | json">
+<summary class="atlas-tool-summary">
+<code class="atlas-tool-name">get_observatorio_judicial</code>
+<span class="atlas-tool-desc">Historical justice data from FCD&#39;s Observatorio Judicial (CC0, frozen in 2019): cases per chamber of the Corte Nacional, dismissals of judges and staff, free legal-aid clinics, accessibility of court buildings and Consejo de la Judicatura staff.</span>
+</summary>
+<div class="atlas-tool-body">
+<p class="atlas-tool-long">Five datasets from the open-data API of observatoriojudicial.ec (Fundación Ciudadanía y Desarrollo, CC0 licence). movimiento_causas: cases received, resolved and pending per chamber of the Corte Nacional de Justicia, 2012-2019. destituciones: 1,625 dismissals of judges and staff by province, year and ground, 2009-2019. consultorios: 71 free legal-aid clinics with province, canton, lawyers and cases taken in 2019. accesibilidad: 12 accessibility criteria in 569 court buildings, 2015. servidores: jurisdictional and administrative staff of the Consejo de la Judicatura, 2019. The site has not been updated since October 2019: it is a historical snapshot. Figures come from the Consejo de la Judicatura and the Corte Nacional.</p>
+
+<table class="atlas-params">
+<thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>Description</th></tr></thead>
+<tbody>
+
+<tr><td><code>dataset</code></td><td><code>observatorio_judicial_client.Dataset | None</code></td><td><code>none</code></td><td>movimiento_causas, destituciones, consultorios, accesibilidad or servidores; empty lists the datasets.</td></tr>
+
+<tr><td><code>provincia</code></td><td><code>str</code></td><td><code>empty</code></td><td>Filter by province (accents and case ignored).</td></tr>
+
+<tr><td><code>anio</code></td><td><code>int | None</code></td><td><code>none</code></td><td>Filter by year.</td></tr>
+
+<tr><td><code>format</code></td><td><code>Literal[&#39;text&#39;, &#39;json&#39;]</code></td><td><code>text</code></td><td>text | json</td></tr>
+
+</tbody>
+</table>
+
+</div>
+</details>
+
+</div>
+</details>
+
 <p id="atlas-empty" class="atlas-empty" style="display:none;">No tool matches that search.</p>
 </div>
 </section>
@@ -2846,7 +3052,7 @@ window.SITE_SEARCH_EMPTY_LABEL = "No results.";
     var count = visibleTools().length;
     resultCount.textContent = query
       ? count + " tool" + (count === 1 ? "" : "s") + " match" + (count === 1 ? "es" : "") + "."
-      : "92 tools · open a group to see its details.";
+      : "98 tools · open a group to see its details.";
   }
 
   function applyFilter(query) {

@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Referencia – EcuDataMCP</title>
-<meta name="description" content="Los 92 tools de EcuDataMCP, con descripción completa y enlace directo a cada uno.">
+<meta name="description" content="Los 98 tools de EcuDataMCP, con descripción completa y enlace directo a cada uno.">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="canonical" href="https://dweskz.github.io/EcuDataMCP/atlas.html">
 <link rel="alternate" hreflang="es" href="https://dweskz.github.io/EcuDataMCP/atlas.html">
 <link rel="alternate" hreflang="en" href="https://dweskz.github.io/EcuDataMCP/en/atlas.html">
 <link rel="alternate" hreflang="x-default" href="https://dweskz.github.io/EcuDataMCP/atlas.html">
 <meta property="og:title" content="Referencia – EcuDataMCP">
-<meta property="og:description" content="Los 92 tools de EcuDataMCP, con descripción completa y enlace directo a cada uno.">
+<meta property="og:description" content="Los 98 tools de EcuDataMCP, con descripción completa y enlace directo a cada uno.">
 <meta property="og:url" content="https://dweskz.github.io/EcuDataMCP/atlas.html">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="es_EC">
@@ -76,13 +76,13 @@
 <section class="landing hero">
 <div class="container-page">
 <p class="kicker">Referencia</p>
-<h1>Los <span class="accent">92 tools</span>, uno por uno.</h1>
+<h1>Los <span class="accent">98 tools</span>, uno por uno.</h1>
 <p class="hero-sub">Encuentra un tool por nombre, fuente o tarea. Abre solo el grupo y el detalle que necesitas.</p>
 <div class="atlas-filter-wrap">
 <input type="text" id="atlas-filter" class="atlas-filter" placeholder="Filtrar por nombre o palabra clave…" autocomplete="off">
 </div>
 <div class="atlas-toolbar" aria-live="polite">
-<p id="atlas-result-count">92 tools · abre un grupo para ver sus detalles.</p>
+<p id="atlas-result-count">98 tools · abre un grupo para ver sus detalles.</p>
 <div class="atlas-actions">
 <button type="button" data-atlas-action="open">Expandir grupos</button>
 <button type="button" data-atlas-action="close">Cerrar grupos</button>
@@ -2766,6 +2766,212 @@
 </div>
 </details>
 
+<details class="atlas-category">
+<summary class="atlas-category-summary">
+<span class="atlas-category-title">Sociedad civil: Fundación Ciudadanía y Desarrollo (FCD)<span class="tag">6</span></span>
+<span class="atlas-category-action">Mostrar</span>
+</summary>
+<div class="atlas-category-tools">
+
+<details class="atlas-tool" id="tool-search_votaciones_asamblea" data-search="search_votaciones_asamblea votaciones del pleno de la asamblea nacional desde mayo de 2025, del observatorio legislativo de fcd (sociedad civil): busca por texto, año, tema o resultado; con `votacion_id`, el voto de cada asambleísta y el conteo por partido. votaciones del pleno de la asamblea nacional del periodo 2025-2029 (405 del 2025-05-14 al 2026-05-21, revisado el 2026-12-15) registradas por el observatorio legislativo de la fundación ciudadanía y desarrollo. son datos de sociedad civil: fcd transcribe las votaciones y la fuente primaria es el sistema de votación de la asamblea. sin `votacion_id` busca las votaciones, de la más reciente a la más antigua, con fecha, sesión, número, nombre corto, texto de la moción, tipo, tema, subtema, categorías, estado y enlace; `estado` (aprobado/rechazado) está cargado en menos de la mitad. con `votacion_id` devuelve las 151 filas de esa votación: asambleísta, partido, voto (si, no, ab abstención, bl blanco, au ausente) y si votó el suplente, más los totales por voto y por partido. query texto en la moción, el nombre corto o la sesión, p. ej. presupuesto. anio año de la votación. tema tipo, tema, subtema o categoría, p. ej. proyecto de ley. estado aprobado o rechazado (solo donde fcd lo cargó). votacion_id id de una votación: devuelve el voto de cada asambleísta. limit votaciones por página (máx. 100). offset votaciones a saltar. format text | json">
+<summary class="atlas-tool-summary">
+<code class="atlas-tool-name">search_votaciones_asamblea</code>
+<span class="atlas-tool-desc">Votaciones del Pleno de la Asamblea Nacional desde mayo de 2025, del Observatorio Legislativo de FCD (sociedad civil): busca por texto, año, tema o resultado; con `votacion_id`, el voto de cada asambleísta y el conteo por partido.</span>
+</summary>
+<div class="atlas-tool-body">
+<p class="atlas-tool-long">Votaciones del Pleno de la Asamblea Nacional del periodo 2025-2029 (405 del 2025-05-14 al 2026-05-21, revisado el 2026-12-15) registradas por el Observatorio Legislativo de la Fundación Ciudadanía y Desarrollo. Son datos de sociedad civil: FCD transcribe las votaciones y la fuente primaria es el sistema de votación de la Asamblea. Sin `votacion_id` busca las votaciones, de la más reciente a la más antigua, con fecha, sesión, número, nombre corto, texto de la moción, tipo, tema, subtema, categorías, estado y enlace; `estado` (Aprobado/Rechazado) está cargado en menos de la mitad. Con `votacion_id` devuelve las 151 filas de esa votación: asambleísta, partido, voto (SI, NO, AB abstención, BL blanco, AU ausente) y si votó el suplente, más los totales por voto y por partido.</p>
+
+<table class="atlas-params">
+<thead><tr><th>Parámetro</th><th>Tipo</th><th>Default</th><th>Descripción</th></tr></thead>
+<tbody>
+
+<tr><td><code>query</code></td><td><code>str</code></td><td><code>vacío</code></td><td>Texto en la moción, el nombre corto o la sesión, p. ej. presupuesto.</td></tr>
+
+<tr><td><code>anio</code></td><td><code>int | None</code></td><td><code>ninguno</code></td><td>Año de la votación.</td></tr>
+
+<tr><td><code>tema</code></td><td><code>str</code></td><td><code>vacío</code></td><td>Tipo, tema, subtema o categoría, p. ej. Proyecto de Ley.</td></tr>
+
+<tr><td><code>estado</code></td><td><code>str</code></td><td><code>vacío</code></td><td>aprobado o rechazado (solo donde FCD lo cargó).</td></tr>
+
+<tr><td><code>votacion_id</code></td><td><code>int | None</code></td><td><code>ninguno</code></td><td>Id de una votación: devuelve el voto de cada asambleísta.</td></tr>
+
+<tr><td><code>limit</code></td><td><code>int</code></td><td><code>20</code></td><td>Votaciones por página (máx. 100).</td></tr>
+
+<tr><td><code>offset</code></td><td><code>int</code></td><td><code>0</code></td><td>Votaciones a saltar.</td></tr>
+
+<tr><td><code>format</code></td><td><code>Literal[&#39;text&#39;, &#39;json&#39;]</code></td><td><code>text</code></td><td>text | json</td></tr>
+
+</tbody>
+</table>
+
+</div>
+</details>
+
+<details class="atlas-tool" id="tool-list_asambleistas" data-search="list_asambleistas los 151 asambleístas en funciones (2025-2029) según el observatorio legislativo de fcd: partido, bancada, género, provincia o distrito del exterior, comisiones y suplente, filtrados por nombre, partido, circunscripción o comisión. asambleístas en funciones según los perfiles del observatorio legislativo de la fundación ciudadanía y desarrollo: nombre, género, partido, bancada, tipo de circunscripción (provincial, nacional, exterior) y provincia o distrito del exterior, comisiones, suplente y enlace al perfil, con conteos por género y bancada. son datos de sociedad civil; a cerca de un tercio le falta la provincia o la comisión, así que una lista vacía es dato faltante. para ver cómo votó cada uno, usa search_votaciones_asamblea con `votacion_id`. query parte del nombre del asambleísta o del suplente. organizacion partido o bancada, p. ej. adn. circunscripcion provincia, distrito del exterior o tipo, p. ej. pichincha. comision comisión, p. ej. fiscalización. format text | json">
+<summary class="atlas-tool-summary">
+<code class="atlas-tool-name">list_asambleistas</code>
+<span class="atlas-tool-desc">Los 151 asambleístas en funciones (2025-2029) según el Observatorio Legislativo de FCD: partido, bancada, género, provincia o distrito del exterior, comisiones y suplente, filtrados por nombre, partido, circunscripción o comisión.</span>
+</summary>
+<div class="atlas-tool-body">
+<p class="atlas-tool-long">Asambleístas en funciones según los perfiles del Observatorio Legislativo de la Fundación Ciudadanía y Desarrollo: nombre, género, partido, bancada, tipo de circunscripción (Provincial, Nacional, Exterior) y provincia o distrito del exterior, comisiones, suplente y enlace al perfil, con conteos por género y bancada. Son datos de sociedad civil; a cerca de un tercio le falta la provincia o la comisión, así que una lista vacía es dato faltante. Para ver cómo votó cada uno, usa search_votaciones_asamblea con `votacion_id`.</p>
+
+<table class="atlas-params">
+<thead><tr><th>Parámetro</th><th>Tipo</th><th>Default</th><th>Descripción</th></tr></thead>
+<tbody>
+
+<tr><td><code>query</code></td><td><code>str</code></td><td><code>vacío</code></td><td>Parte del nombre del asambleísta o del suplente.</td></tr>
+
+<tr><td><code>organizacion</code></td><td><code>str</code></td><td><code>vacío</code></td><td>Partido o bancada, p. ej. ADN.</td></tr>
+
+<tr><td><code>circunscripcion</code></td><td><code>str</code></td><td><code>vacío</code></td><td>Provincia, distrito del exterior o tipo, p. ej. Pichincha.</td></tr>
+
+<tr><td><code>comision</code></td><td><code>str</code></td><td><code>vacío</code></td><td>Comisión, p. ej. Fiscalización.</td></tr>
+
+<tr><td><code>format</code></td><td><code>Literal[&#39;text&#39;, &#39;json&#39;]</code></td><td><code>text</code></td><td>text | json</td></tr>
+
+</tbody>
+</table>
+
+</div>
+</details>
+
+<details class="atlas-tool" id="tool-search_proyectos_concejo" data-search="search_proyectos_concejo proyectos de ordenanza y de resolución de los concejos de quito, guayaquil y cuenca según ojo al concejo de fcd (sociedad civil, hasta 2025): nombre, proponente, fecha y etapa, por texto, etapa, proponente o año. proyectos que tramitan los concejos municipales de quito, guayaquil y cuenca según ojo al concejo, observatorio de la fundación ciudadanía y desarrollo: nombre, nombre largo cuando fcd lo tiene, proponente, fecha de presentación y etapa (iniciativa, informe para primer o segundo debate, sanción u observación del alcalde, promulgación y publicación), con conteo por etapa. datos de sociedad civil; la fuente primaria son los registros de cada concejo. el sitio no se actualiza desde mayo de 2025. quito es el más completo (199 ordenanzas de 2023-05 a 2025-04 y 97 resoluciones); guayaquil (70) y cuenca (15) solo tienen ordenanzas, casi sin fecha. ciudad quito, guayaquil o cuenca. tipo ordenanza o resolucion. query texto en el nombre del proyecto, p. ej. tránsito. estado etapa, p. ej. primer debate. proponente concejal proponente. anio año de presentación. limit proyectos por página (máx. 100). offset proyectos a saltar. format text | json">
+<summary class="atlas-tool-summary">
+<code class="atlas-tool-name">search_proyectos_concejo</code>
+<span class="atlas-tool-desc">Proyectos de ordenanza y de resolución de los concejos de Quito, Guayaquil y Cuenca según Ojo al Concejo de FCD (sociedad civil, hasta 2025): nombre, proponente, fecha y etapa, por texto, etapa, proponente o año.</span>
+</summary>
+<div class="atlas-tool-body">
+<p class="atlas-tool-long">Proyectos que tramitan los concejos municipales de Quito, Guayaquil y Cuenca según Ojo al Concejo, observatorio de la Fundación Ciudadanía y Desarrollo: nombre, nombre largo cuando FCD lo tiene, proponente, fecha de presentación y etapa (iniciativa, informe para primer o segundo debate, sanción u observación del alcalde, promulgación y publicación), con conteo por etapa. Datos de sociedad civil; la fuente primaria son los registros de cada concejo. El sitio no se actualiza desde mayo de 2025. Quito es el más completo (199 ordenanzas de 2023-05 a 2025-04 y 97 resoluciones); Guayaquil (70) y Cuenca (15) solo tienen ordenanzas, casi sin fecha.</p>
+
+<table class="atlas-params">
+<thead><tr><th>Parámetro</th><th>Tipo</th><th>Default</th><th>Descripción</th></tr></thead>
+<tbody>
+
+<tr><td><code>ciudad</code></td><td><code>ojo_al_concejo_client.Ciudad</code></td><td><code>quito</code></td><td>quito, guayaquil o cuenca.</td></tr>
+
+<tr><td><code>tipo</code></td><td><code>ojo_al_concejo_client.Tipo</code></td><td><code>ordenanza</code></td><td>ordenanza o resolucion.</td></tr>
+
+<tr><td><code>query</code></td><td><code>str</code></td><td><code>vacío</code></td><td>Texto en el nombre del proyecto, p. ej. tránsito.</td></tr>
+
+<tr><td><code>estado</code></td><td><code>str</code></td><td><code>vacío</code></td><td>Etapa, p. ej. primer debate.</td></tr>
+
+<tr><td><code>proponente</code></td><td><code>str</code></td><td><code>vacío</code></td><td>Concejal proponente.</td></tr>
+
+<tr><td><code>anio</code></td><td><code>int | None</code></td><td><code>ninguno</code></td><td>Año de presentación.</td></tr>
+
+<tr><td><code>limit</code></td><td><code>int</code></td><td><code>20</code></td><td>Proyectos por página (máx. 100).</td></tr>
+
+<tr><td><code>offset</code></td><td><code>int</code></td><td><code>0</code></td><td>Proyectos a saltar.</td></tr>
+
+<tr><td><code>format</code></td><td><code>Literal[&#39;text&#39;, &#39;json&#39;]</code></td><td><code>text</code></td><td>text | json</td></tr>
+
+</tbody>
+</table>
+
+</div>
+</details>
+
+<details class="atlas-tool" id="tool-get_banderas_rojas" data-search="get_banderas_rojas banderas rojas de fcd para los procedimientos de sercop, de 2015 a marzo de 2024 (sociedad civil): puntajes de 0 a 1 en competitividad, trazabilidad, transparencia y temporalidad, más unos 20 indicadores. sin `anio`, los archivos anuales; 2024 se filtra aquí. banderas rojas del observatorio de contratación pública de la fundación ciudadanía y desarrollo (contratostransparentes.ec), calculadas sobre el ocds de sercop con el motor flagfetti. cada procedimiento tiene cuatro puntajes de categoría (competitividad, trazabilidad, transparencia y temporalidad) y unos 20 indicadores (un solo oferente, oferta en números redondos, empresas en paraísos fiscales, fechas sospechosas...). la escala va de 0 a 1 y 1 es mejor: un valor bajo pide verificación, no prueba una irregularidad. datos congelados desde agosto de 2024. sin `anio` lista los csv anuales con url y tamaño, las categorías, los indicadores y el diccionario. con `anio=2024` (solo del 2 de enero al 6 de marzo) filtra por entidad, proveedor, ocid, indicador o puntaje máximo, con el peor puntaje primero. los años 2015-2023 pesan 104-232 mb: devuelve una muestra y remite a get_download_script. anio año del archivo, 2015-2024; vacío lista los archivos. entidad nombre o ruc de la entidad contratante. proveedor nombre o ruc del proveedor. ocid identificador ocds del procedimiento. bandera columna del indicador marcado, p. ej. tender_single_bidder_only. puntaje_max deja los procedimientos cuyo peor puntaje es menor o igual, p. ej. 0.5. limit procedimientos por página (máx. 100). offset procedimientos a saltar. format text | json">
+<summary class="atlas-tool-summary">
+<code class="atlas-tool-name">get_banderas_rojas</code>
+<span class="atlas-tool-desc">Banderas rojas de FCD para los procedimientos de SERCOP, de 2015 a marzo de 2024 (sociedad civil): puntajes de 0 a 1 en competitividad, trazabilidad, transparencia y temporalidad, más unos 20 indicadores. Sin `anio`, los archivos anuales; 2024 se filtra aquí.</span>
+</summary>
+<div class="atlas-tool-body">
+<p class="atlas-tool-long">Banderas rojas del Observatorio de Contratación Pública de la Fundación Ciudadanía y Desarrollo (contratostransparentes.ec), calculadas sobre el OCDS de SERCOP con el motor Flagfetti. Cada procedimiento tiene cuatro puntajes de categoría (competitividad, trazabilidad, transparencia y temporalidad) y unos 20 indicadores (un solo oferente, oferta en números redondos, empresas en paraísos fiscales, fechas sospechosas...). La escala va de 0 a 1 y 1 es mejor: un valor bajo pide verificación, no prueba una irregularidad. Datos congelados desde agosto de 2024. Sin `anio` lista los CSV anuales con URL y tamaño, las categorías, los indicadores y el diccionario. Con `anio=2024` (solo del 2 de enero al 6 de marzo) filtra por entidad, proveedor, ocid, indicador o puntaje máximo, con el peor puntaje primero. Los años 2015-2023 pesan 104-232 MB: devuelve una muestra y remite a get_download_script.</p>
+
+<table class="atlas-params">
+<thead><tr><th>Parámetro</th><th>Tipo</th><th>Default</th><th>Descripción</th></tr></thead>
+<tbody>
+
+<tr><td><code>anio</code></td><td><code>int | None</code></td><td><code>ninguno</code></td><td>Año del archivo, 2015-2024; vacío lista los archivos.</td></tr>
+
+<tr><td><code>entidad</code></td><td><code>str</code></td><td><code>vacío</code></td><td>Nombre o RUC de la entidad contratante.</td></tr>
+
+<tr><td><code>proveedor</code></td><td><code>str</code></td><td><code>vacío</code></td><td>Nombre o RUC del proveedor.</td></tr>
+
+<tr><td><code>ocid</code></td><td><code>str</code></td><td><code>vacío</code></td><td>Identificador OCDS del procedimiento.</td></tr>
+
+<tr><td><code>bandera</code></td><td><code>str</code></td><td><code>vacío</code></td><td>Columna del indicador marcado, p. ej. tender_single_bidder_only.</td></tr>
+
+<tr><td><code>puntaje_max</code></td><td><code>float | None</code></td><td><code>ninguno</code></td><td>Deja los procedimientos cuyo peor puntaje es menor o igual, p. ej. 0.5.</td></tr>
+
+<tr><td><code>limit</code></td><td><code>int</code></td><td><code>20</code></td><td>Procedimientos por página (máx. 100).</td></tr>
+
+<tr><td><code>offset</code></td><td><code>int</code></td><td><code>0</code></td><td>Procedimientos a saltar.</td></tr>
+
+<tr><td><code>format</code></td><td><code>Literal[&#39;text&#39;, &#39;json&#39;]</code></td><td><code>text</code></td><td>text | json</td></tr>
+
+</tbody>
+</table>
+
+</div>
+</details>
+
+<details class="atlas-tool" id="tool-search_funcionarios_patrimonio" data-search="search_funcionarios_patrimonio declaraciones juramentadas de bienes de funcionarios y candidatos (patrimonio, activos, pasivos, casas, carros, compañías), impuestos pagados al sri por año y estudios, de radiografía política de fcd; `alcance=judicial` para jueces y fiscales. perfiles de radiografía política, observatorio de datos abiertos de la fundación ciudadanía y desarrollo (licencia cc-by-sa; cita a fcd). con alcance politica: 850 funcionarios actuales y pasados y candidatos (asamblea, ejecutivo, corte nacional, corte constitucional, cpccs, cne, procuraduría), 259 con declaración patrimonial. con alcance judicial: 912 jueces y fiscales, 870 con declaración. cada persona trae sus cargos, función, género, cada declaración (fecha, patrimonio, activos, pasivos, número de casas, carros y compañías, cargo de entonces), estudios y, por año, el impuesto a la renta y el impuesto a la salida de divisas pagados. montos en usd. fcd los compila de las declaraciones de la contraloría y del sri, que son la fuente primaria. query parte del nombre. cargo parte del cargo, p. ej. asambleísta. funcion función del estado, p. ej. legislativa. alcance politica o judicial. con_patrimonio solo personas con declaración patrimonial. orden nombre o patrimonio (último patrimonio, mayor primero). limit personas por página (máx. 50). offset personas a saltar. format text | json">
+<summary class="atlas-tool-summary">
+<code class="atlas-tool-name">search_funcionarios_patrimonio</code>
+<span class="atlas-tool-desc">Declaraciones juramentadas de bienes de funcionarios y candidatos (patrimonio, activos, pasivos, casas, carros, compañías), impuestos pagados al SRI por año y estudios, de Radiografía Política de FCD; `alcance=judicial` para jueces y fiscales.</span>
+</summary>
+<div class="atlas-tool-body">
+<p class="atlas-tool-long">Perfiles de Radiografía Política, observatorio de datos abiertos de la Fundación Ciudadanía y Desarrollo (licencia CC-BY-SA; cita a FCD). Con alcance politica: 850 funcionarios actuales y pasados y candidatos (Asamblea, Ejecutivo, Corte Nacional, Corte Constitucional, CPCCS, CNE, Procuraduría), 259 con declaración patrimonial. Con alcance judicial: 912 jueces y fiscales, 870 con declaración. Cada persona trae sus cargos, función, género, cada declaración (fecha, patrimonio, activos, pasivos, número de casas, carros y compañías, cargo de entonces), estudios y, por año, el impuesto a la renta y el impuesto a la salida de divisas pagados. Montos en USD. FCD los compila de las declaraciones de la Contraloría y del SRI, que son la fuente primaria.</p>
+
+<table class="atlas-params">
+<thead><tr><th>Parámetro</th><th>Tipo</th><th>Default</th><th>Descripción</th></tr></thead>
+<tbody>
+
+<tr><td><code>query</code></td><td><code>str</code></td><td><code>vacío</code></td><td>Parte del nombre.</td></tr>
+
+<tr><td><code>cargo</code></td><td><code>str</code></td><td><code>vacío</code></td><td>Parte del cargo, p. ej. Asambleísta.</td></tr>
+
+<tr><td><code>funcion</code></td><td><code>str</code></td><td><code>vacío</code></td><td>Función del Estado, p. ej. Legislativa.</td></tr>
+
+<tr><td><code>alcance</code></td><td><code>radiografia_politica_client.Alcance</code></td><td><code>politica</code></td><td>politica o judicial.</td></tr>
+
+<tr><td><code>con_patrimonio</code></td><td><code>bool</code></td><td><code>False</code></td><td>Solo personas con declaración patrimonial.</td></tr>
+
+<tr><td><code>orden</code></td><td><code>Literal[&#39;nombre&#39;, &#39;patrimonio&#39;]</code></td><td><code>nombre</code></td><td>nombre o patrimonio (último patrimonio, mayor primero).</td></tr>
+
+<tr><td><code>limit</code></td><td><code>int</code></td><td><code>20</code></td><td>Personas por página (máx. 50).</td></tr>
+
+<tr><td><code>offset</code></td><td><code>int</code></td><td><code>0</code></td><td>Personas a saltar.</td></tr>
+
+<tr><td><code>format</code></td><td><code>Literal[&#39;text&#39;, &#39;json&#39;]</code></td><td><code>text</code></td><td>text | json</td></tr>
+
+</tbody>
+</table>
+
+</div>
+</details>
+
+<details class="atlas-tool" id="tool-get_observatorio_judicial" data-search="get_observatorio_judicial datos históricos de justicia del observatorio judicial de fcd (cc0, congelados en 2019): causas por sala de la corte nacional, destituciones de jueces y servidores, consultorios jurídicos gratuitos, accesibilidad de edificios judiciales y servidores del consejo de la judicatura. cinco datasets de la api de datos abiertos de observatoriojudicial.ec (fundación ciudadanía y desarrollo, licencia cc0). movimiento_causas: causas recibidas, resueltas y pendientes por sala de la corte nacional de justicia, 2012-2019. destituciones: 1.625 destituciones de jueces y servidores por provincia, año y causal, 2009-2019. consultorios: 71 consultorios jurídicos gratuitos con provincia, cantón, abogados y patrocinios de 2019. accesibilidad: 12 parámetros de accesibilidad en 569 edificios judiciales, 2015. servidores: servidores jurisdiccionales y administrativos del consejo de la judicatura, 2019. el sitio no se actualiza desde octubre de 2019: es una foto histórica. las cifras vienen del consejo de la judicatura y la corte nacional. dataset movimiento_causas, destituciones, consultorios, accesibilidad o servidores; vacío lista los datasets. provincia filtra por provincia (sin tildes ni mayúsculas). anio filtra por año. format text | json">
+<summary class="atlas-tool-summary">
+<code class="atlas-tool-name">get_observatorio_judicial</code>
+<span class="atlas-tool-desc">Datos históricos de justicia del Observatorio Judicial de FCD (CC0, congelados en 2019): causas por sala de la Corte Nacional, destituciones de jueces y servidores, consultorios jurídicos gratuitos, accesibilidad de edificios judiciales y servidores del Consejo de la Judicatura.</span>
+</summary>
+<div class="atlas-tool-body">
+<p class="atlas-tool-long">Cinco datasets de la API de datos abiertos de observatoriojudicial.ec (Fundación Ciudadanía y Desarrollo, licencia CC0). movimiento_causas: causas recibidas, resueltas y pendientes por sala de la Corte Nacional de Justicia, 2012-2019. destituciones: 1.625 destituciones de jueces y servidores por provincia, año y causal, 2009-2019. consultorios: 71 consultorios jurídicos gratuitos con provincia, cantón, abogados y patrocinios de 2019. accesibilidad: 12 parámetros de accesibilidad en 569 edificios judiciales, 2015. servidores: servidores jurisdiccionales y administrativos del Consejo de la Judicatura, 2019. El sitio no se actualiza desde octubre de 2019: es una foto histórica. Las cifras vienen del Consejo de la Judicatura y la Corte Nacional.</p>
+
+<table class="atlas-params">
+<thead><tr><th>Parámetro</th><th>Tipo</th><th>Default</th><th>Descripción</th></tr></thead>
+<tbody>
+
+<tr><td><code>dataset</code></td><td><code>observatorio_judicial_client.Dataset | None</code></td><td><code>ninguno</code></td><td>movimiento_causas, destituciones, consultorios, accesibilidad o servidores; vacío lista los datasets.</td></tr>
+
+<tr><td><code>provincia</code></td><td><code>str</code></td><td><code>vacío</code></td><td>Filtra por provincia (sin tildes ni mayúsculas).</td></tr>
+
+<tr><td><code>anio</code></td><td><code>int | None</code></td><td><code>ninguno</code></td><td>Filtra por año.</td></tr>
+
+<tr><td><code>format</code></td><td><code>Literal[&#39;text&#39;, &#39;json&#39;]</code></td><td><code>text</code></td><td>text | json</td></tr>
+
+</tbody>
+</table>
+
+</div>
+</details>
+
+</div>
+</details>
+
 <p id="atlas-empty" class="atlas-empty" style="display:none;">Ningún tool coincide con esa búsqueda.</p>
 </div>
 </section>
@@ -2846,7 +3052,7 @@ window.SITE_SEARCH_EMPTY_LABEL = "Sin resultados.";
     var count = visibleTools().length;
     resultCount.textContent = query
       ? count + " tool" + (count === 1 ? "" : "s") + " coincide" + (count === 1 ? "" : "n") + "."
-      : "92 tools · abre un grupo para ver sus detalles.";
+      : "98 tools · abre un grupo para ver sus detalles.";
   }
 
   function applyFilter(query) {
