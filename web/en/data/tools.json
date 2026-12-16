@@ -3117,5 +3117,316 @@
         "long_description": "Fetches the attributes of a layer from search_capas_geo, geometry coordinates dropped. For inamhi and mag it is a WFS GetFeature sample with no filters; layers without WFS return an error. For arconel, celec, msp and guayaquil it is an ArcGIS REST query: `filtro` is a SQL where clause on the layer's fields (listed in `campos`), e.g. \"Anio = 2024 AND IdMes = 4\" or \"Empresa LIKE 'CNEL%'\"; `total_features_en_capa` counts the rows matching it and `hay_mas` says whether to page on with `offset`. Dates come back as ISO dates. For igm the sample carries attributes only (DescribeFeatureType then GetFeature with propertyName), no geometry: one province weighs ~1.5 MB."
       }
     ]
+  },
+  {
+    "category": "Civil society: Fundación Ciudadanía y Desarrollo (FCD)",
+    "tools": [
+      {
+        "name": "search_votaciones_asamblea",
+        "description": "Plenary votes of the Asamblea Nacional since May 2025, from FCD's Observatorio Legislativo (civil society): search by text, year, topic or outcome; with `votacion_id`, each legislator's vote and the count by party.",
+        "params": [
+          {
+            "name": "query",
+            "type": "str",
+            "default": "''",
+            "description": "Text in the motion, short name or session, e.g. presupuesto."
+          },
+          {
+            "name": "anio",
+            "type": "int | None",
+            "default": "None",
+            "description": "Year of the vote."
+          },
+          {
+            "name": "tema",
+            "type": "str",
+            "default": "''",
+            "description": "Type, topic, subtopic or category, e.g. Proyecto de Ley."
+          },
+          {
+            "name": "estado",
+            "type": "str",
+            "default": "''",
+            "description": "aprobado or rechazado (only where FCD filled it in)."
+          },
+          {
+            "name": "votacion_id",
+            "type": "int | None",
+            "default": "None",
+            "description": "Id of one vote: returns each legislator's vote."
+          },
+          {
+            "name": "limit",
+            "type": "int",
+            "default": "20",
+            "description": "Votes per page (max 100)."
+          },
+          {
+            "name": "offset",
+            "type": "int",
+            "default": "0",
+            "description": "Votes to skip."
+          },
+          {
+            "name": "format",
+            "type": "Literal['text', 'json']",
+            "default": "'text'",
+            "description": "text | json"
+          }
+        ],
+        "long_description": "Plenary votes of the Asamblea Nacional in the 2025-2029 period (405 from 2025-05-14 to 2026-05-21, checked 2026-12-15) as recorded by the Fundación Ciudadanía y Desarrollo's Observatorio Legislativo. This is civil-society data: FCD transcribes the votes and the primary source is the Asamblea's voting system. Without `votacion_id` it searches the votes, newest first, with date, session, number, short name, motion text, type, topic, subtopic, categories, outcome and link; `estado` (Aprobado/Rechazado) is filled in for fewer than half. With `votacion_id` it returns that vote's 151 rows: legislator, party, vote (SI, NO, AB abstention, BL blank, AU absent) and whether the alternate voted, plus totals by vote and by party."
+      },
+      {
+        "name": "list_asambleistas",
+        "description": "The 151 members of the Asamblea Nacional (2025-2029) from FCD's Observatorio Legislativo: party, caucus, gender, province or overseas district, committees and alternate, filtered by name, party, constituency or committee.",
+        "params": [
+          {
+            "name": "query",
+            "type": "str",
+            "default": "''",
+            "description": "Part of the member's or alternate's name."
+          },
+          {
+            "name": "organizacion",
+            "type": "str",
+            "default": "''",
+            "description": "Party or caucus, e.g. ADN."
+          },
+          {
+            "name": "circunscripcion",
+            "type": "str",
+            "default": "''",
+            "description": "Province, overseas district or type, e.g. Pichincha."
+          },
+          {
+            "name": "comision",
+            "type": "str",
+            "default": "''",
+            "description": "Committee, e.g. Fiscalización."
+          },
+          {
+            "name": "format",
+            "type": "Literal['text', 'json']",
+            "default": "'text'",
+            "description": "text | json"
+          }
+        ],
+        "long_description": "Current members of the Asamblea Nacional as profiled by the Fundación Ciudadanía y Desarrollo's Observatorio Legislativo: name, gender, party, caucus, constituency type (Provincial, Nacional, Exterior) and province or overseas district, committees, alternate and profile link, with counts by gender and caucus. Civil-society data; about a third lack the province or committee, so an empty list is missing data. For how each one voted, use search_votaciones_asamblea with `votacion_id`."
+      },
+      {
+        "name": "search_proyectos_concejo",
+        "description": "Ordinance and resolution bills of the Quito, Guayaquil and Cuenca councils from FCD's Ojo al Concejo (civil society, to 2025): name, sponsor, filing date and stage, by text, stage, sponsor or year.",
+        "params": [
+          {
+            "name": "ciudad",
+            "type": "ojo_al_concejo_client.Ciudad",
+            "default": "'quito'",
+            "description": "quito, guayaquil or cuenca."
+          },
+          {
+            "name": "tipo",
+            "type": "ojo_al_concejo_client.Tipo",
+            "default": "'ordenanza'",
+            "description": "ordenanza or resolucion."
+          },
+          {
+            "name": "query",
+            "type": "str",
+            "default": "''",
+            "description": "Text in the bill's name, e.g. tránsito."
+          },
+          {
+            "name": "estado",
+            "type": "str",
+            "default": "''",
+            "description": "Stage, e.g. primer debate."
+          },
+          {
+            "name": "proponente",
+            "type": "str",
+            "default": "''",
+            "description": "Sponsoring council member."
+          },
+          {
+            "name": "anio",
+            "type": "int | None",
+            "default": "None",
+            "description": "Filing year."
+          },
+          {
+            "name": "limit",
+            "type": "int",
+            "default": "20",
+            "description": "Bills per page (max 100)."
+          },
+          {
+            "name": "offset",
+            "type": "int",
+            "default": "0",
+            "description": "Bills to skip."
+          },
+          {
+            "name": "format",
+            "type": "Literal['text', 'json']",
+            "default": "'text'",
+            "description": "text | json"
+          }
+        ],
+        "long_description": "Bills handled by the municipal councils of Quito, Guayaquil and Cuenca as recorded by Ojo al Concejo, an observatory of the Fundación Ciudadanía y Desarrollo: name, longer name when FCD has one, sponsor, filing date and stage (initiative, report for first or second debate, mayor's sanction or objection, promulgation and publication), with counts by stage. Civil-society data; the councils' records are the primary source. The site stopped updating in May 2025. Quito is the most complete (199 ordinances filed 2023-05 to 2025-04 and 97 resolutions); Guayaquil (70) and Cuenca (15) have ordinances only, mostly undated."
+      },
+      {
+        "name": "get_banderas_rojas",
+        "description": "FCD's red-flag scores for SERCOP procedures, 2015 to March 2024 (civil society): 0-1 scores for competitiveness, traceability, transparency and timeliness plus ~20 indicators. Without `anio`, the yearly files; 2024 is filterable here.",
+        "params": [
+          {
+            "name": "anio",
+            "type": "int | None",
+            "default": "None",
+            "description": "Year of the file, 2015-2024; empty lists the files."
+          },
+          {
+            "name": "entidad",
+            "type": "str",
+            "default": "''",
+            "description": "Buyer name or RUC id."
+          },
+          {
+            "name": "proveedor",
+            "type": "str",
+            "default": "''",
+            "description": "Supplier name or RUC id."
+          },
+          {
+            "name": "ocid",
+            "type": "str",
+            "default": "''",
+            "description": "OCDS id of the procedure."
+          },
+          {
+            "name": "bandera",
+            "type": "str",
+            "default": "''",
+            "description": "Flagged indicator column, e.g. tender_single_bidder_only."
+          },
+          {
+            "name": "puntaje_max",
+            "type": "float | None",
+            "default": "None",
+            "description": "Keep procedures whose lowest score is at or below this, e.g. 0.5."
+          },
+          {
+            "name": "limit",
+            "type": "int",
+            "default": "20",
+            "description": "Procedures per page (max 100)."
+          },
+          {
+            "name": "offset",
+            "type": "int",
+            "default": "0",
+            "description": "Procedures to skip."
+          },
+          {
+            "name": "format",
+            "type": "Literal['text', 'json']",
+            "default": "'text'",
+            "description": "text | json"
+          }
+        ],
+        "long_description": "Red flags from the Fundación Ciudadanía y Desarrollo's public-procurement observatory (contratostransparentes.ec), computed on SERCOP's OCDS data with the Flagfetti engine. Each procedure has four category scores (competitiveness, traceability, transparency and timeliness) and about 20 indicators (single bidder, round-number winning bid, tax-haven companies, suspicious dates...). Scores run 0-1 and 1 is best: a low value calls for checking, not proof of wrongdoing. Frozen since August 2024. Without `anio` it lists the yearly CSVs with URL and size, the categories, the indicators and the dictionary. With `anio=2024` (January 2 to March 6 only) it filters by buyer, supplier, ocid, indicator or maximum score, worst first. The 2015-2023 files are 104-232 MB: it returns a sample and points to get_download_script."
+      },
+      {
+        "name": "search_funcionarios_patrimonio",
+        "description": "Public officials' and candidates' sworn asset declarations (net worth, assets, liabilities, houses, cars, companies), SRI tax paid per year and education, from FCD's Radiografía Política; `alcance=judicial` for judges and prosecutors.",
+        "params": [
+          {
+            "name": "query",
+            "type": "str",
+            "default": "''",
+            "description": "Part of the name."
+          },
+          {
+            "name": "cargo",
+            "type": "str",
+            "default": "''",
+            "description": "Part of the post, e.g. Asambleísta."
+          },
+          {
+            "name": "funcion",
+            "type": "str",
+            "default": "''",
+            "description": "Branch, e.g. Legislativa."
+          },
+          {
+            "name": "alcance",
+            "type": "radiografia_politica_client.Alcance",
+            "default": "'politica'",
+            "description": "politica or judicial."
+          },
+          {
+            "name": "con_patrimonio",
+            "type": "bool",
+            "default": "False",
+            "description": "Only people with an asset declaration."
+          },
+          {
+            "name": "orden",
+            "type": "Literal['nombre', 'patrimonio']",
+            "default": "'nombre'",
+            "description": "nombre or patrimonio (latest net worth, highest first)."
+          },
+          {
+            "name": "limit",
+            "type": "int",
+            "default": "20",
+            "description": "People per page (max 50)."
+          },
+          {
+            "name": "offset",
+            "type": "int",
+            "default": "0",
+            "description": "People to skip."
+          },
+          {
+            "name": "format",
+            "type": "Literal['text', 'json']",
+            "default": "'text'",
+            "description": "text | json"
+          }
+        ],
+        "long_description": "Profiles from Radiografía Política, an open-data observatory of the Fundación Ciudadanía y Desarrollo (CC-BY-SA licence; cite FCD). With alcance politica: 850 current and past officials and candidates (Asamblea, Executive, Corte Nacional, Corte Constitucional, CPCCS, CNE, Procuraduría), 259 with an asset declaration. With alcance judicial: 912 judges and prosecutors, 870 with a declaration. Each person has posts, branch, gender, every declaration (date, net worth, assets, liabilities, number of houses, cars and companies, post at the time), education and, per year, income tax and currency-outflow tax paid. Amounts in USD. FCD compiles them from the Contraloría's declarations and the SRI, the primary sources."
+      },
+      {
+        "name": "get_observatorio_judicial",
+        "description": "Historical justice data from FCD's Observatorio Judicial (CC0, frozen in 2019): cases per chamber of the Corte Nacional, dismissals of judges and staff, free legal-aid clinics, accessibility of court buildings and Consejo de la Judicatura staff.",
+        "params": [
+          {
+            "name": "dataset",
+            "type": "observatorio_judicial_client.Dataset | None",
+            "default": "None",
+            "description": "movimiento_causas, destituciones, consultorios, accesibilidad or servidores; empty lists the datasets."
+          },
+          {
+            "name": "provincia",
+            "type": "str",
+            "default": "''",
+            "description": "Filter by province (accents and case ignored)."
+          },
+          {
+            "name": "anio",
+            "type": "int | None",
+            "default": "None",
+            "description": "Filter by year."
+          },
+          {
+            "name": "format",
+            "type": "Literal['text', 'json']",
+            "default": "'text'",
+            "description": "text | json"
+          }
+        ],
+        "long_description": "Five datasets from the open-data API of observatoriojudicial.ec (Fundación Ciudadanía y Desarrollo, CC0 licence). movimiento_causas: cases received, resolved and pending per chamber of the Corte Nacional de Justicia, 2012-2019. destituciones: 1,625 dismissals of judges and staff by province, year and ground, 2009-2019. consultorios: 71 free legal-aid clinics with province, canton, lawyers and cases taken in 2019. accesibilidad: 12 accessibility criteria in 569 court buildings, 2015. servidores: jurisdictional and administrative staff of the Consejo de la Judicatura, 2019. The site has not been updated since October 2019: it is a historical snapshot. Figures come from the Consejo de la Judicatura and the Corte Nacional."
+      }
+    ]
   }
 ]

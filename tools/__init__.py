@@ -28,6 +28,7 @@ from tools.get_aip_aerodromo import register_get_aip_aerodromo_tool
 from tools.get_anda_materiales import register_get_anda_materiales_tool
 from tools.get_anda_survey_info import register_get_anda_survey_info_tool
 from tools.get_auditor_info import register_get_auditor_info_tool
+from tools.get_banderas_rojas import register_get_banderas_rojas_tool
 from tools.get_bce_iem_table import register_get_bce_iem_table_tool
 from tools.get_bce_indicador_diario import register_get_bce_indicador_diario_tool
 from tools.get_category_info import register_get_category_info_tool
@@ -54,6 +55,7 @@ from tools.get_inec_publicacion_archivos import (
 from tools.get_informe_igepn import register_get_informe_igepn_tool
 from tools.get_institucion_info import register_get_institucion_info_tool
 from tools.get_observatorio_habitat import register_get_observatorio_habitat_tool
+from tools.get_observatorio_judicial import register_get_observatorio_judicial_tool
 from tools.get_organization_info import register_get_organization_info_tool
 from tools.get_regulacion_info import register_get_regulacion_info_tool
 from tools.get_resource_info import register_get_resource_info_tool
@@ -69,6 +71,7 @@ from tools.get_tramite_estadisticas import register_get_tramite_estadisticas_too
 from tools.get_tramite_info import register_get_tramite_info_tool
 from tools.investigate_dataset import register_investigate_dataset_tool
 from tools.list_aip_aerodromos import register_list_aip_aerodromos_tool
+from tools.list_asambleistas import register_list_asambleistas_tool
 from tools.list_catalogo import register_list_catalogo_tool
 from tools.list_categories import register_list_categories_tool
 from tools.list_dataset_resources import register_list_dataset_resources_tool
@@ -95,6 +98,9 @@ from tools.search_contratos import register_search_contratos_tool
 from tools.search_datasets import register_search_datasets_tool
 from tools.search_ecuador import register_search_ecuador_tool
 from tools.search_eventos_riesgo import register_search_eventos_riesgo_tool
+from tools.search_funcionarios_patrimonio import (
+    register_search_funcionarios_patrimonio_tool,
+)
 from tools.search_indicadores_bce import register_search_indicadores_bce_tool
 from tools.search_inec_estadisticas import register_search_inec_estadisticas_tool
 from tools.search_inec_publicaciones import register_search_inec_publicaciones_tool
@@ -106,6 +112,7 @@ from tools.search_infomies_boletines_zonales import (
 )
 from tools.search_informes_igepn import register_search_informes_igepn_tool
 from tools.search_organizations import register_search_organizations_tool
+from tools.search_proyectos_concejo import register_search_proyectos_concejo_tool
 from tools.search_ranking import register_search_ranking_tool
 from tools.search_regulaciones import register_search_regulaciones_tool
 from tools.search_sgr_sitreps import register_search_sgr_sitreps_tool
@@ -113,6 +120,7 @@ from tools.search_siniestros_ant import register_search_siniestros_ant_tool
 from tools.search_sismos import register_search_sismos_tool
 from tools.search_sri_ruc import register_search_sri_ruc_tool
 from tools.search_tramites import register_search_tramites_tool
+from tools.search_votaciones_asamblea import register_search_votaciones_asamblea_tool
 from tools.serie_internacional import register_serie_internacional_tools
 
 logger = logging.getLogger(MAIN_LOGGER_NAME)
@@ -235,6 +243,12 @@ def register_tools(mcp: MCPServer) -> None:
     register_geoportal_tools(mcp)
     register_search_archivos_tool(mcp)
     register_get_observatorio_habitat_tool(mcp)
+    register_search_votaciones_asamblea_tool(mcp)
+    register_list_asambleistas_tool(mcp)
+    register_search_proyectos_concejo_tool(mcp)
+    register_get_banderas_rojas_tool(mcp)
+    register_search_funcionarios_patrimonio_tool(mcp)
+    register_get_observatorio_judicial_tool(mcp)
 
     if not hide_geoblocked():
         register_search_companias_tool(mcp)
