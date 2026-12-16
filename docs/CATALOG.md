@@ -3,7 +3,7 @@
 Generado por `scripts/generate_catalog.py` desde `resources/catalog.py` y las
 descripciones de `tools/*.py`; no editar a mano.
 
-64 fuentes, 92 tools públicas.
+69 fuentes, 98 tools públicas.
 
 ## Datos Abiertos CKAN
 
@@ -552,6 +552,42 @@ descripciones de `tools/*.py`; no editar a mano.
 - Base: https://geoquito.quito.gob.ec/observatorio_habitat/
 
 - `get_observatorio_habitat`: Housing, services, income and urban-growth series for the Distrito Metropolitano de Quito vs Ecuador (15 indicators, 2019-2025, ENEMDU with standard errors). Without `indicador`, lists them.
+
+## Observatorio Legislativo de la Fundación Ciudadanía y Desarrollo (sociedad civil: votaciones del Pleno de la Asamblea y asambleístas, 2025-2029)
+
+- Id: `fcd_observatorio_legislativo`
+- Base: https://observatoriolegislativo.ec/
+
+- `search_votaciones_asamblea`: Plenary votes of the Asamblea Nacional since May 2025, from FCD's Observatorio Legislativo (civil society): search by text, year, topic or outcome; with `votacion_id`, each legislator's vote and the count by party.
+- `list_asambleistas`: The 151 members of the Asamblea Nacional (2025-2029) from FCD's Observatorio Legislativo: party, caucus, gender, province or overseas district, committees and alternate, filtered by name, party, constituency or committee.
+
+## Ojo al Concejo de la Fundación Ciudadanía y Desarrollo (sociedad civil: proyectos de ordenanza y resolución de los concejos de Quito, Guayaquil y Cuenca, hasta 2025)
+
+- Id: `fcd_ojo_al_concejo`
+- Base: https://ojoalconcejo.org/
+
+- `search_proyectos_concejo`: Ordinance and resolution bills of the Quito, Guayaquil and Cuenca councils from FCD's Ojo al Concejo (civil society, to 2025): name, sponsor, filing date and stage, by text, stage, sponsor or year.
+
+## Banderas rojas en contratación pública de la Fundación Ciudadanía y Desarrollo (sociedad civil: puntajes por procedimiento sobre el OCDS de SERCOP, 2015 a marzo de 2024)
+
+- Id: `fcd_banderas_rojas`
+- Base: https://www.contratostransparentes.ec/banderas-rojas
+
+- `get_banderas_rojas`: FCD's red-flag scores for SERCOP procedures, 2015 to March 2024 (civil society): 0-1 scores for competitiveness, traceability, transparency and timeliness plus ~20 indicators. Without `anio`, the yearly files; 2024 is filterable here.
+
+## Radiografía Política de la Fundación Ciudadanía y Desarrollo (sociedad civil: declaraciones patrimoniales, impuestos pagados y estudios de funcionarios, candidatos, jueces y fiscales)
+
+- Id: `fcd_radiografia_politica`
+- Base: https://www.radiografiapolitica.org/datos-abiertos
+
+- `search_funcionarios_patrimonio`: Public officials' and candidates' sworn asset declarations (net worth, assets, liabilities, houses, cars, companies), SRI tax paid per year and education, from FCD's Radiografía Política; `alcance=judicial` for judges and prosecutors.
+
+## Observatorio Judicial de la Fundación Ciudadanía y Desarrollo (sociedad civil: causas de la Corte Nacional, destituciones judiciales, consultorios jurídicos, accesibilidad y servidores; histórico 2009-2019, CC0)
+
+- Id: `fcd_observatorio_judicial`
+- Base: https://observatoriojudicial.ec/datos-abiertos-observatorio-judicial
+
+- `get_observatorio_judicial`: Historical justice data from FCD's Observatorio Judicial (CC0, frozen in 2019): Corte Nacional caseload 2012-2019, dismissals of judges and staff 2009-2019, free legal-aid clinics, court-building accessibility, Judicatura staff. Without `dataset`, lists them.
 
 ## NASA POWER (clima diario y mensual de satélite y modelo, por cantón o coordenada)
 

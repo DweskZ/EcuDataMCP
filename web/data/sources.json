@@ -942,6 +942,56 @@
             "status": "live"
           }
         ]
+      },
+      {
+        "name": "Fundación Ciudadanía y Desarrollo (FCD, sociedad civil)",
+        "sources": [
+          {
+            "id": "fcd-observatorio-legislativo",
+            "name": "Observatorio Legislativo",
+            "tag": "FCD",
+            "description": "Votaciones del Pleno de la Asamblea Nacional desde mayo de 2025, con el voto de cada asambleísta, y los 151 asambleístas en funciones; tools search_votaciones_asamblea y list_asambleistas",
+            "coverage": "observatoriolegislativo.ec",
+            "url": "https://observatoriolegislativo.ec/analisis-de-voto/",
+            "status": "live"
+          },
+          {
+            "id": "fcd-ojo-al-concejo",
+            "name": "Ojo al Concejo",
+            "tag": "FCD",
+            "description": "Proyectos de ordenanza y de resolución de los concejos de Quito, Guayaquil y Cuenca, hasta mayo de 2025; tool search_proyectos_concejo",
+            "coverage": "ojoalconcejo.org",
+            "url": "https://ojoalconcejo.org/",
+            "status": "live"
+          },
+          {
+            "id": "fcd-banderas-rojas",
+            "name": "Banderas rojas en contratación pública",
+            "tag": "FCD",
+            "description": "Puntajes de riesgo por procedimiento sobre el OCDS de SERCOP, 2015 a marzo de 2024; tool get_banderas_rojas",
+            "coverage": "contratostransparentes.ec",
+            "url": "https://www.contratostransparentes.ec/banderas-rojas",
+            "status": "live"
+          },
+          {
+            "id": "fcd-radiografia-politica",
+            "name": "Radiografía Política",
+            "tag": "FCD",
+            "description": "Declaraciones patrimoniales, impuestos pagados y estudios de funcionarios, candidatos, jueces y fiscales; tool search_funcionarios_patrimonio",
+            "coverage": "radiografiapolitica.org",
+            "url": "https://www.radiografiapolitica.org/datos-abiertos",
+            "status": "live"
+          },
+          {
+            "id": "fcd-observatorio-judicial",
+            "name": "Observatorio Judicial",
+            "tag": "FCD",
+            "description": "Causas de la Corte Nacional, destituciones judiciales, consultorios jurídicos, accesibilidad y servidores (histórico, 2009-2019); tool get_observatorio_judicial",
+            "coverage": "observatoriojudicial.ec",
+            "url": "https://observatoriojudicial.ec/datos-abiertos-observatorio-judicial",
+            "status": "live"
+          }
+        ]
       }
     ],
     "color": "#9f1239"
