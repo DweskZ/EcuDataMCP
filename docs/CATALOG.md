@@ -3,7 +3,7 @@
 Generado por `scripts/generate_catalog.py` desde `resources/catalog.py` y las
 descripciones de `tools/*.py`; no editar a mano.
 
-68 fuentes, 97 tools públicas.
+69 fuentes, 98 tools públicas.
 
 ## Datos Abiertos CKAN
 
@@ -581,6 +581,13 @@ descripciones de `tools/*.py`; no editar a mano.
 - Base: https://www.radiografiapolitica.org/datos-abiertos
 
 - `search_funcionarios_patrimonio`: Public officials' and candidates' sworn asset declarations (net worth, assets, liabilities, houses, cars, companies), SRI tax paid per year and education, from FCD's Radiografía Política; `alcance=judicial` for judges and prosecutors.
+
+## Observatorio Judicial de la Fundación Ciudadanía y Desarrollo (sociedad civil: causas de la Corte Nacional, destituciones judiciales, consultorios jurídicos, accesibilidad y servidores; histórico 2009-2019, CC0)
+
+- Id: `fcd_observatorio_judicial`
+- Base: https://observatoriojudicial.ec/datos-abiertos-observatorio-judicial
+
+- `get_observatorio_judicial`: Historical justice data from FCD's Observatorio Judicial (CC0, frozen in 2019): Corte Nacional caseload 2012-2019, dismissals of judges and staff 2009-2019, free legal-aid clinics, court-building accessibility, Judicatura staff. Without `dataset`, lists them.
 
 ## NASA POWER (clima diario y mensual de satélite y modelo, por cantón o coordenada)
 
