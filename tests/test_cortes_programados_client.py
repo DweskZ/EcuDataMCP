@@ -1,6 +1,8 @@
+import httpx
 import pytest
 from mcp.server.mcpserver import MCPServer
 
+from helpers import http_client
 from helpers.sources import cortes_programados_client as client
 from tools.cortes import register_cortes_tools
 
@@ -203,3 +205,18 @@ async def test_non_json_answer_raises_a_clear_error(httpx_mock):
 
     with pytest.raises(ValueError, match="respuesta vacía o no válida"):
         await client.search("emelnorte")
+
+
+async def test_one_dropped_connection_is_retried(httpx_mock, monkeypatch):
+    # EEASA failed once with a ConnectError on 2026-12-17 and answered the next call.
+    async def _no_sleep(_: float) -> None:
+        return None
+
+    monkeypatch.setattr(http_client.asyncio, "sleep", _no_sleep)
+    url = client._FUENTES["eeasa"]["url"]
+    httpx_mock.add_exception(httpx.ConnectError("boom"), url=url)
+    httpx_mock.add_response(url=url, html=_EEASA)
+
+    result = await client.search("eeasa")
+
+    assert result["total"] == 1

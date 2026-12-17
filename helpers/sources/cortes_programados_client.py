@@ -36,6 +36,7 @@ from typing import Any
 
 from helpers.cache import TtlCache
 from helpers.csv_reader import download_bytes
+from helpers.http_client import retry
 from helpers.text_utils import strip_accents as _strip
 
 _POSTS = 100
@@ -279,7 +280,12 @@ async def _fetch(distribuidora: str) -> Any:
         cached = _cache.get(distribuidora)
         if cached is not None:
             return cached
-        content, truncated = await download_bytes(_FUENTES[distribuidora]["url"])
+        # One dropped connection (seen 2026-12-17 on EEASA, fine on the next
+        # call) should not fail the whole request.
+        content, truncated = await retry(
+            lambda: download_bytes(_FUENTES[distribuidora]["url"]),
+            label=f"cortes {distribuidora}",
+        )
         if truncated:
             raise ValueError(f"La respuesta de {distribuidora} superó el límite de descarga.")
         text = content.decode("utf-8", errors="replace")
