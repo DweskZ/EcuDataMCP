@@ -12,6 +12,8 @@ import os
 import re
 from urllib.parse import urlsplit
 
+from helpers import routing
+
 # Confirmed blocked from Render's network on 2026-09-30 (CKAN 403, ANDA 403,
 # ARCONEL reportes 504) or documented in docs/RESEARCH.md. www.gob.ec (reset)
 # and censoecuador.gob.ec (403) were confirmed from a Canadian home IP on
@@ -52,9 +54,9 @@ _DEFAULT_GEO_HOSTS = (
 # Tools whose only source refuses every request from Render (2026-10-07):
 # ANDA answers 403, both Supercías hosts drop the connection, and infoMIES
 # (2026-10-24) never completes the TCP handshake. SERCOP's API answers from
-# Quito but, on 2026-12-14, opened no connection from Render or a cloud VM in
-# Bogota (it did on 2026-10-07). Hidden as a whole family so a search tool
-# never outlives the get tool it points to.
+# Quito but, on 2026-12-14, opened no connection from Render or the Bogota VM
+# (it did on 2026-10-07). Hidden as a whole family so a search tool never
+# outlives the get tool it points to.
 # CKAN, gob.ec and ARCONEL stay: from Render each either worked or fails only
 # for one `source`/endpoint while the rest of the tool works.
 GEOBLOCKED_TOOLS = frozenset(
@@ -80,9 +82,15 @@ GEOBLOCKED_TOOLS = frozenset(
 
 
 def hide_geoblocked() -> bool:
-    """True when ECUADOR_MCP_HIDE_GEOBLOCKED is on and no geo proxy is set."""
+    """True when ECUADOR_MCP_HIDE_GEOBLOCKED is on and nothing else reaches the sources.
+
+    A geo proxy or a routing peer (helpers/routing.py) reaches them, so either
+    one turns the switch off.
+    """
     flag = os.getenv("ECUADOR_MCP_HIDE_GEOBLOCKED", "").strip().lower()
-    return flag in {"1", "true", "yes", "on"} and get_geo_proxy() is None
+    return (
+        flag in {"1", "true", "yes", "on"} and get_geo_proxy() is None and not routing.is_active()
+    )
 
 
 HIDE_TOOLS_ENV = "ECUADOR_MCP_HIDE_TOOLS"
@@ -101,7 +109,13 @@ def explicit_hidden_tools() -> frozenset[str]:
 
 def hidden_tools() -> frozenset[str]:
     hidden = explicit_hidden_tools()
-    return hidden | GEOBLOCKED_TOOLS if hide_geoblocked() else hidden
+    if hide_geoblocked():
+        return hidden | GEOBLOCKED_TOOLS
+    if routing.is_active():
+        # Every origin was measured: a blocked tool that no route lists (the
+        # infoMIES pair) cannot work anywhere, so it is not offered.
+        return hidden | (GEOBLOCKED_TOOLS - routing.ROUTES.keys())
+    return hidden
 
 
 def get_geo_proxy() -> str | None:

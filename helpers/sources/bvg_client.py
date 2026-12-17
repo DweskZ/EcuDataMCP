@@ -18,7 +18,14 @@ User-Agent). They sit in four groups, which are this client's sections:
   public offers with remaining balance ("SALDO DISPONIBLE AL 08/10/2026").
 
 Section files are scraped from the home page rather than hardcoded, so a new
-workbook the exchange adds under the same paths shows up. Freshness comes
+workbook the exchange adds under the same paths shows up. Since 2026-12-15 the
+home page is a JavaScript app (base `/portalbvg/`) whose HTML carries no file
+links, while the workbooks still answer at their old paths (BVG_Acciones.xlsx,
+BVG_Titularizaciones.xlsx, dividendos-totales.xlsx and both ofertas-publicas
+files fetched 2026-12-17). When the page has no links for a section, the
+section falls back to `_ARCHIVOS_CONOCIDOS` and lists only the files whose
+probe answers, so a file the exchange removes drops out instead of being
+listed as a dead link. Freshness comes
 from each file's HTTP `Last-Modified` (see helpers/sources/bolsas_common.py); the
 `historicos` files were rebuilt on 2026-10-08, the trading day of their last
 row (Excel serial 46303), while `dividendos-totales.xlsx` dates from
@@ -82,6 +89,32 @@ _SECCIONES: list[dict[str, str]] = [
 ]
 _SECCIONES_BY_KEY = {s["seccion"]: s for s in _SECCIONES}
 
+# The files the home page linked when it was last plain HTML (2026-10-10), with
+# its labels. Used only when the page has no links for a section; see the
+# module docstring.
+_ARCHIVOS_CONOCIDOS: dict[str, list[tuple[str, str]]] = {
+    "historicos": [
+        ("/boletines/historicos/BVG_Acciones.xlsx", "Acciones"),
+        ("/boletines/historicos/BVG_Titularizaciones.xlsx", "Titularizaciones"),
+        ("/boletines/historicos/BVG_NotasDeCredito.xlsx", "Notas de Crédito"),
+        ("/boletines/historicos/BVG_BonosDelEstado.xlsx", "Bonos del Estado"),
+    ],
+    "dividendos": [
+        ("/boletines/historicos/dividendos-totales.xlsx", "Dividendos Entregados"),
+    ],
+    "valoracion": [
+        ("/boletines/valoracion/valores-permitidos.xlsx", "Valores Permitidos"),
+    ],
+    "ofertas_publicas": [
+        ("/ofertas-publicas/files/vigente-en-circulacion.xls", "Vigente en Circulación"),
+        ("/ofertas-publicas/files/oferta-publica-saldos-vigentes.xls", "Con saldos disponibles"),
+    ],
+}
+_NOTA_RUTAS_CONOCIDAS = (
+    "La página de inicio de la BVG ya no enlaza estos archivos (ahora es una aplicación "
+    "JavaScript); se listan desde sus rutas conocidas y solo los que respondieron."
+)
+
 # The files change at most daily; one cache slot per section plus the page.
 _page_cache = TtlCache(ttl_seconds=3600.0, max_entries=1)
 _seccion_cache = TtlCache(ttl_seconds=3600.0, max_entries=len(_SECCIONES))
@@ -128,6 +161,13 @@ def _parse_archivos(html: str, prefijo: str) -> list[dict[str, Any]]:
     return archivos
 
 
+def _archivos_conocidos(seccion: str) -> list[dict[str, Any]]:
+    return [
+        {"titulo": titulo, "url": f"{_BASE}{path}", "formato": formato_from_url(path)}
+        for path, titulo in _ARCHIVOS_CONOCIDOS.get(seccion, [])
+    ]
+
+
 async def _fetch_home() -> str:
     cached = _page_cache.get("html")
     if cached is not None:
@@ -168,7 +208,15 @@ async def get_seccion_archivos(seccion: str) -> dict[str, Any]:
 
         archivos = _parse_archivos(await _fetch_home(), info["prefijo"])
         archivos = [a for a in archivos if _is_bvg_url(a["url"])]
-        await probe_archivos(archivos)
+        nota = None
+        if archivos:
+            await probe_archivos(archivos)
+        else:
+            archivos = _archivos_conocidos(seccion)
+            answered = await probe_archivos(archivos)
+            archivos = [a for a in archivos if a["url"] in answered]
+            if archivos:
+                nota = _NOTA_RUTAS_CONOCIDAS
         result = {
             "seccion": seccion,
             "nombre": info["nombre"],
@@ -177,6 +225,8 @@ async def get_seccion_archivos(seccion: str) -> dict[str, Any]:
             "total": len(archivos),
             "archivos": archivos,
         }
+        if nota:
+            result["descripcion"] = nota
         if archivos:
             _seccion_cache.set(seccion, result)
         return result
