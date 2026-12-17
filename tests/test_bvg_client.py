@@ -128,6 +128,10 @@ async def test_unknown_seccion_raises():
 @pytest.mark.asyncio
 async def test_page_without_links_is_not_cached(httpx_mock):
     httpx_mock.add_response(url=f"{client._BASE}/", html="<html>Mantenimiento</html>")
+    # The known-path fallback finds nothing either.
+    httpx_mock.add_response(
+        url=f"{client._BASE}/boletines/historicos/dividendos-totales.xlsx", status_code=503
+    )
 
     result = await client.get_seccion_archivos("dividendos")
 
@@ -177,3 +181,63 @@ async def test_concurrent_calls_for_one_section_share_one_fill(httpx_mock, monke
     assert probes == [4]
     # The shared home page was fetched once as well.
     assert len(httpx_mock.get_requests()) == 1
+
+
+# The home page since 2026-12-15: a JavaScript app shell with no file links.
+_SPA_HTML = """<!doctype html><html><head><base href="/portalbvg/">
+<title>Bolsa de Valores Guayaquil</title></head><body><app-root></app-root></body></html>"""
+
+
+@pytest.mark.asyncio
+async def test_app_shell_falls_back_to_known_paths_that_answer(httpx_mock):
+    httpx_mock.add_response(url=f"{client._BASE}/", html=_SPA_HTML)
+    _mock_probe(httpx_mock, _ACCIONES, total=1433675, last_modified="Tue, 15 Dec 2026 20:00:00 GMT")
+    _mock_probe(
+        httpx_mock,
+        f"{client._BASE}/boletines/historicos/BVG_Titularizaciones.xlsx",
+        total=255894,
+        last_modified="Tue, 15 Dec 2026 20:00:00 GMT",
+    )
+    for name in ("BVG_NotasDeCredito", "BVG_BonosDelEstado"):
+        httpx_mock.add_response(
+            url=f"{client._BASE}/boletines/historicos/{name}.xlsx", status_code=404
+        )
+
+    result = await client.get_seccion_archivos("historicos")
+
+    assert [a["titulo"] for a in result["archivos"]] == ["Acciones", "Titularizaciones"]
+    assert result["total"] == 2
+    assert result["archivos"][0]["url"] == _ACCIONES
+    assert result["archivos"][0]["tamano_bytes"] == 1433675
+    assert "ya no enlaza" in result["descripcion"]
+
+
+@pytest.mark.asyncio
+async def test_known_path_answering_with_html_is_dropped(httpx_mock):
+    httpx_mock.add_response(url=f"{client._BASE}/", html=_SPA_HTML)
+    # An app's catch-all route answers any path with its HTML shell.
+    httpx_mock.add_response(
+        url=f"{client._BASE}/boletines/valoracion/valores-permitidos.xlsx",
+        status_code=200,
+        html=_SPA_HTML,
+    )
+
+    result = await client.get_seccion_archivos("valoracion")
+
+    assert result["total"] == 0
+    assert "descripcion" not in result
+    assert client._seccion_cache.get("valoracion") is None
+
+
+@pytest.mark.asyncio
+async def test_linked_page_does_not_use_known_paths(httpx_mock):
+    httpx_mock.add_response(url=f"{client._BASE}/", html=_HOME_HTML)
+    httpx_mock.add_response(
+        url=f"{client._BASE}/boletines/valoracion/valores-permitidos.xlsx", status_code=404
+    )
+
+    result = await client.get_seccion_archivos("valoracion")
+
+    # A file the page links stays listed even when its probe fails.
+    assert result["total"] == 1
+    assert "descripcion" not in result

@@ -475,6 +475,39 @@ def test_sgr_arcgis_404_is_degraded_not_skipped(text):
 @pytest.mark.parametrize(
     "text",
     [
+        (
+            "Error executing tool search_eventos_riesgo: Error al consultar eventos SGR: "
+            "ConnectTimeout (la fuente no respondió a tiempo; reintenta en unos minutos)"
+        ),
+        (
+            "Error executing tool list_sat_tsunami: Error al listar estaciones SAT: "
+            "ConnectTimeout (la fuente no respondió a tiempo; reintenta en unos minutos)"
+        ),
+    ],
+)
+def test_sgr_arcgis_connect_timeout_is_degraded(text):
+    assessment = assess_response(text, [], is_error=True)
+    assert assessment.status == "degraded"
+    assert assessment.source == "sgr_arcgis_unavailable"
+
+
+def test_other_sgr_errors_still_fail():
+    # The SITREP page is the SGR's main site, not the ArcGIS server.
+    text = (
+        "Error executing tool search_eventos_riesgo: Error al consultar eventos SGR: "
+        "KeyError: 'features'"
+    )
+    assert assess_response(text, [], is_error=True).status == "failed"
+    sitrep = (
+        "Error al consultar el archivo SITREP de SGR: ReadTimeout "
+        "(la fuente no respondió a tiempo; reintenta en unos minutos)"
+    )
+    assert assess_response(sitrep, [], is_error=True).status == "failed"
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
         "Error al consultar el catálogo de capas de inamhi: mismatched tag",
         "Error al consultar el catálogo de capas de inamhi: 404 Not Found",
         "Error al consultar el catálogo de capas de mag: All connection attempts failed",
