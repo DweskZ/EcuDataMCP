@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- **Benchmark in `benchmarks/`** (2026-12-15). 25 questions about Ecuadorian public
+  data, answered by the same model with no tools, with web search, with the hosted
+  EcuDataMCP (Bogotá) and with a local EcuDataMCP, graded for accuracy, official
+  source and concrete data (10%, 58%, 62% and 72%). Includes the raw answers, the
+  grades with reference answers, `score.py` and `run_benchmark.py` to rerun it
+  against the Claude API, and a table of what failed from Bogotá.
+
 Hosted copies only (this fork; not part of the upstream release):
 
 - **Multi-origin routing** (2026-12-14). With `ECUADOR_MCP_ORIGIN` and

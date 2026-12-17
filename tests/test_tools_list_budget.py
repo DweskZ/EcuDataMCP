@@ -22,7 +22,13 @@ from helpers.mcp_server import param_descriptions, strip_schema_titles
 # plus per-parameter descriptions; the margin allows new tools, not a
 # return to long descriptions. Raised from 110k to 113k with
 # get_observatorio_habitat and get_estadistica_electrica (+3k, 92 tools).
-TOOLS_LIST_BUDGET_CHARS = 113_000
+# Raised to 116k with search_votaciones_asamblea and list_asambleistas
+# (FCD's Observatorio Legislativo, +2k, 94 tools), and to 118k with
+# search_proyectos_concejo (Ojo al Concejo, 95 tools), and to 120k with
+# get_banderas_rojas (96 tools), to 122k with
+# search_funcionarios_patrimonio (97 tools), and to 124k with
+# get_observatorio_judicial (98 tools).
+TOOLS_LIST_BUDGET_CHARS = 124_000
 DESCRIPTION_MAX_CHARS = 350
 
 

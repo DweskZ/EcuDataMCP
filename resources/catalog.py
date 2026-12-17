@@ -579,6 +579,36 @@ def _all_fuentes() -> dict:
                 "tools": ["get_observatorio_habitat"],
             },
             {
+                "id": "fcd_observatorio_legislativo",
+                "nombre": "Observatorio Legislativo de la Fundación Ciudadanía y Desarrollo (sociedad civil: votaciones del Pleno de la Asamblea y asambleístas, 2025-2029)",
+                "base": "https://observatoriolegislativo.ec/",
+                "tools": ["search_votaciones_asamblea", "list_asambleistas"],
+            },
+            {
+                "id": "fcd_ojo_al_concejo",
+                "nombre": "Ojo al Concejo de la Fundación Ciudadanía y Desarrollo (sociedad civil: proyectos de ordenanza y resolución de los concejos de Quito, Guayaquil y Cuenca, hasta 2025)",
+                "base": "https://ojoalconcejo.org/",
+                "tools": ["search_proyectos_concejo"],
+            },
+            {
+                "id": "fcd_banderas_rojas",
+                "nombre": "Banderas rojas en contratación pública de la Fundación Ciudadanía y Desarrollo (sociedad civil: puntajes por procedimiento sobre el OCDS de SERCOP, 2015 a marzo de 2024)",
+                "base": "https://www.contratostransparentes.ec/banderas-rojas",
+                "tools": ["get_banderas_rojas"],
+            },
+            {
+                "id": "fcd_radiografia_politica",
+                "nombre": "Radiografía Política de la Fundación Ciudadanía y Desarrollo (sociedad civil: declaraciones patrimoniales, impuestos pagados y estudios de funcionarios, candidatos, jueces y fiscales)",
+                "base": "https://www.radiografiapolitica.org/datos-abiertos",
+                "tools": ["search_funcionarios_patrimonio"],
+            },
+            {
+                "id": "fcd_observatorio_judicial",
+                "nombre": "Observatorio Judicial de la Fundación Ciudadanía y Desarrollo (sociedad civil: causas de la Corte Nacional, destituciones judiciales, consultorios jurídicos, accesibilidad y servidores; histórico 2009-2019, CC0)",
+                "base": "https://observatoriojudicial.ec/datos-abiertos-observatorio-judicial",
+                "tools": ["get_observatorio_judicial"],
+            },
+            {
                 "id": "nasa_power",
                 "nombre": "NASA POWER (clima diario y mensual de satélite y modelo, por cantón o coordenada)",
                 "base": "https://power.larc.nasa.gov/api/temporal",
