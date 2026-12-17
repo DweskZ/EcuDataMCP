@@ -575,6 +575,69 @@
       "format": "text | json"
     }
   },
+  "get_banderas_rojas": {
+    "file": "get_banderas_rojas.py",
+    "params": [
+      {
+        "name": "anio",
+        "type": "int | None",
+        "default": "None"
+      },
+      {
+        "name": "entidad",
+        "type": "str",
+        "default": "''"
+      },
+      {
+        "name": "proveedor",
+        "type": "str",
+        "default": "''"
+      },
+      {
+        "name": "ocid",
+        "type": "str",
+        "default": "''"
+      },
+      {
+        "name": "bandera",
+        "type": "str",
+        "default": "''"
+      },
+      {
+        "name": "puntaje_max",
+        "type": "float | None",
+        "default": "None"
+      },
+      {
+        "name": "limit",
+        "type": "int",
+        "default": "20"
+      },
+      {
+        "name": "offset",
+        "type": "int",
+        "default": "0"
+      },
+      {
+        "name": "format",
+        "type": "Literal['text', 'json']",
+        "default": "'text'"
+      }
+    ],
+    "description": "FCD's red-flag scores for SERCOP procedures, 2015 to March 2024 (civil society): 0-1 scores for competitiveness, traceability, transparency and timeliness plus ~20 indicators. Without `anio`, the yearly files; 2024 is filterable here.",
+    "summary": "Red flags in public procurement from the Fundación Ciudadanía y Desarrollo's Observatorio de Contratación Pública (contratostransparentes.ec), computed on SERCOP's OCDS data with the Flagfetti rules engine. Each procedure gets four category scores, `comp` (competitiveness), `traz` (traceability), `trans` (transparency) and `temp` (timeliness), and ~20 indicators (single bidder, round-number winning bid, tax-haven companies, suspicious dates...). Scores run 0-1 and 1 is best: a low value is a flag that calls for checking, not proof of wrongdoing. Civil-society data, frozen since August 2024. Without `anio`: the yearly CSV files (2015-2024) with URL and size, the categories, the indicators and the data dictionary. With `anio=2024` (only 2024-01-02 to 2024-03-06, 1,563 procedures): the procedures, worst score first, filtered by `entidad`, `proveedor`, `ocid`, one `bandera` (indicator column) or `puntaje_max` (lowest category score at or below it), with counts by indicator. With another year (104-232 MB files): a sample of the first rows only; to filter or total a whole year, pass its URL to get_download_script. For the procedure's full OCDS record, use get_contrato_info with the `ocid`.",
+    "args_doc": {
+      "anio": "Year of the file, 2015-2024. Empty lists the files.",
+      "entidad": "Buyer name or RUC id, e.g. \"Hospital Eugenio Espejo\".",
+      "proveedor": "Supplier name or RUC id.",
+      "ocid": "OCDS id, e.g. \"ocds-5wno2w-CE-20240002563993-2711\".",
+      "bandera": "Indicator column flagged (value below 1), e.g. \"tender_single_bidder_only\".",
+      "puntaje_max": "Keep procedures whose lowest category score is at or below this, e.g. 0.5.",
+      "limit": "Procedures per page (max 100).",
+      "offset": "Procedures to skip.",
+      "format": "text | json"
+    }
+  },
   "get_bce_iem_table": {
     "file": "get_bce_iem_table.py",
     "params": [
@@ -1337,6 +1400,39 @@
       "format": "text | json"
     }
   },
+  "get_observatorio_judicial": {
+    "file": "get_observatorio_judicial.py",
+    "params": [
+      {
+        "name": "dataset",
+        "type": "observatorio_judicial_client.Dataset | None",
+        "default": "None"
+      },
+      {
+        "name": "provincia",
+        "type": "str",
+        "default": "''"
+      },
+      {
+        "name": "anio",
+        "type": "int | None",
+        "default": "None"
+      },
+      {
+        "name": "format",
+        "type": "Literal['text', 'json']",
+        "default": "'text'"
+      }
+    ],
+    "description": "Historical justice data from FCD's Observatorio Judicial (CC0, frozen in 2019): Corte Nacional caseload 2012-2019, dismissals of judges and staff 2009-2019, free legal-aid clinics, court-building accessibility, Judicatura staff. Without `dataset`, lists them.",
+    "summary": "The open-data API of the Observatorio Judicial of the Fundación Ciudadanía y Desarrollo (observatoriojudicial.ec), licence CC0. A historical snapshot: last modified in October 2019. Datasets: `movimiento_causas` (cases received, resolved and pending per chamber of the Corte Nacional de Justicia, 2012-2019), `destituciones` (dismissals of judges and judicial staff by province, year and ground, 2009-2019, with the total), `consultorios` (71 free legal-aid clinics with province, canton, lead lawyers and cases taken in 2019), `accesibilidad` (569 court buildings against 12 accessibility criteria, 2015) and `servidores` (Consejo de la Judicatura staff, 2019). For current Judicatura data, use list_catalogo(fuente=\"judicatura\").",
+    "args_doc": {
+      "dataset": "One of the five; empty lists them.",
+      "provincia": "Province filter (destituciones, consultorios).",
+      "anio": "Year filter.",
+      "format": "text | json"
+    }
+  },
   "get_organization_info": {
     "file": "get_organization_info.py",
     "params": [
@@ -1673,6 +1769,45 @@
     "description": "ICAO codes and names of aerodromes/helipads with a published AIP AD 2 page (DGAC eAIP). Next: get_aip_aerodromo.",
     "summary": "List the ICAO designators and names of every aerodrome/helipad with a published AIP AD 2.x page, from DGAC's public eAIP (ais.aviacioncivil.gob.ec/ifis3) — no login required. Use get_aip_aerodromo with one of these designators to fetch that aerodrome's full published data sheet (coordinates, runway, operating hours, fees, ATS frequencies, etc.).",
     "args_doc": {
+      "format": "text | json"
+    }
+  },
+  "list_asambleistas": {
+    "file": "list_asambleistas.py",
+    "params": [
+      {
+        "name": "query",
+        "type": "str",
+        "default": "''"
+      },
+      {
+        "name": "organizacion",
+        "type": "str",
+        "default": "''"
+      },
+      {
+        "name": "circunscripcion",
+        "type": "str",
+        "default": "''"
+      },
+      {
+        "name": "comision",
+        "type": "str",
+        "default": "''"
+      },
+      {
+        "name": "format",
+        "type": "Literal['text', 'json']",
+        "default": "'text'"
+      }
+    ],
+    "description": "The 151 members of the Asamblea Nacional (2025-2029) from FCD's Observatorio Legislativo: party, caucus, gender, province or overseas district, committees and alternate, filtered by name, party, constituency or committee.",
+    "summary": "Current members of the Asamblea Nacional as profiled by the Observatorio Legislativo of the Fundación Ciudadanía y Desarrollo (observatoriolegislativo.ec/perfil): name, gender, party, caucus (bancada), constituency type (Provincial, Nacional, Exterior) and province or overseas district, committees, alternate and profile link, with counts by gender and caucus. Civil-society data, kept by FCD. It lacks the province or the committee for about a third of the members: an empty list is missing data. Filters are accent- and case-insensitive substrings. For how a legislator voted, use search_votaciones_asamblea with `votacion_id`.",
+    "args_doc": {
+      "query": "Part of the member's or alternate's name.",
+      "organizacion": "Party or caucus, e.g. \"ADN\", \"Revolución Ciudadana\".",
+      "circunscripcion": "Province, overseas district or type, e.g. \"Pichincha\", \"Nacional\".",
+      "comision": "Committee, e.g. \"Fiscalización\".",
       "format": "text | json"
     }
   },
@@ -2624,6 +2759,69 @@
       "format": "text | json"
     }
   },
+  "search_funcionarios_patrimonio": {
+    "file": "search_funcionarios_patrimonio.py",
+    "params": [
+      {
+        "name": "query",
+        "type": "str",
+        "default": "''"
+      },
+      {
+        "name": "cargo",
+        "type": "str",
+        "default": "''"
+      },
+      {
+        "name": "funcion",
+        "type": "str",
+        "default": "''"
+      },
+      {
+        "name": "alcance",
+        "type": "radiografia_politica_client.Alcance",
+        "default": "'politica'"
+      },
+      {
+        "name": "con_patrimonio",
+        "type": "bool",
+        "default": "False"
+      },
+      {
+        "name": "orden",
+        "type": "Literal['nombre', 'patrimonio']",
+        "default": "'nombre'"
+      },
+      {
+        "name": "limit",
+        "type": "int",
+        "default": "20"
+      },
+      {
+        "name": "offset",
+        "type": "int",
+        "default": "0"
+      },
+      {
+        "name": "format",
+        "type": "Literal['text', 'json']",
+        "default": "'text'"
+      }
+    ],
+    "description": "Public officials' and candidates' sworn asset declarations (net worth, assets, liabilities, houses, cars, companies), SRI tax paid per year and education, from FCD's Radiografía Política; `alcance=judicial` for judges and prosecutors.",
+    "summary": "Profiles from Radiografía Política, an open-data observatory of the Fundación Ciudadanía y Desarrollo (radiografiapolitica.org, licence CC-BY-SA, cite FCD). `alcance=\"politica\"`: 850 current and past officials and candidates (Asamblea, Ejecutivo, Corte Nacional, Corte Constitucional, CPCCS, CNE, Procuraduría), 259 of them with an asset declaration. `alcance=\"judicial\"`: 912 judges and prosecutors (judicial.radiografiapolitica.org), 870 with a declaration. Each person: posts held, branch (función), gender, every asset declaration (date, net worth, assets, liabilities, number of houses, cars and companies, post at the time), education (field, profession, undergraduate, graduate and PhD degrees) and, per year, the income tax (impuesto a la renta) and currency-outflow tax (ISD) paid. Amounts in USD. FCD compiles them from the Contraloría's sworn declarations and the SRI: those are the primary sources.",
+    "args_doc": {
+      "query": "Part of the person's name, e.g. \"Lasso\".",
+      "cargo": "Part of the post, e.g. \"Asambleísta\", \"Corte Nacional\", \"Agente Fiscal de Pichincha\".",
+      "funcion": "Branch: Legislativa, Ejecutiva, Judicial, Electoral, Transparencia y Control Social...",
+      "alcance": "politica (default) | judicial",
+      "con_patrimonio": "Only people with an asset declaration.",
+      "orden": "nombre (default) | patrimonio (latest net worth, highest first)",
+      "limit": "People per page (max 50).",
+      "offset": "People to skip.",
+      "format": "text | json"
+    }
+  },
   "search_indicadores_bce": {
     "file": "search_indicadores_bce.py",
     "params": [
@@ -2873,6 +3071,69 @@
       "format": "text | json"
     }
   },
+  "search_proyectos_concejo": {
+    "file": "search_proyectos_concejo.py",
+    "params": [
+      {
+        "name": "ciudad",
+        "type": "ojo_al_concejo_client.Ciudad",
+        "default": "'quito'"
+      },
+      {
+        "name": "tipo",
+        "type": "ojo_al_concejo_client.Tipo",
+        "default": "'ordenanza'"
+      },
+      {
+        "name": "query",
+        "type": "str",
+        "default": "''"
+      },
+      {
+        "name": "estado",
+        "type": "str",
+        "default": "''"
+      },
+      {
+        "name": "proponente",
+        "type": "str",
+        "default": "''"
+      },
+      {
+        "name": "anio",
+        "type": "int | None",
+        "default": "None"
+      },
+      {
+        "name": "limit",
+        "type": "int",
+        "default": "20"
+      },
+      {
+        "name": "offset",
+        "type": "int",
+        "default": "0"
+      },
+      {
+        "name": "format",
+        "type": "Literal['text', 'json']",
+        "default": "'text'"
+      }
+    ],
+    "description": "Ordinance and resolution bills of the Quito, Guayaquil and Cuenca councils from FCD's Ojo al Concejo (civil society, to 2025): name, sponsor, filing date and stage, by text, stage, sponsor or year.",
+    "summary": "Bills handled by the municipal councils of Quito, Guayaquil and Cuenca as recorded by Ojo al Concejo, an observatory of the Fundación Ciudadanía y Desarrollo (ojoalconcejo.org): name, longer name when FCD has one, sponsor (proponente), filing date and stage (iniciativa, informe para primer o segundo debate, sanción u observación del alcalde, promulgación y publicación), with counts by stage. Civil-society data; the councils' records are the primary source. The site stopped updating in May 2025. Quito is the most complete (199 ordinances filed 2023-05 to 2025-04, 97 resolutions); Guayaquil (70) and Cuenca (15) have ordinances only, mostly undated. The stage is the last one FCD recorded, not necessarily today's.",
+    "args_doc": {
+      "ciudad": "quito | guayaquil | cuenca",
+      "tipo": "ordenanza | resolucion",
+      "query": "Text in the bill's name, e.g. \"tránsito\", \"patrimonio\".",
+      "estado": "Stage, e.g. \"primer debate\", \"promulgación\".",
+      "proponente": "Sponsoring council member, e.g. \"Analía Ledesma\".",
+      "anio": "Filing year.",
+      "limit": "Bills per page (max 100).",
+      "offset": "Bills to skip.",
+      "format": "text | json"
+    }
+  },
   "search_ranking": {
     "file": "search_ranking.py",
     "params": [
@@ -3107,6 +3368,63 @@
       "query": "Keywords to filter results (e.g. \"RUC\", \"inscripción RUC persona natural\"). Each word must appear in the trámite name or description.",
       "institution_id": "Institution ID (strongly recommended for relevant results)",
       "page": "Page number (1-based, default: 1). Ignored when query is provided (all pages are searched automatically).",
+      "format": "text | json"
+    }
+  },
+  "search_votaciones_asamblea": {
+    "file": "search_votaciones_asamblea.py",
+    "params": [
+      {
+        "name": "query",
+        "type": "str",
+        "default": "''"
+      },
+      {
+        "name": "anio",
+        "type": "int | None",
+        "default": "None"
+      },
+      {
+        "name": "tema",
+        "type": "str",
+        "default": "''"
+      },
+      {
+        "name": "estado",
+        "type": "str",
+        "default": "''"
+      },
+      {
+        "name": "votacion_id",
+        "type": "int | None",
+        "default": "None"
+      },
+      {
+        "name": "limit",
+        "type": "int",
+        "default": "20"
+      },
+      {
+        "name": "offset",
+        "type": "int",
+        "default": "0"
+      },
+      {
+        "name": "format",
+        "type": "Literal['text', 'json']",
+        "default": "'text'"
+      }
+    ],
+    "description": "Plenary votes of the Asamblea Nacional since May 2025, from FCD's Observatorio Legislativo (civil society): search by text, year, topic or outcome; with `votacion_id`, each legislator's vote and the count by party.",
+    "summary": "Plenary votes of the Asamblea Nacional (period 2025-2029, 405 votes from 2025-05-14 to 2026-05-21 when checked on 2026-12-15), as recorded by the Observatorio Legislativo of the Fundación Ciudadanía y Desarrollo (observatoriolegislativo.ec). It is civil-society data: FCD transcribes the votes, and the Asamblea's voting system is the primary source. Say so when quoting it. Without `votacion_id` it searches the votes, newest first: id, date, session, number, short name, full motion text, type, topic, subtopic, categories, outcome and link. `estado` (Aprobado/Rechazado) is filled in for fewer than half the votes; null is missing, not rejected. With `votacion_id` (from a search) it returns that vote's 151 rows: legislator, party, vote (SI a favor, NO en contra, AB abstención, BL blanco, AU ausente) and whether the alternate voted, plus totals by vote and by party. To profile the legislators themselves (province, caucus, committees), use list_asambleistas.",
+    "args_doc": {
+      "query": "Text in the motion, short name or session, e.g. \"presupuesto\", \"juicio político\".",
+      "anio": "Year of the vote, e.g. 2025.",
+      "tema": "Type, topic, subtopic or category, e.g. \"Proyecto de Ley\", \"Elección de autoridades\".",
+      "estado": "\"aprobado\" or \"rechazado\" (only where FCD filled it in).",
+      "votacion_id": "Id of one vote; returns each legislator's vote.",
+      "limit": "Votes per page (max 100).",
+      "offset": "Votes to skip.",
       "format": "text | json"
     }
   },

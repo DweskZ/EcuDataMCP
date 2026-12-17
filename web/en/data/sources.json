@@ -942,6 +942,56 @@
             "status": "live"
           }
         ]
+      },
+      {
+        "name": "Fundación Ciudadanía y Desarrollo (FCD, civil society)",
+        "sources": [
+          {
+            "id": "fcd-observatorio-legislativo",
+            "name": "Observatorio Legislativo",
+            "tag": "FCD",
+            "description": "Plenary votes of the Asamblea Nacional since May 2025, with each legislator's vote, and the 151 sitting members; tools search_votaciones_asamblea and list_asambleistas",
+            "coverage": "observatoriolegislativo.ec",
+            "url": "https://observatoriolegislativo.ec/analisis-de-voto/",
+            "status": "live"
+          },
+          {
+            "id": "fcd-ojo-al-concejo",
+            "name": "Ojo al Concejo",
+            "tag": "FCD",
+            "description": "Ordinance and resolution bills of the Quito, Guayaquil and Cuenca councils, up to May 2025; tool search_proyectos_concejo",
+            "coverage": "ojoalconcejo.org",
+            "url": "https://ojoalconcejo.org/",
+            "status": "live"
+          },
+          {
+            "id": "fcd-banderas-rojas",
+            "name": "Red flags in public procurement",
+            "tag": "FCD",
+            "description": "Risk scores per procedure on SERCOP's OCDS data, 2015 to March 2024; tool get_banderas_rojas",
+            "coverage": "contratostransparentes.ec",
+            "url": "https://www.contratostransparentes.ec/banderas-rojas",
+            "status": "live"
+          },
+          {
+            "id": "fcd-radiografia-politica",
+            "name": "Radiografía Política",
+            "tag": "FCD",
+            "description": "Asset declarations, taxes paid and education of officials, candidates, judges and prosecutors; tool search_funcionarios_patrimonio",
+            "coverage": "radiografiapolitica.org",
+            "url": "https://www.radiografiapolitica.org/datos-abiertos",
+            "status": "live"
+          },
+          {
+            "id": "fcd-observatorio-judicial",
+            "name": "Observatorio Judicial",
+            "tag": "FCD",
+            "description": "Corte Nacional cases, judicial dismissals, legal-aid clinics, accessibility and staff (historical, 2009-2019); tool get_observatorio_judicial",
+            "coverage": "observatoriojudicial.ec",
+            "url": "https://observatoriojudicial.ec/datos-abiertos-observatorio-judicial",
+            "status": "live"
+          }
+        ]
       }
     ],
     "color": "#9f1239"
