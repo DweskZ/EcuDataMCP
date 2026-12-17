@@ -77,11 +77,16 @@ def _total_size(headers: httpx.Headers) -> int | None:
     return int(length) if length.isdigit() else None
 
 
-async def probe_archivos(archivos: list[dict[str, Any]]) -> None:
+async def probe_archivos(archivos: list[dict[str, Any]]) -> set[str]:
     """Add `modificado` (ISO-8601 UTC from Last-Modified) and `tamano_bytes`
     to each file in place. A file whose probe fails keeps both as None: the
-    listing is still useful without them."""
+    listing is still useful without them.
+
+    Returns the URLs that answered the probe, for callers that list files
+    from known paths instead of from a page and must drop the ones that are
+    gone."""
     sem = asyncio.Semaphore(_PROBE_CONCURRENCY)
+    answered: set[str] = set()
 
     async def probe(archivo: dict[str, Any]) -> None:
         archivo.setdefault("modificado", None)
@@ -92,7 +97,12 @@ async def probe_archivos(archivos: list[dict[str, Any]]) -> None:
             except Exception as exc:
                 logger.warning("Sin cabeceras de %s: %r", archivo["url"], exc)
                 return
+        if not headers.get("content-type", "").lower().startswith("text/html"):
+            # A site that answers every path with its own HTML shell (an
+            # app's catch-all route) has not served the file.
+            answered.add(archivo["url"])
         archivo["modificado"] = _parse_last_modified(headers.get("last-modified"))
         archivo["tamano_bytes"] = _total_size(headers)
 
     await asyncio.gather(*(probe(a) for a in archivos))
+    return answered

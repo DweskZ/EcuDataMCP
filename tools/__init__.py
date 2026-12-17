@@ -3,6 +3,7 @@ import logging
 from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 
+from helpers import routing
 from helpers.geo_proxy import (
     GEOBLOCKED_TOOLS,
     explicit_hidden_tools,
@@ -127,7 +128,7 @@ logger = logging.getLogger(MAIN_LOGGER_NAME)
 
 
 def _remove_hidden_tools(mcp: MCPServer) -> None:
-    """Drop the tools named in ECUADOR_MCP_HIDE_TOOLS and the geoblocked ones left.
+    """Drop the tools named in ECUADOR_MCP_HIDE_TOOLS and those no origin reaches.
 
     A name that matches no registered tool is almost always a typo, which
     would leave a broken tool visible without a word; say so in the log.
@@ -265,6 +266,16 @@ def register_tools(mcp: MCPServer) -> None:
     register_get_tiempo_inamhi_tool(mcp)
 
     _remove_hidden_tools(mcp)
+
+    # After the removal, so a tool hidden on purpose is not brought back.
+    forwarded = routing.install_forwarders(mcp)
+    if forwarded:
+        logger.info(
+            "Routing as %s: %d tools run on a peer (%s)",
+            routing.get_origin(),
+            len(forwarded),
+            ", ".join(sorted(routing.get_peers())),
+        )
 
 
 def register_maintenance_tools(mcp: MCPServer) -> None:

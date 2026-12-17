@@ -5,7 +5,7 @@ import sys
 from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime
 
-from helpers import source_health, usage
+from helpers import routing, source_health, usage
 from helpers.build_info import get_commit
 from helpers.env_config import (
     get_mcp_auth_token,
@@ -126,6 +126,14 @@ def with_health_endpoint(
                         # HIDE_GEOBLOCKED): the smoke test skips them instead
                         # of reporting "Unknown tool" as a regression.
                         "hidden_tools": sorted(hidden_tools()),
+                        # Multi-origin routing (helpers/routing.py): which copy
+                        # this is, its peers, and the tools it hands to them.
+                        "origin": routing.get_origin(),
+                        "peers": sorted(routing.get_peers()),
+                        "forwarded_tools": sorted(routing.remote_routes()),
+                        # Where each routed tool ran on its last call, best origin
+                        # first; it changes with what the sources measure.
+                        "route_orders": routing.last_orders(),
                         "supercias_financials": financials_status(),
                         # What each source did the last time this copy asked
                         # (helpers/source_health.py); empty until the first
@@ -160,11 +168,13 @@ def with_health_endpoint(
 
 asgi_app = with_health_endpoint(
     with_http_security(
-        mcp.streamable_http_app(
-            stateless_http=True,
-            # The SDK only trusts loopback Host headers unless told the bind
-            # host; without it a non-loopback deploy answers 421.
-            host=get_mcp_host(),
+        routing.with_forward_guard(
+            mcp.streamable_http_app(
+                stateless_http=True,
+                # The SDK only trusts loopback Host headers unless told the bind
+                # host; without it a non-loopback deploy answers 421.
+                host=get_mcp_host(),
+            )
         ),
         auth_token=get_mcp_auth_token(),
         max_concurrent_requests=get_mcp_max_concurrent_requests(),
@@ -204,9 +214,10 @@ def main(argv: list[str] | None = None) -> None:
     # on every launch wasted it on sessions that never ask for financials.
     # Over stdio the first financials query starts the build instead
     # (supercias_financials._check_db_fresh). Skipped when get_financials is
-    # hidden (geoblocked host, or named in ECUADOR_MCP_HIDE_TOOLS): nobody
-    # could query the DB, so the download would be wasted.
-    if "get_financials" not in hidden_tools():
+    # hidden (geoblocked host, or named in ECUADOR_MCP_HIDE_TOOLS) or handed to
+    # a peer by routing: nobody could query the DB here, so the download would
+    # be wasted.
+    if "get_financials" not in hidden_tools() | routing.remote_routes().keys():
         ensure_financials_db_fresh()
 
     host = args.host if args.host is not None else get_mcp_host()

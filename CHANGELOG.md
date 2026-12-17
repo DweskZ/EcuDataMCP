@@ -9,6 +9,26 @@
   grades with reference answers, `score.py` and `run_benchmark.py` to rerun it
   against the Claude API, and a table of what failed from Bogotá.
 
+Hosted copies only (this fork; not part of the upstream release):
+
+- **Multi-origin routing** (2026-12-14). With `ECUADOR_MCP_ORIGIN` and
+  `ECUADOR_MCP_PEERS` set, each hosted copy lists every tool and forwards a call
+  to the copy that reaches its source (the SRI, SERCOP and CENACE on Render;
+  Supercías and ANDA on the Bogotá VM), so a client connected to either gets the
+  union. A peer that does not answer is skipped for 30 seconds and the next one
+  is tried; a forwarded call is never forwarded again. `/health` reports
+  `origin`, `peers` and `forwarded_tools`. Nothing changes when the variables
+  are unset. See `docs/MULTI_ORIGIN.md`.
+
+- **Routing reads the peers' source states** (2026-12-14). Instead of a fixed
+  table, each routed call picks its origin from what every copy measured for the
+  tool's source: origins where it is blocked, unreachable, down or fails TLS are
+  dropped, `ok` beats `slow`, and a tie goes to the copy that received the call.
+  `ROUTES` now only says which origins may serve a tool. CENACE can run on the
+  Bogotá VM too (0.2 s there; it was Render-only because that column of the
+  survey was never measured), and a forwarded call runs where it lands. `/health`
+  reports `route_orders`. See `docs/MULTI_ORIGIN.md`.
+
 ## 0.16.0 — 2026-12-14
 
 92 tools in the default profile (four new: `get_tiempo_inamhi`, `get_download_script`,
