@@ -27,6 +27,23 @@ _DEGRADED_SOURCES = (
         "404 not found",
     ),
     (
+        # The same ArcGIS server from 2026-12-15 on: the runner no longer
+        # completes the TCP handshake with sgrportal.gestionderiesgos.gob.ec
+        # (ConnectTimeout on every retry, on the 12-15, 12-16 and 12-16
+        # evening runs). A server that answered 404 on every path three days
+        # earlier and now does not answer at all is being taken down, not
+        # blocked. The two tools below read only that server; their other
+        # errors (a parse failure, a changed layer) still fail.
+        "sgr_arcgis_unavailable",
+        "error al consultar eventos sgr",
+        "connecttimeout",
+    ),
+    (
+        "sgr_arcgis_unavailable",
+        "error al listar estaciones sat",
+        "connecttimeout",
+    ),
+    (
         "datos_abiertos_ckan",
         "datosabiertos.gob.ec",
         "rechazó la conexión (403)",
