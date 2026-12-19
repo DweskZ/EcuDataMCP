@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- **"Ecuador en datos" page on the site** (2026-12-19). `datos.html` / `en/datos.html`
+  show country risk, reserves, unemployment, oil production and WTI, yesterday's and
+  the year's power mix, scheduled power cuts (EEASA, Emelnorte, ElecGalápagos), a map
+  of the last 30 days of earthquakes and INAMHI's forecast, with no AI in between.
+  `web/scripts/snapshot_datos.py` calls the tools in-process and writes
+  `web/data/datos.json`; the Pages workflow runs it every day at 06:00 Ecuador time
+  and publishes the raw file as `datos.json`. A call that fails keeps the item's
+  previously published version, with its own date. Every card links its source and
+  shows the tool call that produced it.
+
 - **Benchmark in `benchmarks/`** (2026-12-15). 25 questions about Ecuadorian public
   data, answered by the same model with no tools, with web search, with the hosted
   EcuDataMCP (Bogotá) and with a local EcuDataMCP, graded for accuracy, official

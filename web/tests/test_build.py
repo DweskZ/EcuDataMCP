@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import re
 import sys
 from html.parser import HTMLParser
@@ -29,6 +30,7 @@ def site(tmp_path_factory) -> Path:
         build.render_lang(env, "en")
         build.write_404(env)
         build.copy_assets()
+        build.copy_datos()
     finally:
         build.SITE = original
     return out
@@ -150,3 +152,32 @@ def test_stored_answers_keep_the_same_ids_in_both_languages():
     en = build.load_json("en", "stored_answers.json")
     assert [a["id"] for a in es["answers"]] == [a["id"] for a in en["answers"]]
     assert [a["url"] for a in es["answers"]] == [a["url"] for a in en["answers"]]
+
+
+@pytest.mark.parametrize("lang", ["es", "en"])
+def test_datos_page_shows_the_snapshot(site, lang):
+    snapshot = json.loads((build.DATA / "datos.json").read_text(encoding="utf-8"))
+    page = (site / ("datos.html" if lang == "es" else "en/datos.html")).read_text(encoding="utf-8")
+
+    # The latest country-risk value, in the page language's number format.
+    riesgo = snapshot["cards"]["economia"]["riesgo_pais"]["puntos"][-1][1]
+    assert build.format_number(riesgo, 0, lang) in page
+    # Every card names the tool call behind it.
+    for items in snapshot["cards"].values():
+        for item in items.values():
+            assert item["llamada"]["tool"] in page
+    # One map dot per earthquake inside the mainland map.
+    quakes = build.build_quakes(
+        snapshot["cards"]["sismos"]["ultimos_30_dias"], lang, build.load_provinces()
+    )
+    dots = re.search(r'<g class="quakes">(.*?)</g>', page, re.DOTALL).group(1)
+    assert dots.count("<circle") == sum(1 for e in quakes["events"] if e["on_map"])
+
+
+def test_number_format_and_unshout():
+    assert build.format_number(10565.874, 0, "es") == "10.566"
+    assert build.format_number(3.06, 2, "es") == "3,06"
+    assert build.format_number(10565.874, 1, "en") == "10,565.9"
+    assert (
+        build.unshout("PARROQUIA IZAMBA DEL CANTÓN AMBATO") == "Parroquia Izamba del Cantón Ambato"
+    )
