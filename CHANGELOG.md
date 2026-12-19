@@ -11,6 +11,15 @@
 
 Hosted copies only (this fork; not part of the upstream release):
 
+- **Sources that no hosted origin reaches are rejected up front** (2026-12-19). On a
+  copy that hides geoblocked tools (`ECUADOR_MCP_HIDE_GEOBLOCKED`, or routing
+  between hosted origins) and has no geo proxy, `source="nacional"` in the CKAN
+  tools and `fuente="minedec"` or `"minedec_bases"` in `search_archivos` fail
+  immediately with a message naming the sources that do work, instead of waiting
+  for datosabiertos.gob.ec (403 from Render and the Bogotá VM) or educacion.gob.ec
+  (no connection) to refuse. Tool schemas and defaults are unchanged; a local
+  server or one with `ECUADOR_MCP_GEO_PROXY` set behaves as before.
+
 - **Multi-origin routing** (2026-12-14). With `ECUADOR_MCP_ORIGIN` and
   `ECUADOR_MCP_PEERS` set, each hosted copy lists every tool and forwards a call
   to the copy that reaches its source (the SRI, SERCOP and CENACE on Render;

@@ -7,6 +7,7 @@ import httpx
 from helpers import env_config
 from helpers.acronyms import expand_acronyms
 from helpers.cache import categories_cache
+from helpers.geo_proxy import ensure_source_available
 from helpers.http_client import base_client
 from helpers.logging import MAIN_LOGGER_NAME
 from helpers.tls import should_retry_insecure
@@ -134,11 +135,13 @@ _SOURCES = {
 
 def _resolve_source(source: str) -> tuple[str, str]:
     try:
-        return _SOURCES[source]
+        keys = _SOURCES[source]
     except KeyError:
         raise ValueError(
             f"source inválido: {source!r}. Usa 'nacional', 'cuenca', 'latacunga' o 'iadb'."
         ) from None
+    ensure_source_available("ckan", source, "source='cuenca', 'latacunga' o 'iadb'")
+    return keys
 
 
 _LOCALE_KEYS = ("es", "en", "fr", "pt_BR", "pt")

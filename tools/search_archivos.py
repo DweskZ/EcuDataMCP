@@ -18,6 +18,7 @@ from mcp.server.mcpserver import MCPServer
 from mcp.types import CallToolResult
 
 from helpers.format_out import render_structured
+from helpers.geo_proxy import ensure_source_available
 from helpers.logging import log_tool
 from helpers.result_types import ResultadoBusqueda
 from helpers.sources import (
@@ -134,6 +135,7 @@ def _normalize_file(item: dict[str, Any]) -> dict[str, Any]:
 async def _search(
     fuente: str, query: str, limit: int, offset: int, formato: str = ""
 ) -> dict[str, Any]:
+    ensure_source_available("archivos", fuente, "otro valor de `fuente`")
     fmt = formato.strip().upper()
     if fuente in _PAGINATED:
         # These clients slice before returning, so a filter here would see
