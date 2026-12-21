@@ -1,6 +1,6 @@
 {
-  "extracted_at": "2026-12-07",
-  "server_version": "0.15.3",
+  "extracted_at": "2026-12-21",
+  "server_version": "0.16.0",
   "answers": [
     {
       "id": "pasaporte",
@@ -13,7 +13,7 @@
     {
       "id": "sismos",
       "question": "Were there any strong earthquakes in Ecuador this week?",
-      "answer": "The strongest within Ecuadorian territory was magnitude 3.8, 27.4 km from Puyo (Pastaza), on December 5 at 04:12, at a depth of 154.6 km. There was also a 3.7 near Quito (Pichincha).",
+      "answer": "The strongest within Ecuadorian territory was magnitude 4.3, 139.9 km from Puerto Villamil (Galapagos), on December 20 at 19:06, at a depth of 24.2 km. There was also a 3.5 near San Miguel (Bolivar).",
       "tools": ["search_sismos"],
       "source": "IG-EPN · seismic catalog",
       "url": "https://www.igepn.edu.ec/portal/eventos/www/events.csv"
@@ -47,7 +47,7 @@
     {
       "id": "cortes-luz",
       "question": "Are there scheduled power outages in Ambato or Puyo?",
-      "answer": "Yes, 3 active notices. For example: Tuesday, December 8, from 09:30 to 13:30, in Provincia: Pastaza, Cantón: Pastaza, Parroquia: Puyo, Sector: Primavera, Santa Rosa y Te Zulay; Tuesday, December 8, from 10:30 to 14:00, in Avenida los Andes Entre Cotacachi y Avenida el Rey de la Ciudadela Ferroviaria.",
+      "answer": "EEASA lists 1 active notice, but all of them are for times that have already passed.",
       "tools": ["search_cortes", "get_cortes_horarios"],
       "source": "EEASA · scheduled works",
       "url": "https://www.eeasa.com.ec/trabajos-programados/"
