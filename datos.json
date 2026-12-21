@@ -1,5 +1,5 @@
 {
- "generado": "2026-12-20T15:54:39+00:00",
+ "generado": "2026-12-21T19:59:46+00:00",
  "cards": {
   "economia": {
    "riesgo_pais": {
@@ -7,14 +7,6 @@
     "unidad": "Puntos Básicos",
     "periodicidad": "D",
     "puntos": [
-     [
-      "2026-09-01",
-      414.722018
-     ],
-     [
-      "2026-09-02",
-      423.735363
-     ],
      [
       "2026-09-03",
       424.301081
@@ -357,15 +349,23 @@
      ],
      [
       "2026-12-16",
-      598.79
+      596.760099
      ],
      [
       "2026-12-17",
-      565.63
+      565.633997
      ],
      [
       "2026-12-18",
-      549.26
+      549.260197
+     ],
+     [
+      "2026-12-19",
+      549.260197
+     ],
+     [
+      "2026-12-20",
+      549.260197
      ]
     ],
     "llamada": {
@@ -377,7 +377,7 @@
      }
     },
     "url": "https://contenido.bce.fin.ec/wp-content/uploads/ESTADISTICAS-ECONOMICAS/indicadores/datos_formulario.json",
-    "consultado": "2026-12-20T15:54:39+00:00"
+    "consultado": "2026-12-21T19:59:46+00:00"
    },
    "reservas": {
     "indicador": "Reservas Internacionales",
@@ -490,7 +490,7 @@
      }
     },
     "url": "https://contenido.bce.fin.ec/wp-content/uploads/ESTADISTICAS-ECONOMICAS/indicadores/datos.json",
-    "consultado": "2026-12-20T15:54:39+00:00"
+    "consultado": "2026-12-21T19:59:46+00:00"
    },
    "desempleo": {
     "indicador": "Tasa de desempleo nacional",
@@ -603,7 +603,7 @@
      }
     },
     "url": "https://contenido.bce.fin.ec/wp-content/uploads/ESTADISTICAS-ECONOMICAS/indicadores/datos_tes.json",
-    "consultado": "2026-12-20T15:54:39+00:00"
+    "consultado": "2026-12-21T19:59:46+00:00"
    }
   },
   "petroleo": {
@@ -612,18 +612,6 @@
     "unidad": "Barriles",
     "periodicidad": "D",
     "puntos": [
-     [
-      "2026-09-19",
-      462106.91
-     ],
-     [
-      "2026-09-20",
-      462879.04
-     ],
-     [
-      "2026-09-21",
-      461916.94
-     ],
      [
       "2026-09-22",
       461460.86
@@ -970,7 +958,19 @@
      ],
      [
       "2026-12-17",
-      455628.47
+      455628.14
+     ],
+     [
+      "2026-12-18",
+      452589.04
+     ],
+     [
+      "2026-12-19",
+      454700.61
+     ],
+     [
+      "2026-12-20",
+      453454.59
      ]
     ],
     "llamada": {
@@ -982,25 +982,13 @@
      }
     },
     "url": "https://contenido.bce.fin.ec/wp-content/uploads/ESTADISTICAS-ECONOMICAS/indicadores/datos_hid.json",
-    "consultado": "2026-12-20T15:54:39+00:00"
+    "consultado": "2026-12-21T19:59:46+00:00"
    },
    "wti": {
     "indicador": "Precio Petróleo (WTI)",
     "unidad": "USD por barril",
     "periodicidad": "D",
     "puntos": [
-     [
-      "2026-09-19",
-      100.3
-     ],
-     [
-      "2026-09-20",
-      100.3
-     ],
-     [
-      "2026-09-21",
-      95.78
-     ],
      [
       "2026-09-22",
       94.59
@@ -1348,6 +1336,18 @@
      [
       "2026-12-17",
       81.51
+     ],
+     [
+      "2026-12-18",
+      81.25
+     ],
+     [
+      "2026-12-19",
+      81.25
+     ],
+     [
+      "2026-12-20",
+      81.25
      ]
     ],
     "llamada": {
@@ -1359,18 +1359,18 @@
      }
     },
     "url": "https://contenido.bce.fin.ec/wp-content/uploads/ESTADISTICAS-ECONOMICAS/indicadores/datos_diarios.json",
-    "consultado": "2026-12-20T15:54:39+00:00"
+    "consultado": "2026-12-21T19:59:46+00:00"
    }
   },
   "electricidad": {
    "ayer": {
-    "periodo": "Jueves, 17 de diciembre de 2026",
-    "total": 106752,
-    "hidraulica": 76805,
-    "termica": 29207,
-    "no_convencional": 637,
-    "importacion": 103,
-    "exportacion": 62,
+    "periodo": "Domingo, 20 de diciembre de 2026",
+    "total": 102267,
+    "hidraulica": 72969,
+    "termica": 28436,
+    "no_convencional": 705,
+    "importacion": 157,
+    "exportacion": 163,
     "llamada": {
      "tool": "get_cenace_tablero",
      "args": {
@@ -1378,14 +1378,14 @@
      }
     },
     "url": "https://www.cenace.gob.ec/info-operativa/InformacionOperativa.htm",
-    "consultado": "2026-12-20T15:54:39+00:00"
+    "consultado": "2026-12-21T19:59:46+00:00"
    },
    "anio": {
-    "periodo": "2026 (hasta el día 17 de diciembre)",
-    "total": 35799,
-    "hidraulica": 27251,
-    "termica": 7879,
-    "no_convencional": 370,
+    "periodo": "2026 (hasta el día 20 de diciembre)",
+    "total": 36103,
+    "hidraulica": 27465,
+    "termica": 7967,
+    "no_convencional": 372,
     "importacion": 299,
     "exportacion": 34,
     "llamada": {
@@ -1395,17 +1395,12 @@
      }
     },
     "url": "https://www.cenace.gob.ec/info-operativa/InformacionOperativa.htm",
-    "consultado": "2026-12-20T15:54:39+00:00"
+    "consultado": "2026-12-21T19:59:46+00:00"
    }
   },
   "cortes": {
    "eeasa": {
     "avisos": [
-     {
-      "fecha": "domingo, 20 - diciembre - 2026",
-      "horario": "03:00-07:00",
-      "lugar": "PARROQUIA CONSTANTINO FERNÁNDEZ SECTOR SAN FRANCISCO Y ANTENAS DEL PILISHURCO"
-     },
      {
       "fecha": "lunes, 21 - diciembre - 2026",
       "horario": "10:00-12:00",
@@ -1420,10 +1415,15 @@
      }
     },
     "url": "https://www.eeasa.com.ec/trabajos-programados/",
-    "consultado": "2026-12-20T15:54:39+00:00"
+    "consultado": "2026-12-21T19:59:46+00:00"
    },
    "emelnorte": {
     "avisos": [
+     {
+      "fecha": "2026-12-21",
+      "titulo": "Suspensión de Servicio Eléctrico lunes 21 de diciembre de 2026",
+      "url": "https://www.emelnorte.com/suspension-de-servicio-electrico-lunes-21-de-diciembre-de-2026-3/"
+     },
      {
       "fecha": "2026-12-18",
       "titulo": "Suspensión de Servicio Eléctrico lunes 21 de diciembre de 2026",
@@ -1438,11 +1438,6 @@
       "fecha": "2026-12-18",
       "titulo": "Suspensión de Servicio Eléctrico Viernes 18 de diciembre de 2026",
       "url": "https://www.emelnorte.com/suspension-de-servicio-electrico-viernes-18-de-diciembre-de-2026-2/"
-     },
-     {
-      "fecha": "2026-12-17",
-      "titulo": "Suspensión de Servicio Eléctrico sábado 19 de diciembre de 2026",
-      "url": "https://www.emelnorte.com/suspension-de-servicio-electrico-sabado-19-de-diciembre-de-2026/"
      }
     ],
     "llamada": {
@@ -1451,8 +1446,8 @@
       "distribuidora": "emelnorte"
      }
     },
-    "url": "https://www.emelnorte.com/suspension-de-servicio-electrico-lunes-21-de-diciembre-de-2026-2/",
-    "consultado": "2026-12-20T15:54:39+00:00"
+    "url": "https://www.emelnorte.com/suspension-de-servicio-electrico-lunes-21-de-diciembre-de-2026-3/",
+    "consultado": "2026-12-21T19:59:46+00:00"
    },
    "elecgalapagos": {
     "avisos": [
@@ -1479,20 +1474,29 @@
      }
     },
     "url": "https://www.elecgalapagos.com.ec/2026/12/15/mantenimientos-programados-isabela-16-de-diciembre-de-2026/",
-    "consultado": "2026-12-20T15:54:39+00:00"
+    "consultado": "2026-12-21T19:59:46+00:00"
    }
   },
   "sismos": {
    "ultimos_30_dias": {
     "eventos": [
      {
+      "id": "igepn2026ywuf",
+      "magnitud": 4.25,
+      "profundidad_km": 24.2,
+      "latitud": -0.1508,
+      "longitud": -91.9691,
+      "hora_local": "2026-12-20T19:06:22-05:00",
+      "lugar": "a 139.86 km de Puerto Villamil, Galapagos"
+     },
+     {
       "id": "igepn2026yrtp",
-      "magnitud": 4.16,
-      "profundidad_km": 10.0,
-      "latitud": -5.3195,
-      "longitud": -80.1262,
-      "hora_local": "2026-12-18T01:04:19-05:00",
-      "lugar": "a 23.6 km de Chulucanas, Piura"
+      "magnitud": 4.01,
+      "profundidad_km": 55.7,
+      "latitud": -5.1648,
+      "longitud": -80.1461,
+      "hora_local": "2026-12-18T01:04:18-05:00",
+      "lugar": "a 6.41 km de Chulucanas, Piura"
      },
      {
       "id": "igepn2026yoih",
@@ -1637,15 +1641,6 @@
       "longitud": -80.5451,
       "hora_local": "2026-11-24T16:40:05-05:00",
       "lugar": "a 5.57 km de Jipijapa, Manabi"
-     },
-     {
-      "id": "igepn2026wtzg",
-      "magnitud": 6.74,
-      "profundidad_km": 140.0,
-      "latitud": -10.7437,
-      "longitud": -76.7186,
-      "hora_local": "2026-11-20T19:09:23-05:00",
-      "lugar": "a 50.3 km de Cerro de Pasco, Pasco"
      }
     ],
     "llamada": {
@@ -1656,31 +1651,31 @@
      }
     },
     "url": "https://www.igepn.edu.ec/portal/eventos/www/events.csv",
-    "consultado": "2026-12-20T15:54:39+00:00"
+    "consultado": "2026-12-21T19:59:46+00:00"
    }
   },
   "clima": {
    "guayaquil": {
     "localidad": "Guayaquil",
-    "fecha": "2026-12-20",
+    "fecha": "2026-12-21",
     "temp_min_c": 26.0,
-    "temp_max_c": 31.0,
+    "temp_max_c": 32.0,
     "periodos": [
      {
       "periodo": "Madrugada",
-      "condicion": "Lluvia y llovizna"
+      "condicion": "Lluvia ocasional noche"
      },
      {
       "periodo": "Mañana",
-      "condicion": "Mayormente nublado dia"
+      "condicion": "Chubasco aislado dia"
      },
      {
       "periodo": "Tarde",
-      "condicion": "Llovizna intermitente día"
+      "condicion": "Lluvia y llovizna"
      },
      {
       "periodo": "Noche",
-      "condicion": "Llovizna,nublado"
+      "condicion": "lluvia"
      }
     ],
     "llamada": {
@@ -1691,21 +1686,21 @@
      }
     },
     "url": "https://www.inamhi.gob.ec/",
-    "consultado": "2026-12-20T15:54:39+00:00"
+    "consultado": "2026-12-21T19:59:46+00:00"
    },
    "esmeraldas": {
     "localidad": "Esmeraldas",
-    "fecha": "2026-12-20",
-    "temp_min_c": 25.0,
+    "fecha": "2026-12-21",
+    "temp_min_c": 26.0,
     "temp_max_c": 31.0,
     "periodos": [
      {
       "periodo": "Madrugada",
-      "condicion": "Tormenta"
+      "condicion": "Lluvia ocasional noche"
      },
      {
       "periodo": "Mañana",
-      "condicion": "Mayormente nublado dia"
+      "condicion": "Lluvia intermitente dia"
      },
      {
       "periodo": "Tarde",
@@ -1713,7 +1708,7 @@
      },
      {
       "periodo": "Noche",
-      "condicion": "Llovizna,nublado"
+      "condicion": "Lluvia ocasional noche"
      }
     ],
     "llamada": {
@@ -1724,29 +1719,29 @@
      }
     },
     "url": "https://www.inamhi.gob.ec/",
-    "consultado": "2026-12-20T15:54:39+00:00"
+    "consultado": "2026-12-21T19:59:46+00:00"
    },
    "santa cruz": {
     "localidad": "Santa Cruz",
-    "fecha": "2026-12-20",
-    "temp_min_c": 27.0,
-    "temp_max_c": 32.0,
+    "fecha": "2026-12-21",
+    "temp_min_c": 25.0,
+    "temp_max_c": 29.0,
     "periodos": [
      {
       "periodo": "Madrugada",
-      "condicion": "Nublado con claros noche"
+      "condicion": "Lluvia ocasional noche"
      },
      {
       "periodo": "Mañana",
-      "condicion": "Nublado con claros dia"
+      "condicion": "Llovizna,nublado"
      },
      {
       "periodo": "Tarde",
-      "condicion": "Lluvia y llovizna aislada dia"
+      "condicion": "Nublado"
      },
      {
       "periodo": "Noche",
-      "condicion": "Nublado con claros noche"
+      "condicion": "Lluvia ocasional noche"
      }
     ],
     "llamada": {
@@ -1757,7 +1752,7 @@
      }
     },
     "url": "https://www.inamhi.gob.ec/",
-    "consultado": "2026-12-20T15:54:39+00:00"
+    "consultado": "2026-12-21T19:59:46+00:00"
    }
   }
  }
