@@ -299,3 +299,59 @@ pre code { background: none; padding: 0; color: inherit; font-size: inherit; ove
   *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
 }
 .nocase { text-transform: none; }
+
+/* "Ecuador en datos" page (datos.html): topic menu, figure cards, small
+   line charts, power-mix bars, earthquake map and weather cards. */
+.datos-menu { display: flex; flex-wrap: wrap; gap: 8px; }
+.datos-menu a {
+  padding: 7px 14px; border: 1px solid var(--line); border-radius: 999px;
+  background: var(--paper); color: var(--ink); font-weight: 600; font-size: 14px;
+  text-decoration: none;
+}
+.datos-menu a:hover, .datos-menu a:focus-visible { border-color: var(--b); color: var(--b); }
+.datos-menu a[download] { border-style: dashed; }
+.datos-section { scroll-margin-top: 72px; }
+.datos-section h2 { font-size: 34px; }
+.card-grid.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 600px) { .card-grid.two { grid-template-columns: 1fr; } }
+.dato-card {
+  display: flex; flex-direction: column; gap: 4px;
+  padding: 18px 18px 14px; border: 1px solid var(--line); border-radius: 12px;
+  background: var(--paper);
+}
+.dato-card h3 { margin: 0; font-size: 15px; font-weight: 700; color: var(--muted); }
+.dato-value { margin: 4px 0 0; font-size: 30px; font-weight: 800; line-height: 1.1; }
+.dato-unit { font-size: 14px; font-weight: 500; color: var(--muted); }
+.dato-date { margin: 0; font-size: 13px; color: var(--muted); }
+.dato-range { margin: 2px 0 0; font-size: 13px; color: var(--muted); }
+.dato-missing { color: var(--muted); font-style: italic; }
+.dato-prov {
+  margin: auto 0 0; padding-top: 10px; border-top: 1px solid var(--line);
+  font-size: 12px; color: var(--muted); overflow-wrap: anywhere;
+}
+.dato-prov code { font-family: var(--mono); font-size: 11.5px; }
+.spark { width: 100%; height: 70px; margin: 10px 0 2px; overflow: visible; }
+.spark .line { fill: none; stroke: var(--b); stroke-width: 2; }
+.spark .area { fill: var(--b); opacity: 0.08; }
+.spark circle { fill: var(--b); }
+.power-bar { display: flex; height: 18px; margin: 12px 0 8px; border-radius: 4px; overflow: hidden; }
+.seg.hidraulica, .sw.hidraulica { background: var(--b); }
+.seg.termica, .sw.termica { background: var(--r); }
+.seg.no_convencional, .sw.no_convencional { background: var(--y); }
+.power-legend { list-style: none; margin: 0; padding: 0; font-size: 14px; }
+.power-legend li { display: flex; align-items: center; gap: 8px; margin: 2px 0; }
+.sw { display: inline-block; width: 11px; height: 11px; border-radius: 2px; flex: none; }
+.notice-list { margin: 10px 0 0; padding-left: 18px; font-size: 14px; }
+.notice-list li { margin: 0 0 8px; }
+.quake-wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px; align-items: start; }
+@media (max-width: 700px) { .quake-wrap { grid-template-columns: 1fr; } }
+.quake-map { width: 100%; max-width: 420px; }
+.quake-map .land path { fill: var(--land); stroke: var(--paper); stroke-width: 1; }
+.quake-map .quakes circle { fill: var(--r); fill-opacity: 0.55; stroke: var(--r-text); stroke-width: 1; }
+.quake-list { margin: 0; padding-left: 20px; font-size: 14px; }
+.quake-list li { margin: 0 0 10px; }
+.quake-list .mag { font-weight: 800; color: var(--r-text); }
+.datos-section > .container-page > .dato-prov { border-top: none; }
+.weather-periods { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; margin: 10px 0 0; font-size: 14px; }
+.weather-periods dt { color: var(--muted); }
+.weather-periods dd { margin: 0; }

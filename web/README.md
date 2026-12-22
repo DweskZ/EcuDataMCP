@@ -83,6 +83,25 @@ debe contrastar las cifras que cambiaron con la fuente oficial antes de aprobar;
 respuestas se actualizaron y cuáles se quedaron con su versión anterior. Los PR abiertos con el
 `GITHUB_TOKEN` por defecto no disparan `ci.yml`: cierra y reabre el PR para correrlo.
 
+## Ecuador en datos (`datos.html`)
+
+Página con cifras oficiales que se ven sin IA: riesgo país, reservas, desempleo, petróleo, mezcla eléctrica
+del CENACE, cortes de luz programados, sismos de 30 días en el mapa y pronóstico del INAMHI.
+
+- `scripts/snapshot_datos.py` llama a los tools en proceso (como `refresh_answers.py`) y escribe
+  `data/datos.json`: por cada dato, los valores, la llamada exacta (`llamada`), el enlace a la fuente y
+  `consultado`. Si una llamada falla, ese dato conserva su versión anterior con su propia fecha.
+- `build.py` (`build_datos`) arma las tarjetas: etiquetas y unidades por idioma en `DATOS_SERIES` y
+  `DATOS_TEXT`, gráficos SVG dibujados en Python (sin librerías de JavaScript) y los sismos proyectados
+  sobre `ecuador_provinces.json`. Copia `datos.json` a la raíz del sitio para descargarlo.
+- El workflow de Pages corre el script cada día a las 06:00 de Ecuador (11:00 UTC) antes de construir,
+  con la copia publicada en el sitio como versión anterior. No hace commit: `data/datos.json` en el repo
+  es solo la semilla para builds locales y el primer despliegue.
+
+```bash
+uv run python web/scripts/snapshot_datos.py   # desde la raíz, con el entorno del servidor
+```
+
 ## Cómo se genera
 
 ```bash

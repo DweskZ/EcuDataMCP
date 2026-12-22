@@ -89,7 +89,8 @@ def _text(data: dict[str, Any]) -> str:
         values = ", ".join(
             f"{k} {row[k]} {units[k]}" if row[k] is not None else f"{k} sin dato" for k in units
         )
-        lines.append(f"- {row['periodo']}: {values}")
+        mark = " (provisional)" if row.get("provisional") else ""
+        lines.append(f"- {row['periodo']}{mark}: {values}")
     if data["total_registros"] > _MAX_TEXT_ROWS:
         lines.append(f"... y {data['total_registros'] - _MAX_TEXT_ROWS} más (usa format=json)")
     lines += ["", "Resumen del período:"]
@@ -144,6 +145,9 @@ def register_get_clima_nasa_power_tool(mcp: MCPServer) -> None:
           Default period: the last 30 days. The latest days are empty
           (NASA publishes with a lag of a few days) and are dropped from the
           end of `registros`; `ultimo_periodo_con_dato` says where it stops.
+          With rain, the days NASA has not finalized yet carry
+          `provisional: true` and are summarized apart in
+          `resumen.lluvia_provisional`: do not use their millimetres.
         - Variables (`variables`, comma-separated): lluvia (mm/día),
           temperatura, temp_max, temp_min (°C), humedad (%), viento (m/s),
           radiacion (MJ/m²/día). Default: lluvia,temperatura.
