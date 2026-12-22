@@ -3,7 +3,7 @@ import json
 import re
 import socket
 import time
-from datetime import date
+from datetime import date, timedelta
 
 import httpx
 import pytest
@@ -84,7 +84,9 @@ def test_dates_expand_to_the_start_or_the_end_of_the_period():
 
 
 async def test_daily_fill_values_become_none_and_trailing_days_are_dropped(httpx_mock):
-    httpx_mock.add_response(url=_DAILY_URL, json=_daily_payload())
+    payload = _daily_payload()
+    payload["header"]["sources"] = ["MERRA2"]
+    httpx_mock.add_response(url=_DAILY_URL, json=payload)
 
     result = await nasa_power_client.get_clima(
         -0.104, -78.5192, desde="2024-01-01", hasta="2024-01-05", frecuencia="diaria"
@@ -106,7 +108,7 @@ async def test_daily_fill_values_become_none_and_trailing_days_are_dropped(httpx
     assert result["resumen"]["lluvia"]["acumulado_mm"] == 9.4
     assert result["resumen"]["lluvia"]["periodos_con_dato"] == 2
     assert result["punto"]["elevacion_m"] == 1862.95
-    assert result["fuentes_datos"] == ["GEOSIT"]
+    assert result["fuentes_datos"] == ["MERRA2"]
 
 
 async def test_daily_rain_from_geos_it_carries_the_provisional_source_warning(httpx_mock):
@@ -117,8 +119,107 @@ async def test_daily_rain_from_geos_it_carries_the_provisional_source_warning(ht
     )
 
     assert result["nota"].startswith(nasa_power_client._NOTA)
-    assert "GEOS-IT" in result["nota"]
+    assert "GEOSIT" in result["nota"]
     assert "provisionales" in result["nota"]
+
+
+async def test_a_range_that_is_all_provisional_has_no_final_rain_summary(httpx_mock):
+    httpx_mock.add_response(url=_DAILY_URL, json=_daily_payload())
+
+    result = await nasa_power_client.get_clima(
+        -0.104, -78.5192, desde="2024-01-01", hasta="2024-01-05", frecuencia="diaria"
+    )
+
+    assert len(httpx_mock.get_requests()) == 1
+    assert all(r["provisional"] for r in result["registros"])
+    assert "lluvia" not in result["resumen"]
+    assert result["resumen"]["lluvia_provisional"]["acumulado_mm"] == 9.4
+    assert result["resumen"]["temperatura"]["periodos_con_dato"] == 3
+
+
+def _mixed_api(first_provisional: date, *, fail_probes: bool = False):
+    """A daily API with 1 mm on each final day and 10 mm on each provisional one."""
+
+    def answer(request: httpx.Request) -> httpx.Response:
+        params = request.url.params
+        start = date.fromisoformat(params["start"])
+        stop = date.fromisoformat(params["end"])
+        if fail_probes and start == stop:
+            return httpx.Response(422, json={"messages": ["no"]})
+        days = [start + timedelta(days=i) for i in range((stop - start).days + 1)]
+        sources = []
+        if start < first_provisional:
+            sources.append("MERRA2")
+        if stop >= first_provisional:
+            sources.append("GEOSIT")
+        rain = {d.strftime("%Y%m%d"): 10.0 if d >= first_provisional else 1.0 for d in days}
+        return httpx.Response(
+            200,
+            json={
+                "geometry": {"coordinates": [-78.519, -0.104, 1862.95]},
+                "properties": {"parameter": {"PRECTOTCORR": rain}},
+                "header": {"sources": sources},
+            },
+        )
+
+    return answer
+
+
+@pytest.mark.parametrize(
+    ("first_provisional", "requests"),
+    [
+        # The usual case, a change on the 1st, takes the series and two one-day requests.
+        (date(2024, 3, 1), 3),
+        (date(2024, 2, 1), None),
+        (date(2024, 2, 14), None),
+        (date(2024, 1, 11), None),
+        (date(2024, 3, 20), None),
+    ],
+)
+async def test_provisional_days_are_marked_and_summed_apart(
+    httpx_mock, first_provisional, requests
+):
+    httpx_mock.add_callback(_mixed_api(first_provisional), url=_DAILY_URL, is_reusable=True)
+
+    result = await nasa_power_client.get_clima(
+        -0.104,
+        -78.5192,
+        desde="2024-01-10",
+        hasta="2024-03-20",
+        frecuencia="diaria",
+        variables="lluvia",
+    )
+
+    marked = [r["periodo"] for r in result["registros"] if r.get("provisional")]
+    final = (first_provisional - date(2024, 1, 10)).days
+    provisional = (date(2024, 3, 20) - first_provisional).days + 1
+    assert marked[0] == first_provisional.isoformat()
+    assert len(marked) == provisional
+    assert result["resumen"]["lluvia"]["acumulado_mm"] == final * 1.0
+    assert result["resumen"]["lluvia_provisional"]["acumulado_mm"] == provisional * 10.0
+    assert "lluvia_provisional" in result["nota"]
+    if requests:
+        assert len(httpx_mock.get_requests()) == requests
+
+
+async def test_the_series_survives_when_the_split_cannot_be_found(httpx_mock):
+    httpx_mock.add_callback(
+        _mixed_api(date(2024, 3, 1), fail_probes=True), url=_DAILY_URL, is_reusable=True
+    )
+
+    result = await nasa_power_client.get_clima(
+        -0.104,
+        -78.5192,
+        desde="2024-02-28",
+        hasta="2024-03-02",
+        frecuencia="diaria",
+        variables="lluvia",
+    )
+
+    assert result["resumen"]["lluvia"]["acumulado_mm"] == 22.0
+    assert "lluvia_provisional" not in result["resumen"]
+    assert not any("provisional" in r for r in result["registros"])
+    assert "no se pudo ubicar" in result["nota"]
 
 
 async def test_daily_rain_from_merra2_alone_has_no_warning(httpx_mock):
@@ -251,6 +352,24 @@ async def test_tool_text_names_the_canton_units_and_summary(httpx_mock):
     assert "Quito (Pichincha)" in text
     assert "- 2024-01: lluvia 3.47 mm/día, temperatura 18.0 °C" in text
     assert "acumulado" in text
+
+
+async def test_tool_text_marks_the_provisional_days(httpx_mock):
+    httpx_mock.add_response(url=_DAILY_URL, json=_daily_payload())
+
+    result = await _server().call_tool(
+        "get_clima_nasa_power",
+        {
+            "canton": "Quito",
+            "desde": "2024-01-01",
+            "hasta": "2024-01-05",
+            "frecuencia": "diaria",
+        },
+    )
+    text = result.content[0].text
+
+    assert "- 2024-01-03 (provisional): lluvia 8.62 mm/día" in text
+    assert "- lluvia_provisional: media 4.68" in text
 
 
 async def test_tool_accepts_plain_coordinates(httpx_mock):
