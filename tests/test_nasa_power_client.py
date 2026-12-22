@@ -119,7 +119,7 @@ async def test_daily_rain_from_geos_it_carries_the_provisional_source_warning(ht
     )
 
     assert result["nota"].startswith(nasa_power_client._NOTA)
-    assert "GEOS-IT" in result["nota"]
+    assert "GEOSIT" in result["nota"]
     assert "provisionales" in result["nota"]
 
 
