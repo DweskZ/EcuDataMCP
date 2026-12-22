@@ -276,7 +276,7 @@ Datos de sociedad civil: los mantiene la Fundación Ciudadanía y Desarrollo, no
 |------|-------------|
 | `search_cepalstat_indicadores` | Busca un indicador en el catálogo regional de CEPALSTAT (CEPAL). |
 | `get_cepalstat_indicador` | Observaciones de un indicador de CEPALSTAT, filtradas a un país (Ecuador por defecto). |
-| `get_clima_nasa_power` | Clima diario o mensual desde 1981 de un cantón (en el centroide de su polígono) o de unas coordenadas: lluvia, temperatura, humedad, viento y radiación solar de NASA POWER. Es una rejilla de satélite y modelo, no una estación. |
+| `get_clima_nasa_power` | Clima diario o mensual desde 1981 de un cantón (en el centroide de su polígono) o de unas coordenadas: lluvia, temperatura, humedad, viento y radiación solar de NASA POWER. Es una rejilla de satélite y modelo, no una estación. En la serie diaria, los días de lluvia que NASA aún no cierra salen marcados como provisionales y sumados aparte. |
 | `get_tiempo_inamhi` | Tiempo actual en un cantón (su centroide) o unas coordenadas, de la API del sitio del INAMHI: lluvia en las estaciones automáticas a menos de 15 km (últimos 15 minutos, intensidad, hora de la lectura; las estaciones sin dato reciente aparte), el pronóstico oficial del día para la localidad más cercana de las 30 que publica y las advertencias activas. Solo el momento actual, sin historia. |
 
 ## Flujo de trabajo típico
