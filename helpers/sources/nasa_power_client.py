@@ -12,8 +12,11 @@ GEOS-IT), on a global grid, free and without a key. Checked live 2026-11-24:
   provisional) for the days after it. Checked 2026-11-27: a range ending
   2026-10-31 named only MERRA2, one ending 2026-11-01 named both, and at the
   Quito point the daily rain went from 4.9 mm on 2026-10-31 to 40.6 mm on
-  2026-11-01 while Open-Meteo showed no step. GEOS-IT gives far more rain than
-  MERRA-2 in Ecuador, so `_GEOSIT_NOTE` warns about it.
+  2026-11-01 while Open-Meteo showed no step. Checked 2026-12-22: a one-day
+  request names only the product behind that day (30 November: MERRA2; 1 December:
+  GEOSIT), which is how `_first_provisional_day` finds where the change falls.
+  GEOS-IT rain is far above INAMHI's stations, so those days are marked, summed
+  apart and explained in `_GEOSIT_NOTE`.
 - `/api/temporal/monthly/point` takes whole years (start=2023&end=2024) and
   adds a 13th "month" per year (202313) that is the annual mean; it is
   dropped here. Monthly responses name `MERRA2`.
@@ -58,13 +61,22 @@ _NOTA = (
 # 8 mm/day in Guayaquil and 2.75 in Quito. At the Quito point the daily rain went
 # from 4.9 mm on 31 October to 40.6 mm on 1 November, the first GEOS-IT day
 # (Open-Meteo: no step, and 10 mm/day for November against 23). On the 28th
-# November was still GEOS-IT only.
+# November was still GEOS-IT only. By 22 December it was MERRA-2, and Quito's
+# 1-21 November average had gone from 23.0 to 5.2 mm/day. The comparison with
+# INAMHI's stations behind "entre 1,2 y 4 veces" is in docs/RESEARCH.md (54th pass).
 _GEOSIT_NOTE = (
     "Los días más recientes (`fuentes_datos` incluye GEOSIT) son provisionales: NASA los "
-    "calcula con GEOS-IT hasta que llega MERRA-2, semanas después, y entonces los reemplaza. "
-    "En Ecuador GEOS-IT da varias veces más lluvia que MERRA-2, así que la serie salta en el "
-    "primer día GEOS-IT sin que haya llovido más. No compares esos días con los anteriores "
-    "ni los tomes como un episodio de lluvia sin otra fuente."
+    "reemplaza semanas después. No uses sus milímetros: en diciembre de 2026 dieron entre "
+    "1,2 y 4 veces lo medido por estaciones del INAMHI. Los valores definitivos (MERRA-2) "
+    "indican si llovió más de lo normal, pero pueden quedarse cortos en lluvias fuertes."
+)
+_SPLIT_NOTE = (
+    "Los días provisionales llevan `provisional: true` y se resumen aparte, en "
+    "`resumen.lluvia_provisional`; `resumen.lluvia` suma solo los definitivos."
+)
+_NO_SPLIT_NOTE = (
+    "Esta vez no se pudo ubicar el primer día provisional, así que `resumen.lluvia` mezcla "
+    "días definitivos y provisionales."
 )
 
 # clave -> (POWER parameter, unit, name). The units are the ones the API
@@ -262,6 +274,73 @@ async def _fetch(url: str) -> dict[str, Any]:
         return stale
 
 
+def _daily_url(latitud: float, longitud: float, parameters: str, start: date, stop: date) -> str:
+    query = {
+        "parameters": parameters,
+        "community": "AG",
+        "longitude": longitud,
+        "latitude": latitud,
+        "start": start.strftime("%Y%m%d"),
+        "end": stop.strftime("%Y%m%d"),
+        "format": "JSON",
+    }
+    return f"{_API}/daily/point?" + urlencode(query)
+
+
+async def _is_provisional(latitud: float, longitud: float, day: date) -> bool:
+    """Whether NASA serves this day from GEOS-IT: a one-day request names only its product."""
+    payload = await _fetch(_daily_url(latitud, longitud, "PRECTOTCORR", day, day))
+    sources = (payload.get("header") or {}).get("sources") or []
+    if "GEOSIT" not in sources and "MERRA2" not in sources:
+        raise ValueError(f"NASA POWER no nombró la fuente del {day}.")
+    return "GEOSIT" in sources
+
+
+async def _first_provisional_day(
+    latitud: float, longitud: float, start: date, stop: date
+) -> date | None:
+    """First GEOS-IT day of a range that mixes both products, or None if it can't be told.
+
+    The header lists the products of the whole range, not of each day. MERRA-2 comes
+    first and GEOS-IT after it, so the range is narrowed with one-day requests. The
+    change usually falls on the 1st of a month and takes two; any other day takes a few
+    more. An error here never costs the caller the series itself.
+    """
+    final, provisional = start, stop
+    try:
+        while (provisional - final).days > 1:
+            first_of_month = provisional.replace(day=1)
+            if first_of_month - timedelta(days=1) > final:
+                day = first_of_month - timedelta(days=1)
+            elif final < first_of_month < provisional:
+                day = first_of_month
+            else:
+                day = final + (provisional - final) // 2
+            if await _is_provisional(latitud, longitud, day):
+                provisional = day
+            else:
+                final = day
+    except Exception as exc:
+        logger.warning("NASA POWER: no se ubicó el primer día provisional: %s", exc)
+        return None
+    return provisional
+
+
+def split_rain(
+    rows: list[dict[str, Any]], claves: list[str], first_provisional: date
+) -> dict[str, Any]:
+    """Mark the provisional rows and summarize their rain apart from the final days'."""
+    limit = first_provisional.isoformat()
+    provisional = [r for r in rows if r["periodo"] >= limit]
+    for row in provisional:
+        row["provisional"] = True
+    final = [r for r in rows if r["periodo"] < limit]
+    summary = summarize(final, ["lluvia"], "diaria")
+    if provisional_rain := summarize(provisional, ["lluvia"], "diaria"):
+        summary["lluvia_provisional"] = provisional_rain["lluvia"]
+    return {**summary, **summarize(rows, [c for c in claves if c != "lluvia"], "diaria")}
+
+
 async def get_clima(
     latitud: float,
     longitud: float,
@@ -279,16 +358,20 @@ async def get_clima(
     start, stop = resolve_period(desde, hasta, frecuencia)
 
     daily = frecuencia == "diaria"
-    query = {
-        "parameters": ",".join(VARIABLES[c][0] for c in claves),
-        "community": "AG",
-        "longitude": longitud,
-        "latitude": latitud,
-        "start": start.strftime("%Y%m%d") if daily else start.year,
-        "end": stop.strftime("%Y%m%d") if daily else stop.year,
-        "format": "JSON",
-    }
-    url = f"{_API}/{'daily' if daily else 'monthly'}/point?" + urlencode(query)
+    parameters = ",".join(VARIABLES[c][0] for c in claves)
+    if daily:
+        url = _daily_url(latitud, longitud, parameters, start, stop)
+    else:
+        query = {
+            "parameters": parameters,
+            "community": "AG",
+            "longitude": longitud,
+            "latitude": latitud,
+            "start": start.year,
+            "end": stop.year,
+            "format": "JSON",
+        }
+        url = f"{_API}/monthly/point?" + urlencode(query)
     logger.info(
         "Consultando NASA POWER %s en %.3f,%.3f (%s a %s)",
         frecuencia,
@@ -305,8 +388,18 @@ async def get_clima(
     last = rows[-1]["periodo"] if rows else None
     sources = (payload.get("header") or {}).get("sources")
     nota = _NOTA
-    if daily and "lluvia" in claves and "GEOSIT" in (sources or []):
-        nota = f"{_NOTA} {_GEOSIT_NOTE}"
+    resumen = None
+    if daily and rows and "lluvia" in claves and "GEOSIT" in (sources or []):
+        first = start
+        if "MERRA2" in sources:
+            first = await _first_provisional_day(
+                latitud, longitud, start, date.fromisoformat(rows[-1]["periodo"])
+            )
+        if first is not None:
+            resumen = split_rain(rows, claves, first)
+        nota = f"{_NOTA} {_GEOSIT_NOTE} {_NO_SPLIT_NOTE if first is None else _SPLIT_NOTE}"
+    if resumen is None:
+        resumen = summarize(rows, claves, frecuencia)
     return {
         "source": "NASA POWER (Prediction Of Worldwide Energy Resources)",
         "url_fuente": _PORTAL,
@@ -330,7 +423,7 @@ async def get_clima(
         ],
         "total_registros": len(rows),
         "registros": rows,
-        "resumen": summarize(rows, claves, frecuencia),
+        "resumen": resumen,
         "fuentes_datos": sources,
         "nota": nota,
         "url_consulta": url,

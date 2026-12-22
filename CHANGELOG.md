@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+- **`get_clima_nasa_power`: provisional rain days are marked and summed apart**
+  (2026-12-22). In a daily series, the days NASA still serves from GEOS-IT carry
+  `provisional: true` and go to `resumen.lluvia_provisional`; `resumen.lluvia` now
+  covers only the final (MERRA-2) days, and is absent when every day is
+  provisional. The API names its products per request, not per day, so a range that
+  mixes both costs extra one-day requests (two when the change falls on the 1st of
+  a month). If they fail, the series is returned as before and `nota` says it could
+  not be split. The warning no longer says the series jumps without more rain
+  having fallen: INAMHI's stations confirm the wet months. They also show the
+  provisional days running 1.2 to 4 times too high in December 2026 and the final
+  ones running low in heavy rain (54th RESEARCH pass). Monthly answers, MERRA-2-only
+  ranges and queries without rain are unchanged.
+
 - **"Ecuador en datos" page on the site** (2026-12-19). `datos.html` / `en/datos.html`
   show country risk, reserves, unemployment, oil production and WTI, yesterday's and
   the year's power mix, scheduled power cuts (EEASA, Emelnorte, ElecGalápagos), a map
