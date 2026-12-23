@@ -168,8 +168,8 @@ Los tools CKAN genéricos aceptan `source="nacional"` (default), `source="cuenca
 | `search_cortes` (`distribuidora="emelnorte"`\|`"elecgalapagos"`\|`"eeasa"`) | Avisos vigentes de cortes por mantenimiento: los 100 más recientes de Emelnorte (Imbabura, Carchi, norte de Pichincha) y ElecGalápagos (por isla), y los trabajos programados de los próximos días de EEASA (Tungurahua, Pastaza). |
 | `get_cortes_horarios` | Convierte un PDF o aviso de cortes en filas: fecha, bloques horarios sin luz, ubicación (subestación, provincia/cantón/zona o isla), sectores y, en los avisos de mantenimiento, el motivo. |
 | `get_informe_igepn` | Descarga y extrae el texto de un informe del IG-EPN encontrado vía search_informes_igepn. |
-| `get_sut_indicador_schema` | Lista las columnas/medidas/niveles de fecha consultables de un tablero Power BI del SUT o de la Judicatura (`fuente`), descubiertos desde la definición propia del reporte (la consulta subyacente de cada visual), no por adivinanza. |
-| `query_sut_indicador` | Ejecuta una consulta en vivo contra el modelo de datos subyacente de un tablero Power BI del SUT o de la Judicatura (`fuente`) — cualquier combinación de sus campos, ej. mes y provincia juntos. `fuente="cfn"`: tablero de estadísticas de la Corporación Financiera Nacional (crédito por provincia, estados financieros mensuales, garantías del FNG). |
+| `get_sut_indicador_schema` | Lista las columnas/medidas/niveles de fecha consultables de un tablero Power BI del SUT, la Judicatura, la CFN o el IESS (`fuente`), descubiertos desde la definición propia del reporte (la consulta subyacente de cada visual), no por adivinanza. |
+| `query_sut_indicador` | Ejecuta una consulta en vivo contra el modelo de datos subyacente de un tablero Power BI del SUT, la Judicatura, la CFN o el IESS (`fuente`) — cualquier combinación de sus campos, ej. mes y provincia juntos. `fuente="cfn"`: tablero de estadísticas de la Corporación Financiera Nacional (crédito por provincia, estados financieros mensuales, garantías del FNG). `fuente="iess"`: afiliados activos por mes, hasta el mes anterior (`afiliados_activos`, y `afiliados_activos_cantonal` desde 2018); incluye siempre el mes en `campos`. |
 | `search_informes_igepn` | Busca en el archivo de informes PDF del IG-EPN (Instituto Geofísico): boletines sísmicos diarios/semanales/mensuales/especiales, alertas volcánicas "IG Al Instante", informes de campo/anuales, etc. |
 | `get_estadistica_electrica` | Estadística del Sector Eléctrico Ecuatoriano 2024 de ARCONEL en el ANDA del INEC (catálogo 1269): 14 archivos mensuales por distribuidora (21): clientes por parroquia y área (`cobertura`, la única bajo el nivel de empresa), redes, luminarias, acometidas, medidores, energía producida, vendida y comprada, facturación, pérdidas y balance de energía. Filtros `empresa`, `provincia`, `canton`, `parroquia` y `mes` (sin tildes ni mayúsculas); el área de concesión de la EEQ no es el DMQ (usa `canton`). Luminarias llega al tope del .xls (65.535 filas) y se avisa. Listar los archivos pasa por los términos de uso de ANDA. |
 
@@ -195,7 +195,7 @@ Los tools CKAN genéricos aceptan `source="nacional"` (default), `source="cuenca
 
 | Tool | Descripción |
 |------|-------------|
-| `get_iess_archivos` | Documentos de una colección del IESS. |
+| `get_iess_archivos` | Documentos de una colección del IESS. Los boletines y estudios actuariales llegan a 2024: para afiliados recientes, `query_sut_indicador(fuente="iess")`. |
 | `get_certificado_cumplimiento_patronal` | Verifica si un empleador (RUC) o una persona (cédula) está al día en sus aportes al IESS (certificado de cumplimiento de obligaciones patronales). No es un conteo de empleados. |
 
 ## INEVAL: evaluación educativa

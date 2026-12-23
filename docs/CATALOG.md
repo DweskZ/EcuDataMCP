@@ -228,7 +228,7 @@ descripciones de `tools/*.py`; no editar a mano.
 - `get_bce_iem_table`: One IEM XLSX table (table_id from search_bce_iem): date-filterable series for the standard layout, a faithful preview otherwise. boletin_numero selects a past bulletin.
 - `search_bce_paginas`: BCE publication pages with file archives: indices (sector bulletins, price and confidence indices, FX, balance of payments; some back to 2004) or cuentas_nacionales (annual, quarterly, regional accounts, input-output, IMAEC). Next: get_bce_pagina_archivos(pagina_id).
 - `get_bce_pagina_archivos`: Files of one BCE publication page (pagina_id from search_bce_paginas): title, URL and format, most recent first. anio filters the indices catalog by year.
-- `list_catalogo`: List one source's catalog, the step before its get tool: arconel (get_arconel_reporte), bce_diarios (get_bce_indicador_diario), contraloria (get_contraloria_informe), iess (get_iess_archivos), sut, judicatura and cfn (get_sut_indicador_schema, query_sut_indicador with the same fuente).
+- `list_catalogo`: List one source's catalog, the step before its get tool: arconel (get_arconel_reporte), bce_diarios (get_bce_indicador_diario), contraloria (get_contraloria_informe), iess (get_iess_archivos; its monthly affiliates dashboards use the next pair), sut, judicatura and cfn (get_sut_indicador_schema, query_sut_indicador with the same fuente).
 - `get_bce_indicador_diario`: One BCE daily/monthly indicator (archivo and codigo from list_catalogo(fuente='bce_diarios')): the last ultimos_n points or a date range, capped at 366 rows.
 - `search_bce_calendario`: BCE's forward-looking statistical release calendar: dates, category, periodicity and reference period. solo_proximas=true keeps upcoming releases. Says when data will be published, not the data itself; for values use get_indicador_bce.
 
@@ -282,7 +282,7 @@ descripciones de `tools/*.py`; no editar a mano.
 - Id: `contraloria`
 - Base: https://www.contraloria.gob.ec/Portal/24287
 
-- `list_catalogo`: List one source's catalog, the step before its get tool: arconel (get_arconel_reporte), bce_diarios (get_bce_indicador_diario), contraloria (get_contraloria_informe), iess (get_iess_archivos), sut, judicatura and cfn (get_sut_indicador_schema, query_sut_indicador with the same fuente).
+- `list_catalogo`: List one source's catalog, the step before its get tool: arconel (get_arconel_reporte), bce_diarios (get_bce_indicador_diario), contraloria (get_contraloria_informe), iess (get_iess_archivos; its monthly affiliates dashboards use the next pair), sut, judicatura and cfn (get_sut_indicador_schema, query_sut_indicador with the same fuente).
 - `get_contraloria_informe`: Rows of one Contraloría audit-reports CSV (one row per approved report), or metadata and a read_pdf pointer for an annual plan.
 
 ## Superintendencia de Compañías (directorio de compañías, auditores externos)
@@ -326,7 +326,7 @@ descripciones de `tools/*.py`; no editar a mano.
 - Id: `arconel`
 - Base: https://arconel.gob.ec/
 
-- `list_catalogo`: List one source's catalog, the step before its get tool: arconel (get_arconel_reporte), bce_diarios (get_bce_indicador_diario), contraloria (get_contraloria_informe), iess (get_iess_archivos), sut, judicatura and cfn (get_sut_indicador_schema, query_sut_indicador with the same fuente).
+- `list_catalogo`: List one source's catalog, the step before its get tool: arconel (get_arconel_reporte), bce_diarios (get_bce_indicador_diario), contraloria (get_contraloria_informe), iess (get_iess_archivos; its monthly affiliates dashboards use the next pair), sut, judicatura and cfn (get_sut_indicador_schema, query_sut_indicador with the same fuente).
 - `get_arconel_reporte`: Run one ARCONEL report (e.g. "Balance Energía" for a year) and return its rows. Slow, ~50 rows per page; max_paginas caps work and completo says if everything was read.
 - `search_capas_geo`: Search layers of a geoportal: inamhi (rainfall, watersheds), mag (agro zoning, rural cadastre), igm (base cartography 1:1M to 1:25k), arconel (energy balance, billing, plants, grid), celec (plants, transmission), msp (health facilities, indicators) or guayaquil (land use, hazards).
 - `get_capa_geo_datos`: Attributes of a layer from search_capas_geo, geometry dropped. GeoServer (inamhi, mag, igm): a sample of up to 20 features. ArcGIS (arconel, celec, msp, guayaquil): up to 500 rows with a SQL filtro and offset, or server-side sums by group (sumar, agrupar).
@@ -386,18 +386,18 @@ descripciones de `tools/*.py`; no editar a mano.
 - Id: `sut`
 - Base: https://sut.trabajo.gob.ec/
 
-- `list_catalogo`: List one source's catalog, the step before its get tool: arconel (get_arconel_reporte), bce_diarios (get_bce_indicador_diario), contraloria (get_contraloria_informe), iess (get_iess_archivos), sut, judicatura and cfn (get_sut_indicador_schema, query_sut_indicador with the same fuente).
-- `get_sut_indicador_schema`: Queryable fields of one SUT or Judicatura dashboard (fuente): columns, measures ([medida]/[suma]/[promedio]) and date levels, for query_sut_indicador.
-- `query_sut_indicador`: Live query of one SUT or Consejo de la Judicatura dashboard's data model (fuente): choose campos, optional equality filtros (plain columns only) and a row limite. Take the indicador from list_catalogo(fuente) and its valid campos from get_sut_indicador_schema.
+- `list_catalogo`: List one source's catalog, the step before its get tool: arconel (get_arconel_reporte), bce_diarios (get_bce_indicador_diario), contraloria (get_contraloria_informe), iess (get_iess_archivos; its monthly affiliates dashboards use the next pair), sut, judicatura and cfn (get_sut_indicador_schema, query_sut_indicador with the same fuente).
+- `get_sut_indicador_schema`: Queryable fields of one SUT, Judicatura, CFN or IESS dashboard (fuente): columns, measures ([medida]/[suma]/[promedio]) and date levels, for query_sut_indicador.
+- `query_sut_indicador`: Live query of one SUT, Consejo de la Judicatura, CFN or IESS (active affiliates, monthly) dashboard's data model (fuente): choose campos, optional equality filtros (plain columns only) and a row limite. Take the indicador from list_catalogo(fuente) and its valid campos from get_sut_indicador_schema.
 
 ## CFN (Corporación Financiera Nacional: crédito por provincia, estados financieros y garantías del FNG, Power BI en vivo)
 
 - Id: `cfn`
 - Base: https://www.cfn.fin.ec/estadisticas/
 
-- `list_catalogo`: List one source's catalog, the step before its get tool: arconel (get_arconel_reporte), bce_diarios (get_bce_indicador_diario), contraloria (get_contraloria_informe), iess (get_iess_archivos), sut, judicatura and cfn (get_sut_indicador_schema, query_sut_indicador with the same fuente).
-- `get_sut_indicador_schema`: Queryable fields of one SUT or Judicatura dashboard (fuente): columns, measures ([medida]/[suma]/[promedio]) and date levels, for query_sut_indicador.
-- `query_sut_indicador`: Live query of one SUT or Consejo de la Judicatura dashboard's data model (fuente): choose campos, optional equality filtros (plain columns only) and a row limite. Take the indicador from list_catalogo(fuente) and its valid campos from get_sut_indicador_schema.
+- `list_catalogo`: List one source's catalog, the step before its get tool: arconel (get_arconel_reporte), bce_diarios (get_bce_indicador_diario), contraloria (get_contraloria_informe), iess (get_iess_archivos; its monthly affiliates dashboards use the next pair), sut, judicatura and cfn (get_sut_indicador_schema, query_sut_indicador with the same fuente).
+- `get_sut_indicador_schema`: Queryable fields of one SUT, Judicatura, CFN or IESS dashboard (fuente): columns, measures ([medida]/[suma]/[promedio]) and date levels, for query_sut_indicador.
+- `query_sut_indicador`: Live query of one SUT, Consejo de la Judicatura, CFN or IESS (active affiliates, monthly) dashboard's data model (fuente): choose campos, optional equality filtros (plain columns only) and a row limite. Take the indicador from list_catalogo(fuente) and its valid campos from get_sut_indicador_schema.
 
 ## Gremios privados: FEDEXPOR (Expordata, comercio exterior mensual) y AEADE (ventas de vehículos, anuarios)
 
@@ -411,9 +411,9 @@ descripciones de `tools/*.py`; no editar a mano.
 - Id: `judicatura`
 - Base: https://fsweb.funcionjudicial.gob.ec/estadisticas/
 
-- `list_catalogo`: List one source's catalog, the step before its get tool: arconel (get_arconel_reporte), bce_diarios (get_bce_indicador_diario), contraloria (get_contraloria_informe), iess (get_iess_archivos), sut, judicatura and cfn (get_sut_indicador_schema, query_sut_indicador with the same fuente).
-- `get_sut_indicador_schema`: Queryable fields of one SUT or Judicatura dashboard (fuente): columns, measures ([medida]/[suma]/[promedio]) and date levels, for query_sut_indicador.
-- `query_sut_indicador`: Live query of one SUT or Consejo de la Judicatura dashboard's data model (fuente): choose campos, optional equality filtros (plain columns only) and a row limite. Take the indicador from list_catalogo(fuente) and its valid campos from get_sut_indicador_schema.
+- `list_catalogo`: List one source's catalog, the step before its get tool: arconel (get_arconel_reporte), bce_diarios (get_bce_indicador_diario), contraloria (get_contraloria_informe), iess (get_iess_archivos; its monthly affiliates dashboards use the next pair), sut, judicatura and cfn (get_sut_indicador_schema, query_sut_indicador with the same fuente).
+- `get_sut_indicador_schema`: Queryable fields of one SUT, Judicatura, CFN or IESS dashboard (fuente): columns, measures ([medida]/[suma]/[promedio]) and date levels, for query_sut_indicador.
+- `query_sut_indicador`: Live query of one SUT, Consejo de la Judicatura, CFN or IESS (active affiliates, monthly) dashboard's data model (fuente): choose campos, optional equality filtros (plain columns only) and a row limite. Take the indicador from list_catalogo(fuente) and its valid campos from get_sut_indicador_schema.
 
 ## ARCOTEL (estadísticas del sector de telecomunicaciones: reportes mensuales, boletines anuales/temáticos y 25 series XLSX con historia completa)
 
@@ -429,13 +429,15 @@ descripciones de `tools/*.py`; no editar a mano.
 
 - `search_archivos`: File links from one institution's catalog, filtered by text: SRI, MEF, SENAE, Census 2022, MINEDEC, SENESCYT, MSP, CNIG, Trabajo, ARCOTEL and BCE, Turismo, FEDEXPOR, AEADE, ARCOTEL series, MSP drug prices, MIT road status, SNI public-policy evaluations, MEF public-debt bulletins, Quito's IIC studies. Links, not contents.
 
-## IESS (boletines y documentos estadísticos, certificado de cumplimiento patronal)
+## IESS (afiliados activos por mes en Power BI en vivo, boletines y documentos estadísticos, certificado de cumplimiento patronal)
 
 - Id: `iess`
 - Base: https://www.iess.gob.ec/
 
-- `list_catalogo`: List one source's catalog, the step before its get tool: arconel (get_arconel_reporte), bce_diarios (get_bce_indicador_diario), contraloria (get_contraloria_informe), iess (get_iess_archivos), sut, judicatura and cfn (get_sut_indicador_schema, query_sut_indicador with the same fuente).
-- `get_iess_archivos`: Documents in one IESS collection with direct links. anio is required for informes_auditoria.
+- `list_catalogo`: List one source's catalog, the step before its get tool: arconel (get_arconel_reporte), bce_diarios (get_bce_indicador_diario), contraloria (get_contraloria_informe), iess (get_iess_archivos; its monthly affiliates dashboards use the next pair), sut, judicatura and cfn (get_sut_indicador_schema, query_sut_indicador with the same fuente).
+- `get_iess_archivos`: Documents in one IESS collection with direct links. anio is required for informes_auditoria. Bulletins and actuarial studies stop at 2024: for current affiliates use query_sut_indicador(fuente='iess').
+- `get_sut_indicador_schema`: Queryable fields of one SUT, Judicatura, CFN or IESS dashboard (fuente): columns, measures ([medida]/[suma]/[promedio]) and date levels, for query_sut_indicador.
+- `query_sut_indicador`: Live query of one SUT, Consejo de la Judicatura, CFN or IESS (active affiliates, monthly) dashboard's data model (fuente): choose campos, optional equality filtros (plain columns only) and a row limite. Take the indicador from list_catalogo(fuente) and its valid campos from get_sut_indicador_schema.
 - `get_certificado_cumplimiento_patronal`: Whether an employer (RUC) or person (cédula) is current on IESS contributions. A compliance check, not a headcount; for employees use get_financials' n_empleados.
 
 ## SEPS (estadísticas de la economía popular y solidaria)

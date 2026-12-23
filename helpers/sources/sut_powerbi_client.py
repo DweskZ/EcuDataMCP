@@ -93,7 +93,11 @@ _JUDICATURA_BASE = "https://wabi-paas-1-scus-api.analysis.windows.net"
 # routing (/public/routing/cluster/{tenant}) answers wabi-south-central-us
 # (checked 2026-11-07); the other two bases return 401 for its key.
 _CFN_BASE = "https://wabi-south-central-us-api.analysis.windows.net"
-_FUENTES = ("sut", "judicatura", "cfn")
+# The IESS "visores" (iess.gob.ec/visor-afiliados-activos/ and
+# /visor-cantonal-afiliados-activos/) sit on the same cluster as the Judicatura
+# reports (checked 2026-12-23).
+_IESS_BASE = _JUDICATURA_BASE
+_FUENTES = ("sut", "judicatura", "cfn", "iess")
 
 # Power BI AggregateFunction codes seen live on the Judicatura dashboards and
 # worth exposing as fields; other codes (min/max/count) are skipped.
@@ -207,6 +211,44 @@ _CFN_INDICADORES: list[dict[str, str]] = [
         "resource_key": "bd2e40e9-243f-4d44-94b9-720388d3a408",
     },
 ]
+# Both IESS measures add up every month in the model when the query names no
+# month (81 million "afiliados" for 23 months), so each entry carries a `nota`
+# that travels with the catalog, the schema and every query result.
+_IESS_INDICADORES: list[dict[str, str]] = [
+    {
+        "indicador": "afiliados_activos",
+        "nombre": (
+            "IESS — afiliados activos por mes: relación de trabajo, tipo de empleador, "
+            "sexo, edad, provincia y cantón"
+        ),
+        "resource_key": "7c11d7c3-8329-480b-87c8-6e4cd95ac7f7",
+        "url_fuente": "https://www.iess.gob.ec/visor-afiliados-activos/",
+        "nota": (
+            "Incluye siempre 'CALENDARIO.Fecha' (mes, en milisegundos epoch; serie desde "
+            "enero de 2025) en campos: sin él, 'Medidas.Número Afiliados [medida]' suma "
+            "todos los meses. Cubre el Seguro General Obligatorio y el Régimen Especial del "
+            "Seguro Voluntario, sin afiliaciones simultáneas. El Seguro Social Campesino va "
+            "aparte: 'Medidas.Número Afiliados SSC [medida]' con 'FiltroFecha.Fecha [Año]' y "
+            "'FiltroFecha.Mes' (p. ej. 'Noviembre'); 'Medidas.Número Afiliados [medida]' no "
+            "responde a FiltroFecha. Provincia y cantón son los de la sucursal del empleador."
+        ),
+    },
+    {
+        "indicador": "afiliados_activos_cantonal",
+        "nombre": (
+            "IESS — afiliados activos por cantón y mes desde 2018: régimen, sexo, edad y provincia"
+        ),
+        "resource_key": "ce99e27c-02ce-4594-83d3-934c17da585f",
+        "url_fuente": "https://www.iess.gob.ec/visor-cantonal-afiliados-activos/",
+        "nota": (
+            "Incluye siempre 'CALENDARIO.Fecha [Año]' en campos y 'CALENDARIO.Mes' en campos "
+            "o filtros (en mayúsculas, p. ej. 'NOVIEMBRE'): sin ellos, "
+            "'Medidas.Número Afiiados [medida]' (así se llama en la fuente) suma todos los "
+            "meses. No incluye el Seguro Social Campesino. Provincia y cantón son los de la "
+            "sucursal del empleador."
+        ),
+    },
+]
 for _entry in _INDICADORES:
     _entry["fuente"] = "sut"
 for _entry in _JUDICATURA_INDICADORES:
@@ -215,8 +257,12 @@ for _entry in _JUDICATURA_INDICADORES:
 for _entry in _CFN_INDICADORES:
     _entry["fuente"] = "cfn"
     _entry["base"] = _CFN_BASE
+for _entry in _IESS_INDICADORES:
+    _entry["fuente"] = "iess"
+    _entry["base"] = _IESS_BASE
 _INDICADORES.extend(_JUDICATURA_INDICADORES)
 _INDICADORES.extend(_CFN_INDICADORES)
+_INDICADORES.extend(_IESS_INDICADORES)
 _INDICADORES_BY_KEY = {i["indicador"]: i for i in _INDICADORES if i["fuente"] == "sut"}
 _INDICADORES_BY_FUENTE_KEY = {(i["fuente"], i["indicador"]): i for i in _INDICADORES}
 
@@ -683,17 +729,20 @@ async def get_indicador_schema(indicador: str, fuente: str = "sut") -> dict[str,
 
     Args:
         indicador: A key from list_indicadores(fuente).
-        fuente: "sut" (default) or "judicatura".
+        fuente: "sut" (default), "judicatura", "cfn" or "iess".
     """
     info = _lookup(indicador, fuente)
 
     bootstrap = await _get_bootstrap(info["resource_key"], indicador, info.get("base", _BASE))
-    return {
+    out: dict[str, Any] = {
         "indicador": indicador,
         "fuente": fuente,
         "nombre": info["nombre"],
         "campos": sorted(bootstrap["campos"]),
     }
+    if "nota" in info:
+        out["nota"] = info["nota"]
+    return out
 
 
 def _build_select_item(spec: dict[str, Any], alias: str) -> dict[str, Any]:
@@ -888,7 +937,7 @@ async def query_indicador(
             campo, not a measure/hierarchy). Values are matched as text.
         limite: Row cap (server-side, via the query's own DataReduction
             window) -- keep well under the platform's context budget.
-        fuente: "sut" (default) or "judicatura".
+        fuente: "sut" (default), "judicatura", "cfn" or "iess".
     """
     info = _lookup(indicador, fuente)
     base = info.get("base", _BASE)
@@ -1032,6 +1081,8 @@ async def query_indicador(
         # so hitting the cap exactly is the only hint the result is partial.
         "truncado": len(filas) >= limite,
     }
+    if "nota" in info:
+        out["nota"] = info["nota"]
     if not filas and untyped_numeric:
         out["aviso"] = (
             "Sin filas: el filtro numérico sobre "
