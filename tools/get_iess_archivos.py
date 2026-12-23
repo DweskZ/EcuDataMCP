@@ -13,13 +13,22 @@ from helpers.tool_meta import READ_ONLY
 
 _COLECCIONES = ("boletines", "estudios_actuariales", "informes_auditoria")
 
+# The statistical documents lag by years; the monthly figure is only in the
+# IESS Power BI dashboards, which query_sut_indicador reads.
+_NOTA_VISORES = (
+    "Para afiliados activos más recientes que estos documentos (serie mensual hasta el mes "
+    "anterior): query_sut_indicador(fuente='iess', indicador='afiliados_activos'); los "
+    "tableros están en list_catalogo(fuente='iess')."
+)
+
 
 def register_get_iess_archivos_tool(mcp: MCPServer) -> None:
     @mcp.tool(
         title="Ver documentos de una colección del IESS",
         description=(
             "Documents in one IESS collection with direct links. anio is required "
-            "for informes_auditoria."
+            "for informes_auditoria. Bulletins and actuarial studies stop at 2024: for "
+            "current affiliates use query_sut_indicador(fuente='iess')."
         ),
         annotations=READ_ONLY,
     )
@@ -73,6 +82,9 @@ def register_get_iess_archivos_tool(mcp: MCPServer) -> None:
                 result = await iess_client.get_auditoria_documentos(anio=anio, query=query)
                 items_key = "documentos"
 
+        if coleccion != "informes_auditoria":
+            result = {**result, "nota": _NOTA_VISORES}
+
         def to_text(data: dict) -> str:
             items = data.get(items_key) or []
             parts = [
@@ -81,6 +93,8 @@ def register_get_iess_archivos_tool(mcp: MCPServer) -> None:
             ]
             if not items:
                 parts.append("No se encontraron documentos con esos filtros.")
+                if data.get("nota"):
+                    parts += ["", f"Nota: {data['nota']}"]
                 return "\n".join(parts)
             for item in items:
                 etiqueta_partes = [p for p in (item.get("grupo"), item.get("titulo")) if p]
@@ -93,6 +107,8 @@ def register_get_iess_archivos_tool(mcp: MCPServer) -> None:
                 parts.append(f"   {item.get('url') or '(sin URL resuelta)'}")
             parts.append("")
             parts.append(f"Fuente: {data.get('url_fuente')}")
+            if data.get("nota"):
+                parts.append(f"Nota: {data['nota']}")
             return "\n".join(parts)
 
         return render_structured(result, format, text_builder=to_text)

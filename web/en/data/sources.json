@@ -883,6 +883,15 @@
             "status": "live"
           },
           {
+            "id": "iess-visores",
+            "name": "IESS active affiliates",
+            "tag": "IESS",
+            "description": "Active affiliates by month, province, canton, sex, age and employer type (Power BI)",
+            "coverage": "iess.gob.ec/visor-afiliados-activos",
+            "url": "https://www.iess.gob.ec/visor-afiliados-activos/",
+            "status": "live"
+          },
+          {
             "id": "iess-certificado-patronal",
             "name": "IESS employer certificate",
             "tag": "IESS",
