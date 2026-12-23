@@ -535,6 +535,16 @@ async def main() -> int:
             ),
             (
                 "search_archivos",
+                {"fuente": "quito_como_vamos", "query": "base 2024", "limit": 3},
+                ["Encuesta de Percepción Ciudadana 2024"],
+            ),
+            (
+                "search_archivos",
+                {"fuente": "epmmop", "query": "presupuesto 2024 datos", "limit": 3},
+                ["EPMMOP presupuesto 2024-12"],
+            ),
+            (
+                "search_archivos",
                 {"fuente": "sni_evaluaciones", "query": "agropecuaria", "limit": 3},
                 ["Banco de evaluaciones"],
             ),

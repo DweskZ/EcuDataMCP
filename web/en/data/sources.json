@@ -631,6 +631,32 @@
         ]
       },
       {
+        "name": "Quito Cómo Vamos (civil society)",
+        "sources": [
+          {
+            "name": "Perception survey and quality-of-life reports",
+            "tag": "QCV",
+            "description": "Respondent-level databases of the 2020-2024 perception survey, its reports, the quality-of-life reports since 2020 and topic fact sheets; tool search_archivos with fuente=\"quito_como_vamos\"",
+            "coverage": "quitocomovamos.org",
+            "url": "https://quitocomovamos.org/",
+            "status": "live"
+          }
+        ]
+      },
+      {
+        "name": "EPMMOP (Quito mobility and public works)",
+        "sources": [
+          {
+            "name": "EPMMOP monthly transparency files",
+            "tag": "EPMMOP",
+            "description": "Budget execution, procurement, targets, plans, agreements, audits and credit since 2011, as CSV since September 2023; answers only from Ecuador; tool search_archivos with fuente=\"epmmop\"",
+            "coverage": "epmmop.quito.gob.ec",
+            "url": "https://epmmop.quito.gob.ec/",
+            "status": "live"
+          }
+        ]
+      },
+      {
         "name": "Municipality of Quito (Housing Observatory)",
         "sources": [
           {

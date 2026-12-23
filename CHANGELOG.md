@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- **Two Quito sources in `search_archivos`: `quito_como_vamos` and `epmmop`**
+  (2026-12-23, #192). `quito_como_vamos` lists the respondent-level databases of the
+  civil-society perception survey (2020-2024, one ZIP per year), its reports, the
+  quality-of-life reports since 2020 and the topic fact sheets. `epmmop` lists the
+  monthly transparency files of Quito's mobility and public-works company since 2011:
+  budget execution, procurement, targets, plans, agreements, audits and credit, as CSV
+  since September 2023. Files about staff and citizens' requests are left out. The
+  EPMMOP site answers only from Ecuador, so its host joins the geo-proxy defaults.
+
 - **IESS active affiliates by month in `query_sut_indicador(fuente="iess")`**
   (2026-12-23, #214). The IESS's two public Power BI dashboards are now queryable:
   `afiliados_activos` (type of work relation, employer type, sex, age, province and

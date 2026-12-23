@@ -631,6 +631,32 @@
         ]
       },
       {
+        "name": "Quito Cómo Vamos (sociedad civil)",
+        "sources": [
+          {
+            "name": "Encuesta de percepción e informes de calidad de vida",
+            "tag": "QCV",
+            "description": "Bases por persona de la encuesta de percepción 2020-2024, sus informes, los informes de calidad de vida desde 2020 y fichas por tema; tool search_archivos con fuente=\"quito_como_vamos\"",
+            "coverage": "quitocomovamos.org",
+            "url": "https://quitocomovamos.org/",
+            "status": "live"
+          }
+        ]
+      },
+      {
+        "name": "EPMMOP (movilidad y obras públicas de Quito)",
+        "sources": [
+          {
+            "name": "Transparencia mensual de la EPMMOP",
+            "tag": "EPMMOP",
+            "description": "Presupuesto y ejecución, contratación, metas, planes, convenios, auditorías y crédito desde 2011, en CSV desde septiembre de 2023; solo responde desde Ecuador; tool search_archivos con fuente=\"epmmop\"",
+            "coverage": "epmmop.quito.gob.ec",
+            "url": "https://epmmop.quito.gob.ec/",
+            "status": "live"
+          }
+        ]
+      },
+      {
         "name": "Municipio de Quito (Observatorio del Hábitat)",
         "sources": [
           {
