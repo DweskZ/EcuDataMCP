@@ -68,6 +68,30 @@ async def test_list_catalogo_judicatura_lists_ten_dashboards_on_their_own_cluste
     assert "fuente='judicatura'" in _text(result)
 
 
+async def test_list_catalogo_iess_lists_documents_and_monthly_dashboards(monkeypatch):
+    async def fake_boletines():
+        return {"total": 1, "boletines": [{"anios": [2024]}], "url_fuente": "https://b"}
+
+    async def fake_actuariales():
+        return {"total": 1, "anios_disponibles": [2024], "url_fuente": "https://e"}
+
+    async def fake_auditoria():
+        return {"total_documentos": 0, "anios": [], "url_fuente": "https://a"}
+
+    client = list_catalogo_module.iess_client
+    monkeypatch.setattr(client, "list_boletines", fake_boletines)
+    monkeypatch.setattr(client, "list_estudios_actuariales", fake_actuariales)
+    monkeypatch.setattr(client, "list_auditoria_anios", fake_auditoria)
+    tool = _tool(register_list_catalogo_tool, "list_catalogo")
+
+    result = await tool(fuente="iess")
+
+    assert len(result.structured_content["colecciones"]) == 3
+    assert len(result.structured_content["visores"]) == 2
+    assert "afiliados_activos_cantonal" in _text(result)
+    assert "fuente='iess'" in _text(result)
+
+
 async def test_sut_tools_pass_fuente_through_and_default_to_sut(monkeypatch):
     seen = []
 
