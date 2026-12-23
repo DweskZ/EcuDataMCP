@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+- **IESS active affiliates by month in `query_sut_indicador(fuente="iess")`**
+  (2026-12-23, #214). The IESS's two public Power BI dashboards are now queryable:
+  `afiliados_activos` (type of work relation, employer type, sex, age, province and
+  canton, since January 2025) and `afiliados_activos_cantonal` (regime, sex, age and
+  canton, since January 2018), both up to the previous month. October and November
+  2026 match the dashboard (3,618,373 and 3,617,751). The measures add up every month
+  when the query names none, so the schema and each result carry a `nota` saying which
+  date field to include. `list_catalogo(fuente="iess")` lists them under `visores`, and
+  `get_iess_archivos` points to them, since its bulletins and actuarial studies stop at
+  2024.
+
 - **`get_clima_nasa_power`: provisional rain days are marked and summed apart**
   (2026-12-22). In a daily series, the days NASA still serves from GEOS-IT carry
   `provisional: true` and go to `resumen.lluvia_provisional`; `resumen.lluvia` now

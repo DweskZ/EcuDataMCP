@@ -92,7 +92,8 @@ async def _iess() -> dict[str, Any]:
                     "su propia página de detalle)."
                 ),
             },
-        ]
+        ],
+        "visores": sut_powerbi_client.list_indicadores("iess"),
     }
 
 
@@ -185,6 +186,12 @@ def _text_iess(data: dict) -> str:
             anios = ", ".join(f"{a['anio']} ({a['total_documentos']})" for a in c["anios"])
             parts.append(f"   Años (con conteo): {anios}")
         parts.append(f"   Fuente: {c['url_fuente']}")
+    parts += ["", "Tableros mensuales (los datos más recientes de afiliados):", ""]
+    for v in data["visores"]:
+        parts.append(f"- {v['indicador']}: {v['nombre']}")
+        parts.append(f"   Fuente: {v['url_fuente']}")
+    parts.append("")
+    parts.append("Siguiente paso: get_sut_indicador_schema(indicador, fuente='iess').")
     return "\n".join(parts)
 
 
@@ -205,7 +212,8 @@ def register_list_catalogo_tool(mcp: MCPServer) -> None:
         description=(
             "List one source's catalog, the step before its get tool: arconel "
             "(get_arconel_reporte), bce_diarios (get_bce_indicador_diario), "
-            "contraloria (get_contraloria_informe), iess (get_iess_archivos), "
+            "contraloria (get_contraloria_informe), iess (get_iess_archivos; "
+            "its monthly affiliates dashboards use the next pair), "
             "sut, judicatura and cfn (get_sut_indicador_schema, query_sut_indicador "
             "with the same fuente)."
         ),
@@ -229,7 +237,10 @@ def register_list_catalogo_tool(mcp: MCPServer) -> None:
           CSVs and annual control plans; follow with get_contraloria_informe.
         - iess: IESS document collections (statistical bulletins, actuarial
           studies, audit reports) with years and counts; follow with
-          get_iess_archivos(coleccion, anio).
+          get_iess_archivos(coleccion, anio). Also `visores`: the monthly
+          active-affiliates Power BI dashboards, newer than any document;
+          follow with get_sut_indicador_schema(indicador, fuente="iess"),
+          then query_sut_indicador.
         - sut: Ministerio del Trabajo SUT Power BI dashboards (contracts since
           2015, labor demand, gender policy); follow with
           get_sut_indicador_schema, then query_sut_indicador.

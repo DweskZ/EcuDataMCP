@@ -798,3 +798,32 @@ async def test_querydata_retries_only_one_time(httpx_mock):
             await sut._post_querydata_with_retry(session, url, {"queries": []})
 
     assert len(httpx_mock.get_requests(method="POST")) == 2
+
+
+# -- IESS (visores de afiliados activos) ---------------------------------------
+
+
+def test_iess_dashboards_carry_the_month_warning():
+    iess = sut.list_indicadores("iess")
+
+    assert [i["indicador"] for i in iess] == ["afiliados_activos", "afiliados_activos_cantonal"]
+    assert all(i["base"] == _JUD_BASE for i in iess)
+    assert all("suma todos los meses" in i["nota"] for i in iess)
+
+
+@pytest.mark.asyncio
+async def test_iess_schema_and_query_return_the_nota(httpx_mock):
+    [entry, _] = sut.list_indicadores("iess")
+    httpx_mock.add_response(
+        url=f"{_JUD_BASE}/public/reports/{entry['resource_key']}/modelsAndExploration",
+        json=_JUD_EXPLORATION,
+    )
+    httpx_mock.add_response(
+        url=f"{_JUD_BASE}/public/reports/querydata?synchronous=true",
+        json={"results": [{"result": {}}]},
+    )
+
+    schema = await sut.get_indicador_schema("afiliados_activos", "iess")
+    query = await sut.query_indicador("afiliados_activos", ["CUB EST_PROD.Juez"], fuente="iess")
+
+    assert schema["nota"] == query["nota"] == entry["nota"]
