@@ -27,6 +27,7 @@ from helpers.sources import (
     bce_remesas_client,
     censo_client,
     cnig_client,
+    epmmop_client,
     gremios_client,
     iic_quito_client,
     mef_deuda_client,
@@ -35,6 +36,7 @@ from helpers.sources import (
     mit_client,
     msp_gacetas_client,
     msp_precios_client,
+    quito_como_vamos_client,
     salarios_sectoriales_client,
     senescyt_client,
     sni_client,
@@ -73,6 +75,8 @@ Fuente = Literal[
     "sni_evaluaciones",
     "mef_deuda",
     "iic_quito",
+    "quito_como_vamos",
+    "epmmop",
 ]
 
 # Clients that paginate themselves; the rest return every match and are
@@ -105,6 +109,8 @@ _UNPAGINATED: dict[str, Callable[..., Awaitable[dict[str, Any]]]] = {
     "sni_evaluaciones": sni_client.search_evaluaciones,
     "mef_deuda": mef_deuda_client.search_boletines,
     "iic_quito": iic_quito_client.search_publicaciones,
+    "quito_como_vamos": quito_como_vamos_client.search_archivos,
+    "epmmop": epmmop_client.search_archivos,
 }
 
 # Keys the clients use for the same three things, first match wins.
@@ -206,7 +212,7 @@ def register_search_archivos_tool(mcp: MCPServer) -> None:
             "File links from one institution's catalog, filtered by text: SRI, MEF, "
             "SENAE, Census 2022, MINEDEC, SENESCYT, MSP, CNIG, Trabajo, ARCOTEL and "
             "BCE, Turismo, FEDEXPOR, AEADE, ARCOTEL series, MSP drug prices, MIT road status, "
-            "SNI public-policy evaluations, MEF public-debt bulletins, Quito's IIC studies. "
+            "SNI evaluations, MEF public debt, Quito (IIC, Quito Cómo Vamos, EPMMOP). "
             "Links, not contents."
         ),
         annotations=READ_ONLY,
@@ -331,6 +337,19 @@ def register_search_archivos_tool(mcp: MCPServer) -> None:
           "Quiteñas en cifras". The institute's analysis: figures come from
           the sources each PDF cites. The server sends files at 10-23 KB/s,
           so read_pdf may take minutes or time out.
+        - quito_como_vamos: civil-society data on the DMQ (`tipo`):
+          base_encuesta is the respondent-level perception survey 2020-2024
+          (one ZIP per year with XLSX and mostly SPSS; about 1,000 interviews per
+          round; open with list_zip_contents / read_zip_member), informe_encuesta its
+          yearly report, informe_calidad_vida the quality-of-life report 2020
+          on, ficha the "Datos al Paso" sheets. Perception, not records.
+        - epmmop: monthly transparency files of Quito's mobility and public-
+          works company, 2011 on (`categoria`: presupuesto, contratacion,
+          metas, planes, convenios, auditorias, credito; `tipo`: datos,
+          diccionario, metadatos, documento). CSV since September 2023, PDF
+          before. Name topic and year in `query` ("presupuesto 2026",
+          "contratacion noviembre 2026 datos"); with no year only the latest
+          one is searched. The site answers only from Ecuador.
 
         Args:
             fuente: Catalog to search; see the list above.

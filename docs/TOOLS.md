@@ -263,6 +263,8 @@ Datos de sociedad civil: los mantiene la Fundación Ciudadanía y Desarrollo, no
 | `search_infomies_boletines_zonales` | Boletines zonales de infoMIES, por zona o consolidados por año. |
 | `search_archivos` (`fuente="trabajo_boletin"`) | Boletín estadístico anual del mercado laboral ecuatoriano. |
 | `search_archivos` (`fuente="iic_quito"`) | Estudios y boletines del Instituto de Investigaciones de la Ciudad (Municipio de Quito) sobre el DMQ: mercado laboral, pobreza, vivienda, ENIGHUR, censo. |
+| `search_archivos` (`fuente="quito_como_vamos"`) | Bases por persona de la encuesta de percepción de Quito Cómo Vamos (2020-2024), sus informes, los informes de calidad de vida y las fichas por tema. |
+| `search_archivos` (`fuente="epmmop"`) | Archivos mensuales de transparencia de la EPMMOP desde 2011 (presupuesto, contratación, metas, planes, convenios, auditorías, crédito). El tema y el año van en `query`; el sitio solo responde desde Ecuador. |
 | `search_archivos` (`fuente="salarios"`) | Tablas de salarios mínimos sectoriales de Ecuador. |
 | `search_archivos` (`fuente="senescyt"`) | Reportes del SIAU de SENESCYT: estadísticas de educación superior y CTI. |
 | `list_archivo_secciones` (`fuente="senescyt"`) | Categorías de la Biblioteca de Educación Superior (MINEDEC/SENESCYT). |
