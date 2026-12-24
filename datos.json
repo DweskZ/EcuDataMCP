@@ -1,5 +1,5 @@
 {
- "generado": "2026-12-23T17:39:57+00:00",
+ "generado": "2026-12-24T17:29:38+00:00",
  "cards": {
   "economia": {
    "riesgo_pais": {
@@ -7,10 +7,6 @@
     "unidad": "Puntos Básicos",
     "periodicidad": "D",
     "puntos": [
-     [
-      "2026-09-07",
-      421.715641
-     ],
      [
       "2026-09-08",
       424.647305
@@ -366,6 +362,10 @@
      [
       "2026-12-22",
       541.09
+     ],
+     [
+      "2026-12-23",
+      545.75
      ]
     ],
     "llamada": {
@@ -377,7 +377,7 @@
      }
     },
     "url": "https://contenido.bce.fin.ec/wp-content/uploads/ESTADISTICAS-ECONOMICAS/indicadores/datos_formulario.json",
-    "consultado": "2026-12-23T17:39:57+00:00"
+    "consultado": "2026-12-24T17:29:38+00:00"
    },
    "reservas": {
     "indicador": "Reservas Internacionales",
@@ -490,7 +490,7 @@
      }
     },
     "url": "https://contenido.bce.fin.ec/wp-content/uploads/ESTADISTICAS-ECONOMICAS/indicadores/datos.json",
-    "consultado": "2026-12-23T17:39:57+00:00"
+    "consultado": "2026-12-24T17:29:38+00:00"
    },
    "desempleo": {
     "indicador": "Tasa de desempleo nacional",
@@ -603,7 +603,7 @@
      }
     },
     "url": "https://contenido.bce.fin.ec/wp-content/uploads/ESTADISTICAS-ECONOMICAS/indicadores/datos_tes.json",
-    "consultado": "2026-12-23T17:39:57+00:00"
+    "consultado": "2026-12-24T17:29:38+00:00"
    }
   },
   "petroleo": {
@@ -982,17 +982,13 @@
      }
     },
     "url": "https://contenido.bce.fin.ec/wp-content/uploads/ESTADISTICAS-ECONOMICAS/indicadores/datos_hid.json",
-    "consultado": "2026-12-23T17:39:57+00:00"
+    "consultado": "2026-12-24T17:29:38+00:00"
    },
    "wti": {
     "indicador": "Precio Petróleo (WTI)",
     "unidad": "USD por barril",
     "periodicidad": "D",
     "puntos": [
-     [
-      "2026-09-24",
-      101.59
-     ],
      [
       "2026-09-25",
       99.12
@@ -1348,6 +1344,10 @@
      [
       "2026-12-22",
       84.77
+     ],
+     [
+      "2026-12-23",
+      81.71
      ]
     ],
     "llamada": {
@@ -1359,18 +1359,18 @@
      }
     },
     "url": "https://contenido.bce.fin.ec/wp-content/uploads/ESTADISTICAS-ECONOMICAS/indicadores/datos_diarios.json",
-    "consultado": "2026-12-23T17:39:57+00:00"
+    "consultado": "2026-12-24T17:29:38+00:00"
    }
   },
   "electricidad": {
    "ayer": {
-    "periodo": "Lunes, 21 de diciembre de 2026",
-    "total": 112301,
-    "hidraulica": 81503,
-    "termica": 29890,
-    "no_convencional": 773,
-    "importacion": 134,
-    "exportacion": 146,
+    "periodo": "Martes, 22 de diciembre de 2026",
+    "total": 106166,
+    "hidraulica": 75257,
+    "termica": 29872,
+    "no_convencional": 920,
+    "importacion": 116,
+    "exportacion": 149,
     "llamada": {
      "tool": "get_cenace_tablero",
      "args": {
@@ -1378,16 +1378,16 @@
      }
     },
     "url": "https://www.cenace.gob.ec/info-operativa/InformacionOperativa.htm",
-    "consultado": "2026-12-23T17:39:57+00:00"
+    "consultado": "2026-12-24T17:29:38+00:00"
    },
    "anio": {
-    "periodo": "2026 (hasta el día 21 de diciembre)",
-    "total": 36215,
-    "hidraulica": 27546,
-    "termica": 7997,
-    "no_convencional": 373,
+    "periodo": "2026 (hasta el día 22 de diciembre)",
+    "total": 36322,
+    "hidraulica": 27621,
+    "termica": 8027,
+    "no_convencional": 374,
     "importacion": 299,
-    "exportacion": 34,
+    "exportacion": 35,
     "llamada": {
      "tool": "get_cenace_tablero",
      "args": {
@@ -1395,21 +1395,21 @@
      }
     },
     "url": "https://www.cenace.gob.ec/info-operativa/InformacionOperativa.htm",
-    "consultado": "2026-12-23T17:39:57+00:00"
+    "consultado": "2026-12-24T17:29:38+00:00"
    }
   },
   "cortes": {
    "eeasa": {
     "avisos": [
      {
-      "fecha": "miércoles, 23 - diciembre - 2026",
-      "horario": "09:00-13:00",
-      "lugar": "CALLE CIRO PEÑAHERRERA DE LA PARROQUIA ENTRE RAFAEL DARQUE Y MENTOR TACOAMAN DE LA PARROQUIA IZAMBA IZAMBA"
+      "fecha": "sábado, 26 - diciembre - 2026",
+      "horario": "03:00-06:00",
+      "lugar": "CANTÓN AMBATO, CALLES QUITO, ANTONIO J. DE SUCRE, ROCAFUERTE, GUAYAQUIL, CASTILLO, SECTOR UNIVERSIDAD INDOAMÉRICA"
      },
      {
-      "fecha": "miércoles, 23 - diciembre - 2026",
-      "horario": "12:00-14:00",
-      "lugar": "CALLE RAFAEL DARQUEA Y JUAN BUCHELI DE LA PARROQUIA IZAMBA"
+      "fecha": "jueves, 31 - diciembre - 2026",
+      "horario": "10:00-12:30",
+      "lugar": "PROVINCIA: PASTAZA, CANTÓN: SANTA CLARA, SECTOR: PERPETUO SOCORRO"
      }
     ],
     "llamada": {
@@ -1420,7 +1420,7 @@
      }
     },
     "url": "https://www.eeasa.com.ec/trabajos-programados/",
-    "consultado": "2026-12-23T17:39:57+00:00"
+    "consultado": "2026-12-24T17:29:38+00:00"
    },
    "emelnorte": {
     "avisos": [
@@ -1452,7 +1452,7 @@
      }
     },
     "url": "https://www.emelnorte.com/suspension-de-servicio-electrico-lunes-21-de-diciembre-de-2026-3/",
-    "consultado": "2026-12-23T17:39:57+00:00"
+    "consultado": "2026-12-24T17:29:38+00:00"
    },
    "elecgalapagos": {
     "avisos": [
@@ -1479,20 +1479,38 @@
      }
     },
     "url": "https://www.elecgalapagos.com.ec/2026/12/15/mantenimientos-programados-isabela-16-de-diciembre-de-2026/",
-    "consultado": "2026-12-23T17:39:57+00:00"
+    "consultado": "2026-12-24T17:29:38+00:00"
    }
   },
   "sismos": {
    "ultimos_30_dias": {
     "eventos": [
      {
+      "id": "igepn2026zddb",
+      "magnitud": 3.75,
+      "profundidad_km": 20.1,
+      "latitud": -2.6371,
+      "longitud": -79.5359,
+      "hora_local": "2026-12-24T06:21:26-05:00",
+      "lugar": "a 10.22 km de Naranjal, Guayas"
+     },
+     {
+      "id": "igepn2026zada",
+      "magnitud": 4.05,
+      "profundidad_km": 10.0,
+      "latitud": 3.5887,
+      "longitud": -78.3517,
+      "hora_local": "2026-12-22T14:55:07-05:00",
+      "lugar": "a 118.25 km de Timbiqui, Cauca"
+     },
+     {
       "id": "igepn2026yyyr",
-      "magnitud": 3.57,
-      "profundidad_km": 5.0,
-      "latitud": -0.8213,
-      "longitud": -79.8136,
+      "magnitud": 3.28,
+      "profundidad_km": 71.3,
+      "latitud": -0.8374,
+      "longitud": -79.6431,
       "hora_local": "2026-12-21T23:34:55-05:00",
-      "lugar": "a 31.94 km de Velasco Ibarra, Guayas"
+      "lugar": "a 18.15 km de Buena Fe, Los Rios"
      },
      {
       "id": "igepn2026yyee",
@@ -1674,19 +1692,19 @@
      }
     },
     "url": "https://www.igepn.edu.ec/portal/eventos/www/events.csv",
-    "consultado": "2026-12-23T17:39:57+00:00"
+    "consultado": "2026-12-24T17:29:38+00:00"
    }
   },
   "clima": {
    "guayaquil": {
     "localidad": "Guayaquil",
-    "fecha": "2026-12-23",
-    "temp_min_c": 26.0,
-    "temp_max_c": 32.0,
+    "fecha": "2026-12-24",
+    "temp_min_c": 25.0,
+    "temp_max_c": 34.0,
     "periodos": [
      {
       "periodo": "Madrugada",
-      "condicion": "Nublado con claros noche"
+      "condicion": "Parcial nublado noche"
      },
      {
       "periodo": "Mañana",
@@ -1694,11 +1712,11 @@
      },
      {
       "periodo": "Tarde",
-      "condicion": "Lluvia ocasional dia"
+      "condicion": "lluvia"
      },
      {
       "periodo": "Noche",
-      "condicion": "Lluvia ocasional noche"
+      "condicion": "lluvia"
      }
     ],
     "llamada": {
@@ -1709,50 +1727,17 @@
      }
     },
     "url": "https://www.inamhi.gob.ec/",
-    "consultado": "2026-12-23T17:39:57+00:00"
+    "consultado": "2026-12-24T17:29:38+00:00"
    },
    "esmeraldas": {
     "localidad": "Esmeraldas",
-    "fecha": "2026-12-23",
-    "temp_min_c": 25.0,
-    "temp_max_c": 32.0,
-    "periodos": [
-     {
-      "periodo": "Madrugada",
-      "condicion": "Nublado con claros noche"
-     },
-     {
-      "periodo": "Mañana",
-      "condicion": "Parcial nublado dia"
-     },
-     {
-      "periodo": "Tarde",
-      "condicion": "Parcial nublado dia"
-     },
-     {
-      "periodo": "Noche",
-      "condicion": "Parcial nublado noche"
-     }
-    ],
-    "llamada": {
-     "tool": "get_tiempo_inamhi",
-     "args": {
-      "canton": "Esmeraldas",
-      "provincia": "Esmeraldas"
-     }
-    },
-    "url": "https://www.inamhi.gob.ec/",
-    "consultado": "2026-12-23T17:39:57+00:00"
-   },
-   "santa cruz": {
-    "localidad": "Santa Cruz",
-    "fecha": "2026-12-23",
-    "temp_min_c": 26.0,
+    "fecha": "2026-12-24",
+    "temp_min_c": 24.0,
     "temp_max_c": 33.0,
     "periodos": [
      {
       "periodo": "Madrugada",
-      "condicion": "Nublado con claros noche"
+      "condicion": "Parcial nublado noche"
      },
      {
       "periodo": "Mañana",
@@ -1764,7 +1749,40 @@
      },
      {
       "periodo": "Noche",
-      "condicion": "Mayormente nublado noche"
+      "condicion": "lluvia"
+     }
+    ],
+    "llamada": {
+     "tool": "get_tiempo_inamhi",
+     "args": {
+      "canton": "Esmeraldas",
+      "provincia": "Esmeraldas"
+     }
+    },
+    "url": "https://www.inamhi.gob.ec/",
+    "consultado": "2026-12-24T17:29:38+00:00"
+   },
+   "santa cruz": {
+    "localidad": "Santa Cruz",
+    "fecha": "2026-12-24",
+    "temp_min_c": 24.0,
+    "temp_max_c": 31.0,
+    "periodos": [
+     {
+      "periodo": "Madrugada",
+      "condicion": "Llovizna aislada noche"
+     },
+     {
+      "periodo": "Mañana",
+      "condicion": "lluvia"
+     },
+     {
+      "periodo": "Tarde",
+      "condicion": "Tormenta débil"
+     },
+     {
+      "periodo": "Noche",
+      "condicion": "Lluvia y llovizna"
      }
     ],
     "llamada": {
@@ -1775,7 +1793,7 @@
      }
     },
     "url": "https://www.inamhi.gob.ec/",
-    "consultado": "2026-12-23T17:39:57+00:00"
+    "consultado": "2026-12-24T17:29:38+00:00"
    }
   }
  }
