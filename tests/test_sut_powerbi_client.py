@@ -827,3 +827,46 @@ async def test_iess_schema_and_query_return_the_nota(httpx_mock):
     query = await sut.query_indicador("afiliados_activos", ["CUB EST_PROD.Juez"], fuente="iess")
 
     assert schema["nota"] == query["nota"] == entry["nota"]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("indicador", "campos", "filtros", "falta"),
+    [
+        # FiltroFecha looks like the month, but this measure ignores it.
+        (
+            "afiliados_activos",
+            ["FiltroFecha.Mes", "Medidas.Número Afiliados [medida]"],
+            None,
+            "'CALENDARIO.Fecha'",
+        ),
+        (
+            "afiliados_activos_cantonal",
+            ["CALENDARIO.Fecha [Año]", "Medidas.Número Afiiados [medida]"],
+            None,
+            "'CALENDARIO.Mes'",
+        ),
+        (
+            "afiliados_activos_cantonal",
+            ["Medidas.TOTAL_AFILIADOS [medida]"],
+            {"CALENDARIO.Mes": "NOVIEMBRE"},
+            "'CALENDARIO.Fecha [Año]'",
+        ),
+    ],
+)
+async def test_iess_count_without_its_date_is_rejected(indicador, campos, filtros, falta):
+    with pytest.raises(ValueError, match="suma todos los meses") as info:
+        await sut.query_indicador(indicador, campos, filtros=filtros, fuente="iess")
+
+    assert f"agrega {falta} a 'campos'" in str(info.value)
+
+
+def test_iess_count_with_its_date_is_accepted():
+    sut._require_iess_date(
+        "afiliados_activos", ["CALENDARIO.Fecha", "Medidas.Número Afiliados [medida]"], {}
+    )
+    sut._require_iess_date(
+        "afiliados_activos_cantonal",
+        ["CALENDARIO.Fecha [Año]", "Medidas.Número Afiiados [medida]"],
+        {"CALENDARIO.Mes": "NOVIEMBRE"},
+    )

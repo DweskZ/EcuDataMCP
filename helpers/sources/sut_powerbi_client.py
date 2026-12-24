@@ -263,6 +263,20 @@ for _entry in _IESS_INDICADORES:
 _INDICADORES.extend(_JUDICATURA_INDICADORES)
 _INDICADORES.extend(_CFN_INDICADORES)
 _INDICADORES.extend(_IESS_INDICADORES)
+# IESS measures that add up every month unless the query names these date
+# fields. The total comes back repeated on each row, so it reads like a monthly
+# figure: 81 million affiliates instead of 3.6 (checked 2026-12-24).
+_IESS_FECHA_OBLIGATORIA: dict[tuple[str, str], tuple[str, ...]] = {
+    ("afiliados_activos", "Medidas.Número Afiliados [medida]"): ("CALENDARIO.Fecha",),
+    ("afiliados_activos_cantonal", "Medidas.Número Afiiados [medida]"): (
+        "CALENDARIO.Fecha [Año]",
+        "CALENDARIO.Mes",
+    ),
+    ("afiliados_activos_cantonal", "Medidas.TOTAL_AFILIADOS [medida]"): (
+        "CALENDARIO.Fecha [Año]",
+        "CALENDARIO.Mes",
+    ),
+}
 _INDICADORES_BY_KEY = {i["indicador"]: i for i in _INDICADORES if i["fuente"] == "sut"}
 _INDICADORES_BY_FUENTE_KEY = {(i["fuente"], i["indicador"]): i for i in _INDICADORES}
 
@@ -914,6 +928,18 @@ async def _post_querydata_with_retry(
     )
 
 
+def _require_iess_date(indicador: str, campos: list[str], filtros: dict[str, str]) -> None:
+    """Reject a query whose affiliate count would add up every month."""
+    for medida in campos:
+        fechas = _IESS_FECHA_OBLIGATORIA.get((indicador, medida), ())
+        faltan = [f"'{f}'" for f in fechas if f not in campos and f not in filtros]
+        if faltan:
+            raise ValueError(
+                f"'{medida}' suma todos los meses si la consulta no lleva la fecha: "
+                f"agrega {' y '.join(faltan)} a 'campos'."
+            )
+
+
 async def query_indicador(
     indicador: str,
     campos: list[str],
@@ -943,6 +969,8 @@ async def query_indicador(
     base = info.get("base", _BASE)
     if not campos:
         raise ValueError("Se requiere al menos un campo en 'campos'.")
+    if fuente == "iess":
+        _require_iess_date(indicador, campos, filtros or {})
     limite = max(1, min(int(limite), _MAX_ROW_LIMIT))
 
     bootstrap = await _get_bootstrap(info["resource_key"], indicador, base)
