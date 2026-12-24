@@ -52,8 +52,9 @@ def register_query_sut_indicador_tool(mcp: MCPServer) -> None:
         "afiliados_activos" with campos "CALENDARIO.Fecha" and
         "Medidas.Número Afiliados [medida]", or "afiliados_activos_cantonal"
         (monthly since 2018) with "CALENDARIO.Fecha [Año]", "CALENDARIO.Mes"
-        and "Medidas.Número Afiiados [medida]". Always include the month:
-        without it the measure adds up every month (see `nota`).
+        and "Medidas.Número Afiiados [medida]". Always include those
+        date fields: without them the measure would add up every month, so
+        the query is rejected.
 
         Get valid campos from get_sut_indicador_schema(indicador) first —
         an unrecognized field name raises an error naming the tool to

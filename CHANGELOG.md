@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **`query_sut_indicador(fuente="iess")` rejects a count without its month**
+  (2026-12-24). Without `CALENDARIO.Fecha` (or the year and month in the cantonal
+  dashboard) the source adds up every month and repeats the total on each row: 81
+  million affiliates instead of 3.6. The error names the missing field.
+
 - **IESS active affiliates by month in `query_sut_indicador(fuente="iess")`**
   (2026-12-23, #214). The IESS's two public Power BI dashboards are now queryable:
   `afiliados_activos` (type of work relation, employer type, sex, age, province and
