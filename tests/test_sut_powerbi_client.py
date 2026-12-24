@@ -798,3 +798,75 @@ async def test_querydata_retries_only_one_time(httpx_mock):
             await sut._post_querydata_with_retry(session, url, {"queries": []})
 
     assert len(httpx_mock.get_requests(method="POST")) == 2
+
+
+# -- IESS (visores de afiliados activos) ---------------------------------------
+
+
+def test_iess_dashboards_carry_the_month_warning():
+    iess = sut.list_indicadores("iess")
+
+    assert [i["indicador"] for i in iess] == ["afiliados_activos", "afiliados_activos_cantonal"]
+    assert all(i["base"] == _JUD_BASE for i in iess)
+    assert all("suma todos los meses" in i["nota"] for i in iess)
+
+
+@pytest.mark.asyncio
+async def test_iess_schema_and_query_return_the_nota(httpx_mock):
+    [entry, _] = sut.list_indicadores("iess")
+    httpx_mock.add_response(
+        url=f"{_JUD_BASE}/public/reports/{entry['resource_key']}/modelsAndExploration",
+        json=_JUD_EXPLORATION,
+    )
+    httpx_mock.add_response(
+        url=f"{_JUD_BASE}/public/reports/querydata?synchronous=true",
+        json={"results": [{"result": {}}]},
+    )
+
+    schema = await sut.get_indicador_schema("afiliados_activos", "iess")
+    query = await sut.query_indicador("afiliados_activos", ["CUB EST_PROD.Juez"], fuente="iess")
+
+    assert schema["nota"] == query["nota"] == entry["nota"]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("indicador", "campos", "filtros", "falta"),
+    [
+        # FiltroFecha looks like the month, but this measure ignores it.
+        (
+            "afiliados_activos",
+            ["FiltroFecha.Mes", "Medidas.Número Afiliados [medida]"],
+            None,
+            "'CALENDARIO.Fecha'",
+        ),
+        (
+            "afiliados_activos_cantonal",
+            ["CALENDARIO.Fecha [Año]", "Medidas.Número Afiiados [medida]"],
+            None,
+            "'CALENDARIO.Mes'",
+        ),
+        (
+            "afiliados_activos_cantonal",
+            ["Medidas.TOTAL_AFILIADOS [medida]"],
+            {"CALENDARIO.Mes": "NOVIEMBRE"},
+            "'CALENDARIO.Fecha [Año]'",
+        ),
+    ],
+)
+async def test_iess_count_without_its_date_is_rejected(indicador, campos, filtros, falta):
+    with pytest.raises(ValueError, match="suma todos los meses") as info:
+        await sut.query_indicador(indicador, campos, filtros=filtros, fuente="iess")
+
+    assert f"agrega {falta} a 'campos'" in str(info.value)
+
+
+def test_iess_count_with_its_date_is_accepted():
+    sut._require_iess_date(
+        "afiliados_activos", ["CALENDARIO.Fecha", "Medidas.Número Afiliados [medida]"], {}
+    )
+    sut._require_iess_date(
+        "afiliados_activos_cantonal",
+        ["CALENDARIO.Fecha [Año]", "Medidas.Número Afiiados [medida]"],
+        {"CALENDARIO.Mes": "NOVIEMBRE"},
+    )

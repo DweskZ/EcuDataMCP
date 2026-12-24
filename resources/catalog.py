@@ -467,13 +467,15 @@ def _all_fuentes() -> dict:
             {
                 "id": "iess",
                 "nombre": (
-                    "IESS (boletines y documentos estadísticos, certificado de "
-                    "cumplimiento patronal)"
+                    "IESS (afiliados activos por mes en Power BI en vivo, boletines y "
+                    "documentos estadísticos, certificado de cumplimiento patronal)"
                 ),
                 "base": "https://www.iess.gob.ec/",
                 "tools": [
                     "list_catalogo",
                     "get_iess_archivos",
+                    "get_sut_indicador_schema",
+                    "query_sut_indicador",
                     "get_certificado_cumplimiento_patronal",
                 ],
             },
