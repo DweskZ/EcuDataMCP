@@ -571,6 +571,16 @@ async def main() -> int:
                 ["nombre_provincia"],
             ),
             (
+                "query_sut_indicador",
+                {
+                    "fuente": "iess",
+                    "indicador": "afiliados_activos",
+                    "campos": ["CALENDARIO.Fecha", "Medidas.Número Afiliados [medida]"],
+                    "format": "json",
+                },
+                ["Número Afiliados"],
+            ),
+            (
                 "get_serie_internacional",
                 {
                     "fuente": "ember",

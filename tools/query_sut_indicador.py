@@ -15,8 +15,8 @@ _TEXT_ROW_CAP = 200
 
 def register_query_sut_indicador_tool(mcp: MCPServer) -> None:
     @mcp.tool(
-        title="Consultar datos de un indicador del SUT o la Judicatura",
-        description="Live query of one SUT or Consejo de la Judicatura dashboard's data model (fuente): choose campos, optional equality filtros (plain columns only) and a row limite. Take the indicador from list_catalogo(fuente) and its valid campos from get_sut_indicador_schema.",
+        title="Consultar datos de un tablero del SUT, la Judicatura, la CFN o el IESS",
+        description="Live query of one SUT, Consejo de la Judicatura, CFN or IESS (active affiliates, monthly) dashboard's data model (fuente): choose campos, optional equality filtros (plain columns only) and a row limite. Take the indicador from list_catalogo(fuente) and its valid campos from get_sut_indicador_schema.",
         annotations=READ_ONLY,
     )
     @log_tool
@@ -25,7 +25,7 @@ def register_query_sut_indicador_tool(mcp: MCPServer) -> None:
         campos: list[str],
         filtros: dict[str, str] | None = None,
         limite: int = 500,
-        fuente: Literal["sut", "judicatura", "cfn"] = "sut",
+        fuente: Literal["sut", "judicatura", "cfn", "iess"] = "sut",
         format: Literal["text", "json"] = "text",
     ) -> Annotated[CallToolResult, ResultadoSerie]:
         """
@@ -47,6 +47,15 @@ def register_query_sut_indicador_tool(mcp: MCPServer) -> None:
         table, or a column with a [medida]; some cross-table [suma]
         combinations come back without column names and raise an error.
 
+        fuente="iess" queries the IESS active-affiliates dashboards, the most
+        recent official count (monthly, up to the previous month):
+        "afiliados_activos" with campos "CALENDARIO.Fecha" and
+        "Medidas.Número Afiliados [medida]", or "afiliados_activos_cantonal"
+        (monthly since 2018) with "CALENDARIO.Fecha [Año]", "CALENDARIO.Mes"
+        and "Medidas.Número Afiiados [medida]". Always include those
+        date fields: without them the measure would add up every month, so
+        the query is rejected.
+
         Get valid campos from get_sut_indicador_schema(indicador) first —
         an unrecognized field name raises an error naming the tool to
         call instead of guessing. filtros only accepts plain-column
@@ -67,7 +76,7 @@ def register_query_sut_indicador_tool(mcp: MCPServer) -> None:
             limite: Row cap applied server-side by the query itself
                 (clamped to 20000; the result carries truncado=true when
                 the cap was reached).
-            fuente: sut (default) | judicatura | cfn
+            fuente: sut (default) | judicatura | cfn | iess
             format: text | json
         """
         try:
@@ -110,6 +119,8 @@ def register_query_sut_indicador_tool(mcp: MCPServer) -> None:
                     f"Resultado truncado al límite de {data.get('limite')} filas: "
                     "acota con filtros o menos campos."
                 )
+            if data.get("nota"):
+                parts += ["", f"Nota: {data['nota']}"]
             return "\n".join(parts)
 
         return render_structured(result, format, text_builder=to_text)
