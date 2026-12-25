@@ -429,3 +429,28 @@ async def test_unsafe_url_error_hides_resolved_ip_from_client(monkeypatch):
 
     assert str(excinfo.value) == "URL rechazada por seguridad: el destino no es público"
     assert "10.0.0.7" not in str(excinfo.value)
+
+
+async def test_other_sheets_and_files_are_disclosed_in_the_text(monkeypatch):
+    async def fake_get_resource(resource_id, source="nacional", session=None):
+        return {"url": "https://x/libro.xlsx", "format": "XLSX", "name": "Libro"}
+
+    async def fake_preview(url, max_rows=20, session=None):
+        return {
+            "headers": ["a"],
+            "rows": [["1"]],
+            "total_rows_in_preview": 1,
+            "sheet": "2023",
+            "sheets": ["2023", "2024"],
+            "other_members": ["otro.csv"],
+        }
+
+    monkeypatch.setattr(ckan_client, "get_resource", fake_get_resource)
+    monkeypatch.setitem(PREVIEW_DISPATCH, "XLSX", fake_preview)
+
+    result = await _make_tool()(resource_id="abc123")
+    text = result.content[0].text
+
+    assert result.structured_content["sheets"] == ["2023", "2024"]
+    assert "El libro tiene 2 hojas y esta es solo una: 2023; 2024" in text
+    assert "1 archivo(s) de datos más, que no se muestran: otro.csv" in text

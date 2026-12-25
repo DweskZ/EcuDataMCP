@@ -268,15 +268,26 @@ def register_search_ecuador_tool(mcp: MCPServer) -> None:
                 data = contratos_r.get("data") or []
                 total = contratos_r.get("total", len(data))
                 if not data:
-                    parts.append("Sin resultados este año. Prueba search_contratos con otro year.")
+                    actual = today_ecuador().year
+                    parts.append(
+                        f"Sin resultados entre {actual - 2} y {actual}. "
+                        "Prueba search_contratos con otro year."
+                    )
                 else:
-                    parts.append(f"Encontrados: {total} (mostrando {min(len(data), limit)})")
+                    parts.append(
+                        f"Encontrados: {total} en {contratos_r.get('_resolved_year', '?')} "
+                        f"(mostrando {min(len(data), limit)})"
+                    )
                     for i, item in enumerate(data[:limit], 1):
                         parts.append(f"{i}. {item.get('title') or item.get('ocid')}")
                         if item.get("ocid"):
                             parts.append(f"   OCID: {item['ocid']}")
-                        if item.get("buyerName"):
-                            parts.append(f"   Comprador: {item['buyerName']}")
+                        if comprador := sercop_client.row_buyer(item):
+                            parts.append(f"   Comprador: {comprador}")
+                        if proveedor := sercop_client.row_supplier(item):
+                            parts.append(f"   Proveedor: {proveedor}")
+                        if (monto := sercop_client.row_amount(item)) is not None:
+                            parts.append(f"   Monto (adjudicado o estimado): USD {monto:,.2f}")
             parts.append("")
 
             parts.append("=== Eventos de riesgo (SGR COE) ===")

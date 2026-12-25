@@ -311,6 +311,8 @@ def test_extract_long_table_filters_rows_by_year():
 
     assert result == {
         "formato": "tabla_larga",
+        "encabezado_hoja": ["Nombre de la tabla"],
+        "unidad_tabla": None,
         "encabezados": ["Año", "Indicador", "Valor"],
         "filas": [["2025", "PIB", "110"]],
         "filas_totales": 1,
@@ -1019,6 +1021,8 @@ def test_extract_long_table_standard_layout_still_ignores_footnotes():
 
     assert result == {
         "formato": "tabla_larga",
+        "encabezado_hoja": [],
+        "unidad_tabla": None,
         "encabezados": ["Año", "Indicador", "Valor"],
         "filas": [["2024", "PIB", "100"], ["2025", "PIB", "110"]],
         "filas_totales": 2,
@@ -1062,3 +1066,233 @@ async def test_fetch_bulletins_caches_when_all_sources_answered(httpx_mock, _iem
 
     assert bce_iem_client._bulletins_cache.get("bulletins") == bulletins
     assert bce_iem_client._bulletin_diagnostics(bulletins)["fuentes_fallidas"] == []
+
+
+async def test_catalog_built_from_partial_bulletin_list_is_not_cached(monkeypatch, _iem_caches):
+    """Regression: a catalog built while a source was down stayed on the
+    previous bulletin for 24 h after the source came back."""
+    monkeypatch.setattr(bce_iem_client, "_catalog_cache", TtlCache(ttl_seconds=60))
+    old, new = ({"numero": n, "url": f"https://x/{n}", "titulo": str(n)} for n in (2096, 2097))
+    lists = [[old], [new, old]]
+
+    async def fake_bulletins():
+        # As the real one: only a list reconciled from every source is cached.
+        bulletins = lists.pop(0)
+        if bulletins[0] is new:
+            bce_iem_client._bulletins_cache.set("bulletins", bulletins)
+        return bulletins
+
+    async def fake_tables(bulletin):
+        return [{"table_id": "iem-1", "titulo": "T", "url": "https://x/t.xlsx", "formato": "xlsx"}]
+
+    monkeypatch.setattr(bce_iem_client, "_fetch_bulletins", fake_bulletins)
+    monkeypatch.setattr(bce_iem_client, "_fetch_tables_for_bulletin", fake_tables)
+
+    first = await bce_iem_client._fetch_catalog()
+    second = await bce_iem_client._fetch_catalog()
+
+    assert [first["boletin"]["numero"], second["boletin"]["numero"]] == [2096, 2097]
+    assert bce_iem_client._catalog_cache.get("catalog") is not None
+
+
+async def test_stale_bulletin_list_is_reported_as_failed_source(
+    httpx_mock, monkeypatch, _iem_caches
+):
+    monkeypatch.setattr(
+        bce_iem_client._bulletins_cache, "serve_stale", lambda key, exc: [{"numero": 2096}]
+    )
+    httpx_mock.add_response(url=bce_iem_client.IEM_INDEX_URL, status_code=503, is_reusable=True)
+
+    bulletins = await bce_iem_client._fetch_bulletins()
+
+    assert bce_iem_client._bulletin_diagnostics(bulletins)["fuentes_fallidas"] == ["indice_iem"]
+
+
+# -- year over months, unit lines and banners (shapes from bulletin 2097) --
+
+
+def _year_over_months_rows() -> list[list]:
+    return [
+        ["3.1.4 EXPORTACIONES POR GRUPO DE PRODUCTOS"],
+        ["Millones de USD"],
+        [],
+        ["Período \\ Variable", "2025", None, None, "2026", None],
+        [None, "Nov.", "Dic", None, "Ene.", "Feb. "],
+        ["Total general", 3172.1, 3328.1, None, 3400.5, 3500.5],
+        ["Petroleras", 700.1, 710.1, None, 720.1, 730.1],
+    ]
+
+
+def _without_blank_column(rows: list[list]) -> list[list]:
+    return [row[:3] + row[4:] if len(row) > 3 else row for row in rows]
+
+
+def test_wide_series_reads_months_under_a_merged_year():
+    rows = _without_blank_column(_year_over_months_rows())
+
+    result = bce_iem_client._extract_wide_series(_sheet(rows), "", "", 20)
+    assert result["periodos"] == ["2025-11", "2025-12", "2026-01", "2026-02"]
+    assert result["unidad_tabla"] == "Millones de USD"
+    assert list(result["bloques"][0]["series"][0]["valores"].values()) == [
+        3172.1,
+        3328.1,
+        3400.5,
+        3500.5,
+    ]
+
+    one = bce_iem_client._extract_wide_series(_sheet(rows), "2025-12", "2025-12", 20)
+    assert one["bloques"][0]["series"][0]["valores"] == {"2025-12": 3328.1}
+
+
+def test_wide_series_reads_months_when_the_year_cell_is_repeated():
+    rows = _without_blank_column(_year_over_months_rows())
+    rows[3] = ["Período", "2025", "2025", "2026", "2026"]
+
+    result = bce_iem_client._extract_wide_series(_sheet(rows), "", "", 20)
+    assert result["periodos"] == ["2025-11", "2025-12", "2026-01", "2026-02"]
+
+
+def test_wide_series_does_not_guess_the_period_of_an_unlabeled_column():
+    rows = _without_blank_column(_year_over_months_rows())
+    rows[4][2] = None  # data under 2025, no month
+
+    assert bce_iem_client._extract_wide_series(_sheet(rows), "", "", 20) is None
+
+
+def test_long_table_block_ends_at_the_blank_row():
+    rows = [
+        ["2.4 SITUACION FINANCIERA"],
+        ["Millones de USD; Porcentaje del PIB"],
+        [],
+        ["Período (4) \\ Variable", None, "RESULTADO GLOBAL", "Ingresos"],
+        ["2025", None, -3299.6, 21491.8],
+        [],
+        ["Porcentaje del PIB (5)"],
+        ["2025", None, -2.5, 16.5],
+        [],
+        ["2025", "Enero", 961.9, 2009.4],
+        [None, "Febrero", -763.5, 1288.6],
+    ]
+    result = bce_iem_client._extract_long_table(_sheet(rows), "", "", 50)
+
+    assert result["unidad_tabla"] == "Millones de USD; Porcentaje del PIB"
+    assert [(r[0], r[1]) for r in result["filas"]] == [
+        ("2025", ""),
+        ("2025", "Porcentaje del PIB (5)"),
+        ("2025-01", ""),
+        ("2025-02", ""),
+    ]
+
+
+def test_long_table_banner_with_a_base_year_and_repeated_header():
+    chained = "Millones de USD encadenados de volumen con año de referencia 2018, 2018=100"
+    rows = [
+        ["Período (1) \\ Variable", "PIB", "Importaciones"],
+        [],
+        ["Millones de USD"],
+        [],
+        ["2026", 136017.1, 42598.5],
+        [],
+        [chained],
+        [],
+        ["2026", 120388.9, 32384.3],
+        [],
+        ["Otros indicadores macroeconómicos"],
+        [],
+        ["Período (1) \\ Variable", "PIB per cápita (USD)", "Población"],
+        [],
+        ["2026", 7455.5, 18243.8],
+    ]
+    result = bce_iem_client._extract_long_table(_sheet(rows), "", "", 50)
+
+    assert [r[1] for r in result["filas"]] == [
+        "Millones de USD",
+        chained,
+        (
+            "Otros indicadores macroeconómicos — otras columnas: "
+            "PIB = PIB per cápita (USD); Importaciones = Población"
+        ),
+    ]
+
+
+def _matrix_rows() -> list[list]:
+    return [
+        ["3.2.1 BALANZA DE PAGOS"],
+        ["Datos anuales y trimestrales"],
+        ["Millones de USD"],
+        ["Transacciones / Período", "Años", None],
+        [None, "2024", "2025"],
+        [],
+        [" Componentes normalizados"],
+        [],
+        ["Cuenta corriente", 1.0, 2.0],
+        ["Inversión de cartera", None, 3.0],
+        ["Derivados financieros", None, None],
+        ["Otra inversión", 4.0, 5.0],
+        [],
+        ["Códigos Informativos"],
+        ["Gasto Petrolero", 6.0, 7.0],
+    ]
+
+
+@pytest.mark.parametrize("hasta", ["", "2024"])
+def test_matrix_empty_series_is_not_taken_for_a_unit(hasta):
+    result = bce_iem_client._extract_matrix_series(_sheet(_matrix_rows()), "", hasta, 50)
+
+    assert result["unidad_tabla"] == "Millones de USD"
+    assert [(b["unidad"], [s["nombre"] for s in b["series"]]) for b in result["bloques"]] == [
+        (
+            "Componentes normalizados",
+            ["Cuenta corriente", "Inversión de cartera", "Derivados financieros", "Otra inversión"],
+        ),
+        ("Códigos Informativos", ["Gasto Petrolero"]),
+    ]
+    assert set(result["bloques"][0]["series"][2]["valores"].values()) == {None}
+
+
+def test_expand_table_grid_keeps_rowspan_right_of_the_last_cell():
+    grid = bce_iem_client._expand_table_grid(
+        [
+            [("Período", 2, 1), ("Export.", 1, 2), ("TOTAL", 2, 1)],
+            [("Petróleo", 1, 1), ("Banano", 1, 1)],
+            [("2005", 1, 1), ("10", 1, 1), ("20", 1, 1), ("30", 1, 1)],
+        ]
+    )
+    assert grid[1] == ["Período", "Petróleo", "Banano", "TOTAL"]
+    assert grid[2] == ["2005", "10", "20", "30"]
+
+
+async def test_iem_table_text_states_unit_and_partial_bulletin_list(monkeypatch):
+    from mcp.server.mcpserver import MCPServer
+
+    from tools import get_bce_iem_table as tool_module
+
+    table = bce_iem_client._extract_wide_series(
+        _sheet(_without_blank_column(_year_over_months_rows())), "", "", 20
+    )
+
+    async def fake(*args, **kwargs):
+        return {
+            "source": "BCE",
+            "tabla": {
+                "url": "https://x/t.xlsx",
+                "sha256": "0",
+                "titulo": "T",
+                "table_id": "iem-314-e",
+            },
+            "boletin": {"numero": 2097, "titulo": "2097"},
+            "hoja": "H",
+            "rango_solicitado": {"desde": None, "hasta": None},
+            "aviso_boletin": bce_iem_client.AVISO_BOLETIN_PARCIAL,
+            **table,
+        }
+
+    monkeypatch.setattr(bce_iem_client, "get_table", fake)
+    mcp = MCPServer("test")
+    tool_module.register_get_bce_iem_table_tool(mcp)
+    result = await mcp._tool_manager.get_tool("get_bce_iem_table").fn("iem-314-e")
+    text = result.content[0].text
+
+    assert "Unidad (según la hoja): Millones de USD" in text
+    assert "puede existir un boletín más reciente" in text
+    assert "2025-12" in text

@@ -1115,7 +1115,7 @@
             "description": "text | json"
           }
         ],
-        "long_description": "Lists SGR's SITREP (\"Informes de Situación\") archive of adverse-event dossiers, 2016-2026. A different source from search_eventos_riesgo, which reads a live ArcGIS snapshot of current events only. Lists about 54 multi-year dossiers — earthquakes, forest-fire seasons, rainy seasons, landslides, volcanic activity — each with a status and its own page. Follow up with get_sgr_sitrep_archivos(url)."
+        "long_description": "Lists SGR's SITREP (\"Informes de Situación\") archive of adverse-event dossiers, 2016-2026. A different source from search_eventos_riesgo, which reads a live ArcGIS snapshot of current events only. Lists about 57 multi-year dossiers — earthquakes, forest-fire seasons, rainy seasons, landslides, volcanic activity — each with a status and its own page. Follow up with get_sgr_sitrep_archivos(url)."
       },
       {
         "name": "get_sgr_sitrep_archivos",

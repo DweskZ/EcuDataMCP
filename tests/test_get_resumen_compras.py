@@ -251,3 +251,26 @@ async def test_a_repeat_call_resumes_from_the_rows_already_collected(httpx_mock)
 
     assert second["parcial"] is False
     assert second["procesos_leidos"] == 6
+
+
+async def test_summary_uses_the_slow_host_timeout(monkeypatch):
+    seen = []
+
+    async def fake_get(session, url, **kwargs):
+        seen.append(session.timeout)
+        return httpx.Response(200, json=_page_resp([], 0, 0), request=httpx.Request("GET", url))
+
+    monkeypatch.setattr(sercop_client, "get_with_retry", fake_get)
+
+    await sercop_client.summarize_buyer("GAD QUITO", 2025)
+
+    assert seen == [sercop_client.SLOW_HOST_TIMEOUT]
+
+
+def test_summarize_rows_accepts_the_other_field_names():
+    row = {"ocid": "a", "buyerName": "GAD DEMO", "single_provider": "ACME", "amount": "5"}
+
+    result = summarize_rows([row])[0]
+
+    assert result["comprador"] == "GAD DEMO"
+    assert result["proveedores"][0]["proveedor"] == "ACME"

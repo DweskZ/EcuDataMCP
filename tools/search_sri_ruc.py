@@ -34,8 +34,8 @@ def register_search_sri_ruc_tool(mcp: MCPServer) -> None:
         caso "conozco el nombre de la empresa, no su RUC". Cada resultado
         incluye estado, tipo de contribuyente, régimen, actividad económica,
         representantes legales, y si es agente de retención/contribuyente
-        especial/fantasma — no declaraciones ni montos tributarios
-        individuales.
+        especial/fantasma o tiene transacciones inexistentes según el SRI —
+        no declaraciones ni montos tributarios individuales.
 
         El SRI limita esta búsqueda a 100 coincidencias por consulta; si
         total_reportado sale en 100, puede haber más contribuyentes de los
@@ -68,7 +68,9 @@ def register_search_sri_ruc_tool(mcp: MCPServer) -> None:
             parts.append(f"Resultados devueltos ({len(resultados)}):")
             for r in resultados:
                 parts.append(
-                    f"- {r['ruc']}: {r['razon_social']} ({r['estado']}, {r['tipo_contribuyente']})"
+                    f"- {r['ruc']}: {r['razon_social']} ({r['estado']}, {r['tipo_contribuyente']}). "
+                    f"Contribuyente fantasma: {r['contribuyente_fantasma'] or 's/d'}; "
+                    f"transacciones inexistentes: {r['transacciones_inexistentes'] or 's/d'}"
                 )
             return "\n".join(parts)
 

@@ -192,7 +192,12 @@ def _temas(payload: str) -> list[dict[str, Any]]:
     return archivos
 
 
-async def _fetch(url: str) -> str:
+# What a page of each kind carries when it is the real one; without it the
+# answer is a maintenance page or a redesign.
+_MARCAS = {"biblioteca": _DM_ENTRY_RE, "enlaces": _LINK_RE, "temas": re.compile("TEMAS")}
+
+
+async def _fetch(url: str, tipo: str) -> str:
     cached = _cache.get(url)
     if cached is not None:
         return cached
@@ -205,7 +210,8 @@ async def _fetch(url: str) -> str:
         if truncated:
             raise ValueError(f"La página {url} superó el límite de descarga.")
         text = content.decode("utf-8", errors="replace")
-        _cache.set(url, text)
+        if _MARCAS[tipo].search(text):
+            _cache.set(url, text)
         return text
 
 
@@ -225,18 +231,32 @@ async def get_seccion_archivos(seccion: str) -> dict[str, Any]:
             f"Sección '{seccion}' no reconocida. Válidas: {', '.join(s['seccion'] for s in _SECCIONES)}"
         )
 
-    paginas = await asyncio.gather(*(_fetch(url) for url in entry["paginas"]))
+    paginas = await asyncio.gather(*(_fetch(url, entry["tipo"]) for url in entry["paginas"]))
     archivos: list[dict[str, Any]] = []
+    vacias: list[str] = []
     for url, text in zip(entry["paginas"], paginas, strict=True):
+        antes = len(archivos)
         if entry["tipo"] == "biblioteca":
             archivos += _biblioteca(text)
         elif entry["tipo"] == "temas":
             archivos += _temas(text)
         else:
             archivos += _enlaces(text, url)
+        if len(archivos) == antes:
+            vacias.append(url)
+    if not archivos:
+        raise ValueError(
+            f"Las páginas de ARCONEL de la sección '{entry['seccion']}' no traen archivos "
+            "(¿mantenimiento o cambio de diseño?); reintenta más tarde."
+        )
     return {
         "seccion": entry["seccion"],
         "nombre": entry["nombre"],
         "url": entry.get("url") or entry["paginas"][0],
+        "descripcion": (
+            f"Aviso: listado posiblemente incompleto; sin archivos en {', '.join(vacias)}."
+            if vacias
+            else None
+        ),
         "archivos": archivos,
     }

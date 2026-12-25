@@ -258,9 +258,12 @@ def register_search_archivos_tool(mcp: MCPServer) -> None:
           malaria...), piel_reemergentes, indicadores, general, etas, irag,
           brotes, efectos_toxicos, respiratorias, zoonoticas, muerte_materna,
           muerte_neonatal, tuberculosis, desnutricion, vih, fiebre_amarilla,
-          sive_alerta. Every file has `serie`, `anio`, `mes`, `semana` (the
-          last week of cumulative files, with `semana_desde`) and `tipo`
-          (disease companions such as tosferina or fiebre_amarilla). Name
+          sive_alerta. Every file has `serie`, `anio` (the epidemiological
+          year; null, with the reason in `anio_nota`, when the source does not
+          settle it), `semana` (the last week of cumulative files, with
+          `semana_desde`), `tipo` (disease companions such as tosferina or
+          fiebre_amarilla) and `anio_subida`/`mes_subida` (upload date, not
+          the period). Name
           the series in `query` ("vectoriales 2026") or the first call
           fetches all ~110 archive pages.
         - cnig: CNIG gender-violence PDFs incl. the femicide matrix (snapshot
@@ -301,8 +304,8 @@ def register_search_archivos_tool(mcp: MCPServer) -> None:
           preview_resource_data.
         - msp_precios: MSP medicine ceiling prices (Consejo Nacional de
           Fijación de Precios), every revision 2016 on (`tipo`
-          precios_techo or segmentos_mercado, `fecha_corte`); the first is
-          the one in force.
+          precios_techo or segmentos_mercado, `fecha_corte`); without a
+          query, the first of each `tipo` is the one in force.
         - mit_vias: today's MIT state-road status report (closed and
           restricted roads by province, PDF; earlier days are removed).
         - minedec_bases: MINEDEC per-school-year registers 2009-2010 to
@@ -335,7 +338,9 @@ def register_search_archivos_tool(mcp: MCPServer) -> None:
         Args:
             fuente: Catalog to search; see the list above.
             query: Free text matched (accent-insensitive) against each file's
-                title and source-specific fields. Empty returns all files.
+                title and source-specific fields; for the ARCOTEL, CNIG,
+                IIC, MINEDEC, MSP, SENESCYT and Turismo catalogs every word
+                must appear, in any order. Empty returns all files.
             limit: Max files returned (1-100, default 50).
             offset: Pagination offset over the matched files.
             formato: Optional exact file format (PDF, XLSX, CSV, ZIP...); not
@@ -362,10 +367,14 @@ def register_search_archivos_tool(mcp: MCPServer) -> None:
                 parts.append("No se encontraron archivos.")
             for a in data["archivos"]:
                 contexto = ", ".join(
-                    str(a[k])
+                    f"semana {a[k]}" if k == "semana" else str(a[k])
                     for k in ("anio", "periodo", "categoria", "semana", "tipo", "fecha")
                     if a.get(k)
                 )
+                if a.get("anio_nota"):
+                    contexto += f"; año sin confirmar: {a['anio_nota']}"
+                    if a.get("anio_subida"):
+                        contexto += f", subido en {a['anio_subida']}-{a['mes_subida']}"
                 parts.append(
                     f"- {a['titulo']} [{a.get('formato') or '?'}]"
                     + (f" ({contexto})" if contexto else "")

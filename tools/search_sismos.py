@@ -48,7 +48,9 @@ def register_search_sismos_tool(mcp: MCPServer) -> None:
         Args:
             query: Free text over location/id (e.g. "Quito", "Esmeraldas")
             magnitud_minima: Minimum magnitude (e.g. 4.0)
-            dias: Only events from the last N days (0 = all available)
+            dias: Only events from the last N days (0 = all available). The
+                feed holds only about the last month (`feed_desde`); a longer
+                period comes back with an `aviso` and is not a full count
             limit: Max events to return (default 15, max 100)
             format: text | json
         """
@@ -62,10 +64,17 @@ def register_search_sismos_tool(mcp: MCPServer) -> None:
 
         def to_text(data: dict) -> str:
             events = data.get("events") or []
+            cobertura = (
+                f"El feed cubre del {data['feed_desde'][:10]} al {data['feed_hasta'][:10]} (UTC)."
+                if data.get("feed_desde")
+                else "El feed no trae ningún sismo en este momento."
+            )
+            if data.get("aviso"):
+                cobertura += f"\n⚠ {data['aviso']}"
             if not events:
                 return (
                     "No se encontraron sismos con esos filtros. "
-                    "Prueba bajar magnitud_minima o ampliar dias."
+                    f"Prueba bajar magnitud_minima o ampliar dias.\n{cobertura}"
                 )
             parts = [
                 "Sismos recientes en Ecuador (Instituto Geofísico - EPN)",
@@ -73,6 +82,7 @@ def register_search_sismos_tool(mcp: MCPServer) -> None:
                     f"Total coincidencias: {data.get('total', len(events))} "
                     f"(mostrando {len(events)})"
                 ),
+                cobertura,
                 "",
             ]
             for i, ev in enumerate(events, 1):

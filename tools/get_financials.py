@@ -55,7 +55,8 @@ def register_get_financials_tool(mcp: MCPServer) -> None:
         the latest (`metadatos.base_local.anios_disponibles` lists them; the
         latest may still be incomplete). Ratios start in 2018 and CIIU in
         2009; earlier years only have revenue, assets, equity, profit, income
-        tax and employees. A year with no financial statement shows as such.
+        tax and employees. A year with no financial statement shows as such,
+        with null amounts (the source fills them with 0).
         Ratios Supercías could not calculate are empty (null), not 0. Each
         year with a CIIU sector also carries `cuartiles_sector`: p25, median
         and p75 of the main ratios across that sector's filings that year,
@@ -121,7 +122,7 @@ def register_get_financials_tool(mcp: MCPServer) -> None:
                 return "\n".join(parts)
             for y in years:
                 parts.append(f"--- Año fiscal {y.get('anio')} ---")
-                # Unranked rows (2008-2018 mostly) carry zeros, not figures.
+                # Unranked rows (2008-2018 mostly): their amounts are null.
                 if y.get("id_estado_financiero") is None:
                     parts.append("  Sin estado financiero presentado ese año.")
                 cuartiles = y.get("cuartiles_sector") or {}

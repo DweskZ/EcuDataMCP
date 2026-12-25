@@ -15,7 +15,7 @@ def register_search_sgr_sitreps_tool(mcp: MCPServer) -> None:
     @mcp.tool(
         title="Buscar informes de situación (SITREP) del SGR",
         description=(
-            "SGR's archive of ~54 adverse-event dossiers 2016-2026 (earthquakes, "
+            "SGR's archive of ~57 adverse-event dossiers 2016-2026 (earthquakes, "
             "rainy and fire seasons, volcanic activity) with status. Next: "
             "get_sgr_sitrep_archivos(evento_url) for the SITREP PDFs."
         ),
@@ -31,7 +31,7 @@ def register_search_sgr_sitreps_tool(mcp: MCPServer) -> None:
 
         This is a DIFFERENT source from search_eventos_riesgo, which reads
         SGR's live ArcGIS COE2 snapshot (current/in-progress events only,
-        no history). This tool instead lists ~54 multi-year dossiers —
+        no history). This tool instead lists ~57 multi-year dossiers —
         earthquakes, forest-fire seasons, rainy seasons, landslides,
         volcanic activity — each a real event with a status (EN CURSO /
         CERRADO / EN OBSERVACIÓN) and its own page. Follow up with
@@ -56,6 +56,8 @@ def register_search_sgr_sitreps_tool(mcp: MCPServer) -> None:
                 ),
                 "",
             ]
+            if data.get("aviso"):
+                parts += [f"⚠ {data['aviso']}", ""]
             if not eventos:
                 parts.append("Sin resultados.")
                 return "\n".join(parts)

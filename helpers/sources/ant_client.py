@@ -23,6 +23,7 @@ from typing import Any
 from helpers.cache import TtlCache
 from helpers.logging import MAIN_LOGGER_NAME
 from helpers.sources import ckan_client, inec_client
+from helpers.text_utils import strip_accents
 
 logger = logging.getLogger(MAIN_LOGGER_NAME)
 
@@ -53,8 +54,8 @@ NOTA = (
 
 
 def _matches(text: str, query: str) -> bool:
-    words = [w for w in re.split(r"\s+", query.lower().strip()) if len(w) > 2]
-    low = text.lower()
+    words = [w for w in re.split(r"\s+", strip_accents(query).strip()) if len(w) > 2]
+    low = strip_accents(text)
     return all(w in low for w in words)
 
 

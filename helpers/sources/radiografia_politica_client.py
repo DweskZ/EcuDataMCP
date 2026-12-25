@@ -14,7 +14,10 @@ prosecutors. Both have a /datos-abiertos page with the same JSON API, checked
 - `/api/json-estudio`: field of study, profession and number of degrees.
 - `/api/json-sri`: SRI tax paid per year (2008-2024), `tipo_impuesto_sri` 1 =
   Impuesto a la Salida de Divisas and 2 = Impuesto a la Renta (matched against
-  a profile page); rows repeat, so they are deduplicated.
+  a profile page). Rows repeat, and some repeats disagree (38 person-year-tax
+  combinations on 2026-12-24, e.g. 5103.56 and 0.00): nothing in the API says
+  which one is right, so those come back as `{"conflicto": true, "valores":
+  [...]}` instead of an amount.
 
 The API's metadata declares CC-BY-SA-4.0; the site's footer links CC
 BY-NC-SA 3.0 Ecuador. Both require attribution to FCD and share-alike, so
@@ -51,7 +54,7 @@ _ENDPOINTS = {
 _IMPUESTOS = {1: "impuesto_salida_divisas", 2: "impuesto_renta"}
 _GENERO = {0: "Femenino", 1: "Masculino"}
 
-_cache = TtlCache(ttl_seconds=43200.0, max_entries=2, persist="radiografia_politica")
+_cache = TtlCache(ttl_seconds=43200.0, max_entries=2, persist="radiografia_politica_v2")
 
 
 def _num(value: Any) -> float | None:
@@ -59,6 +62,13 @@ def _num(value: Any) -> float | None:
         return float(value)
     except (TypeError, ValueError):
         return None
+
+
+def _valor_impuesto(valores: set[float]) -> float | dict[str, Any] | None:
+    """The amount when every repeated row agrees; all of them, flagged, when not."""
+    if len(valores) > 1:
+        return {"conflicto": True, "valores": sorted(valores)}
+    return next(iter(valores), None)
 
 
 def build_personas(raw: dict[str, list[dict[str, Any]]], site: str) -> list[dict[str, Any]]:
@@ -111,13 +121,17 @@ def build_personas(raw: dict[str, list[dict[str, Any]]], site: str) -> list[dict
             "titulos_posgrado": row.get("titulos_posgrado"),
             "titulos_phd": row.get("titulos_phd"),
         }
+    impuestos: dict[tuple[int, str, str], set[float]] = {}
     for row in raw.get("sri", []):
         tipo = _IMPUESTOS.get(row.get("tipo_impuesto_sri"))
         anio = row.get("anio_declaracion")
         if tipo and anio:
-            persona(row)["impuestos_sri"].setdefault(str(anio), {})[tipo] = _num(
-                row.get("valor_impuesto_sri")
-            )
+            valores = impuestos.setdefault((persona(row)["persona_id"], str(anio), tipo), set())
+            valor = _num(row.get("valor_impuesto_sri"))
+            if valor is not None:
+                valores.add(valor)
+    for (pid, anio_key, tipo), valores in impuestos.items():
+        personas[pid]["impuestos_sri"].setdefault(anio_key, {})[tipo] = _valor_impuesto(valores)
     for p in personas.values():
         p["declaraciones_patrimonio"].sort(key=lambda d: d["fecha_declaracion"] or "", reverse=True)
         p["impuestos_sri"] = dict(sorted(p["impuestos_sri"].items(), reverse=True))
@@ -209,7 +223,9 @@ async def search_funcionarios(
             ),
             (
                 "Montos en USD. impuestos_sri trae por año el impuesto a la renta y el impuesto a la "
-                "salida de divisas pagados."
+                "salida de divisas pagados. Un valor con conflicto=true tiene en la API de FCD "
+                "varias cifras distintas para la misma persona, año e impuesto: no se sabe cuál es "
+                "la correcta; no cites ninguna sin verificarla en el SRI."
             ),
         ],
     }

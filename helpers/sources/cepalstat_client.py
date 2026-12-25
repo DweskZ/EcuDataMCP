@@ -48,6 +48,8 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import re
+from datetime import UTC, datetime
 from itertools import pairwise
 from typing import Any
 from urllib.parse import urlencode
@@ -68,7 +70,17 @@ _tree_cache = TtlCache(ttl_seconds=43200.0, max_entries=4, persist="cepalstat_tr
 _dimensions_cache = TtlCache(ttl_seconds=43200.0, max_entries=256)
 _tree_lock = asyncio.Lock()
 
-_PAIS_DIM_HINT = "pais"
+# The dimension names follow `lang`: "País"/"Años" or "Country"/"Years".
+_PAIS_DIM_HINTS = ("pais", "country")
+# Exact names: "Años de estudios" is another dimension, not the year.
+_YEAR_DIMS = ("Años", "Years")
+
+
+def _pais_dimension(dimensions: list[dict[str, Any]]) -> dict[str, Any] | None:
+    return next(
+        (d for d in dimensions if any(h in _strip(d.get("name", "")) for h in _PAIS_DIM_HINTS)),
+        None,
+    )
 
 
 def _build_url(path: str, **params: Any) -> str:
@@ -262,7 +274,7 @@ def _find_pais_member(dimensions: list[dict[str, Any]], pais: str) -> dict[str, 
     Several remaining partial matches ("Guin" -> Guinea, Guinea
     Ecuatorial) raise, listing only those candidates."""
     q = _strip(pais).strip()
-    pais_dim = next((d for d in dimensions if _PAIS_DIM_HINT in _strip(d.get("name", ""))), None)
+    pais_dim = _pais_dimension(dimensions)
     if pais_dim is None:
         return None
     members = pais_dim.get("members") or []
@@ -321,7 +333,13 @@ def _decode_record(record: dict[str, Any], dim_labels: dict[str, dict[int, str]]
             decoded[dim_name] = dim_labels[key].get(value, value)
         elif key == "value":
             decoded["valor"] = value
-        elif key not in ("notes_ids",):
+        elif key == "notes_ids":
+            # Footnotes such as "based on fewer than 30 observations" apply to
+            # some rows only, so each row keeps the ids of its own.
+            ids = [int(n) for n in re.findall(r"\d+", str(value or ""))]
+            if ids:
+                decoded["notas_ids"] = ids
+        else:
             decoded[key] = value
     return decoded
 
@@ -338,7 +356,7 @@ def _detectar_quiebres(registros: list[dict[str, Any]], unit: str) -> list[dict[
         return []
     groups: dict[tuple, dict[int, float]] = {}
     for r in registros:
-        year = next((v for k, v in r.items() if k.startswith("Año")), None)
+        year = next((r[k] for k in _YEAR_DIMS if k in r), None)
         try:
             y, v = int(str(year)), float(str(r.get("valor")).replace(",", "."))
         except (TypeError, ValueError):
@@ -347,7 +365,7 @@ def _detectar_quiebres(registros: list[dict[str, Any]], unit: str) -> list[dict[
             sorted(
                 (k, str(val))
                 for k, val in r.items()
-                if k not in ("valor", "iso3", "source_id") and not k.startswith("Año")
+                if k not in ("valor", "iso3", "source_id", "notas_ids", "proyeccion", *_YEAR_DIMS)
             )
         )
         groups.setdefault(key, {})[y] = v
@@ -369,6 +387,44 @@ def _detectar_quiebres(registros: list[dict[str, Any]], unit: str) -> list[dict[
     return out
 
 
+async def _resolve_pais(indicator_id: int, pais: str, lang: str) -> dict[str, Any]:
+    dimensions = await _fetch_dimensions(indicator_id, lang)
+    pais_dim = _pais_dimension(dimensions)
+    if pais_dim is None:
+        names = ", ".join(d.get("name", "").split("__", 1)[0] for d in dimensions)
+        raise ValueError(
+            f"El indicador {indicator_id} no se desagrega por país, así que no se puede "
+            f"filtrar a '{pais}' (dimensiones: {names or 'ninguna; ¿existe el indicador?'}). "
+            'Usa pais="" para traerlo sin filtrar.'
+        )
+    # An ISO3 code must not reach the partial match on English names ("PAN" is
+    # also in "Japan"): the ISO3 table is in Spanish.
+    iso_in_english = lang != "es" and pais.strip().upper() in _ISO3_TO_NAME
+    member = None if iso_in_english else _find_pais_member(dimensions, pais)
+    if member is None and lang != "es":
+        # Match on the Spanish catalog; member ids are the same in both languages.
+        spanish = _find_pais_member(await _fetch_dimensions(indicator_id, "es"), pais)
+        if spanish is not None:
+            member = next((m for m in pais_dim["members"] if m["id"] == spanish["id"]), None)
+    if member is None:
+        raise ValueError(
+            f"El indicador {indicator_id} sí se desagrega por país, pero '{pais}' no está "
+            "entre sus países. Revisa el nombre."
+        )
+    return member
+
+
+def _marcar_proyecciones(registros: list[dict[str, Any]]) -> bool:
+    """Mark rows of years still to come; True if there was any."""
+    this_year = datetime.now(UTC).year
+    found = False
+    for r in registros:
+        year = next((str(r[k]) for k in _YEAR_DIMS if k in r), "")
+        if year.isdigit() and int(year) > this_year:
+            r["proyeccion"] = found = True
+    return found
+
+
 async def get_indicador(
     indicator_id: int, pais: str = "Ecuador", lang: str = "es"
 ) -> dict[str, Any]:
@@ -388,14 +444,7 @@ async def get_indicador(
     params: dict[str, Any] = {"lang": lang, "format": "json"}
     pais_filtrado = None
     if pais:
-        dimensions_catalog = await _fetch_dimensions(indicator_id, lang)
-        member = _find_pais_member(dimensions_catalog, pais)
-        if member is None:
-            raise ValueError(
-                f"No se encontró el país '{pais}' entre las dimensiones del "
-                f"indicador {indicator_id} (puede que este indicador no se "
-                "desagregue por país)."
-            )
+        member = await _resolve_pais(indicator_id, pais, lang)
         params["members"] = member["id"]
         # Label the result with CEPALSTAT's own member name, not the user's
         # spelling, so "peru" reads back as "Perú".
@@ -418,6 +467,14 @@ async def get_indicador(
         "source": "CEPALSTAT — CEPAL",
     }
     quiebres = _detectar_quiebres(registros, str(metadata.get("unit") or ""))
+    futuros = _marcar_proyecciones(registros)
+    features = _strip(str(metadata.get("data_features") or ""))
+    if futuros or "proyecc" in features or "projection" in features:
+        result["aviso_proyecciones"] = (
+            "La serie mezcla estimaciones y proyecciones de la fuente; las de años futuros "
+            "llevan `proyeccion`, pero otras más recientes también pueden serlo (ver "
+            "`metadata`)."
+        )
     if quiebres:
         result["posible_quiebre_serie"] = quiebres
     return result

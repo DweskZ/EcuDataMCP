@@ -74,7 +74,7 @@ from helpers.cache import TtlCache
 from helpers.csv_reader import _decode_text, download_bytes
 from helpers.geo_proxy import unreachable_hint
 from helpers.logging import MAIN_LOGGER_NAME
-from helpers.text_utils import strip_accents as _strip
+from helpers.text_match import file_words, matches_all_words
 
 logger = logging.getLogger(MAIN_LOGGER_NAME)
 
@@ -208,20 +208,15 @@ async def search_matricula(query: str = "") -> dict[str, Any]:
     the shared data dictionary.
 
     Args:
-        query: Free text matched (accent-insensitive) against the file's
-            label, tipo ("registro"/"metadato"/"diccionario"), periodo
-            ("inicio"/"fin"), or URL. Empty returns all files.
+        query: Words (accent-insensitive), all of which must appear in the
+            file's label, tipo ("registro"/"metadato"/"diccionario"), periodo
+            ("inicio"/"fin") or file name. Empty returns all files.
     """
     files = await _fetch_files()
-    q = _strip(query)
     matched = [
         f
         for f in files
-        if not q
-        or q in _strip(f["label"])
-        or q in _strip(f.get("tipo"))
-        or q in _strip(f.get("periodo"))
-        or q in _strip(f["url"])
+        if matches_all_words(query, f["label"], f["tipo"], f["periodo"], file_words(f["url"]))
     ]
     return {
         "total": len(matched),
@@ -335,12 +330,10 @@ async def _fetch_bases() -> list[dict[str, Any]]:
 async def search_bases(query: str = "") -> dict[str, Any]:
     """Per-year AMIE registers (XLSX and CSV) and MINEDEC thematic files."""
     files = await _fetch_bases()
-    q = _strip(query)
     matched = [
         f
         for f in files
-        if not q
-        or q in _strip(f"{f['titulo']} {f['tipo']} {f['periodo'] or ''} {f['corte'] or ''}")
+        if matches_all_words(query, f["titulo"], f["tipo"], f["periodo"], f["corte"])
     ]
     return {
         "source": "MINEDEC — bases de datos por año lectivo (AMIE) y archivos temáticos",

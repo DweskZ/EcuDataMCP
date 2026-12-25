@@ -348,3 +348,122 @@ def test_detectar_quiebres_ignores_small_moves_and_non_percentage_units():
     big = [{**rows[0], "valor": "10"}, {**rows[1], "valor": "90"}]
     assert client._detectar_quiebres(big, "Millones de dólares") == []
     assert len(client._detectar_quiebres(big, "Porcentaje")) == 1
+
+
+# Shape of the live English answers (2026-12-25): dimension names are
+# translated, member ids are not.
+_DIMENSIONS_EN = [
+    {
+        "id": 208,
+        "name": "Country__ESTANDAR",
+        "members": [{"name": "Ecuador", "id": 229}, {"name": "Brazil", "id": 222}],
+    },
+    {
+        "id": 29117,
+        "name": "Years__ESTANDAR",
+        "members": [{"name": "2022", "id": 1}, {"name": "2023", "id": 2}],
+    },
+]
+
+
+def _body(**body) -> dict:
+    return {"header": {}, "body": body, "footer": {}}
+
+
+async def test_get_indicador_in_english_filters_and_detects_breaks(httpx_mock):
+    httpx_mock.add_response(
+        url=client._build_url("/indicator/7/dimensions", lang="en"),
+        json=_body(dimensions=_DIMENSIONS_EN),
+    )
+    httpx_mock.add_response(
+        url=client._build_url("/indicator/7/data", lang="en", format="json", members=229),
+        json=_body(
+            metadata={"unit": "Percentage"},
+            dimensions=_DIMENSIONS_EN,
+            data=[
+                {"value": "10", "dim_208": 229, "dim_29117": 1},
+                {"value": "60", "dim_208": 229, "dim_29117": 2},
+            ],
+        ),
+    )
+
+    result = await client.get_indicador(7, lang="en")
+
+    assert result["pais_filtrado"] == "Ecuador"
+    assert result["posible_quiebre_serie"][0]["salto_pp"] == 50.0
+
+
+async def test_get_indicador_in_english_accepts_iso3(httpx_mock):
+    httpx_mock.add_response(
+        url=client._build_url("/indicator/7/dimensions", lang="en"),
+        json=_body(dimensions=_DIMENSIONS_EN),
+    )
+    spanish = [{"id": 208, "name": "País__ESTANDAR", "members": [{"name": "Brasil", "id": 222}]}]
+    httpx_mock.add_response(
+        url=client._build_url("/indicator/7/dimensions", lang="es"), json=_body(dimensions=spanish)
+    )
+
+    assert (await client._resolve_pais(7, "BRA", "en"))["name"] == "Brazil"
+
+
+async def test_get_indicador_without_country_dimension_says_so(httpx_mock):
+    dims = [{"id": 1, "name": "Años__ESTANDAR"}, {"id": 2, "name": "Ciudades__ESTANDAR"}]
+    httpx_mock.add_response(
+        url=client._build_url("/indicator/4419/dimensions", lang="es"), json=_body(dimensions=dims)
+    )
+
+    with pytest.raises(ValueError, match=r"no se desagrega por país.*Años, Ciudades.*pais=\"\""):
+        await client.get_indicador(4419)
+
+
+def test_detectar_quiebres_keeps_series_split_by_years_of_schooling():
+    # "Años de estudios" is a breakdown (indicator 5502), not the year.
+    rows = [
+        {"Años de estudios_SAE": tramo, "Años": year, "valor": valor}
+        for tramo, year, valor in (("1 a 6", "2022", "10"), ("7 a 12", "2023", "90"))
+    ]
+    assert client._detectar_quiebres(rows, "Porcentaje") == []
+    rows.append({"Años de estudios_SAE": "1 a 6", "Años": "2023", "valor": "80"})
+    assert len(client._detectar_quiebres(rows, "Porcentaje")) == 1
+
+
+async def test_reliability_notes_and_projections_reach_record_and_text(httpx_mock):
+    from mcp.server.mcpserver import MCPServer
+
+    from tools.get_cepalstat_indicador import register_get_cepalstat_indicador_tool
+
+    years = {"id": 29117, "name": "Años__ESTANDAR"}
+    years["members"] = [
+        {"name": "2003", "id": 1},
+        {"name": "2004", "id": 2},
+        {"name": "2999", "id": 3},
+    ]
+    note = "Dato posiblemente no representativo. Se basa en menos de 30 observaciones"
+    httpx_mock.add_response(
+        url=client._build_url("/indicator/3343/data", lang="es", format="json"),
+        json=_body(
+            metadata={"unit": "Porcentaje", "data_features": "Estimaciones y proyecciones"},
+            dimensions=[years],
+            data=[
+                {"value": "34", "notes_ids": "13639", "dim_29117": 1},
+                {"value": "9.6", "notes_ids": "", "dim_29117": 2},
+                {"value": "9.1", "notes_ids": "", "dim_29117": 3},
+            ],
+            footnotes=[{"id": 13639, "description": note}],
+        ),
+    )
+    mcp = MCPServer("t")
+    register_get_cepalstat_indicador_tool(mcp)
+    fn = mcp._tool_manager.get_tool("get_cepalstat_indicador").fn
+
+    result = await fn(3343, pais="")
+    data, text = result.structured_content, result.content[0].text
+
+    assert data["registros"][0]["notas_ids"] == [13639]
+    assert "notas_ids" not in data["registros"][1]
+    assert [r.get("proyeccion") for r in data["registros"]] == [None, None, True]
+    assert "aviso_proyecciones" in data
+    assert "- 34 [Años=2003] (nota 13639)" in text
+    assert "- 9.1 [Años=2999] (proyección)" in text
+    assert f"- nota 13639: {note}" in text
+    assert "Características: Estimaciones y proyecciones" in text

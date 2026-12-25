@@ -1,9 +1,11 @@
 import httpx
 import pytest
+from mcp.server.mcpserver import MCPServer
 
 from helpers import http_client
 from helpers.cache import TtlCache
 from helpers.sources import sercop_client
+from tools.search_contratos import register_search_contratos_tool
 
 
 @pytest.fixture(autouse=True)
@@ -210,3 +212,55 @@ async def test_search_gives_the_slow_portal_a_long_read_budget(httpx_mock, monke
     )
     await sercop_client.search_contracts(search="ambulancia", year=2024, page=1)
     assert seen["timeout"].read == 60.0
+
+
+def _fake_search(monkeypatch, pages_by_year):
+    calls = []
+
+    async def fake_get_json(url, params=None, session=None):
+        year, page = params["year"], params["page"]
+        calls.append((year, page))
+        pages = pages_by_year.get(year, [])
+        rows = pages[page - 1] if page <= len(pages) else []
+        return {"total": sum(map(len, pages)), "page": page, "pages": len(pages), "data": rows}
+
+    monkeypatch.setattr(sercop_client, "_get_json", fake_get_json)
+    return calls
+
+
+async def test_later_pages_stay_in_the_year_page_one_resolved(monkeypatch):
+    calls = _fake_search(monkeypatch, {2026: [[{"ocid": "a26"}]], 2025: [[{"ocid": "a25"}]] * 2})
+
+    # 2026 has one page: page 2 is empty, not page 2 of 2025.
+    result = await sercop_client.search_contracts("agua", 2026, page=2, fallback_years=2)
+    assert (result["data"], result["_resolved_year"]) == ([], 2026)
+    assert calls == [(2026, 1), (2026, 2)]
+
+
+async def test_later_pages_follow_the_fallback_year(monkeypatch):
+    _fake_search(monkeypatch, {2025: [[{"ocid": "p1"}], [{"ocid": "p2"}]]})
+
+    result = await sercop_client.search_contracts("agua", 2026, page=2, fallback_years=2)
+
+    assert (result["data"], result["_resolved_year"]) == ([{"ocid": "p2"}], 2025)
+
+
+@pytest.mark.parametrize(
+    "row",
+    [
+        {"buyer": "GAD QUITO", "suppliers": "ACME", "amount": "1500.500000"},
+        {"buyerName": "GAD QUITO", "single_provider": "ACME", "amount": 1500.5},
+    ],
+)
+async def test_search_tool_text_reads_both_field_names_and_the_amount(monkeypatch, row):
+    _fake_search(monkeypatch, {2025: [[{"ocid": "x", "title": "T", **row}]]})
+    mcp = MCPServer("test")
+    register_search_contratos_tool(mcp)
+
+    result = await mcp.call_tool("search_contratos", {"query": "quito", "year": 2025})
+
+    text = result.content[0].text
+    assert "Comprador: GAD QUITO" in text and "Proveedor: ACME" in text
+    assert "USD 1,500.50" in text
+    # Paging a source without a stable order must carry its warning.
+    assert "filas distintas" in text and result.structured_content["nota"]

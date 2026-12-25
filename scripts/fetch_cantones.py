@@ -16,6 +16,11 @@ BASE = (
 FIELDS = "DPA_CANTON,DPA_DESCAN,DPA_PROVIN,DPA_DESPRO,REN_REGION,AREA_KM2,TOTPOP"
 
 
+def _title(value: str | None) -> str:
+    # The layer spells Ñ as Ð in some names ("RUMIÐAHUI", "LOGROÐO").
+    return (value or "").replace("Ð", "Ñ").strip().title()
+
+
 def main() -> None:
     cantones: list[dict] = []
     offset = 0
@@ -43,9 +48,9 @@ def main() -> None:
                 cantones.append(
                     {
                         "codigo": (attrs.get("DPA_CANTON") or "").strip(),
-                        "nombre": (attrs.get("DPA_DESCAN") or "").strip().title(),
+                        "nombre": _title(attrs.get("DPA_DESCAN")),
                         "provincia_codigo": (attrs.get("DPA_PROVIN") or "").strip(),
-                        "provincia": (attrs.get("DPA_DESPRO") or "").strip().title(),
+                        "provincia": _title(attrs.get("DPA_DESPRO")),
                         "region": (attrs.get("REN_REGION") or "").strip().title(),
                         "area_km2": attrs.get("AREA_KM2"),
                         "poblacion": attrs.get("TOTPOP"),

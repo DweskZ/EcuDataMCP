@@ -2,6 +2,44 @@
 
 ## Unreleased
 
+- **Wrong figures corrected across sources** (2026-12-25). Compare anything already
+  published from these tools with the official source.
+  - BCE: monthly IEM tables whose years sit in merged cells over the months returned
+    January labelled as the whole year; they now return `YYYY-MM` periods, the unit
+    line of the sheet, and the right block for each row. The daily inflation series
+    works again.
+  - `query_sut_indicador`: the measures checked as adding up or mixing periods or
+    breakdowns (IESS `TOTAL_AFILIADOS`, CFN statements, ratios and investments, Plan
+    Nacional) are rejected until the query names them. A total repeated on every row
+    carries an `aviso`.
+  - International series: UNICEF and other SDMX sources return their unit, multiplier
+    and status; UNHCR honours a lone `desde`; CEPALSTAT notes and projections are shown;
+    observations are sorted by period.
+  - Files: `aggregate_csv` settles "950.000" with the rest of its column or reports both
+    totals; `.xls`/`.xlsb` errors and dates and `.ods` merged cells are read correctly.
+  - `get_download_script`: the R and Python scripts read "12,5" as 12.5, not 125.
+  - Companies: a RUC shared by several companies returns an error listing them; the
+    `ACTIVA` filter no longer matches `INACTIVA`.
+  - Energy: CENACE values carry their unit; repeated ARCONEL headers no longer lose a
+    column; unpublished XM days are null, not 0; Centrosur rows that were dropped are
+    back, and a canton that cannot be read for certain is null with a `nota`.
+  - Radiografía Política: conflicting tax values are returned together and marked, not
+    reduced to one.
+  - INEC: the newest releases come first and year filters cover ranges such as 2014-2025.
+  - SITREP: 57 dossiers instead of 22, with their real status. Rumiñahui and Logroño are
+    spelled correctly. Canton population is labelled as Esri data up to 2021.
+- **A broken source is no longer reported as "no results"** (2026-12-25) for quakes,
+  SIGMET, outages, Superbancos, CNE, Contraloría and others. Row cuts and answers served
+  from an old copy are now stated in the text output too.
+- **Changed JSON fields** (2026-12-25). `impuesto_renta` and `impuesto_salida_divisas`
+  can be an object with `conflicto` and `valores`; health bulletins replace `mes` with
+  `anio_subida`/`mes_subida`; INEC files that span years have `year` null plus
+  `anio_inicio`/`anio_fin`; `get_tramite_info` replaces `tiempo_estimado`,
+  `canales_atencion` and `requisitos_opcionales` with the fields gob.ec publishes.
+- **Reliability** (2026-12-25). Downloads have a total time limit; a routed tool whose
+  source cannot be reached from one copy tries the other; refreshing a full cache no
+  longer drops the fallback copies; the MCPB bundle includes `helpers/data/`.
+
 - **Hardening for hosted copies** (2026-12-25). Downloads connect only to the public
   address they checked, compressed bodies are unpacked in bounded pieces,
   `aggregate_csv` limits line and group-key size, `GET /mcp` answers 405 instead of

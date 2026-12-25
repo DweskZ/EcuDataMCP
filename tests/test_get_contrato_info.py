@@ -55,3 +55,25 @@ async def test_reads_a_release_package_straight_from_the_endpoint(server, httpx_
     result = await server.call_tool("get_contrato_info", {"ocid": ocid, "format": "json"})
 
     assert "GAD PICHINCHA" in str(result)
+
+
+async def test_cut_lists_declare_their_full_counts(server, monkeypatch):
+    awards = [
+        {"id": i, "value": {"amount": 10}, "suppliers": [{"name": f"P{j}"} for j in range(7)]}
+        for i in range(25)
+    ]
+    contracts = [{"id": i, "value": {"amount": 10}} for i in range(12)]
+
+    async def fake_record(ocid, session=None):
+        return {"releases": [{**_RELEASE, "awards": awards, "contracts": contracts}]}
+
+    monkeypatch.setattr(sercop_client, "get_contract_record", fake_record)
+
+    result = await server.call_tool("get_contrato_info", {"ocid": _OCID})
+
+    data, text = result.structured_content, result.content[0].text
+    assert (data["total_adjudicaciones"], data["total_contratos"]) == (25, 12)
+    assert data["awards"][0]["total_proveedores"] == 7
+    assert "Adjudicaciones (mostrando 5 de 25):" in text
+    assert "Contratos (mostrando 5 de 12):" in text
+    assert "Proveedores: mostrando 3 de 7" in text

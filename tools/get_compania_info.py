@@ -31,13 +31,17 @@ def register_get_compania_info_tool(mcp: MCPServer) -> None:
         Returns legal status, incorporation date, legal representative,
         registered capital, economic activity (CIIU), address and last
         balance-sheet year. Use search_companias first if you don't have the
-        exact RUC.
+        exact RUC. If a RUC belongs to several companies, the error lists
+        them. `directorio_descargado_en` dates the export served, and `aviso`
+        appears when that copy is old because Supercías could not be reached.
 
         Args:
             ruc: The company's 13-digit RUC
             format: text | json
         """
-        with tool_errors("Error al consultar el directorio de Supercías"):
+        with tool_errors(
+            "Error al consultar el directorio de Supercías", raw=(supercias_client.RucAmbiguo,)
+        ):
             compania = await supercias_client.get_compania_by_ruc(ruc)
 
         if compania is None:
@@ -45,6 +49,8 @@ def register_get_compania_info_tool(mcp: MCPServer) -> None:
                 f"Error: no se encontró ninguna compañía con RUC '{ruc}'. "
                 "Prueba search_companias para buscar por nombre."
             )
+
+        compania = {**compania, **supercias_client.directory_status()}
 
         def to_text(c: dict) -> str:
             direccion = ", ".join(
@@ -79,6 +85,10 @@ def register_get_compania_info_tool(mcp: MCPServer) -> None:
             parts.append(f"CIIU: {c.get('ciiu_nivel_1')} / {c.get('ciiu_nivel_6')}")
             if c.get("ultimo_balance"):
                 parts.append(f"Último año de balance presentado: {c['ultimo_balance']}")
+            if c.get("directorio_descargado_en"):
+                parts.append(f"Directorio descargado: {c['directorio_descargado_en']}")
+            if c.get("aviso"):
+                parts.append(f"Aviso: {c['aviso']}")
             return "\n".join(parts)
 
         return render_structured(compania, format, text_builder=to_text)

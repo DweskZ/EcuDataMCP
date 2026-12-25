@@ -158,6 +158,25 @@ def _datapoint(row: dict[str, Any]) -> dict[str, Any]:
     return {"fecha": row["Fecha"], "valores": valores}
 
 
+def _fechas_en_conflicto(
+    matching: list[dict[str, Any]], ventana: list[dict[str, Any]]
+) -> list[dict[str, Any]]:
+    """Dates of the window for which the BCE publishes different values.
+
+    Seen live in datos.json/9999 (2024-11-30: 10950.01 and 55523.44).  Nothing
+    in the file says which is right, so every value is listed, none dropped.
+    """
+    por_fecha: dict[str, list[Any]] = {}
+    for row in matching:
+        punto = _datapoint(row)
+        valor = punto.get("valor", punto.get("valores"))
+        valores = por_fecha.setdefault(row["Fecha"], [])
+        if valor not in valores:
+            valores.append(valor)
+    en_ventana = dict.fromkeys(row["Fecha"] for row in ventana)
+    return [{"fecha": f, "valores": por_fecha[f]} for f in en_ventana if len(por_fecha[f]) > 1]
+
+
 # Files change at most once a day (some less often); cache accordingly.
 _files_cache = TtlCache(ttl_seconds=21600.0, max_entries=len(_ARCHIVOS))
 _fetch_lock = asyncio.Lock()
@@ -255,6 +274,9 @@ async def get_indicador_diario(
             are not given. Capped at 366 (a year of daily data).
         desde: Optional start date (YYYY-MM-DD, inclusive).
         hasta: Optional end date (YYYY-MM-DD, inclusive).
+
+    Rows the BCE publishes without "Fecha" cannot be placed in time: they are
+    left out of the series and counted in filas_sin_fecha.
     """
     rows = await _get_archivo(archivo)
     matching = [r for r in rows if _codigo(r) == codigo]
@@ -262,6 +284,13 @@ async def get_indicador_diario(
         raise ValueError(
             f"Código '{codigo}' no encontrado en '{archivo}'. "
             "Usa list_catalogo(fuente='bce_diarios') para ver los códigos válidos."
+        )
+    total = len(matching)
+    matching = [r for r in matching if r.get("Fecha")]
+    if not matching:
+        raise ValueError(
+            f"El BCE publica '{codigo}' en '{archivo}' sin fecha en ninguna de sus {total} "
+            "fila(s); no se puede armar la serie."
         )
     matching.sort(key=lambda r: r["Fecha"])
 
@@ -297,5 +326,7 @@ async def get_indicador_diario(
         },
         "observaciones_en_rango": observaciones_en_rango,
         "truncado": truncado,
+        "filas_sin_fecha": total - len(matching),
+        "fechas_en_conflicto": _fechas_en_conflicto(matching, ventana),
         "datos": [_datapoint(r) for r in ventana],
     }

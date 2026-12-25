@@ -67,6 +67,7 @@ from typing import Any
 from helpers.cache import TtlCache
 from helpers.csv_reader import download_bytes
 from helpers.logging import MAIN_LOGGER_NAME
+from helpers.text_match import file_words, matches_all_words
 from helpers.text_utils import SPANISH_MONTHS_ABBR, SPANISH_MONTHS_FULL
 from helpers.text_utils import strip_accents as _strip
 
@@ -146,13 +147,8 @@ async def _fetch(url: str, cache: TtlCache, label: str) -> list[dict[str, str]]:
 
 
 def _search(entries: list[dict[str, str]], query: str) -> list[dict[str, str]]:
-    q = _strip(query)
-    if not q:
-        return entries
     return [
-        e
-        for e in entries
-        if q in _strip(e["label"]) or q in _strip(e["anio"]) or q in _strip(e["url"])
+        e for e in entries if matches_all_words(query, e["label"], e["anio"], file_words(e["url"]))
     ]
 
 
@@ -161,8 +157,8 @@ async def search_reportes_mensuales(query: str = "") -> dict[str, Any]:
     List (optionally filtered) ARCOTEL Reportes Estadísticos Mensuales PDFs.
 
     Args:
-        query: Free text matched (accent-insensitive) against the entry's
-            label, year, or URL, e.g. "junio 2026", "2025", "internet".
+        query: Words (accent-insensitive), all of which must appear in the
+            entry's label, year or file name, e.g. "junio 2026", "internet".
             Empty returns all entries.
     """
     entries = await _fetch(_MENSUALES_URL, _mensuales_cache, "Reportes Estadísticos Mensuales")
@@ -182,8 +178,8 @@ async def search_boletines_estadisticos(query: str = "") -> dict[str, Any]:
     las Telecomunicaciones PDFs.
 
     Args:
-        query: Free text matched (accent-insensitive) against the entry's
-            label, year, or URL, e.g. "roaming", "2020", "portabilidad".
+        query: Words (accent-insensitive), all of which must appear in the
+            entry's label, year or file name, e.g. "roaming 2020".
             Empty returns all entries.
     """
     entries = await _fetch(_BOLETINES_URL, _boletines_cache, "Boletines Estadísticos")
@@ -332,8 +328,7 @@ async def _fetch_series() -> list[dict[str, Any]]:
 async def search_series_estadisticas(query: str = "") -> dict[str, Any]:
     """Latest XLSX of each ARCOTEL statistical series, filtered by text."""
     series = await _fetch_series()
-    q = _strip(query)
-    matched = [s for s in series if not q or q in _strip(f"{s['codigo']} {s['titulo']}")]
+    matched = [s for s in series if matches_all_words(query, s["codigo"], s["titulo"])]
     return {
         "source": "ARCOTEL — series estadísticas de telecomunicaciones (XLSX)",
         "url_fuente": "https://www.arcotel.gob.ec/estadisticas-de-telecomunicaciones2/",

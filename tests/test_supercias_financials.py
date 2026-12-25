@@ -86,6 +86,7 @@ def db_path(tmp_path, monkeypatch):
 def test_resolve_expediente_distinguishes_ruc_from_expediente():
     assert supercias_financials._resolve_expediente("123") == 123
     assert supercias_financials._resolve_expediente("1790013731001") is None
+    assert supercias_financials._resolve_expediente("990004196001") is None
     assert supercias_financials._resolve_expediente("") is None
     assert supercias_financials._resolve_expediente("abc") is None
 
@@ -745,7 +746,64 @@ async def test_search_ranking_tool_text_marks_unranked_rows_and_notes(db_path):
 
 async def test_get_financials_tool_flags_year_without_statement(db_path):
     result = await _tool("get_financials")(expediente_or_ruc="6")
-    assert "Sin estado financiero presentado ese año." in result.content[0].text
+    text = result.content[0].text
+    assert "Sin estado financiero presentado ese año." in text
+    # The source fills those rows with 0; they are not figures.
+    assert "Ingresos por ventas" not in text
+    assert result.structured_content["years"][0]["activos"] is None
+
+
+async def test_ranking_keeps_rows_without_statement_last_and_null(db_path):
+    result = await supercias_financials.search_ranking(anio=2010, order_by="ingresos_ventas")
+
+    assert [(c["expediente"], c["ingresos_ventas"]) for c in result["companias"]] == [
+        (5, 700.0),
+        (7, 800.0),
+        (6, None),
+    ]
+
+
+@pytest.mark.parametrize("value", ["99999", "990004196001", "1790013731", "9" * 30])
+async def test_unknown_id_is_not_found_instead_of_a_company_without_data(db_path, value):
+    from mcp.server.mcpserver.exceptions import ToolError
+
+    with pytest.raises(ToolError, match=f"no se encontró ninguna compañía con '{value}'"):
+        await _tool("get_financials")(expediente_or_ruc=value)
+
+
+async def test_ruc_without_its_leading_zero_is_resolved(db_path):
+    conn = sqlite3.connect(db_path)
+    conn.execute("INSERT INTO companias VALUES (3, '0990004196001', 'FAVORITA')")
+    conn.commit()
+    conn.close()
+
+    result = await supercias_financials.get_financials("990004196001")
+
+    assert (result["expediente"], result["ruc"]) == (3, "0990004196001")
+
+
+async def test_ranking_text_numbers_from_offset_and_shows_the_sorted_column(db_path):
+    result = await _tool("search_ranking")(
+        anio=2025, order_by="id_estado_financiero", descending=True, offset=1, limit=1
+    )
+    text = result.content[0].text
+
+    assert "Orden: id_estado_financiero (mayor a menor)" in text
+    assert "\n2. OTRA S.A." in text
+    assert "   id_estado_financiero: 103" in text
+
+
+@pytest.mark.parametrize("ciiu", ["C10", "W", "Manufactura"])
+async def test_ranking_rejects_a_ciiu_that_is_not_a_section_letter(db_path, ciiu):
+    with pytest.raises(ValueError, match="Disponibles: C, G"):
+        await supercias_financials.search_ranking(anio=2025, ciiu_n1=ciiu)
+
+
+def test_metadata_does_not_present_the_build_time_as_publication_date(db_path):
+    metadatos = supercias_financials.with_financials_metadata({})["metadatos"]
+
+    assert metadatos["fecha_publicacion"] is None
+    assert metadatos["base_local"]["construida_en"]
 
 
 async def test_year_errors_become_tool_errors(db_path):

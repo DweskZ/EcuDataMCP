@@ -36,7 +36,9 @@ def register_get_cepalstat_indicador_tool(mcp: MCPServer) -> None:
         (e.g. "Sexo": "Mujeres", "Años": "1975") using that same
         indicator's own dimension catalog — not every indicator has the
         same dimensions (some are just country × year, others add sex,
-        age group, etc.).
+        age group, etc.). `notas_ids` on a record points to its footnotes in
+        `notas` (e.g. "fewer than 30 observations"), and `proyeccion` marks
+        years still to come.
 
         Args:
             indicator_id: An "indicator_id" from search_cepalstat_indicadores.
@@ -64,14 +66,22 @@ def register_get_cepalstat_indicador_tool(mcp: MCPServer) -> None:
             ]
             if data.get("pais_filtrado"):
                 parts.append(f"Filtrado a: {data['pais_filtrado']}")
+            if meta.get("data_features"):
+                parts.append(f"Características: {meta['data_features']}")
+            if data.get("aviso_proyecciones"):
+                parts.append(f"! {data['aviso_proyecciones']}")
             parts.append(f"{data['total_registros']} registro(s):")
             parts.append("")
             if not registros:
                 parts.append("Sin registros.")
             for r in registros[:100]:
-                otros = {k: v for k, v in r.items() if k not in ("valor", "iso3", "source_id")}
+                ocultas = ("valor", "iso3", "source_id", "notas_ids", "proyeccion")
+                otros = {k: v for k, v in r.items() if k not in ocultas}
                 etiqueta = ", ".join(f"{k}={v}" for k, v in otros.items())
-                parts.append(f"- {r.get('valor')} [{etiqueta}]")
+                marca = " (proyección)" if r.get("proyeccion") else ""
+                if r.get("notas_ids"):
+                    marca += f" (nota {', '.join(map(str, r['notas_ids']))})"
+                parts.append(f"- {r.get('valor')} [{etiqueta}]{marca}")
             if len(registros) > 100:
                 parts.append(
                     f"... y {len(registros) - 100} más (usa format=json para verlos todos)"
@@ -83,6 +93,14 @@ def register_get_cepalstat_indicador_tool(mcp: MCPServer) -> None:
                     f"{q['salto_pp']:+} pp; revisa las notas de la fuente antes de "
                     "leerlo como tendencia."
                 )
+            # Notes of the rows shown go first; the rest only if there is room.
+            usadas = {n for r in registros[:100] for n in r.get("notas_ids") or []}
+            notas = sorted(data.get("notas") or [], key=lambda n: n.get("id") not in usadas)
+            if notas:
+                parts += ["", "Notas de la fuente:"]
+                parts += [f"- nota {n.get('id')}: {n.get('description', '')}" for n in notas[:30]]
+                if len(notas) > 30:
+                    parts.append(f"... y {len(notas) - 30} nota(s) más (usa format=json)")
             fuentes = data.get("fuentes") or []
             if fuentes:
                 parts.append("")

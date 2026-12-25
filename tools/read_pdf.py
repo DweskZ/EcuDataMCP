@@ -42,7 +42,8 @@ def register_read_pdf_tool(mcp: MCPServer) -> None:
         Args:
             url: Direct URL to the PDF file
             pages: Page range, 1-indexed (e.g. "3", "1-5", "1,4,9"). Empty means
-                   the whole document, still capped at 20 pages per call.
+                   the whole document, still capped at 20 pages per call. A
+                   range past the last page is an error that gives the page count.
             format: text | json
         """
         with tool_errors(
@@ -63,11 +64,13 @@ def register_read_pdf_tool(mcp: MCPServer) -> None:
                     "error": "sin_texto_extraible",
                     "url": url,
                     "total_pages": result["total_pages"],
+                    "pages_read": [p["page"] for p in result["pages"]],
                 },
                 format,
                 text_builder=lambda d: (
-                    f"El PDF tiene {d['total_pages']} página(s) pero no se pudo "
-                    "extraer texto de ninguna (probablemente es un escaneo de "
+                    f"El PDF tiene {d['total_pages']} página(s); se leyeron "
+                    f"{len(d['pages_read'])} y no se pudo extraer texto de ninguna de esas "
+                    "(probablemente es un escaneo de "
                     "imágenes sin capa de texto; este tool no hace OCR)."
                     if d["total_pages"]
                     else "El PDF no tiene páginas."

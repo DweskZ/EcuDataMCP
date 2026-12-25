@@ -118,7 +118,7 @@ de cobertura que falta en cada una.
 
 | Fuente | Herramientas | Qué cubre |
 |---|---|---|
-| SITREP + Biblioteca | `search_sgr_sitreps`, `get_sgr_sitrep_archivos`, `list_archivo_secciones(fuente="sgr")`, `get_archivo_seccion(fuente="sgr", …)` | 54 eventos adversos 2016-2026 con PDFs; Biblioteca con 19 categorías, ~1660 documentos (mapas de amenaza, rutas de evacuación) → RESEARCH.md § Decimocuarta pasada |
+| SITREP + Biblioteca | `search_sgr_sitreps`, `get_sgr_sitrep_archivos`, `list_archivo_secciones(fuente="sgr")`, `get_archivo_seccion(fuente="sgr", …)` | ~57 eventos adversos 2016-2026 con PDFs; Biblioteca con 19 categorías, ~1660 documentos (mapas de amenaza, rutas de evacuación) → RESEARCH.md § Decimocuarta pasada |
 
 ### INEVAL
 

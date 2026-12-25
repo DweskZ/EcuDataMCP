@@ -392,3 +392,36 @@ async def test_a_catalog_longer_than_one_page_is_read_to_the_end(httpx_mock):
     result = await client.search_indicadores(query="")
 
     assert result["total_catalogo"] == 2
+
+
+async def test_future_years_of_a_projections_base_are_flagged(httpx_mock, monkeypatch):
+    from tools import serie_internacional as tool
+
+    async def resolved(base):
+        return 40, "Population estimates and projections"
+
+    monkeypatch.setattr(client, "_resolve_base", resolved)
+    row = {
+        "indicator": {"id": "SP.POP.TOTL", "value": "Population, total"},
+        "country": {"id": "EC", "value": "Ecuador"},
+    }
+    httpx_mock.add_response(
+        json=[
+            {"page": 1, "pages": 1},
+            [
+                {**row, "date": "2999", "value": 21337237},
+                {**row, "date": "2020", "value": 17546065},
+            ],
+        ]
+    )
+
+    result = await client.get_indicador("SP.POP.TOTL", base="40")
+    text = tool._to_text({"fuente": "wdi", **result})
+
+    assert result["serie"] == [
+        {"anio": 2020, "valor": 17546065},
+        {"anio": 2999, "valor": 21337237, "proyeccion": True},
+    ]
+    assert "mezcla estimaciones y proyecciones" in text
+    assert "- 2999: 21337237 (proyección)" in text
+    assert "- 2020: 17546065\n" in text

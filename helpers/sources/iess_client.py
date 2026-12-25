@@ -120,7 +120,9 @@ _DETAIL_CONCURRENCY = 6
 
 _TAG_RE = re.compile(r"<[^>]+>")
 _WS_RE = re.compile(r"\s+")
-_YEAR_TOKEN_RE = re.compile(r"\b(?:19|20)\d{2}\b")
+# Not \b: titles such as "07_BOLETIN_ESTADISTICO_28_2023" join words with "_",
+# which counts as a word character.
+_YEAR_TOKEN_RE = re.compile(r"(?<!\d)(?:19|20)\d{2}(?!\d)")
 
 
 def _clean(text: str) -> str:
@@ -168,14 +170,16 @@ async def _resolve_detail_links(
     entries: list[dict[str, Any]],
     detail_url_of: Any,
     session: httpx.AsyncClient,
-) -> None:
+) -> bool:
     """Fetch each entry's Liferay detail page and fill in "url"/"formato" in
     place, bounded by _DETAIL_CONCURRENCY. Entries whose detail page can't
     be parsed keep url=None/formato="DESCONOCIDO" rather than being dropped
-    -- callers should still see that the document exists."""
+    -- callers should still see that the document exists. Returns False when a
+    page could not be fetched: that list must not be cached, since the links
+    may be back on the next call."""
     semaphore = asyncio.Semaphore(_DETAIL_CONCURRENCY)
 
-    async def resolve_one(entry: dict[str, Any]) -> None:
+    async def resolve_one(entry: dict[str, Any]) -> bool:
         async with semaphore:
             try:
                 html = await _fetch_text(detail_url_of(entry), session)
@@ -183,15 +187,28 @@ async def _resolve_detail_links(
                 logger.warning("No se pudo leer la página de detalle de IESS: %s", exc)
                 entry["url"] = None
                 entry["formato"] = "DESCONOCIDO"
-                return
+                return False
             parsed = _parse_detail_download(html)
             if parsed is None:
                 entry["url"] = None
                 entry["formato"] = "DESCONOCIDO"
             else:
                 entry["url"], entry["formato"] = parsed
+            return True
 
-    await asyncio.gather(*(resolve_one(e) for e in entries))
+    return all(await asyncio.gather(*(resolve_one(e) for e in entries)))
+
+
+def _aviso_sin_enlace(documentos: list[dict[str, Any]]) -> dict[str, str]:
+    sin_enlace = sum(1 for d in documentos if not d["url"])
+    if not sin_enlace:
+        return {}
+    return {
+        "aviso": (
+            f"No se pudo obtener el enlace de {sin_enlace} documento(s) desde su página en el "
+            "IESS: los documentos existen; reintenta en unos minutos."
+        )
+    }
 
 
 # --- Boletines Estadísticos ---
@@ -256,9 +273,11 @@ async def _fetch_boletines() -> list[dict[str, Any]]:
                 {"id": doc_id, "titulo": titulo, "anios": _years_in(titulo)}
                 for doc_id, titulo in seen.items()
             ]
-            await _resolve_detail_links(boletines, lambda e: _bol_detail_url(e["id"]), session)
+            completo = await _resolve_detail_links(
+                boletines, lambda e: _bol_detail_url(e["id"]), session
+            )
 
-        if boletines:
+        if boletines and completo:
             _boletines_cache.set("boletines", boletines)
         return boletines
 
@@ -286,6 +305,7 @@ async def list_boletines(anio: int | None = None, query: str = "") -> dict[str, 
         "total_en_archivo": len(boletines),
         "source": "IESS — Boletines Estadísticos, iess.gob.ec",
         "url_fuente": _BOL_LIST_URL,
+        **_aviso_sin_enlace(matched),
         "boletines": matched,
     }
 
@@ -349,15 +369,16 @@ def _parse_actuariales_year_page(html: str, anio: int) -> list[dict[str, Any]]:
     return documentos
 
 
-async def _fetch_actuariales() -> dict[int, list[dict[str, Any]]]:
+async def _fetch_actuariales() -> tuple[dict[int, list[dict[str, Any]]], list[int]]:
+    """Documents per year, and the years whose page could not be read."""
     cached = _actuariales_cache.get("actuariales")
     if cached is not None:
-        return cached
+        return cached, []
 
     async with _actuariales_lock:
         cached = _actuariales_cache.get("actuariales")
         if cached is not None:
-            return cached
+            return cached, []
 
         logger.info("Descargando el índice de Estudios Actuariales de IESS")
         async with _new_session() as session:
@@ -372,6 +393,7 @@ async def _fetch_actuariales() -> dict[int, list[dict[str, Any]]]:
             )
 
             por_anio: dict[int, list[dict[str, Any]]] = {}
+            fallidos: list[int] = []
             for anio, page in zip(year_urls.keys(), pages, strict=True):
                 if isinstance(page, BaseException):
                     logger.warning(
@@ -379,12 +401,14 @@ async def _fetch_actuariales() -> dict[int, list[dict[str, Any]]]:
                         anio,
                         page,
                     )
+                    fallidos.append(anio)
                     continue
                 por_anio[anio] = _parse_actuariales_year_page(page, anio)
 
-        if por_anio:
+        # A partial set is not cached: it would deny for hours a year that exists.
+        if por_anio and not fallidos:
             _actuariales_cache.set("actuariales", por_anio)
-        return por_anio
+        return por_anio, sorted(fallidos)
 
 
 async def list_estudios_actuariales(anio: int | None = None, query: str = "") -> dict[str, Any]:
@@ -404,7 +428,12 @@ async def list_estudios_actuariales(anio: int | None = None, query: str = "") ->
         query: Free text matched (accent-insensitive) against the título or
             grupo (fund name).
     """
-    por_anio = await _fetch_actuariales()
+    por_anio, fallidos = await _fetch_actuariales()
+    if anio in fallidos:
+        raise ValueError(
+            f"El IESS tiene Estudios Actuariales de {anio}, pero no se pudo leer su página. "
+            "Reintenta en unos minutos."
+        )
     if anio is not None and anio not in por_anio:
         disponibles = ", ".join(str(a) for a in sorted(por_anio)) or "(ninguno)"
         raise ValueError(
@@ -423,11 +452,21 @@ async def list_estudios_actuariales(anio: int | None = None, query: str = "") ->
         if not q or q in _strip(d["titulo"]) or q in _strip(d.get("grupo") or "")
     ]
     matched.sort(key=lambda d: (d["anio"], d["titulo"]), reverse=True)
+    incompleto: dict[str, Any] = {}
+    if fallidos and anio is None:
+        incompleto = {
+            "anios_no_leidos": fallidos,
+            "aviso": (
+                "Lista incompleta: no se pudo leer la página de "
+                f"{', '.join(str(a) for a in fallidos)}. Reintenta en unos minutos."
+            ),
+        }
     return {
         "total": len(matched),
         "anios_disponibles": sorted(por_anio.keys()),
         "source": "IESS — Estudios Actuariales, iess.gob.ec",
         "url_fuente": _ACT_INDEX_URL,
+        **incompleto,
         "documentos": matched,
     }
 
@@ -559,8 +598,8 @@ async def get_auditoria_documentos(anio: int, query: str = "") -> dict[str, Any]
         async with lock:
             cached = _auditoria_docs_cache.get(cache_key)
             if cached is None:
-                cached = await _resolve_auditoria_anio(match)
-                if cached:
+                cached, completo = await _resolve_auditoria_anio(match)
+                if cached and completo:
                     _auditoria_docs_cache.set(cache_key, cached)
                 elif match["total_documentos"] == 0:
                     # A genuinely empty year (e.g. 2026, not yet populated)
@@ -581,15 +620,17 @@ async def get_auditoria_documentos(anio: int, query: str = "") -> dict[str, Any]
         "total_en_carpeta": len(cached),
         "source": "IESS — Informes de Auditoría, iess.gob.ec",
         "url_fuente": _aud_year_folder_url(match["folder_id"]),
+        **_aviso_sin_enlace(documentos),
         "documentos": documentos,
     }
 
 
-async def _resolve_auditoria_anio(anio_info: dict[str, Any]) -> list[dict[str, Any]]:
+async def _resolve_auditoria_anio(anio_info: dict[str, Any]) -> tuple[list[dict[str, Any]], bool]:
+    """One year's documents, and whether every detail page could be read."""
     folder_id = anio_info["folder_id"]
     total = anio_info["total_documentos"]
     if total == 0:
-        return []
+        return [], True
 
     pages_needed = max(1, -(-total // 20))
     base_url = _aud_year_folder_url(folder_id)
@@ -622,10 +663,10 @@ async def _resolve_auditoria_anio(anio_info: dict[str, Any]) -> list[dict[str, A
                 }
 
         documentos = list(seen.values())
-        await _resolve_detail_links(
+        completo = await _resolve_detail_links(
             documentos,
             lambda e: _aud_year_detail_url(folder_id, e["id"]),
             session,
         )
 
-    return documentos
+    return documentos, completo

@@ -439,3 +439,10 @@ def test_the_tool_is_registered_and_can_be_hidden_by_name(monkeypatch):
     assert "get_clima_nasa_power" not in _registered(
         monkeypatch, ECUADOR_MCP_HIDE_TOOLS="get_clima_nasa_power"
     )
+
+
+async def test_a_point_outside_ecuador_is_refused_before_calling_the_api():
+    with pytest.raises(ValueError, match="fuera de Ecuador.*intercambiadas"):
+        await nasa_power_client.get_clima(-78.5, -0.2)
+    with pytest.raises(ValueError, match="fuera de Ecuador"):
+        await nasa_power_client.get_clima(40.4, -3.7)
