@@ -16,7 +16,9 @@ Notas del 2026-12-23. Son anteriores a [pasadas-55.md](pasadas-55.md) y corrigen
 
 ### EPMMOP
 
-- `epmmop.quito.gob.ec` responde desde una conexión en Ecuador.
+- `epmmop.quito.gob.ec` responde desde una conexión en Ecuador y, desde el 2026-12-25,
+  también a Render (Oregon). La VM de Bogotá agota el tiempo de conexión, así que
+  reenvía esas consultas a Render ([MULTI_ORIGIN.md](../MULTI_ORIGIN.md)).
 - Hasta abril de 2025 los archivos están en tablas HTML (`/transparencia-2024/`,
   `/lotaip-abril-2025/`). Desde mayo de 2025 hay una página por mes y tema, y la lista
   sale de `POST /wp-json/filebird/v1/get-attachments` con la petición que la página

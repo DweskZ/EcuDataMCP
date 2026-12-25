@@ -548,3 +548,76 @@ async def test_a_local_connection_failure_moves_on_to_the_peer(monkeypatch):
     assert result.content[0].text.startswith("del par")
     with pytest.raises(ToolError, match="no existe"):
         await routing.route("search_auditores", {}, not_found, call_peer=call_peer)
+
+
+# -- routes by parameter value ----------------------------------------------
+
+
+def _search_archivos_server(calls):
+    mcp = MCPServer("test")
+
+    async def search_archivos(fuente: str, query: str = "") -> CallToolResult:
+        calls.append(fuente)
+        return _result("local")
+
+    mcp.tool()(search_archivos)
+    return mcp
+
+
+def _record_peer_calls(monkeypatch):
+    sent = []
+
+    async def call_peer(url, tool, arguments):
+        sent.append((url, tool, arguments))
+        return _result("from render")
+
+    monkeypatch.setattr(routing, "_call_peer", call_peer)
+    return sent
+
+
+def test_every_value_route_names_a_known_origin_and_no_routed_tool():
+    for tool, (_, values) in routing.VALUE_ROUTES.items():
+        assert tool not in routing.ROUTES
+        assert {o for origins in values.values() for o in origins} <= {"oracle", "render"}
+
+
+async def test_only_the_routed_value_goes_to_the_peer(monkeypatch):
+    _route_as(monkeypatch, "oracle")
+    local, sent = [], _record_peer_calls(monkeypatch)
+    mcp = _search_archivos_server(local)
+    assert routing.install_forwarders(mcp) == ["search_archivos"]
+    assert routing.remote_values() == ["search_archivos(fuente=epmmop)"]
+
+    epmmop = await mcp.call_tool("search_archivos", {"fuente": "epmmop", "query": "planes"})
+    mef = await mcp.call_tool("search_archivos", {"fuente": "mef"})
+
+    assert epmmop.content[0].text == "from render"
+    assert mef.content[0].text == "local"
+    assert local == ["mef"]
+    assert sent == [
+        (
+            "https://render.example/mcp",
+            "search_archivos",
+            {"fuente": "epmmop", "query": "planes"},
+        )
+    ]
+
+
+def test_the_origin_that_reaches_the_value_installs_nothing(monkeypatch):
+    _route_as(monkeypatch, "render")
+    assert routing.remote_values() == []
+    assert routing.install_forwarders(_search_archivos_server([])) == []
+
+
+async def test_a_forwarded_value_is_never_sent_on(monkeypatch):
+    _route_as(monkeypatch, "oracle")
+    local, sent = [], _record_peer_calls(monkeypatch)
+    mcp = _search_archivos_server(local)
+    routing.install_forwarders(mcp)
+    token = routing._forwarded_request.set(True)
+    try:
+        with pytest.raises(ToolError, match="no se reenvía otra vez"):
+            await mcp.call_tool("search_archivos", {"fuente": "epmmop"})
+    finally:
+        routing._forwarded_request.reset(token)
+    assert sent == local == []

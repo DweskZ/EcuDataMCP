@@ -691,7 +691,7 @@
           {
             "name": "EPMMOP monthly transparency files",
             "tag": "EPMMOP",
-            "description": "Budget execution, procurement, targets, plans, agreements, audits and credit since 2011, as CSV since September 2023; answers only from Ecuador; tool search_archivos with fuente=\"epmmop\"",
+            "description": "Budget execution, procurement, targets, plans, agreements, audits and credit since 2011, as CSV since September 2023; does not answer some networks outside Ecuador; tool search_archivos with fuente=\"epmmop\"",
             "coverage": "epmmop.quito.gob.ec",
             "url": "https://epmmop.quito.gob.ec/",
             "status": "live"

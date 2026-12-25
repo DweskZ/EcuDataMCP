@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **EPMMOP from the hosted Bogotá copy** (2026-12-25): it cannot open that site, so it now
+  forwards `search_archivos(fuente="epmmop")` to Render, which can. Other sources still run
+  where they are called. `/health` lists these in `forwarded_values`.
 - **Company totals** (2026-12-25): `search_ranking(agrupar=...)` gives the sum, median and
   company counts of a metric by year, CIIU, province or size. Supercías' file has 0 in 90-99%
   of the 2010 and 2011 amounts and of the 2014 profits and total income: `search_ranking` and
@@ -110,7 +113,8 @@
   monthly transparency files of Quito's mobility and public-works company since 2011:
   budget execution, procurement, targets, plans, agreements, audits and credit, as CSV
   since September 2023. Files about staff and citizens' requests are left out. The
-  EPMMOP site answers only from Ecuador, so its host joins the geo-proxy defaults.
+  EPMMOP site does not answer some networks outside Ecuador, so its host joins the
+  geo-proxy defaults.
 
 - **IESS active affiliates by month in `query_sut_indicador(fuente="iess")`**
   (2026-12-23, #214). The IESS's two public Power BI dashboards are now queryable:
