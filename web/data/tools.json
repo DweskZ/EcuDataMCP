@@ -1391,31 +1391,13 @@
             "description": "Último año de boletín a buscar (implica historico)."
           },
           {
-            "name": "guardar_catalogo",
-            "type": "bool",
-            "default": "False",
-            "description": "Guarda el catálogo completo en IEM_CATALOG_DIR."
-          },
-          {
-            "name": "hash_archivos",
-            "type": "bool",
-            "default": "False",
-            "description": "Descarga cada XLSX descubierto e informa su SHA-256 (auditoría de operador; lento)."
-          },
-          {
-            "name": "max_hash_archivos",
-            "type": "int",
-            "default": "5000",
-            "description": "Tope de archivos a los que se calcula el hash cuando hash_archivos está activo."
-          },
-          {
             "name": "format",
             "type": "Literal['text', 'json']",
             "default": "'text'",
             "description": "Formato de salida: `text` (default) o `json`."
           }
         ],
-        "long_description": "Busca tablas individuales de Excel en el último boletín IEM del BCE. Úsalo para tablas detalladas del BCE que no están disponibles fácilmente vía search_indicadores_bce/BCEData: comercio por país, deuda, finanzas públicas por nivel de gobierno, petróleo, desagregaciones del PIB, y más. Lista las tablas del boletín mensual vigente; usa get_bce_iem_table con un table_id devuelto para inspeccionar un archivo XLSX oficial. Usa historico=true (o indica desde_anio/hasta_anio) para buscar en todas las páginas de boletines mensuales que coincidan; esto es más lento en la primera llamada porque hay que leer las páginas del archivo histórico. Usa guardar_catalogo=true para persistir el catálogo completo armado por esta búsqueda en IEM_CATALOG_DIR (o data/iem_catalog_snapshots por defecto). La paginación sigue acotando la respuesta del MCP. Usa hash_archivos=true para una auditoría SHA-256 tipo operador de los archivos XLSX descubiertos. Esto descarga los archivos completos, así que es deliberadamente opt-in y está acotado por max_hash_archivos."
+        "long_description": "Busca tablas individuales de Excel en el último boletín IEM del BCE. Úsalo para tablas detalladas del BCE que no están disponibles fácilmente vía search_indicadores_bce/BCEData: comercio por país, deuda, finanzas públicas por nivel de gobierno, petróleo, desagregaciones del PIB, y más. Lista las tablas del boletín mensual vigente; usa get_bce_iem_table con un table_id devuelto para inspeccionar un archivo XLSX oficial. Usa historico=true (o indica desde_anio/hasta_anio) para buscar en todas las páginas de boletines mensuales que coincidan; esto es más lento en la primera llamada porque hay que leer las páginas del archivo histórico. Cada llamada lee como máximo los 120 boletines más recientes del rango (60 sin años)."
       },
       {
         "name": "search_bce_calendario",

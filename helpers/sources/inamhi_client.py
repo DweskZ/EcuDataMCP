@@ -38,7 +38,7 @@ Confirmed live (2026-09-02):
   exposed via WFS is a polygon-aggregated product (zonal anomaly/
   climate-normal statistics, watershed/administrative boundaries) -- useful
   for spatial analysis, not a substitute for a raw station time series. If
-  INAMHI adds a stations layer later, `search_inamhi_capas` surfaces it via
+  INAMHI adds a stations layer later, `search_capas_geo` surfaces it via
   name/title match without any code change here.
 - TLS: plain httpx (via helpers.csv_reader.download_bytes) verifies cleanly
   against this host with certifi's default CA bundle -- confirmed live, no
@@ -224,7 +224,7 @@ async def get_layer_features(
     if entry is None:
         raise ValueError(
             f"Capa '{layer_name}' no encontrada en el catálogo de INAMHI. "
-            "Usa search_inamhi_capas para ver los nombres disponibles."
+            "Usa search_capas_geo(fuente='inamhi') para ver los nombres disponibles."
         )
     if not entry["wfs_disponible"]:
         raise ValueError(

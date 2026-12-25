@@ -325,3 +325,17 @@ async def test_listing_pages_are_consecutive(
     assert seen == [str(i) for i in range(api_size + 5)]
     assert page == -(-(api_size + 5) // size)
     assert "pide page=2" in (await fn()).content[0].text
+
+
+async def test_find_regulaciones_matches_at_the_start_of_a_word(httpx_mock):
+    httpx_mock.add_response(
+        url="https://www.gob.ec/api/v1/regulaciones?page=0",
+        json=[
+            {"regulacion_id": "1", "regulacion": "ESTRUCTURA TARIFARIA"},
+            {"regulacion_id": "2", "regulacion": "Reglamento del RUC"},
+        ],
+    )
+
+    busqueda = await gobec_client.find_regulaciones("RUC", max_pages=1)
+
+    assert [r["regulacion_id"] for r in busqueda["resultados"]] == ["2"]

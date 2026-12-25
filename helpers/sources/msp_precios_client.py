@@ -76,7 +76,10 @@ async def _fetch_fresh() -> list[dict[str, Any]]:
                 {"search": search, "per_page": 100, "page": page, "_fields": "date,source_url"}
             )
             raw, truncated = await download_bytes(
-                f"{_MEDIA_URL}?{query}", raise_for_status=frozenset({400})
+                # WordPress answers 400 past the last page; on page 1 it is an
+                # API error, not a series without releases.
+                f"{_MEDIA_URL}?{query}",
+                raise_for_status=frozenset({400}) if page > 1 else True,
             )
             if truncated:
                 raise ValueError("La API de medios de salud.gob.ec superó el límite de descarga.")
