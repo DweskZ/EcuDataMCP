@@ -82,6 +82,7 @@ debe listar solo lo que ningún origen alcanza.
 | `search_anda`, `get_anda_survey_info`, `get_anda_materiales`, `download_anda_microdata`, `get_estadistica_electrica` | `oracle` |
 | `get_sri_ruc_info`, `search_sri_ruc` | `render` |
 | `get_cenace_tablero`, `get_cenace_boletin` | `oracle`, `render` |
+| `search_archivos` solo con `fuente="epmmop"` | `render` |
 
 Cada copia reenvía siempre lo que su origen no puede servir (`oracle` reenvía 2
 herramientas a `render` y `render` reenvía 9 a `oracle`) y decide en cada
@@ -90,6 +91,11 @@ llamada las que pueden correr en ambas (los auditores y CENACE).
 La columna de orígenes es lo permitido, no lo medido. CENACE estaba solo en
 `render` porque la columna de Oracle de la encuesta seguía "pendiente", no
 porque se hubiera medido; la herramienta real corre desde la VM en 0,2 s.
+
+**Rutas por valor.** `VALUE_ROUTES` reenvía un solo valor de un parámetro y deja los
+demás en la copia que recibió la llamada. Hoy tiene uno: el sitio de la EPMMOP
+responde a Render (cuatro consultas, de 1 a 7 s) y no abre la conexión desde la VM de
+Bogotá (2026-12-25). `forwarded_values`, en `GET /health`, los lista.
 
 `GET /health` incluye `route_orders`: dónde se probó cada herramienta en su
 última llamada, el mejor origen primero.
@@ -165,7 +171,8 @@ herramienta sin fuente medida (`get_estadistica_electrica`) sigue el orden de
 
 ## Límites
 
-- **Parámetros, no herramientas.** La ruta es por herramienta. Una herramienta
+- **Parámetros, no herramientas.** Salvo los valores de `VALUE_ROUTES`, la ruta es
+  por herramienta. Una herramienta
   que lee fuentes de varios hosts según su argumento (`aggregate_csv`,
   `download_resource`, `search_archivos`, `get_archivo_seccion`) corre en la
   copia que se llamó: con un archivo del SRI funciona en `render`, con uno de
