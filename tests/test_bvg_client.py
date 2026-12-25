@@ -198,6 +198,13 @@ async def test_app_shell_falls_back_to_known_paths_that_answer(httpx_mock):
         total=255894,
         last_modified="Tue, 15 Dec 2026 20:00:00 GMT",
     )
+    for name in ("BVG_Obligaciones", "BVG_PapelComercial", "BVG_Cetes"):
+        _mock_probe(
+            httpx_mock,
+            f"{client._BASE}/boletines/historicos/{name}.xlsx",
+            total=561120,
+            last_modified="Tue, 22 Dec 2026 16:40:43 GMT",
+        )
     for name in ("BVG_NotasDeCredito", "BVG_BonosDelEstado"):
         httpx_mock.add_response(
             url=f"{client._BASE}/boletines/historicos/{name}.xlsx", status_code=404
@@ -205,11 +212,18 @@ async def test_app_shell_falls_back_to_known_paths_that_answer(httpx_mock):
 
     result = await client.get_seccion_archivos("historicos")
 
-    assert [a["titulo"] for a in result["archivos"]] == ["Acciones", "Titularizaciones"]
-    assert result["total"] == 2
+    assert [a["titulo"] for a in result["archivos"]] == [
+        "Acciones",
+        "Obligaciones",
+        "Papel Comercial",
+        "Titularizaciones",
+        "Cetes",
+    ]
+    assert result["total"] == 5
     assert result["archivos"][0]["url"] == _ACCIONES
     assert result["archivos"][0]["tamano_bytes"] == 1433675
     assert "ya no enlaza" in result["descripcion"]
+    assert "No respondieron: Notas de Crédito, Bonos del Estado." in result["descripcion"]
 
 
 @pytest.mark.asyncio

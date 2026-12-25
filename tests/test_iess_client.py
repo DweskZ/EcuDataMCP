@@ -425,3 +425,90 @@ async def test_auditoria_anios_index_paginates_at_exactly_20_folders(httpx_mock)
 
     assert result["total_anios"] == 21
     assert 2027 in {a["anio"] for a in result["anios"]}
+
+
+# --- Years next to underscores, and partial failures ---------------------
+
+
+def test_years_in_reads_years_joined_with_underscores():
+    # Real titles: four of the 26 bulletins had no year with a \b pattern.
+    assert iess_client._years_in("07_BOLETIN_ESTADISTICO_28_2023") == [2023]
+    assert iess_client._years_in("11_BOLETIN_ESTADISTICO_24_2018 2019") == [2018, 2019]
+    assert iess_client._years_in("documento 120235") == []
+
+
+@pytest.mark.asyncio
+async def test_boletin_is_found_by_its_underscored_year(monkeypatch):
+    async def fake():
+        titulo = "07_BOLETIN_ESTADISTICO_28_2023"
+        return [{"titulo": titulo, "anios": iess_client._years_in(titulo), "url": "x"}]
+
+    monkeypatch.setattr(iess_client, "_fetch_boletines", fake)
+
+    assert (await iess_client.list_boletines(anio=2023))["total"] == 1
+
+
+@pytest.mark.asyncio
+async def test_actuariales_year_that_failed_is_named_and_not_cached(httpx_mock):
+    for _ in range(3):
+        httpx_mock.add_response(url=iess_client._ACT_INDEX_URL, html=_ACT_INDEX_HTML)
+        httpx_mock.add_response(url=_ACT_2010_URL, html=_ACT_2010_HTML)
+    for _ in range(2):
+        httpx_mock.add_response(url=_ACT_2018_URL, status_code=404)
+    httpx_mock.add_response(url=_ACT_2018_URL, html=_ACT_2018_HTML)
+
+    parcial = await iess_client.list_estudios_actuariales()
+    assert parcial["anios_disponibles"] == [2010]
+    assert parcial["anios_no_leidos"] == [2018]
+    assert "2018" in parcial["aviso"]
+    with pytest.raises(ValueError, match="no se pudo leer su página"):
+        await iess_client.list_estudios_actuariales(anio=2018)
+
+    completo = await iess_client.list_estudios_actuariales(anio=2018)
+    assert completo["total"] == 2 and "aviso" not in completo
+
+
+@pytest.mark.asyncio
+async def test_audit_link_that_failed_is_flagged_and_not_cached(httpx_mock):
+    from mcp.server.mcpserver import MCPServer
+
+    from tools.get_iess_archivos import register_get_iess_archivos_tool
+
+    detail_url = iess_client._aud_year_detail_url("25751514", "140340")
+    httpx_mock.add_response(url=iess_client._AUD_LIST_URL, html=_AUD_INDEX_HTML)
+    for _ in range(2):
+        httpx_mock.add_response(
+            url=iess_client._aud_year_folder_url("25751514"), html=_AUD_2024_HTML
+        )
+    httpx_mock.add_response(url=detail_url, status_code=404)
+    httpx_mock.add_response(url=detail_url, html=_AUD_2024_DOC_DETAIL_HTML)
+    server = MCPServer("test")
+    register_get_iess_archivos_tool(server)
+    args = {"coleccion": "informes_auditoria", "anio": 2024}
+
+    fallido = await server.call_tool("get_iess_archivos", args)
+    assert "Aviso: No se pudo obtener el enlace de 1 documento(s)" in fallido.content[0].text
+
+    recuperado = await server.call_tool("get_iess_archivos", args)
+    assert recuperado.structured_content["documentos"][0]["url"]
+    assert "aviso" not in recuperado.structured_content
+
+
+@pytest.mark.asyncio
+async def test_boletin_link_that_failed_is_not_cached(httpx_mock):
+    index = _BOL_PAGE1_HTML.replace("de 21 resultados", "de 2 resultados")
+    for _ in range(2):
+        httpx_mock.add_response(url=iess_client._BOL_LIST_URL, html=index)
+        httpx_mock.add_response(
+            url=iess_client._bol_detail_url("171705"),
+            html=_bol_detail_html("https://www.iess.gob.ec/documents/10162/8421754/a.pdf"),
+        )
+    httpx_mock.add_response(url=iess_client._bol_detail_url("151612"), status_code=404)
+    httpx_mock.add_response(
+        url=iess_client._bol_detail_url("151612"),
+        html=_bol_detail_html("https://www.iess.gob.ec/documents/10162/8421754/b.pdf"),
+    )
+
+    assert "1 documento(s)" in (await iess_client.list_boletines())["aviso"]
+    recuperado = await iess_client.list_boletines()
+    assert "aviso" not in recuperado and all(b["url"] for b in recuperado["boletines"])

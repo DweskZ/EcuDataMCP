@@ -160,37 +160,37 @@ async def _listsub(parent: str, nonce: str) -> str | None:
 
 async def _crawl(
     parent: str, nonce: str, grupo: str | None, depth: int
-) -> tuple[list[dict[str, Any]], bool] | None:
-    """Files under one category and whether every sub-call succeeded.
+) -> tuple[list[dict[str, Any]], list[str]] | None:
+    """Files under one category and the names of the sub-categories that failed.
 
     None means the nonce was rejected. A sub-category whose call fails is
-    logged and skipped (the rest still come back) and the result is marked
-    incomplete so the caller does not cache it.
+    logged and skipped (the rest still come back) and named in the second
+    element, so the caller can say so and not cache the result.
     """
     html = await _listsub(parent, nonce)
     if html is None:
         return None
     archivos = [{**a, "grupo": grupo} for a in _parse_files(html)]
     if depth >= _MAX_DEPTH:
-        return archivos, True
+        return archivos, []
     subs = _parse_handles(html)
     results = await asyncio.gather(
         *(_crawl(s["id"], nonce, s["nombre"], depth + 1) for s in subs),
         return_exceptions=True,
     )
-    complete = True
+    fallidas: list[str] = []
     for sub, sub_result in zip(subs, results, strict=True):
         if isinstance(sub_result, asyncio.CancelledError):
             raise sub_result
         if isinstance(sub_result, BaseException):
             logger.warning("CNE: falló la categoría %s: %s", sub["nombre"], sub_result)
-            complete = False
+            fallidas.append(sub["nombre"])
         elif sub_result is None:
             return None
         else:
             archivos.extend(sub_result[0])
-            complete = complete and sub_result[1]
-    return archivos, complete
+            fallidas.extend(sub_result[1])
+    return archivos, fallidas
 
 
 def _normalize(text: str) -> str:
@@ -230,6 +230,9 @@ async def get_proceso_archivos(seccion: str) -> dict[str, Any]:
         seccion: The process id from list_procesos() (e.g. "8325") or its
             name ("Elecciones Generales 2025"; accent/case-insensitive, a
             unique fragment is enough).
+
+    `parcial` is true when some category could not be read;
+    `categorias_fallidas` names them and `descripcion` says so in words.
     """
     index = await _load_index()
     proceso = _resolve(index["procesos"], seccion)
@@ -250,14 +253,22 @@ async def get_proceso_archivos(seccion: str) -> dict[str, Any]:
             crawled = await _crawl(proceso["id"], index["nonce"], None, 0)
         if crawled is None:
             raise ValueError("El CNE rechazó el token de la página (respuesta '-1').")
-        archivos, complete = crawled
-        result = {
+        archivos, fallidas = crawled
+        result: dict[str, Any] = {
             "id": proceso["id"],
             "nombre": proceso["nombre"],
             "url": _PAGE_URL,
+            "parcial": bool(fallidas),
+            "categorias_fallidas": fallidas,
             "archivos": archivos,
         }
+        if fallidas:
+            result["descripcion"] = (
+                "⚠ Listado PARCIAL: no se pudieron leer las categorías "
+                f"{', '.join(fallidas)}. Que no aparezcan no significa que el CNE no las "
+                "publique; reintenta más tarde."
+            )
         # A partial crawl (a failed sub-category) is likely transient: not cached.
-        if archivos and complete:
+        if archivos and not fallidas:
             _files_cache.set(proceso["id"], result)
         return result

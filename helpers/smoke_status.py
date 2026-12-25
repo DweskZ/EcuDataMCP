@@ -16,6 +16,8 @@ class SmokeAssessment:
 
 
 _DEGRADED_SOURCES = (
+    # A wait page instead of the listing (gremios_client._page), 2026-12-25.
+    ("fedexpor_wait_page", "fedexpor.com", "página de espera"),
     (
         # Seen 2026-12-12 from a GitHub runner, a home connection and the
         # Bogotá VM: every path under /server/rest/services (the folder
@@ -161,6 +163,13 @@ _DEGRADED_SOURCES = (
         "no se pudo conectar",
     ),
     (
+        # EPMMOP did not answer from Canada or the Bogotá VM (2026-11-30) and
+        # answers from a connection in Ecuador (2026-12-23).
+        "epmmop_geoblock",
+        "epmmop.quito.gob.ec",
+        "no se pudo conectar",
+    ),
+    (
         # Confirmed live 2026-09-18: search_anda 503'd on one run, then
         # 403'd on the next from a different network -- the same
         # GitHub-Actions-runner geo/bot block already seen on INEC's other
@@ -280,6 +289,7 @@ GEOBLOCKED_SOURCES = frozenset(
         "supercias_geoblock",
         "infomies_geoblock",
         "minedec_geoblock",
+        "epmmop_geoblock",
     }
 )
 
@@ -365,10 +375,11 @@ def assess_response(text: str, required: list[str], is_error: bool = False) -> S
         if source:
             return SmokeAssessment("degraded", text[:240], source)
         return SmokeAssessment("failed", text[:240])
-    if required and not any(token.casefold() in text.casefold() for token in required):
+    missing = [token for token in required if token.casefold() not in text.casefold()]
+    if missing:
         if source:
             return SmokeAssessment("degraded", "required fields unavailable", source)
-        return SmokeAssessment("failed", f"none of {required!r} found: {text[:240]}")
+        return SmokeAssessment("failed", f"{missing!r} not found: {text[:240]}")
     stripped = text.strip()
     if stripped.startswith(("Error:", "ERROR:")) or '"error"' in stripped[:300]:
         if source:

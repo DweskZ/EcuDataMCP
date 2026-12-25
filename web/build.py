@@ -553,7 +553,13 @@ def build_home(lang: str, source_themes: list[dict], tool_count: int) -> dict:
         "online_count": online,
         "source_count": len(flat),
         "tool_count": tool_count,
-        "answers": answers,
+        # An answer whose last refresh failed keeps its own, older date.
+        "answers": [
+            {**a, "extracted_label": format_long_date(a["extracted_at"], lang)}
+            if a.get("extracted_at")
+            else a
+            for a in answers
+        ],
         "extracted_label": format_long_date(answers_raw["extracted_at"], lang),
         "server_version": answers_raw["server_version"],
         "transcripts": transcripts,
@@ -594,7 +600,7 @@ DATOS_TEXT = {
         "hidraulica": "Hidráulica",
         "termica": "Térmica",
         "no_convencional": "Renovable no convencional",
-        "ayer": "Producción de ayer",
+        "ayer": "Último día publicado",
         "anio": "En lo que va del año",
         "mwh": "MWh",
         "gwh": "GWh",
@@ -618,7 +624,7 @@ DATOS_TEXT = {
         "hidraulica": "Hydro",
         "termica": "Thermal",
         "no_convencional": "Non-conventional renewable",
-        "ayer": "Yesterday's production",
+        "ayer": "Latest day published",
         "anio": "Year to date",
         "mwh": "MWh",
         "gwh": "GWh",
@@ -769,6 +775,11 @@ def build_quakes(item: dict, lang: str, geo: dict) -> dict:
         "events": sorted(events, key=lambda e: e["magnitude_raw"]),
         "top": strongest[:5],
         "count": len(events),
+        # Snapshots written before `total` existed only have the event list.
+        "total": item.get("total", len(events)),
+        "since": format_long_date(item["cobertura_desde"], lang)
+        if item.get("cobertura_desde")
+        else None,
         "off_map": sum(1 for e in events if not e["on_map"]),
         "call": item["llamada"],
         "url": item["url"],

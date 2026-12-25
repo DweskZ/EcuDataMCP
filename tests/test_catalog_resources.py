@@ -148,3 +148,30 @@ def test_buscar_inec_prompt_skips_anda_when_hidden(monkeypatch):
 
     assert "salta el paso 1" not in str(shown)
     assert "salta el paso 1" in str(hidden)
+
+
+def _prompt_texts(mcp: MCPServer) -> dict[str, str]:
+    return {
+        prompt.name: str(asyncio.run(mcp.get_prompt(prompt.name, {})))
+        for prompt in asyncio.run(mcp.list_prompts())
+    }
+
+
+def test_prompts_never_name_a_geoblocked_tool_where_it_is_hidden(monkeypatch):
+    monkeypatch.delenv("ECUADOR_MCP_GEO_PROXY", raising=False)
+    monkeypatch.setenv("ECUADOR_MCP_HIDE_GEOBLOCKED", "1")
+    mcp = MCPServer("test")
+    register_workflow_prompts(mcp)
+
+    for name, text in _prompt_texts(mcp).items():
+        assert not [tool for tool in GEOBLOCKED_TOOLS if tool in text], name
+
+
+def test_prompts_tell_to_skip_any_other_hidden_tool(monkeypatch):
+    monkeypatch.setenv("ECUADOR_MCP_HIDE_TOOLS", "list_sat_tsunami")
+    mcp = MCPServer("test")
+    register_workflow_prompts(mcp)
+    texts = _prompt_texts(mcp)
+
+    assert "no ofrece list_sat_tsunami: omite" in texts["monitorear_riesgos"]
+    assert "no ofrece" not in texts["explorar_datos"]

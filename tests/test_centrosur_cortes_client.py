@@ -104,7 +104,7 @@ async def test_fetch_archivos_filters_to_pdfs_only(httpx_mock):
     archivos = await client._fetch_archivos()
 
     # The PNG announcement graphics (both search terms return one) are excluded.
-    assert len(archivos) == 4
+    assert len(archivos) == 4 + len(client._ESTIAJE)
     assert all(a["formato"] == "PDF" for a in archivos)
     assert not any("cortes.png" in a["url"] for a in archivos)
     assert not any("Desconexion-definitiva" in a["url"] for a in archivos)
@@ -129,7 +129,7 @@ async def test_search_centrosur_cortes_filters_by_query_accent_insensitive(httpx
     result = await client.search_centrosur_cortes(query="septiembre")
 
     assert result["total"] == 1
-    assert result["total_en_archivo"] == 4
+    assert result["total_en_archivo"] == 4 + len(client._ESTIAJE)
     assert "23-al-29-septiembre" in result["archivos"][0]["titulo"]
 
 
@@ -139,7 +139,7 @@ async def test_search_centrosur_cortes_filters_by_anio(httpx_mock):
 
     result = await client.search_centrosur_cortes(query="2023")
 
-    assert result["total"] == 2
+    assert result["total"] == 2 + 13
     assert {a["anio"] for a in result["archivos"]} == {"2023"}
 
 
@@ -150,10 +150,36 @@ async def test_empty_archive_is_not_cached(httpx_mock):
     httpx_mock.add_response(url=_media_url("desconexion"), json=_DESCONEXION_MEDIA_JSON)
 
     first = await client._fetch_archivos()
-    assert first == []
+    assert len(first) == len(client._ESTIAJE)
 
     second = await client._fetch_archivos()
-    assert len(second) == 4
+    assert len(second) == 4 + len(client._ESTIAJE)
+
+
+async def test_estiaje_folder_is_listed_dated_and_accepted_by_the_parser(httpx_mock, monkeypatch):
+    httpx_mock.add_response(url=_media_url("Cortes"), json=_CORTES_MEDIA_JSON)
+    httpx_mock.add_response(url=_media_url("desconexion"), json=_DESCONEXION_MEDIA_JSON)
+
+    result = await client.search_centrosur_cortes(query="diciembre")
+    assert result["total"] == 9
+    assert result["archivos"][0]["fecha"] == "2023-12-18"
+    assert "octubre, noviembre ni diciembre de 2024" in result["nota"]
+
+    async def fake_load(url):
+        return {
+            "formato": "tabla",
+            "nota": None,
+            "paginas": 1,
+            "filas": [],
+            "filas_sin_horario": 0,
+        }
+
+    monkeypatch.setattr(client, "_load_horarios", fake_load)
+    url = result["archivos"][0]["url"]
+    assert "/CortesEstiaje/" in url
+    assert (await client.get_centrosur_cortes_horarios(url))["url"] == url
+    with pytest.raises(ValueError, match="wp-content"):
+        await client.get_centrosur_cortes_horarios(url.replace("CortesEstiaje", "Otra"))
 
 
 def test_parse_item_unescapes_wordpress_rendered_title():

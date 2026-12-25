@@ -54,6 +54,48 @@
             "status": "live"
           }
         ]
+      },
+      {
+        "name": "Municipio de Quito",
+        "sources": [
+          {
+            "id": "quito-arcgis",
+            "name": "Capas ArcGIS del Municipio de Quito",
+            "tag": "ArcGIS",
+            "description": "16 capas curadas, sin catastro ni datos personales; search_capas_geo y get_capa_geo_datos con fuente=\"quito\"",
+            "coverage": "geoquito.quito.gob.ec",
+            "url": "https://www.quito.gob.ec/",
+            "status": "live"
+          }
+        ]
+      },
+      {
+        "name": "Municipio de Ambato",
+        "sources": [
+          {
+            "id": "ambato-arcgis",
+            "name": "Capas ArcGIS del Municipio de Ambato",
+            "tag": "ArcGIS",
+            "description": "8 capas curadas, sin catastro ni datos personales; search_capas_geo y get_capa_geo_datos con fuente=\"ambato\"",
+            "coverage": "services9.arcgis.com",
+            "url": "https://services9.arcgis.com/KATPZHwySt7LDkzQ/arcgis/rest/services",
+            "status": "live"
+          }
+        ]
+      },
+      {
+        "name": "Municipio de Riobamba",
+        "sources": [
+          {
+            "id": "riobamba-arcgis",
+            "name": "Capas ArcGIS del Municipio de Riobamba",
+            "tag": "ArcGIS",
+            "description": "11 capas curadas, sin catastro ni datos personales; search_capas_geo y get_capa_geo_datos con fuente=\"riobamba\"",
+            "coverage": "services9.arcgis.com",
+            "url": "https://services9.arcgis.com/WR0heBS35BiLFAuA/arcgis/rest/services",
+            "status": "live"
+          }
+        ]
       }
     ],
     "color": "#334155"
@@ -631,6 +673,32 @@
         ]
       },
       {
+        "name": "Quito Cómo Vamos (sociedad civil)",
+        "sources": [
+          {
+            "name": "Encuesta de percepción e informes de calidad de vida",
+            "tag": "QCV",
+            "description": "Bases por persona de la encuesta de percepción 2020-2024, sus informes, los informes de calidad de vida desde 2020 y fichas por tema; tool search_archivos con fuente=\"quito_como_vamos\"",
+            "coverage": "quitocomovamos.org",
+            "url": "https://quitocomovamos.org/",
+            "status": "live"
+          }
+        ]
+      },
+      {
+        "name": "EPMMOP (movilidad y obras públicas de Quito)",
+        "sources": [
+          {
+            "name": "Transparencia mensual de la EPMMOP",
+            "tag": "EPMMOP",
+            "description": "Presupuesto y ejecución, contratación, metas, planes, convenios, auditorías y crédito desde 2011, en CSV desde septiembre de 2023; solo responde desde Ecuador; tool search_archivos con fuente=\"epmmop\"",
+            "coverage": "epmmop.quito.gob.ec",
+            "url": "https://epmmop.quito.gob.ec/",
+            "status": "live"
+          }
+        ]
+      },
+      {
         "name": "Municipio de Quito (Observatorio del Hábitat)",
         "sources": [
           {
@@ -740,7 +808,7 @@
             "id": "eeasa-cortes",
             "name": "EEASA",
             "tag": "Energía",
-            "description": "Trabajos programados de los próximos días en Tungurahua y Pastaza, sin archivo histórico; search_cortes con distribuidora=\"eeasa\"",
+            "description": "Trabajos programados de los próximos días en Tungurahua y Pastaza, y 21 PDFs de cortes de 2024; search_cortes con distribuidora=\"eeasa\"",
             "coverage": "eeasa.com.ec",
             "url": "https://www.eeasa.com.ec/trabajos-programados/",
             "status": "live"

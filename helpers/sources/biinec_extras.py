@@ -1,12 +1,14 @@
-"""Curated pointer to BIINEC's handful of genuinely exclusive registries.
+"""Curated pointer to three BIINEC environmental modules that are easy to miss.
 
 BIINEC (aplicaciones3.ecuadorencifras.gob.ec/BIINEC-war) mostly duplicates
 ANDA and ecuadorencifras.gob.ec/estadisticas/ behind a much costlier JSF
 session flow (multi-step ViewState postbacks, no static download URLs) — see
-RESEARCH.md § Ecuador en Cifras. Automating that flow isn't worth it for the
-handful of items it doesn't duplicate: this is a small, manually-verified
-list of those items instead, with directions to find them by hand. Anything
-not in this list should be searched on the site directly — this is
+RESEARCH.md § Ecuador en Cifras. This is a small, manually-verified list of
+modules missing from ANDA and from the topic menu. They were once believed to
+exist only in BIINEC, but INEC also publishes nearly every year as a post on
+Ecuador en Cifras, with databases: each entry names those posts (checked live
+2026-12-25) and, in `anios_solo_biinec`, the years no post was found for.
+Anything not in this list should be searched on the site directly — this is
 deliberately not a live scraper or a general BIINEC client.
 """
 
@@ -31,13 +33,10 @@ def list_extras() -> list[dict[str, Any]]:
 
 
 def search_extras(query: str = "") -> list[dict[str, Any]]:
-    """Accent-insensitive keyword match against the curated list's name/description."""
-    items = list_extras()
-    q = _strip_accents(query)
-    if not q:
-        return items
+    """Entries whose name/description contain every query word (accent-insensitive)."""
+    words = _strip_accents(query).split()
     return [
         item
-        for item in items
-        if q in _strip_accents(item["nombre"]) or q in _strip_accents(item["descripcion"])
+        for item in list_extras()
+        if all(w in _strip_accents(f"{item['nombre']} {item['descripcion']}") for w in words)
     ]

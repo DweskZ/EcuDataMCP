@@ -1,3 +1,4 @@
+import asyncio
 import json
 import logging
 from typing import Any, Literal
@@ -7,6 +8,7 @@ import httpx
 from helpers import env_config
 from helpers.acronyms import expand_acronyms
 from helpers.cache import categories_cache
+from helpers.geo_proxy import ensure_source_available
 from helpers.http_client import base_client
 from helpers.logging import MAIN_LOGGER_NAME
 from helpers.tls import should_retry_insecure
@@ -55,7 +57,7 @@ async def _fetch_json(
     url: str,
     params: dict[str, Any] | None = None,
     session: httpx.AsyncClient | None = None,
-) -> dict[str, Any]:
+) -> Any:
     own = session is None
     if own:
         session = base_client(url)
@@ -85,7 +87,15 @@ async def _fetch_json(
             logger.warning("CKAN request to %s got 403 Forbidden", url)
             raise RuntimeError(_forbidden_message(httpx.URL(url).host))
         resp.raise_for_status()
-        data = resp.json()
+        try:
+            data = resp.json()
+        except ValueError as exc:
+            # data.iadb.org answers some calls with an empty 202 HTML page
+            # (seen live 2026-12-25 on organization_list with all_fields).
+            raise RuntimeError(
+                f"{resp.request.url.host} respondió HTTP {resp.status_code} sin JSON: el portal "
+                "no entregó datos para esta consulta (no significa que no haya resultados)."
+            ) from exc
         if not data.get("success"):
             error = data.get("error", {})
             raise ValueError(f"CKAN API error: {error}")
@@ -134,11 +144,13 @@ _SOURCES = {
 
 def _resolve_source(source: str) -> tuple[str, str]:
     try:
-        return _SOURCES[source]
+        keys = _SOURCES[source]
     except KeyError:
         raise ValueError(
             f"source inválido: {source!r}. Usa 'nacional', 'cuenca', 'latacunga' o 'iadb'."
         ) from None
+    ensure_source_available("ckan", source, "source='cuenca', 'latacunga' o 'iadb'")
+    return keys
 
 
 _LOCALE_KEYS = ("es", "en", "fr", "pt_BR", "pt")
@@ -204,8 +216,12 @@ async def search_datasets(
     source: str = "nacional",
     session: httpx.AsyncClient | None = None,
 ) -> dict[str, Any]:
+    url = _ckan_url("package_search", source)
+    # The expansions are names of Ecuadorian institutions: noise on the BID's
+    # regional portal.
+    expanded = query if source == "iadb" else expand_acronyms(query)
     params: dict[str, Any] = {
-        "q": expand_acronyms(query),
+        "q": expanded,
         "rows": min(rows, 100),
         "start": start,
     }
@@ -213,7 +229,15 @@ async def search_datasets(
         params["fq"] = f"groups:{_solr_quote(category)}"
     if sort:
         params["sort"] = sort
-    return await _fetch_json(_ckan_url("package_search", source), params=params, session=session)
+    if expanded == query:
+        return await _fetch_json(url, params=params, session=session)
+    # The count does not depend on `start`, so every page of one search makes
+    # the same choice.
+    con_siglas, literal = await asyncio.gather(
+        _fetch_json(url, params=params, session=session),
+        _fetch_json(url, params={**params, "q": query}, session=session),
+    )
+    return literal if literal.get("count", 0) > con_siglas.get("count", 0) else con_siglas
 
 
 async def search_datasets_by_filter(

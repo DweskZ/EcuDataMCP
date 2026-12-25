@@ -58,7 +58,8 @@ def register_download_anda_microdata_tool(mcp: MCPServer) -> None:
         `registro` (ANDA login needed), `solicitud` (request to INEC) or
         `ninguno`. A study can be flagged "direct" by the catalog and still have
         no attached file; `total_archivos: 0` with `enlace_externo` means the
-        data is elsewhere, follow `siguiente_paso`.
+        data is elsewhere, follow `siguiente_paso`. `terminos_uso` states the
+        conditions accepted; pass them on to whoever will use the data.
 
         Returns URLs, not file contents — ANDA files are typically multi-MB ZIPs
         (SPSS .sav inside), too large to embed in a tool result.
@@ -102,6 +103,7 @@ def register_download_anda_microdata_tool(mcp: MCPServer) -> None:
             "archivos": files,
             "total_enlaces_externos": len(links),
             "enlaces_externos": links,
+            "terminos_uso": anda_client.TERMS_OF_USE,
         }
         if access.get("nota"):
             payload["motivo"] = access["nota"]
@@ -118,10 +120,7 @@ def register_download_anda_microdata_tool(mcp: MCPServer) -> None:
                 )
             parts = [
                 f"Microdatos de: {data['titulo']} (tipo_acceso: {tipo})",
-                (
-                    "Uso sujeto a los términos de ANDA (fines estadísticos/investigación, "
-                    "no reidentificar encuestados, citar la fuente — ver get_anda_survey_info)."
-                ),
+                f"{data['terminos_uso']} Texto completo: get_anda_survey_info.",
                 "",
             ]
             if data.get("motivo"):

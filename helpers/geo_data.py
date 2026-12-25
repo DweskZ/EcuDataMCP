@@ -20,6 +20,18 @@ _CENTROIDES_PATH = _DATA_DIR / "cantones_centroides.json"
 # parroquias_urbanas.json was built from.
 CLASIFICADOR_ANIO = 2026
 
+# `poblacion` is the TOTPOP field of the ArcGIS layer scripts/fetch_cantones.py
+# reads. The layer's own description says it is total population "hasta el año
+# 2021" joined from ArcGIS Living Atlas (Esri), over canton limits of 2012, so
+# it is not an INEC census count. Sevilla Don Bosco is not in that layer.
+POBLACION_NOTA = (
+    "`poblacion` no es un censo del INEC: es la población total hasta 2021 de ArcGIS Living "
+    "Atlas (Esri), tomada de la capa Cantones_del_Ecuador, con límites cantonales de 2012 "
+    "(Morona aún incluye Sevilla Don Bosco). La cifra de Sevilla Don Bosco (1413) no viene de "
+    "esa capa y su año y fuente se desconocen. Para cifras oficiales usa el censo del INEC."
+)
+_SIN_FUENTE_POBLACION = "1413"
+
 
 @lru_cache(maxsize=1)
 def list_provincias() -> list[dict[str, Any]]:
@@ -93,13 +105,29 @@ def _matches_filter(value: str, nombre: str, codigo: str) -> bool:
     return value in _strip(f"{nombre} {codigo}")
 
 
-def find_provincias(query: str = "", region: str = "") -> list[dict[str, Any]]:
+def poblacion_etiqueta(codigo: str) -> str:
+    """What a canton's `poblacion` is, short enough to sit next to the number."""
+    return "año y fuente desconocidos" if codigo == _SIN_FUENTE_POBLACION else "Esri, hasta 2021"
+
+
+def find_provincias(
+    query: str = "", region: str = "", provincia: str = "", canton: str = ""
+) -> list[dict[str, Any]]:
+    """Provinces by name, code or capital; `canton` keeps those that have such a canton."""
     items = list_provincias()
     q = _strip(query)
+    pr = _strip(provincia)
+    con_canton = (
+        {c["provincia_codigo"] for c in find_cantones(canton=canton)} if _strip(canton) else None
+    )
     r = _strip(region)
     out: list[dict[str, Any]] = []
     for p in items:
         if r and r not in _strip(p.get("region", "")):
+            continue
+        if pr and not _matches_filter(pr, p.get("nombre", ""), p.get("codigo", "")):
+            continue
+        if con_canton is not None and p.get("codigo") not in con_canton:
             continue
         if not q:
             out.append(p)
@@ -118,9 +146,11 @@ def find_cantones(
     query: str = "",
     provincia: str = "",
     region: str = "",
+    canton: str = "",
 ) -> list[dict[str, Any]]:
     items = list_cantones()
     q = _strip(query)
+    cn = _strip(canton)
     p = _strip(provincia)
     r = _strip(region)
     out: list[dict[str, Any]] = []
@@ -128,6 +158,8 @@ def find_cantones(
         if r and r not in _strip(c.get("region", "")):
             continue
         if p and not _matches_filter(p, c.get("provincia", ""), c.get("provincia_codigo", "")):
+            continue
+        if cn and not _matches_filter(cn, c.get("nombre", ""), c.get("codigo", "")):
             continue
         if not q:
             out.append(c)

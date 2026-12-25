@@ -88,8 +88,7 @@ async def test_search_eeq_cortes_filters_accent_insensitive(httpx_mock):
 
     result = await client.search_eeq_cortes(query="sabado")
 
-    assert result["total"] == 1
-    assert result["archivos"][0]["slug"] == "mf-09-10-nov"
+    assert {a["slug"] for a in result["archivos"]} == {"mf-09-10-nov", "20-abril"}
 
 
 async def test_search_eeq_cortes_filters_by_year(httpx_mock):
@@ -97,7 +96,8 @@ async def test_search_eeq_cortes_filters_by_year(httpx_mock):
 
     result = await client.search_eeq_cortes(query="2023")
 
-    assert result["total"] == 3
+    assert result["total"] == 7
+    assert "4 de noviembre y 2 al 4 de diciembre de 2024" in result["nota"]
     assert all(a["fecha"].startswith("2023") for a in result["archivos"])
 
 

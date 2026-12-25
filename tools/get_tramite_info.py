@@ -30,7 +30,13 @@ def register_get_tramite_info_tool(mcp: MCPServer) -> None:
         Get detailed information about a specific government procedure (trámite).
 
         Returns the procedure name, description, requirements, beneficiaries,
-        cost, and the institution responsible. Get the tramite_id from search_tramites.
+        cost, validity, opening hours, contact and the institution responsible.
+        Get the tramite_id from search_tramites.
+
+        `costo` is gob.ec's yes/no flag and `costo_detalle` its text with the
+        amounts; the two sometimes disagree in the source. `tiempo_atencion` is
+        the number gob.ec stores, which declares no unit: do not report it as
+        minutes, hours or days.
 
         Args:
             tramite_id: The procedure ID (e.g. "18009")
@@ -48,10 +54,12 @@ def register_get_tramite_info_tool(mcp: MCPServer) -> None:
         if not t:
             raise ToolError(f"No se encontró el trámite con ID '{tramite_id}'.")
 
+        regulaciones_error = None
         try:
             regs = await gobec_client.get_tramite_regulaciones(tramite_id)
-        except Exception:
+        except Exception as e:
             regs = []
+            regulaciones_error = str(e) or type(e).__name__
 
         payload = {
             "tramite_id": t.get("tramite_id", tramite_id),
@@ -62,18 +70,27 @@ def register_get_tramite_info_tool(mcp: MCPServer) -> None:
             "descripcion": _clean_html(t.get("descripcion", "")),
             "beneficiarios": _clean_html(t.get("beneficiarios", "")),
             "requisitos_obligatorios": _clean_html(t.get("requisitos_obligatorios", "")),
-            "requisitos_opcionales": _clean_html(t.get("requisitos_opcionales", "")),
+            "requisitos_especiales": _clean_html(t.get("requisitos_especiales", "")),
             "procedimiento": _clean_html(t.get("procedimiento", "")),
             "costo": _clean_html(t.get("costo", "")),
-            "tiempo_estimado": _clean_html(t.get("tiempo_estimado", t.get("tiempo", ""))),
-            "canales_atencion": _clean_html(t.get("canales_atencion", "")),
+            "costo_detalle": _clean_html(t.get("costo_detalle", "")),
+            "vigencia": _clean_html(t.get("vigencia", "")),
+            "vigencia_detalle": _clean_html(t.get("vigencia_detalle", "")),
+            "tiempo_atencion": t.get("tiempo_atencion") or None,
+            "horario": _clean_html(t.get("horario", "")),
+            "tramite_enlinea_url": t.get("tramite_enlinea_url") or None,
+            "contacto": {
+                "nombre": t.get("contacto_nombre") or None,
+                "telefono": t.get("contacto_telefono") or None,
+                "correo": t.get("contacto_correo") or None,
+            },
+            "total_regulaciones": len(regs),
+            "regulaciones_error": regulaciones_error,
             "regulaciones": [
                 {
                     "regulacion_id": r.get("regulacion_id"),
-                    "regulacion": _clean_html(r.get("regulacion") or r.get("nombre") or "").strip(
-                        '"'
-                    ),
-                    "registro_oficial_numero": r.get("registro_oficial_numero"),
+                    "regulacion": _clean_html(r.get("regulacion_nombre") or "").strip('"'),
+                    "articulo": _clean_html(r.get("articulo") or "") or None,
                 }
                 for r in regs[:8]
             ],
@@ -92,11 +109,14 @@ def register_get_tramite_info_tool(mcp: MCPServer) -> None:
                 ("Descripción", "descripcion"),
                 ("Beneficiarios", "beneficiarios"),
                 ("Requisitos obligatorios", "requisitos_obligatorios"),
-                ("Requisitos opcionales", "requisitos_opcionales"),
+                ("Requisitos especiales", "requisitos_especiales"),
                 ("Procedimiento", "procedimiento"),
-                ("Costo", "costo"),
-                ("Tiempo estimado", "tiempo_estimado"),
-                ("Canales de atención", "canales_atencion"),
+                ("Tiene costo", "costo"),
+                ("Detalle del costo", "costo_detalle"),
+                ("Tiene vigencia", "vigencia"),
+                ("Detalle de la vigencia", "vigencia_detalle"),
+                ("Horario de atención", "horario"),
+                ("Trámite en línea", "tramite_enlinea_url"),
             ):
                 val = data.get(key) or ""
                 if val:
@@ -104,17 +124,34 @@ def register_get_tramite_info_tool(mcp: MCPServer) -> None:
                     parts.append(
                         f"{label}:\n{val}" if "\n" in val or len(val) > 80 else f"{label}: {val}"
                     )
+            if data["tiempo_atencion"]:
+                parts.append("")
+                parts.append(
+                    f"Tiempo de atención: {data['tiempo_atencion']} (gob.ec no declara la unidad)"
+                )
+            contacto = [v for v in data["contacto"].values() if v]
+            if contacto:
+                parts.append("")
+                parts.append(f"Contacto: {' · '.join(contacto)}")
+            if data["regulaciones_error"]:
+                parts.append("")
+                parts.append(
+                    f"No se pudieron leer las regulaciones relacionadas: "
+                    f"{data['regulaciones_error']}"
+                )
             regs_list = data.get("regulaciones") or []
             if regs_list:
                 parts.append("")
-                parts.append(f"Regulaciones relacionadas ({len(regs_list)}):")
+                parts.append(
+                    f"Regulaciones relacionadas ({len(regs_list)} de {data['total_regulaciones']}):"
+                )
                 for i, reg in enumerate(regs_list, 1):
                     parts.append(
                         f"{i}. {reg.get('regulacion') or 'Regulación'} "
                         f"(ID: {reg.get('regulacion_id', '?')})"
                     )
-                    if reg.get("registro_oficial_numero"):
-                        parts.append(f"   R.O.: {reg['registro_oficial_numero']}")
+                    if reg.get("articulo"):
+                        parts.append(f"   Artículo: {reg['articulo']}")
                 parts.append(
                     "Tip: Usa get_regulacion_info(regulacion_id='...') para el detalle/PDF."
                 )

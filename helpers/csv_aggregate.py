@@ -20,10 +20,11 @@ import csv
 import io
 import itertools
 import json
+import re
 import time
 from collections import defaultdict
-from collections.abc import Callable, Iterator
-from decimal import Decimal, InvalidOperation
+from collections.abc import Iterator
+from decimal import Decimal
 from typing import Any
 from urllib.parse import urlsplit
 
@@ -40,6 +41,9 @@ from helpers.text_utils import strip_accents
 
 MAX_BYTES = 30 * 1024 * 1024
 MAX_GROUPS = 100_000
+# A zip member can be 2 GB on a single line, and a group key can be a long text.
+_MAX_LINE_CHARS = 1_000_000
+_MAX_KEY_CHARS = 20_000_000
 _DOWNLOAD_DEADLINE_SECONDS = 75.0
 # A member of a .zip is read as a stream, so it can be far bigger than a plain
 # file: SRI's RUC file for Pichincha is 156 MB zipped and 740 MB of text. The
@@ -69,32 +73,59 @@ _NOT_TEXT_EXTENSIONS = {
 _cache = TtlCache(ttl_seconds=1800.0, max_entries=64, stale_seconds=0.0)
 
 
+# A plain number (one decimal mark at most), or groups of three digits between
+# one kind of separator. "01.02.2024" and "1.2.3" are neither.
+_PLAIN_RE = re.compile(r"[+-]?(?:\d+[.,]?\d*|[.,]\d+)(?:[eE][+-]?\d{1,2})?", re.ASCII)
+_GROUPED_RE = re.compile(r"[+-]?\d{1,3}(?:(?:\.\d{3})+(?:,\d*)?|(?:,\d{3})+(?:\.\d*)?)", re.ASCII)
+
+
+def _read_number(text: str) -> tuple[Decimal, str, bool] | None:
+    """(value, decimal mark the cell proves, whether the cell is ambiguous).
+
+    "1.234,56" and "10,5" prove a decimal comma; "1,250,000" and "0.5" a
+    decimal point; "1234" proves nothing (""). A lone separator before exactly
+    three digits ("950.000", "1,234") is ambiguous: thousands or a decimal. It
+    is read here as a decimal, and the thousands reading is 1000 times that.
+    """
+    value = text.strip().replace(" ", "").replace("\u00a0", "").lstrip("$")
+    if value.isdecimal() and value.isascii():
+        return Decimal(value), "", False
+    commas, dots = value.count(","), value.count(".")
+    if commas + dots > 1:
+        if not _GROUPED_RE.fullmatch(value):
+            return None
+        # With both, the last one is the decimal mark; one repeated is thousands.
+        if commas and dots:
+            mark = "," if value.rfind(",") > value.rfind(".") else "."
+        else:
+            mark = "." if commas else ","
+        thousands = "." if mark == "," else ","
+        return Decimal(value.replace(thousands, "").replace(mark, ".")), mark, False
+    if not _PLAIN_RE.fullmatch(value):
+        return None
+    number = Decimal(value.replace(",", "."))
+    if not commas and not dots:
+        return number, "", False
+    mark = "," if commas else "."
+    whole, _, decimals = value.lstrip("+-").partition(mark)
+    ambiguous = len(decimals) == 3 and decimals.isdigit() and 1 <= len(whole) <= 3
+    if ambiguous and not whole.startswith("0"):
+        return number, "", True
+    return number, mark, False
+
+
 def parse_number(text: str) -> Decimal | None:
     """Read a number written with a decimal comma or a decimal point.
 
     "194488,1500", "194488.1500" and "1.234,56" all parse; ",0000" is zero. With
-    both separators the last one is the decimal mark. A single comma is a
-    decimal mark ("1,234" is 1.234), several commas are thousands separators.
+    both separators the last one is the decimal mark, and one that repeats marks
+    thousands. A lone separator is a decimal mark ("1,234" is 1.234): only the
+    rest of its column can say otherwise, which `aggregate_stream` checks.
     Returns None for anything else (text, "n/d", NaN), so the caller can count
     it instead of guessing a zero.
     """
-    value = text.strip().replace(" ", "").replace(" ", "").lstrip("$")
-    if not value or value in {"-", ".", ","}:
-        return None
-    commas, dots = value.count(","), value.count(".")
-    if commas and dots:
-        decimal_mark = "," if value.rfind(",") > value.rfind(".") else "."
-        thousands = "." if decimal_mark == "," else ","
-        value = value.replace(thousands, "").replace(decimal_mark, ".")
-    elif commas:
-        value = value.replace(",", ".") if commas == 1 else value.replace(",", "")
-    elif dots > 1:
-        value = value.replace(".", "")
-    try:
-        number = Decimal(value)
-    except InvalidOperation:
-        return None
-    return number if number.is_finite() else None
+    read = _read_number(text)
+    return read[0] if read else None
 
 
 def _norm_name(text: str) -> str:
@@ -123,46 +154,15 @@ def _resolve_columns(requested: list[str], headers: list[str], label: str) -> li
     return positions
 
 
-def _detect_encoding(raw: bytes) -> str:
-    # A head cut inside a multibyte character is not a reason to give up on UTF-8.
-    try:
-        codecs.getincrementaldecoder("utf-8")().decode(raw[:65536], final=False)
-    except UnicodeDecodeError:
-        return "cp1252"
-    return "utf-8-sig"
+def _windows_1252_bytes(exc: UnicodeError) -> tuple[str, int]:
+    """Decode only the bytes that are not UTF-8, as Windows-1252."""
+    assert isinstance(exc, UnicodeDecodeError)
+    return exc.object[exc.start : exc.end].decode("cp1252", errors="replace"), exc.end
 
 
-def _aggregate_decoded(
-    open_binary: Callable[[], io.BufferedIOBase],
-    encoding: str,
-    *,
-    deadline_seconds: float | None = None,
-    **options: Any,
-) -> dict[str, Any]:
-    """aggregate_stream, read again as Windows-1252 when the file is not UTF-8.
-
-    The head decides the first guess, but a Windows-1252 file can be plain
-    ASCII for its first 64 KB and name "CAÑAR" after that. Decoded as UTF-8
-    with replacement, that group came back as "CA�AR" and a filter on
-    "CAÑAR" matched nothing, so UTF-8 is read strictly and the first byte that
-    is not UTF-8 starts the read over. Both reads share one time limit.
-    """
-    if encoding == "cp1252":
-        return aggregate_stream(
-            open_binary(), encoding=encoding, deadline_seconds=deadline_seconds, **options
-        )
-    started = time.monotonic()
-    try:
-        return aggregate_stream(
-            open_binary(),
-            encoding=encoding,
-            errors="strict",
-            deadline_seconds=deadline_seconds,
-            **options,
-        )
-    except UnicodeDecodeError:
-        left = None if deadline_seconds is None else deadline_seconds - (time.monotonic() - started)
-        return aggregate_stream(open_binary(), encoding="cp1252", deadline_seconds=left, **options)
+# A Windows-1252 file reads right ("CA\xd1AR" is "CAÑAR") and so does a UTF-8
+# file with one broken row, which used to turn every "CAÑAR" into "CAÃ‘AR".
+codecs.register_error("windows_1252_bytes", _windows_1252_bytes)
 
 
 def _pick_delimiter(header_line: str) -> str:
@@ -196,9 +196,8 @@ def aggregate_bytes(
     skip_rows: int = 0,
 ) -> dict[str, Any]:
     """Group the rows of a delimited text file held in memory; see `aggregate_stream`."""
-    return _aggregate_decoded(
-        lambda: io.BytesIO(raw),
-        _detect_encoding(raw),
+    return aggregate_stream(
+        io.BytesIO(raw),
         group_by=group_by,
         sum_columns=sum_columns,
         filters=filters,
@@ -208,10 +207,20 @@ def aggregate_bytes(
     )
 
 
+def _bounded_lines(stream: io.TextIOWrapper) -> Iterator[str]:
+    """The lines of `stream`, refusing one too long to hold in memory."""
+    while line := stream.readline(_MAX_LINE_CHARS):
+        if len(line) == _MAX_LINE_CHARS and not line.endswith(("\n", "\r")):
+            raise ValueError(
+                f"El archivo tiene una línea de más de {_MAX_LINE_CHARS:,} caracteres; "
+                "no parece una tabla delimitada."
+            )
+        yield line
+
+
 def aggregate_stream(
     binary: io.BufferedIOBase,
     *,
-    encoding: str,
     group_by: list[str],
     sum_columns: list[str],
     filters: dict[str, list[str]],
@@ -219,7 +228,6 @@ def aggregate_stream(
     limit: int = 50,
     skip_rows: int = 0,
     deadline_seconds: float | None = None,
-    errors: str = "replace",
 ) -> dict[str, Any]:
     """Group the rows of a delimited text file and total its numeric columns.
 
@@ -227,19 +235,27 @@ def aggregate_stream(
     case and accents, or equals it as a number ("1" matches "01"). The header is
     the first line after `skip_rows` physical lines. Blank cells and cells that
     are not numbers are left out of the totals and counted in the result.
+    A cell like "950.000" can be thousands or a decimal: the column's other cells
+    settle it when they agree on a decimal mark, and otherwise the column is
+    declared in `separador_ambiguo` with both totals. Rows with more filled cells
+    than the header have their values under the wrong columns, so they are left
+    out and counted, as are the lines an unclosed quote swallowed.
     `deadline_seconds` stops a read that takes longer, for a file too big to
-    finish in a reasonable time. `errors="strict"` raises UnicodeDecodeError on
-    a byte that is not `encoding` instead of replacing it.
+    finish in a reasonable time.
     """
     deadline = None if deadline_seconds is None else time.monotonic() + deadline_seconds
-    stream = io.TextIOWrapper(binary, encoding=encoding, errors=errors, newline="")
-    for _ in range(max(skip_rows, 0)):
-        stream.readline()
-    header_line = stream.readline()
+    stream = io.TextIOWrapper(binary, encoding="utf-8-sig", errors="windows_1252_bytes", newline="")
+    lines = _bounded_lines(stream)
+    for skipped in range(max(skip_rows, 0)):
+        if next(lines, None) is None:
+            break
+        if deadline is not None and not skipped & 0xFFFF and time.monotonic() > deadline:
+            raise ValueError("El archivo tardó demasiado en leerse al saltar skip_rows líneas.")
+    header_line = next(lines, "")
     if not header_line.strip():
         raise ValueError("El archivo está vacío o no tiene encabezado.")
     delimiter = _pick_delimiter(header_line)
-    reader = csv.reader(itertools.chain([header_line], stream), delimiter=delimiter)
+    reader = csv.reader(itertools.chain([header_line], lines), delimiter=delimiter)
     headers = [cell.strip() for cell in next(reader)]
 
     group_at = _resolve_columns(group_by, headers, "group_by")
@@ -253,9 +269,16 @@ def aggregate_stream(
 
     counts: dict[tuple[str, ...], int] = defaultdict(int)
     totals: dict[tuple[str, ...], list[Decimal]] = {}
+    # The part of each total that comes from ambiguous cells, read as decimals.
+    unsure: dict[tuple[tuple[str, ...], int, str], Decimal] = defaultdict(Decimal)
+    unsure_cells = [0] * len(sum_at)
+    unsure_example = [""] * len(sum_at)
+    marks: list[set[str]] = [set() for _ in sum_at]
+    wide_rows = short_rows = swallowed_lines = 0
+    last_line = reader.line_num
     blank = [0] * len(sum_at)
     not_numeric = [0] * len(sum_at)
-    rows_read = rows_matched = 0
+    rows_read = rows_matched = key_chars = 0
     width = len(headers)
 
     for count, row in enumerate(_rows(reader)):
@@ -264,11 +287,30 @@ def aggregate_stream(
                 f"El archivo tardó más de {int(deadline_seconds or 0)} s en leerse "
                 f"(van {rows_read:,} filas); es demasiado grande para sumarlo aquí."
             )
+        if reader.line_num - last_line > 1:
+            # A quoted text may hold line breaks; whole records inside one mean
+            # that a quote was never closed.
+            swallowed_lines += sum(
+                line.count(delimiter) >= max(width - 1, 1)
+                for cell in row
+                for line in cell.splitlines()[1:]
+            )
+        last_line = reader.line_num
         if not row or not any(cell.strip() for cell in row):
             continue
         rows_read += 1
+        if len(row) > width and any(cell.strip() for cell in row[width:]):
+            wide_rows += 1
+            continue
         if len(row) < width:
+            short_rows += 1
             row = row + [""] * (width - len(row))
+        for slot, position in enumerate(sum_at):
+            # Rows the filters drop still show how the column writes numbers.
+            if marks[slot] or not ("," in row[position] or "." in row[position]):
+                continue
+            if (read := _read_number(row[position])) and read[1]:
+                marks[slot].add(read[1])
         if any(
             _norm_value(row[position]) not in texts and (parse_number(row[position]) not in numbers)
             for position, texts, numbers in filter_specs
@@ -282,6 +324,12 @@ def aggregate_stream(
                     f"Hay más de {MAX_GROUPS:,} grupos distintos: agrupa por menos "
                     "columnas o filtra con filters_json."
                 )
+            key_chars += sum(map(len, key))
+            if key_chars > _MAX_KEY_CHARS:
+                raise ValueError(
+                    "Los textos de group_by ocupan demasiada memoria: agrupa por "
+                    "columnas más cortas o filtra con filters_json."
+                )
             totals[key] = [Decimal(0)] * len(sum_at)
         counts[key] += 1
         for slot, position in enumerate(sum_at):
@@ -289,12 +337,34 @@ def aggregate_stream(
             if not text:
                 blank[slot] += 1
                 continue
-            number = parse_number(text)
-            if number is None:
+            read = _read_number(text)
+            if read is None:
                 not_numeric[slot] += 1
                 continue
+            number, mark, ambiguous = read
+            if mark:
+                marks[slot].add(mark)
+            if ambiguous:
+                separator = "," if "," in text else "."
+                unsure[key, slot, separator] += number
+                unsure_cells[slot] += 1
+                unsure_example[slot] = unsure_example[slot] or text
             totals[key][slot] += number
 
+    if rows_read and wide_rows == rows_read:
+        raise ValueError(
+            f"Todas las filas tienen más columnas que el encabezado ({width}): los valores "
+            "no corresponden a sus nombres. Revisa skip_rows o el delimitador del archivo."
+        )
+
+    # "950.000" next to "1.234,56" is 950 thousand: its dot is not the column's
+    # decimal mark. Only a column whose clear cells all agree settles it.
+    ambiguous_sum = [Decimal(0)] * len(sum_at)
+    for (key, slot, separator), amount in unsure.items():
+        if len(marks[slot]) != 1:
+            ambiguous_sum[slot] += amount
+        elif separator not in marks[slot]:
+            totals[key][slot] += amount * 999
     keys = list(totals)
     group_headers = [headers[position] for position in group_at]
     sum_headers = [headers[position] for position in sum_at]
@@ -323,6 +393,19 @@ def aggregate_stream(
         },
         "celdas_vacias": {h: n for h, n in zip(sum_headers, blank, strict=True) if n},
         "celdas_no_numericas": {h: n for h, n in zip(sum_headers, not_numeric, strict=True) if n},
+        "separador_ambiguo": {
+            h: {
+                "celdas": unsure_cells[slot],
+                "ejemplo": unsure_example[slot],
+                "total_como_decimal": float(grand[slot]),
+                "total_como_miles": float(grand[slot] + ambiguous_sum[slot] * 999),
+            }
+            for slot, h in enumerate(sum_headers)
+            if unsure_cells[slot] and len(marks[slot]) != 1
+        },
+        "filas_con_columnas_de_mas": wide_rows,
+        "filas_con_columnas_de_menos": short_rows,
+        "lineas_absorbidas_por_comillas": swallowed_lines,
         "columnas": headers,
         "delimitador": delimiter,
         "truncated": len(keys) > limit,
@@ -416,14 +499,8 @@ def aggregate_span(
     Blocking: run it in a thread. Nothing but the group totals is kept.
     """
 
-    def open_binary() -> io.BufferedReader:
-        return io.BufferedReader(
-            _ChunkStream(iter_zip_member(span)), buffer_size=_STREAM_BUFFER_BYTES
-        )
-
-    return _aggregate_decoded(
-        open_binary,
-        _detect_encoding(open_binary().peek(65536)[:65536]),
+    return aggregate_stream(
+        io.BufferedReader(_ChunkStream(iter_zip_member(span)), buffer_size=_STREAM_BUFFER_BYTES),
         group_by=group_by,
         sum_columns=sum_columns,
         filters=filters,

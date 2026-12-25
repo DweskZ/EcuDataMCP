@@ -22,6 +22,16 @@ def _money(amount: object, currency: str = "") -> str:
     return f"{text} {currency}".strip()
 
 
+_MAX_ITEMS = 10  # awards and contracts in the payload
+_MAX_SUPPLIERS = 5
+_TEXT_ITEMS = 5
+_TEXT_SUPPLIERS = 3
+
+
+def _conteo(shown: int, total: int) -> str:
+    return str(total) if shown >= total else f"mostrando {shown} de {total}"
+
+
 def register_get_contrato_info_tool(mcp: MCPServer) -> None:
     @mcp.tool(
         title="Ver el expediente OCDS de un contrato SERCOP",
@@ -39,7 +49,10 @@ def register_get_contrato_info_tool(mcp: MCPServer) -> None:
         Get the full OCDS record for a public procurement procedure (SERCOP).
 
         Returns buyer, tender, awards, contracts and useful links when available.
-        Get the ocid from search_contratos.
+        Get the ocid from search_contratos. Lists at most 10 awards, 10
+        contracts and 5 suppliers per award (5, 5 and 3 in text);
+        `total_adjudicaciones`, `total_contratos` and each award's
+        `total_proveedores` give the full counts, so do not add up a cut list.
 
         Args:
             ocid: Open Contracting ID, e.g. "ocds-5wno2w-001-LICO-GPLR-2020-2805"
@@ -94,18 +107,21 @@ def register_get_contrato_info_tool(mcp: MCPServer) -> None:
             }
             if tender
             else None,
+            "total_adjudicaciones": len(awards),
+            "total_contratos": len(contracts),
             "awards": [
                 {
                     "id": a.get("id"),
                     "title": a.get("title"),
                     "status": a.get("status"),
                     "value": a.get("value"),
+                    "total_proveedores": len(a.get("suppliers") or []),
                     "suppliers": [
                         {"name": s.get("name"), "id": s.get("id")}
-                        for s in (a.get("suppliers") or [])[:5]
+                        for s in (a.get("suppliers") or [])[:_MAX_SUPPLIERS]
                     ],
                 }
-                for a in awards[:10]
+                for a in awards[:_MAX_ITEMS]
             ],
             "contracts": [
                 {
@@ -114,7 +130,7 @@ def register_get_contrato_info_tool(mcp: MCPServer) -> None:
                     "status": c.get("status"),
                     "value": c.get("value"),
                 }
-                for c in contracts[:10]
+                for c in contracts[:_MAX_ITEMS]
             ],
             "tags": tags,
             "date": release.get("date"),
@@ -151,8 +167,11 @@ def register_get_contrato_info_tool(mcp: MCPServer) -> None:
                     parts.append(f"Descripción: {str(tender_d['description'])[:600]}")
             if data.get("awards"):
                 parts.append("")
-                parts.append(f"Adjudicaciones ({len(data['awards'])}):")
-                for i, award in enumerate(data["awards"][:5], 1):
+                shown = data["awards"][:_TEXT_ITEMS]
+                parts.append(
+                    f"Adjudicaciones ({_conteo(len(shown), data['total_adjudicaciones'])}):"
+                )
+                for i, award in enumerate(shown, 1):
                     parts.append(f"{i}. {award.get('title') or award.get('id', 'Adjudicación')}")
                     if award.get("status"):
                         parts.append(f"   Estado: {award['status']}")
@@ -161,12 +180,18 @@ def register_get_contrato_info_tool(mcp: MCPServer) -> None:
                         parts.append(
                             f"   Monto: {_money(aval.get('amount'), aval.get('currency', 'USD'))}"
                         )
-                    for s in (award.get("suppliers") or [])[:3]:
+                    proveedores = (award.get("suppliers") or [])[:_TEXT_SUPPLIERS]
+                    for s in proveedores:
                         parts.append(f"   Proveedor: {s.get('name', '?')}")
+                    if award["total_proveedores"] > len(proveedores):
+                        parts.append(
+                            f"   Proveedores: {_conteo(len(proveedores), award['total_proveedores'])}"
+                        )
             if data.get("contracts"):
                 parts.append("")
-                parts.append(f"Contratos ({len(data['contracts'])}):")
-                for i, contract in enumerate(data["contracts"][:5], 1):
+                shown = data["contracts"][:_TEXT_ITEMS]
+                parts.append(f"Contratos ({_conteo(len(shown), data['total_contratos'])}):")
+                for i, contract in enumerate(shown, 1):
                     parts.append(f"{i}. {contract.get('title') or contract.get('id', 'Contrato')}")
                     if contract.get("status"):
                         parts.append(f"   Estado: {contract['status']}")

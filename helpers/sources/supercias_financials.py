@@ -27,8 +27,10 @@ Failed builds back off (1h/6h/24h, recorded in supercias_build.state.json)
 and the build script's lock file keeps concurrent processes from building
 at the same time. The build runs detached from the server (own session on
 POSIX, outside the client's job object on Windows when allowed), and its
-lock holds its PID, so a build killed anyway frees the lock at once instead
-of blocking retries until the 45-minute timeout.
+lock holds its host and PID, so a build killed anyway stops holding the lock
+at once instead of until the 45-minute timeout. A build that dies without
+recording its own failure (out of memory, timeout, its container replaced)
+is recorded by the server that notices, so it backs off like any other.
 
 The build also turns ratios Supercías could not calculate (stored as 0)
 into NULL and precomputes per-sector quartiles (`cuartiles_sector`), which
@@ -55,6 +57,7 @@ import json
 import logging
 import os
 import shutil
+import socket
 import sqlite3
 import subprocess
 import sys
@@ -64,8 +67,11 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from helpers.env_config import get_mcp_profile
 from helpers.paths import data_dir
 from helpers.response_contract import with_response_metadata
+from helpers.sources import supercias_financials_calidad as calidad
+from helpers.text_utils import strip_accents
 
 logger = logging.getLogger(__name__)
 
@@ -233,6 +239,21 @@ RATIO_COLUMNS = (
     "roa",
     "fortaleza_patrimonial",
 )
+# Amounts from the financial statement. A row without one
+# (id_estado_financiero is NULL, thousands a year in 2008-2018) carries 0 in
+# all of them, which is not a figure: they are read as NULL.
+_STATEMENT_COLUMNS = frozenset(_RANKING_COLUMNS) - {
+    "anio",
+    "expediente",
+    "posicion_general",
+    "cia_imvalores",
+    "id_estado_financiero",
+    "n_empleados",
+    "cod_segmento",
+    "ciiu_n1",
+    "ciiu_n6",
+    *RATIO_COLUMNS,
+}
 # Not on one scale even at the sector median (checked 2021-2025):
 # margen_operacional is a fraction in 2021 (median 0.07) but spans about
 # -25 to 90 from 2022, and the two "days" ratios have medians of ~1,000
@@ -243,6 +264,10 @@ UNRELIABLE_RATIOS = ("margen_operacional", "per_med_cobranza", "per_med_pago")
 UNRELIABLE_RATIOS_NOTE = (
     "margen_operacional, per_med_cobranza y per_med_pago no tienen una escala "
     "coherente en la fuente (ni en la mediana del sector): úsalos con cautela."
+)
+COLUMN_COVERAGE_NOTE = (
+    "Supercías publica el CIIU desde 2009, el tamaño, los ingresos totales y las "
+    "utilidades del ejercicio y neta desde 2010, y los ratios desde 2018."
 )
 # Ratios compared against the sector in get_financials (one entry per year).
 COMPARISON_COLUMNS = (
@@ -325,12 +350,31 @@ def _pid_alive(pid: int) -> bool:
     return True
 
 
-def read_lock_pid() -> int | None:
-    """PID recorded in the build lock, or None if missing/unreadable."""
+def read_lock() -> tuple[int, str] | None:
+    """(PID, host) recorded in the build lock, or None if missing/unreadable.
+
+    The host is "" in a lock written before it was recorded.
+    """
     try:
-        return int(lock_path().read_text(encoding="utf-8").strip())
+        pid, _, host = lock_path().read_text(encoding="utf-8").strip().partition(" ")
+        return int(pid), host
     except (OSError, ValueError):
         return None
+
+
+def read_lock_pid() -> int | None:
+    """PID recorded in the build lock, or None if missing/unreadable."""
+    owner = read_lock()
+    return owner[0] if owner else None
+
+
+def lock_owner_id() -> str:
+    """What this process writes in the lock it takes.
+
+    The host too, because containers sharing the data volume each number
+    their processes from 1: another one's live PID looks dead from here.
+    """
+    return f"{os.getpid()} {socket.gethostname()}"
 
 
 def lock_is_stale() -> bool:
@@ -338,7 +382,9 @@ def lock_is_stale() -> bool:
 
     A build killed along with its session (a stdio client closing on
     Windows) never reaches the `finally` that removes the lock, so its age
-    alone would block every retry for BUILD_TIMEOUT_SECONDS.
+    alone would block every retry for BUILD_TIMEOUT_SECONDS. A PID from
+    another host (container) can't be checked, so only age frees that lock;
+    a build stops itself before then (`_stop_hung_build` in the build script).
     """
     try:
         age = time.time() - lock_path().stat().st_mtime
@@ -346,14 +392,49 @@ def lock_is_stale() -> bool:
         return False
     if age > BUILD_TIMEOUT_SECONDS:
         return True
-    pid = read_lock_pid()
-    # No PID yet: the lock was created a moment ago and is still being written.
-    return pid is not None and not _pid_alive(pid)
+    owner = read_lock()
+    if owner is None:
+        # No PID yet: the lock was created a moment ago and is being written.
+        return False
+    pid, host = owner
+    return host in ("", socket.gethostname()) and not _pid_alive(pid)
 
 
 def _lock_is_held() -> bool:
     """True while a live build process holds a lock younger than the timeout."""
     return lock_path().exists() and not lock_is_stale()
+
+
+def _record_interrupted(started: float, detail: str, at: float) -> None:
+    """Record a build that ended without recording its own outcome.
+
+    Without this a build killed for lack of memory left no trace, and every
+    query started another 356 MB download. ``at`` is when the wait counts from.
+    """
+    state = read_build_state()
+    if float(state.get("ultimo_intento_ts") or 0) >= started:
+        return  # it did record it
+    state["ultimo_intento"] = datetime.fromtimestamp(at, UTC).isoformat()
+    state["ultimo_intento_ts"] = at
+    state["ultimo_error"] = detail
+    state["fallos_consecutivos"] = int(state.get("fallos_consecutivos") or 0) + 1
+    write_build_state(state)
+    logger.warning("Build de Supercías interrumpido: %s", detail)
+
+
+def _record_abandoned_lock() -> None:
+    """Record the failure behind a lock whose build is gone."""
+    try:
+        started = lock_path().stat().st_mtime
+    except OSError:
+        return
+    if lock_is_stale():
+        _record_interrupted(
+            started,
+            "el build anterior se detuvo sin terminar (proceso o contenedor "
+            "reiniciado, falta de memoria o tiempo máximo superado)",
+            at=started,
+        )
 
 
 def _in_backoff(state: dict[str, Any]) -> bool:
@@ -397,7 +478,18 @@ def _build_in_progress() -> bool:
     Mutates `_build_process`: the caller must hold `_build_lock`.
     """
     global _build_process
-    if _build_process is None or _build_process.poll() is not None:
+    if _build_process is None:
+        return False
+    code = _build_process.poll()
+    if code is not None:
+        _build_process = None
+        # A build that found the lock taken also ends without an outcome.
+        if code != 0 and _build_started_at is not None and not _lock_is_held():
+            _record_interrupted(
+                _build_started_at,
+                f"el build terminó de golpe (código {code}), posiblemente por falta de memoria",
+                at=time.time(),
+            )
         return False
     # Kill a server-launched build that hangs (e.g. a download trickling
     # below httpx's read timeout), or it would block every future refresh.
@@ -417,6 +509,11 @@ def _build_in_progress() -> bool:
                 _build_process.pid,
             )
         _build_process = None
+        _record_interrupted(
+            _build_started_at,
+            f"el build superó el tiempo máximo ({BUILD_TIMEOUT_SECONDS // 60} min)",
+            at=time.time(),
+        )
         return False
     return True
 
@@ -597,6 +694,7 @@ def _trigger_background_build() -> None:
     with _build_lock:
         if _build_in_progress() or _lock_is_held():
             return
+        _record_abandoned_lock()
         if _in_backoff(read_build_state()):
             return
         # Under the stdio transport the server's stdout IS the JSON-RPC
@@ -607,9 +705,10 @@ def _trigger_background_build() -> None:
         # diagnosing a failure, and appending forever was never rotated.
         log_path = DB_PATH.parent / "supercias_build.log"
         log_path.parent.mkdir(parents=True, exist_ok=True)
+        # Before the launch, so the start time the build records is later.
+        _build_started_at = time.time()
         with open(log_path, "wb") as log_file:
             _build_process = _spawn_build(log_file)
-        _build_started_at = time.time()
         logger.info(
             "Construyendo/refrescando la base financiera de Supercías en "
             "segundo plano (PID %d): %s -- log en %s",
@@ -782,10 +881,19 @@ def with_financials_metadata(payload: dict[str, Any]) -> dict[str, Any]:
         freshness="daily_bulk",
         schema_name="supercias.ranking",
         schema_fields=["anio", "expediente", "posicion_general", "ingresos_ventas"],
-        published_at=status["construida_en"],
     )
     result["metadatos"]["base_local"] = status
     return result
+
+
+def bulk_copy_lines(data: dict[str, Any]) -> list[str]:
+    """Say in text that this is a bulk copy: `frescura` alone is easy to miss."""
+    built = ((data.get("metadatos") or {}).get("base_local") or {}).get("construida_en")
+    return [
+        "Datos: copia masiva del ranking, que Supercías regenera a diario"
+        + (f"; copia local del {built[:10]}" if built else "")
+        + ". No es una consulta en tiempo real."
+    ]
 
 
 def stale_warning_lines(data: dict[str, Any]) -> list[str]:
@@ -819,7 +927,11 @@ def ensure_financials_db_fresh() -> None:
     reuses the same missing/stale check _connect() runs per query, and
     swallows FinancialsDbUnavailable since at startup there's no request to
     fail; _trigger_background_build already logged that the build started.
+    The maintenance profile has no financials tools, and normally shares its
+    data volume with a server that does, so it builds nothing.
     """
+    if get_mcp_profile() == "maintenance":
+        return
     try:
         _check_db_fresh()
     except FinancialsDbUnavailable:
@@ -835,12 +947,16 @@ def _connect(path: Path | None = None) -> sqlite3.Connection:
     return conn
 
 
+# Today's have up to 6 digits; a cédula has 10 and a RUC 13.
+_MAX_EXPEDIENTE_DIGITS = 9
+
+
 def _resolve_expediente(value: str) -> int | None:
-    """expediente is a small integer; a 13-digit numeric string is a RUC instead."""
+    """expediente is a small integer; a longer numeric string is a RUC or cédula."""
     value = (value or "").strip()
     if not value:
         return None
-    if value.isdigit() and len(value) != 13:
+    if value.isdecimal() and len(value) <= _MAX_EXPEDIENTE_DIGITS:
         return int(value)
     return None
 
@@ -849,12 +965,28 @@ def _row_to_dict(row: sqlite3.Row) -> dict[str, Any]:
     return dict(row)
 
 
+def _ranking_row_to_dict(row: sqlite3.Row) -> dict[str, Any]:
+    data = dict(row)
+    if data.get("id_estado_financiero") is None:
+        for col in _STATEMENT_COLUMNS & data.keys():
+            if data[col] == 0:
+                data[col] = None
+    return data
+
+
 def _lookup_compania(conn: sqlite3.Connection, expediente: int) -> dict[str, Any] | None:
     row = conn.execute(
         "SELECT expediente, ruc, nombre FROM companias WHERE expediente = ?",
         (expediente,),
     ).fetchone()
     return _row_to_dict(row) if row else None
+
+
+def _in_ranking(conn: sqlite3.Connection, expediente: int) -> bool:
+    row = conn.execute(
+        "SELECT 1 FROM ranking WHERE expediente = ? LIMIT 1", (expediente,)
+    ).fetchone()
+    return row is not None
 
 
 def _companias_by_ruc(conn: sqlite3.Connection, ruc: str) -> list[dict[str, Any]]:
@@ -901,6 +1033,9 @@ def _query_get_financials(
         if expediente is None:
             ruc = (expediente_or_ruc or "").strip()
             matches = _companias_by_ruc(conn, ruc)
+            if not matches and ruc.isdecimal() and len(ruc) == 12:
+                # Spreadsheets drop the leading zero of provinces 01-09.
+                matches = _companias_by_ruc(conn, "0" + ruc)
             if not matches:
                 return {
                     "error": "not_found",
@@ -921,13 +1056,23 @@ def _query_get_financials(
         # if it's absent from `companias` (from bi_compania.csv) -- the two
         # source files aren't guaranteed to be in perfect lockstep.
         compania = _lookup_compania(conn, expediente)
+        if compania is None and not _in_ranking(conn, expediente):
+            return {
+                "error": "not_found",
+                "expediente_or_ruc": expediente_or_ruc,
+                "years": [],
+            }
 
         cur = conn.execute(
             "SELECT * FROM ranking WHERE expediente = ? AND anio BETWEEN ? AND ? "
             "ORDER BY anio DESC",
             (expediente, in_range[0], in_range[-1]),
         )
-        years = [_row_to_dict(r) for r in cur.fetchall()]
+        years = [_ranking_row_to_dict(r) for r in cur.fetchall()]
+        facts = calidad.year_facts(conn)
+        for year in years:
+            calidad.flag_row(conn, facts, year)
+        notas = calidad.row_notes(years)
         # Quartiles of the company's own sector that year, so a ratio can be
         # read against peers rather than against Supercías' skewed means.
         if _has_quartiles(conn):
@@ -944,9 +1089,50 @@ def _query_get_financials(
             "nombre": compania.get("nombre") if compania else None,
             "ruc": compania.get("ruc") if compania else None,
             "years": years,
+            **({"notas": notas} if notas else {}),
         }
     finally:
         conn.close()
+
+
+def _match_option(value: str, options: list[str], param: str) -> str:
+    """The option equal to `value`, or the only one starting with it."""
+    wanted = strip_accents(value.strip())
+    names = {strip_accents(o): o for o in options}
+    if wanted in names:
+        return names[wanted]
+    starts = [o for plain, o in names.items() if plain.startswith(wanted)]
+    if len(starts) == 1:
+        return starts[0]
+    raise ValueError(f"{param}='{value}' no existe. Disponibles: {', '.join(options)}")
+
+
+def company_filters(
+    conn: sqlite3.Connection, provincia: str, tamano: str
+) -> tuple[list[str], list[Any], dict[str, str]]:
+    """(SQL clauses on `ranking r`, params, names matched) for province and size."""
+    clauses: list[str] = []
+    params: list[Any] = []
+    names: dict[str, str] = {}
+    if provincia.strip():
+        options = [
+            row[0]
+            for row in conn.execute(
+                "SELECT DISTINCT provincia FROM companias WHERE provincia <> '' ORDER BY 1"
+            )
+        ]
+        names["provincia"] = _match_option(provincia, options, "provincia")
+        clauses.append("r.expediente IN (SELECT expediente FROM companias WHERE provincia = ?)")
+        params.append(names["provincia"])
+    if tamano.strip():
+        segments = {
+            row["segmento"]: row["id_segmento"]
+            for row in conn.execute("SELECT * FROM segmentos ORDER BY id_segmento")
+        }
+        names["tamano"] = _match_option(tamano, list(segments), "tamano")
+        clauses.append("r.cod_segmento = ?")
+        params.append(segments[names["tamano"]])
+    return clauses, params, names
 
 
 def _query_search_ranking(
@@ -956,10 +1142,13 @@ def _query_search_ranking(
     descending: bool,
     limit: int,
     offset: int,
-) -> tuple[int | None, int, list[dict[str, Any]], list[str], dict[str, Any] | None]:
+    provincia: str = "",
+    tamano: str = "",
+) -> tuple[int | None, int, list[dict[str, Any]], list[str], dict[str, Any] | None, dict[str, str]]:
     if order_by not in _ORDERABLE_COLUMNS:
         disponibles = ", ".join(sorted(_ORDERABLE_COLUMNS))
         raise ValueError(f"order_by inválido '{order_by}'. Disponibles: {disponibles}")
+    ciiu_n1 = ciiu_n1.strip().upper()
 
     conn = _connect()
     try:
@@ -986,6 +1175,8 @@ def _query_search_ranking(
                 f"ciiu_n1 no está disponible para {anio}: Supercías publica la "
                 "actividad económica (CIIU) desde 2009."
             )
+        if anio is not None and tamano.strip() and not _year_has_data(conn, anio, "cod_segmento"):
+            raise ValueError(f"tamano no está disponible para {anio}: {COLUMN_COVERAGE_NOTE}")
 
         clauses: list[str] = []
         params: list[Any] = []
@@ -994,31 +1185,72 @@ def _query_search_ranking(
             params.append(anio)
         if ciiu_n1:
             clauses.append("r.ciiu_n1 = ?")
-            params.append(ciiu_n1.strip().upper())
+            params.append(ciiu_n1)
         where = f"WHERE {' AND '.join(clauses)}" if clauses else ""
 
         total = conn.execute(f"SELECT COUNT(*) FROM ranking r {where}", params).fetchone()[0]
+        if total == 0 and ciiu_n1:
+            letras = ", ".join(
+                row[0]
+                for row in conn.execute(
+                    "SELECT DISTINCT ciiu_n1 FROM ranking WHERE anio = ? "
+                    "AND ciiu_n1 IS NOT NULL ORDER BY ciiu_n1",
+                    (anio,),
+                )
+            )
+            raise ValueError(
+                f"ciiu_n1='{ciiu_n1}' no existe en {anio}: el filtro es la letra de la "
+                f"sección CIIU, no un código más detallado. Disponibles: {letras}."
+            )
+        # After the CIIU check above, so an empty province is not reported as
+        # a letter that does not exist.
+        extra, extra_params, filtros = company_filters(conn, provincia, tamano)
+        if extra:
+            where = f"{where} {'AND' if where else 'WHERE'} {' AND '.join(extra)}"
+            params += extra_params
+            total = conn.execute(f"SELECT COUNT(*) FROM ranking r {where}", params).fetchone()[0]
 
         direction = "DESC" if descending else "ASC"
         # LEFT JOIN, not INNER: a ranking row missing from companias should
         # still come back (with ruc/nombre as None) rather than silently
         # vanish from results. NULLs sort last either way: SQLite puts them
         # first in ASC, and 2008-2018 have thousands of unranked rows (no
-        # financial statement that year) with a NULL posicion_general.
+        # financial statement that year) with a NULL posicion_general. Their
+        # 0 amounts are not figures either, so they sort last too.
+        sort_key = f"r.{order_by}"
+        if order_by in _STATEMENT_COLUMNS:
+            sort_key = calidad.value_sql(order_by)
+        # A 0 in a year the source never loaded is unknown, not the lowest value.
+        facts = calidad.year_facts(conn)
+        order_not_loaded = facts.is_unknown(order_by, anio, 0)
+        if order_not_loaded:
+            sort_key = f"nullif({sort_key}, 0)"
         cur = conn.execute(
             f"""
             SELECT r.*, c.ruc AS ruc, c.nombre AS nombre
             FROM ranking r
             LEFT JOIN companias c ON c.expediente = r.expediente
             {where}
-            ORDER BY r.{order_by} IS NULL, r.{order_by} {direction}
+            ORDER BY {sort_key} IS NULL, {sort_key} {direction}
             LIMIT ? OFFSET ?
             """,
             (*params, limit, offset),
         )
-        rows = [_row_to_dict(r) for r in cur.fetchall()]
+        rows = [_ranking_row_to_dict(r) for r in cur.fetchall()]
+        for company in rows:
+            calidad.flag_row(conn, facts, company)
 
         notas: list[str] = []
+        if order_not_loaded:
+            usable = conn.execute(
+                f"SELECT COUNT({sort_key}) FROM ranking r {where}", params
+            ).fetchone()[0]
+            notas.append(
+                f"Solo {usable} de {total} compañías traen {order_by} distinto de 0 en {anio}; "
+                "las demás no tienen un valor utilizable y van al final, sin dato. No es un "
+                "ranking completo."
+            )
+        notas += calidad.row_notes(rows)
         if anio is not None and not _year_has_data(conn, anio, "roe"):
             notas.append(
                 f"Para {anio} Supercías no publica ratios financieros (empiezan "
@@ -1029,8 +1261,8 @@ def _query_search_ranking(
             notas.append(UNRELIABLE_RATIOS_NOTE)
         cuartiles = None
         if anio is not None and ciiu_n1 and _has_quartiles(conn):
-            cuartiles = _sector_quartiles(conn, anio, ciiu_n1.strip().upper()) or None
-        return anio, total, rows, notas, cuartiles
+            cuartiles = _sector_quartiles(conn, anio, ciiu_n1) or None
+        return anio, total, rows, notas, cuartiles, filtros
     finally:
         conn.close()
 
@@ -1117,6 +1349,8 @@ async def search_ranking(
     descending: bool = False,
     limit: int = 20,
     offset: int = 0,
+    provincia: str = "",
+    tamano: str = "",
 ) -> dict[str, Any]:
     """
     Filter/rank companies within one fiscal year of the local DB.
@@ -1131,16 +1365,30 @@ async def search_ranking(
             (1 = best), so leave this False when sorting by it.
         limit: Max results.
         offset: Pagination offset.
+        provincia: Optional province of the company's current registry record.
+        tamano: Optional company size that year (micro, pequeña, mediana, grande).
     """
-    anio, total, rows, notas, cuartiles = await asyncio.to_thread(
-        _query_search_ranking, anio, ciiu_n1, order_by, descending, limit, offset
+    anio, total, rows, notas, cuartiles, filtros = await asyncio.to_thread(
+        _query_search_ranking,
+        anio,
+        ciiu_n1,
+        order_by,
+        descending,
+        limit,
+        offset,
+        provincia,
+        tamano,
     )
     result: dict[str, Any] = {
         "anio": anio,
         "total": total,
         "offset": offset,
+        "order_by": order_by,
+        "descending": descending,
         "companias": rows,
     }
+    if filtros:
+        result["filtros"] = filtros
     if cuartiles:
         result["cuartiles_sector"] = cuartiles
     if notas:

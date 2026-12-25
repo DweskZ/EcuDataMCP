@@ -16,12 +16,17 @@ from helpers.http_client import (
     with_tls_fallback,
 )
 from helpers.logging import MAIN_LOGGER_NAME
-from helpers.safe_download import UnsafeUrlError, safe_stream
+from helpers.safe_download import UnsafeUrlError, iter_body, safe_stream
 
 logger = logging.getLogger(MAIN_LOGGER_NAME)
 
 MAX_DOWNLOAD_BYTES = 5 * 1024 * 1024  # 5 MB
 _TIMEOUT = 30.0
+# _TIMEOUT is per read, so a server sending one byte at a time could hold a
+# request slot for hours. The whole download gets a minute plus the time its cap
+# takes at 50 KB/s; the slowest official host measured gives 160 KB/s.
+_DEADLINE_BASE_SECONDS = 60.0
+_DEADLINE_BYTES_PER_SECOND = 50_000
 
 
 # The TLS client factories live in helpers/http_client.py; these names stay
@@ -60,7 +65,7 @@ async def _download(
         # the byte counter below is what decides `truncated`.
         chunks: list[bytes] = []
         total = held = 0
-        async for chunk in resp.aiter_bytes(chunk_size=64 * 1024):
+        async for chunk in iter_body(resp):
             chunks.append(chunk)
             total += len(chunk)
             held += len(chunk)
@@ -119,17 +124,22 @@ async def download_bytes(
     # follow_redirects is deliberately not set on the client: safe_stream()
     # makes its own per-request follow_redirects=False and handles redirects
     # itself (validating each hop).
-    return await with_tls_fallback(
-        url,
-        session,
-        lambda client: _download(
-            client,
-            url,
-            raise_for_status=raise_for_status,
-            max_bytes=max_bytes,
-            on_chunk=on_chunk,
-        ),
-    )
+    deadline = _DEADLINE_BASE_SECONDS + max_bytes / _DEADLINE_BYTES_PER_SECOND
+    try:
+        async with asyncio.timeout(deadline):
+            return await with_tls_fallback(
+                url,
+                session,
+                lambda client: _download(
+                    client,
+                    url,
+                    raise_for_status=raise_for_status,
+                    max_bytes=max_bytes,
+                    on_chunk=on_chunk,
+                ),
+            )
+    except TimeoutError as exc:
+        raise httpx.ReadTimeout(f"La descarga no terminó en {deadline:.0f} s") from exc
 
 
 async def post_json_bytes(
@@ -150,7 +160,7 @@ async def post_json_bytes(
         client.stream("POST", url, json=body) as resp,
     ):
         resp.raise_for_status()
-        async for chunk in resp.aiter_bytes(chunk_size=64 * 1024):
+        async for chunk in iter_body(resp):
             chunks.append(chunk)
             total += len(chunk)
             if total > max_bytes:

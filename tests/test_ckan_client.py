@@ -1,6 +1,7 @@
 import httpx
 import pytest
 
+from helpers.acronyms import expand_acronyms
 from helpers.cache import categories_cache
 from helpers.sources import ckan_client
 
@@ -312,3 +313,32 @@ async def test_a_municipal_portal_403_names_its_own_host(httpx_mock):
 
 def test_solr_quote_neutralises_filter_syntax():
     assert ckan_client._solr_quote('a b") OR x:(') == '"a b\\") OR x:("'
+
+
+def _mock_counts(httpx_mock, host, counts):
+    for q, count in counts.items():
+        httpx_mock.add_response(
+            url=httpx.URL(
+                f"https://{host}/api/3/action/package_search",
+                params={"q": q, "rows": 20, "start": 0},
+            ),
+            json={"success": True, "result": {"count": count, "results": []}},
+        )
+
+
+@pytest.mark.parametrize(("raw", "expanded"), [(15, 0), (16, 74)])
+async def test_acronym_expansion_never_returns_fewer_results(httpx_mock, raw, expanded):
+    counts = {"sri": raw, expand_acronyms("sri"): expanded}
+    assert len(counts) == 2
+    _mock_counts(httpx_mock, "cuencaendatos.cuenca.gob.ec", counts)
+
+    result = await ckan_client.search_datasets(query="sri", source="cuenca")
+
+    assert result["count"] == max(raw, expanded)
+
+
+async def test_acronyms_are_not_expanded_on_the_regional_portal(httpx_mock):
+    # data.iadb.org 2026-12-24: "sri" 15 results, expanded 0.
+    _mock_counts(httpx_mock, "data.iadb.org", {"sri": 15})
+
+    assert (await ckan_client.search_datasets(query="sri", source="iadb"))["count"] == 15

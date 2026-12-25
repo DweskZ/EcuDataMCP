@@ -159,10 +159,15 @@ Agrega a tu archivo `mcp.json` (ejecuta **MCP: Open User Configuration** desde l
 
 *Disponible para planes pagos (Plus, Pro, Team, Enterprise).*
 
+ChatGPT se conecta desde sus propios servidores, así que `localhost` no le
+sirve: necesita una URL HTTPS pública de un servidor tuyo (ver
+[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)). Sus conectores solo aceptan OAuth o
+ninguna autenticación, no el token Bearer de `MCP_AUTH_TOKEN`.
+
 1. Ve a `Settings` > `Apps and connectors`
 2. Abre `Advanced settings` y habilita **Developer mode**
 3. En `Settings` > `Connectors` > `Browse connectors`, haz clic en **Add a new connector**
-4. Configura la URL: `http://localhost:8000/mcp`
+4. Configura la URL pública: `https://tu-servidor.example/mcp`
 
 ### Claude Code
 
@@ -198,9 +203,11 @@ Agrega a `~/.gemini/settings.json`:
 
 ### Le Chat (Mistral)
 
+También se conecta desde la nube y necesita una URL HTTPS pública, no `localhost`.
+
 1. Ve a `Intelligence` > `Connectors`
 2. `Add connector` > `Custom MCP Connector`
-3. Nombre: "Ecuador Datos" / URL: `http://localhost:8000/mcp`
+3. Nombre: "Ecuador Datos" / URL: `https://tu-servidor.example/mcp`
 
 ### Windsurf
 
@@ -219,8 +226,10 @@ Agrega a `~/.codeium/windsurf/mcp_config.json`:
 
 ### HuggingChat
 
+También se conecta desde la nube y necesita una URL HTTPS pública, no `localhost`.
+
 1. En el chat, haz clic en el ícono `+` > `MCP Servers` > `Manage MCP Servers`
-2. `Add Server` con nombre "Ecuador Datos" y URL `http://localhost:8000/mcp`
+2. `Add Server` con nombre "Ecuador Datos" y URL `https://tu-servidor.example/mcp`
 
 ---
 
@@ -258,7 +267,9 @@ git clone https://github.com/DweskZ/EcuDataMCP.git
 cd EcuDataMCP
 
 # Opción A: token en el entorno (puerto 8000)
-MCP_AUTH_TOKEN="$(openssl rand -hex 32)" docker compose up -d
+export MCP_AUTH_TOKEN="$(openssl rand -hex 32)"
+echo "$MCP_AUTH_TOKEN"    # guárdalo: es el que configuras en tu cliente
+docker compose up -d
 
 # Opción B: token en .env (docker compose lo lee solo)
 cp .env.example .env    # edita MCP_AUTH_TOKEN=... y MCP_REQUIRE_AUTH=1
@@ -289,8 +300,8 @@ uv sync
 # Copiar variables de entorno
 cp .env.example .env
 
-# Iniciar el servidor
-uv run main.py
+# Iniciar el servidor (uv no lee .env si no se lo pides)
+uv run --env-file .env main.py
 ```
 
 **Variables de entorno** (las más usadas; la lista completa, con el perfil

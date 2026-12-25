@@ -34,11 +34,18 @@ from tools.list_zip_contents import _human_size
 _TEXT_EXTS = (".csv", ".tsv", ".txt")
 _SHEET_EXTS = (".xlsx", ".xls")
 _KNOWN_EXTS = (".zip", *_TEXT_EXTS, *_SHEET_EXTS)
+# Extensions the URL settles: a portal that declares a .tar.gz as ZIP or CSV, or
+# serves it as application/gzip, must not get a script that calls unzip().
+_OTHER_ARCHIVE_EXTS = (".gz", ".tgz", ".bz2", ".xz", ".rar", ".7z")
 _CONTENT_TYPE_EXTS = {
-    "zip": ".zip",
-    "csv": ".csv",
-    "spreadsheetml": ".xlsx",
-    "ms-excel": ".xls",
+    "application/zip": ".zip",
+    "application/x-zip": ".zip",
+    "application/x-zip-compressed": ".zip",
+    "text/csv": ".csv",
+    "text/x-csv": ".csv",
+    "application/csv": ".csv",
+    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": ".xlsx",
+    "application/vnd.ms-excel": ".xls",
 }
 _MAX_LISTED_MEMBERS = 50
 _R_RESERVED = {"if", "else", "repeat", "while", "function", "for", "in", "next", "break"}
@@ -104,6 +111,88 @@ def _header(comment: str, file_name: str, url: str, size_bytes: int | None) -> l
     ]
 
 
+# Both scripts read every column as text and convert it only when its notation
+# is clear. readr's own guess drops the comma of a decimal ("12,5" -> 125) and
+# both readr and polars take the thousands of "1.250" for 1.25, without warning.
+_R_NUMBER_NOTATION = """\
+# Los portales mezclan 1234.5, 1.234,5 y 1,234.5. Se lee todo como texto y cada
+# columna se convierte solo si su notación es clara; readr leería "12,5" como 125.
+
+number_notation <- function(values) {
+  values <- trimws(values[!is.na(values)])
+  if (!any(grepl("[.,]", values)) || !all(grepl("^-?[0-9.,]+$", values))) return("otra")
+  coma_decimal <- all(grepl("^-?([0-9]+|[1-9][0-9]{0,2}([.][0-9]{3})+)(,[0-9]+)?$", values))
+  punto_decimal <- all(grepl("^-?([0-9]+|[1-9][0-9]{0,2}(,[0-9]{3})+)([.][0-9]+)?$", values))
+  if (coma_decimal && punto_decimal) return("ambigua")
+  if (coma_decimal) return("coma_decimal")
+  if (punto_decimal) return("punto_decimal")
+  "ambigua"
+}
+notation <- vapply(text_data, number_notation, character(1))
+
+other <- notation == "otra"
+if (any(other)) text_data[other] <- type_convert(text_data[other], locale = file_locale)
+text_data[notation == "coma_decimal"] <- lapply(
+  text_data[notation == "coma_decimal"],
+  function(x) as.numeric(sub(",", ".", gsub(".", "", x, fixed = TRUE), fixed = TRUE))
+)
+text_data[notation == "punto_decimal"] <- lapply(
+  text_data[notation == "punto_decimal"],
+  function(x) as.numeric(gsub(",", "", x, fixed = TRUE))
+)
+if (any(notation == "ambigua")) {
+  warning(
+    "Columnas dejadas como texto: no se sabe si su coma o punto es decimal o de miles: ",
+    paste(names(text_data)[notation == "ambigua"], collapse = ", ")
+  )
+}
+"""
+
+_PYTHON_NUMBER_NOTATION = r"""
+# Los portales mezclan 1234.5, 1.234,5 y 1,234.5. Cada columna se convierte solo
+# si su notación es clara; polars leería los miles de "1.250" como 1.25.
+
+
+def number_notation(values):
+    values = values.drop_nulls().str.strip_chars()
+    if not values.str.contains(r"[.,]").any() or not values.str.contains(r"^-?[0-9.,]+$").all():
+        return "otra"
+    coma_decimal = values.str.contains(
+        r"^-?([0-9]+|[1-9][0-9]{0,2}(\.[0-9]{3})+)(,[0-9]+)?$"
+    ).all()
+    punto_decimal = values.str.contains(
+        r"^-?([0-9]+|[1-9][0-9]{0,2}(,[0-9]{3})+)(\.[0-9]+)?$"
+    ).all()
+    if coma_decimal != punto_decimal:
+        return "coma_decimal" if coma_decimal else "punto_decimal"
+    return "ambigua"
+
+
+notation = {name: number_notation(text_data[name]) for name in text_data.columns}
+text_data = pl.read_csv(
+    text.encode("utf-8"),
+    separator=separator,
+    infer_schema_length=None,
+    schema_overrides={name: pl.String for name, kind in notation.items() if kind != "otra"},
+)
+for name, kind in notation.items():
+    number = pl.col(name).cast(pl.String).str.strip_chars()
+    if kind == "coma_decimal":
+        number = number.str.replace_all(".", "", literal=True).str.replace(",", ".", literal=True)
+    elif kind == "punto_decimal":
+        number = number.str.replace_all(",", "", literal=True)
+    else:
+        continue
+    text_data = text_data.with_columns(number.cast(pl.Float64).alias(name))
+ambiguous = [name for name, kind in notation.items() if kind == "ambigua"]
+if ambiguous:
+    print(
+        "Columnas dejadas como texto: no se sabe si su coma o punto es decimal o de miles:",
+        ", ".join(ambiguous),
+    )
+"""
+
+
 def build_r_script(
     url: str, file_name: str, ext: str, member: str | None, size_bytes: int | None
 ) -> str:
@@ -165,11 +254,16 @@ def build_r_script(
             'delimiters <- c(",", ";", "\\t", "|")',
             "file_delim <- delimiters[which.max(str_count(header_line, fixed(delimiters)))]",
             "",
-            f"{obj} <- read_delim(",
+            "text_data <- read_delim(",
             f"  {data_path},",
             "  delim = file_delim,",
-            "  locale = file_locale",
+            "  locale = file_locale,",
+            "  col_types = cols(.default = col_character())",
             ")",
+            "",
+            *_R_NUMBER_NOTATION.splitlines(),
+            "",
+            f"{obj} <- text_data",
         ]
     elif reads_sheet:
         lines += ["", f"{obj} <- read_excel({data_path})"]
@@ -250,11 +344,14 @@ def build_python_script(
             'header_line = text.split("\\n", 1)[0]',
             'separator = max([",", ";", "\\t", "|"], key=header_line.count)',
             "",
-            f"{obj} = pl.read_csv(",
+            "text_data = pl.read_csv(",
             '    text.encode("utf-8"),',
             "    separator=separator,",
-            "    infer_schema_length=None,",
+            "    infer_schema=False,",
             ")",
+            *_PYTHON_NUMBER_NOTATION.splitlines(),
+            "",
+            f"{obj} = text_data",
         ]
     elif reads_sheet:
         lines += [
@@ -301,7 +398,9 @@ def register_get_download_script_tool(mcp: MCPServer) -> None:
         returns a script to run locally. The script downloads the file to
         data/raw/, extracts the data member and deletes the .zip, then reads
         it: R with readr (separator and encoding guessed) or readxl; Python
-        with polars (encoding UTF-8 or Windows-1252, separator sniffed). A
+        with polars (encoding UTF-8 or Windows-1252, separator sniffed). Both
+        convert "7.760,2" and "7,760.2" when a column's notation is clear and
+        leave an ambiguous one ("1.250") as text, with a warning. A
         file that is not a CSV/TSV/TXT or XLSX/XLS is only downloaded.
 
         The member is chosen as in preview_resource_data (.csv > .tsv >
@@ -332,7 +431,9 @@ def register_get_download_script_tool(mcp: MCPServer) -> None:
                 if e.response.status_code == 404:
                     raise ToolError(f"Recurso con ID '{resource_id}' no encontrado.") from e
                 raise ToolError(f"Error HTTP {e.response.status_code} al leer el recurso.") from e
-            except httpx.HTTPError as e:
+            except Exception as e:
+                # Not only httpx errors: the client reports a 403 or an
+                # unreachable portal as RuntimeError and a CKAN error as ValueError.
                 raise ToolError(f"Error al obtener metadata del recurso: {e}") from e
             url = (res.get("url") or "").strip()
             if not url:
@@ -346,15 +447,14 @@ def register_get_download_script_tool(mcp: MCPServer) -> None:
         file_name = _file_name_from_url(url)
         ext = _ext_of(file_name)
         headers: httpx.Headers | None = None
-        if ext not in _KNOWN_EXTS and f".{declared_format}" in _KNOWN_EXTS:
+        settled = ext in _KNOWN_EXTS or ext in _OTHER_ARCHIVE_EXTS
+        if not settled and f".{declared_format}" in _KNOWN_EXTS:
             ext = f".{declared_format}"
-        if ext not in _KNOWN_EXTS:
+            settled = True
+        if not settled:
             headers = await probe_headers(url)
             content_type = (headers or {}).get("content-type", "").lower()
-            ext = next(
-                (e for key, e in _CONTENT_TYPE_EXTS.items() if key in content_type),
-                ext,
-            )
+            ext = _CONTENT_TYPE_EXTS.get(content_type.split(";", 1)[0].strip(), ext)
 
         # The script decides how to read the file from its name's extension.
         if ext in _KNOWN_EXTS and not file_name.lower().endswith(ext):

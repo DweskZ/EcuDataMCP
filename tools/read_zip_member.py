@@ -7,7 +7,7 @@ from mcp.types import CallToolResult
 
 from helpers.csv_reader import format_table
 from helpers.csv_reader import read_zip_member as _read_zip_member
-from helpers.format_out import render_structured
+from helpers.format_out import cap_table, render_structured
 from helpers.logging import log_tool
 from helpers.result_types import ResultadoTabla
 from helpers.safe_download import UnsafeUrlError
@@ -56,7 +56,8 @@ def register_read_zip_member_tool(mcp: MCPServer) -> None:
         - CSV/TSV/TXT members of any size are read from their first bytes: the
           output stops at 5 MB decompressed and is marked truncated, and no
           more than 5 MB of the member is downloaded (a 400 MB microdata CSV
-          previews in seconds). Spreadsheets can't be opened partially, so
+          previews in seconds). The row the cut falls in is left out.
+          Spreadsheets can't be opened partially, so
           they must fit in 20 MB both compressed and decompressed.
         - Only stored or deflate members; no encrypted members. ZIP64
           archives are supported.
@@ -95,7 +96,8 @@ def register_read_zip_member_tool(mcp: MCPServer) -> None:
             url: Direct URL to a .zip file (the same URL given to list_zip_contents).
             member: Member path inside the zip, as listed by list_zip_contents.
             rows: Data rows to return (default 50, max 500).
-            offset: Data rows to skip before returning, for pagination.
+            offset: Data rows to skip before returning, for pagination. A page too
+                big to send whole is cut and says the offset to go on from.
             skip_rows: Rows above the column header; -1 (default) detects them, 0 keeps row 1.
             sheet: Spreadsheet sheet name or 1-based number; empty reads the active sheet.
             inner_member: File to read inside a .zip member; only when member is a .zip.
@@ -145,6 +147,13 @@ def register_read_zip_member_tool(mcp: MCPServer) -> None:
         }
         if result.get("outer_member"):
             payload["outer_member"] = result["outer_member"]
+        capped = cap_table(payload, "rows", offset=offset)
+        if capped is not payload:
+            payload = {
+                **capped,
+                "total_rows_in_preview": len(capped["rows"]),
+                "truncated": True,
+            }
 
         def to_text(data: dict) -> str:
             parts = [

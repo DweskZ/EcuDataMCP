@@ -559,3 +559,250 @@ def test_sdmx_json_observation_outside_period_list_is_a_clear_error():
 
     with pytest.raises(ValueError, match="período inexistente"):
         sdmx_json.parse(payload)
+
+
+# ---------------------------------------------------- figures and their labels
+
+
+def _sdmx(series: dict, periods: list[str], attributes: dict | None = None) -> dict:
+    structure = {
+        "dimensions": {
+            "series": [
+                {"id": "REF_AREA", "keyPosition": 0, "values": [{"id": "ECU", "name": "Ecuador"}]}
+            ],
+            "observation": [{"values": [{"id": p} for p in periods]}],
+        },
+        "attributes": attributes or {},
+    }
+    return {"structure": structure, "dataSets": [{"series": series}]}
+
+
+def _sdmx_text(fuente: str, parsed: dict) -> str:
+    return tool._to_text(
+        {"fuente": fuente, "flujo": "F", "clave_consulta": "ECU", "url_fuente": "u", **parsed}
+    )
+
+
+def test_sdmx_observations_are_sorted_by_period():
+    # IMF IL, live: 2017 is listed last because it first appears in another series.
+    periods = ["2022", "2023", "2024", "2017"]
+    observations = {str(i): [str(i)] for i in range(4)}
+    parsed = sdmx_json.parse(_sdmx({"0": {"observations": observations}}, periods))
+
+    assert [o["periodo"] for o in parsed["series"][0]["observaciones"]] == [
+        "2017",
+        "2022",
+        "2023",
+        "2024",
+    ]
+
+
+def test_sdmx_multiplier_status_and_unit_on_the_observation():
+    # The ILO's names: UNIT_MULT, and possibly at observation level.
+    attributes = {
+        "observation": [
+            {"id": "OBS_STATUS", "values": [{"id": "B", "name": "Break in series"}]},
+            {"id": "UNIT_MULT", "values": [{"id": "3", "name": "Thousands"}]},
+            {"id": "UNIT_MEASURE", "values": [{"id": "PS", "name": "Persons"}]},
+        ]
+    }
+    observations = {"0": [350.5, 0, 0, 0], "1": [360.5, None, 0, 0]}
+    parsed = sdmx_json.parse(
+        _sdmx({"0": {"observations": observations}}, ["2024", "2025"], attributes)
+    )
+
+    serie = parsed["series"][0]
+    assert (serie["unidad"], serie["multiplicador"]) == (
+        "Persons",
+        {"exponente": 3, "nombre": "Thousands"},
+    )
+    assert serie["observaciones"] == [
+        {"periodo": "2024", "valor": 350.5, "estado": "Break in series"},
+        {"periodo": "2025", "valor": 360.5},
+    ]
+    text = _sdmx_text("ilo", parsed)
+    assert "unidad: Persons; valores expresados en Thousands (×10^3)" in text
+    assert "2024: 350.5 (Break in series)" in text
+
+
+def test_sdmx_unit_that_changes_within_a_series_is_kept_per_value():
+    attributes = {
+        "observation": [
+            {"id": "UNIT_MULT", "values": [{"id": "0", "name": "Units"}, {"id": "3", "name": "K"}]}
+        ]
+    }
+    parsed = sdmx_json.parse(
+        _sdmx({"0": {"observations": {"0": [5, 0], "1": [6, 1]}}}, ["2024", "2025"], attributes)
+    )
+
+    serie = parsed["series"][0]
+    assert serie["unidad"] == "varía por observación"
+    assert [o["multiplicador"]["exponente"] for o in serie["observaciones"]] == [0, 3]
+    assert "2025: 6 (unidad: no declarada por la fuente; valores expresados en K (×10^3))" in (
+        _sdmx_text("ilo", parsed)
+    )
+
+
+def test_sdmx_group_attributes_apply_to_the_matching_series():
+    payload = _sdmx(
+        {"0": {"observations": {"0": [5]}}},
+        ["2024"],
+        {"dimensionGroup": [{"id": "UNIT_MULT", "values": [{"id": "3", "name": "Thousands"}]}]},
+    )
+    payload["dataSets"][0]["dimensionGroupAttributes"] = {"0:": [0]}
+
+    serie = sdmx_json.parse(payload)["series"][0]
+
+    assert serie["multiplicador"] == {"exponente": 3, "nombre": "Thousands"}
+
+
+def test_imf_scale_is_not_reported_as_a_multiplier():
+    # Live: Ecuador's labour force is 8692683 with SCALE "Thousands"; it is
+    # already in persons.
+    payload = _sdmx(
+        {"0": {"attributes": [0], "observations": {"0": ["8692683"]}}},
+        ["2026-M03"],
+        {"series": [{"id": "SCALE", "values": [{"id": "3", "name": "Thousands"}]}]},
+    )
+    parsed = sdmx_json.parse(payload)
+
+    assert parsed["series"][0]["observaciones"][0]["valor"] == 8692683
+    assert parsed["series"][0]["multiplicador"] is None
+    assert "Thousands" not in _sdmx_text("imf", parsed)
+
+
+def test_sdmx_text_shows_what_was_asked_and_declares_the_cut():
+    periods = [str(1000 + i) for i in range(700)]
+    observations = {str(i): [i] for i in range(20)}
+    text = _sdmx_text("imf", sdmx_json.parse(_sdmx({"0": {"observations": observations}}, periods)))
+    assert "1000: 0" in text and "1019: 19" in text
+    assert "últimas" not in text
+
+    observations = {str(i): [i] for i in range(700)}
+    text = _sdmx_text("imf", sdmx_json.parse(_sdmx({"0": {"observations": observations}}, periods)))
+    assert "últimas 600 de 700 observaciones" in text
+
+
+@pytest.mark.parametrize(
+    ("bounds", "expected"), [({"desde": 2022}, [2022, 2023]), ({"hasta": 2000}, [1999])]
+)
+async def test_unhcr_single_bound_is_closed_and_enforced(httpx_mock, bounds, expected):
+    # Live: with one bound alone the API answers every year.
+    items = [_unhcr_item(y, "-", 1) for y in (1999, 2022, 2023)]
+    httpx_mock.add_response(url=_UNHCR_URL, json={"page": 1, "maxPages": 1, "items": items})
+
+    result = await unhcr_client.get_poblacion(**bounds)
+
+    params = httpx_mock.get_requests()[0].url.params
+    assert "yearFrom" in params and "yearTo" in params
+    assert [r["anio"] for r in result["registros"]] == expected
+
+
+async def test_unhcr_text_keeps_latest_rows_and_declares_the_cut(httpx_mock):
+    items = [_unhcr_item(1700 + i, "VEN", i) for i in range(310)]
+    httpx_mock.add_response(url=_UNHCR_URL, json={"page": 1, "maxPages": 1, "items": items})
+
+    result = await unhcr_client.get_poblacion(origen="todos")
+    text = tool._to_text({"fuente": "unhcr", **result})
+
+    assert "300 registros más recientes de 310" in text
+    assert "- 2009 | VEN" in text
+    assert "- 1700 | VEN" not in text
+
+
+async def test_who_projection_comment_reaches_the_text(httpx_mock):
+    comment = "The most recent national survey was conducted in 2018. This is a projection."
+    httpx_mock.add_response(
+        url=re.compile(r".*/api/M_Est_smk_curr_std\?.*"),
+        json={
+            "value": [
+                {"TimeDim": 2018, "Dim1": "SEX_BTSX", "NumericValue": 11.5, "Comments": None},
+                {"TimeDim": 2022, "Dim1": "SEX_BTSX", "NumericValue": 10.4, "Comments": comment},
+                {"TimeDim": 2999, "Dim1": "SEX_BTSX", "NumericValue": 9.5},
+            ]
+        },
+    )
+
+    result = await who_client.get_indicador("M_Est_smk_curr_std")
+    text = tool._to_text({"fuente": "who", **result})
+
+    assert [r.get("proyeccion") for r in result["serie"]] == [None, True, True]
+    assert "- 2018 | SEX_BTSX: 11.5\n" in text
+    assert "- 2022 | SEX_BTSX: 10.4 (proyección) [nota 1]" in text
+    assert f"Nota 1: {comment}" in text
+
+
+async def test_comtrade_quantity_has_its_unit_and_na_is_not_zero(httpx_mock):
+    rows = [
+        {**_row("X", 2.0, cmd="0306"), "qty": 169936279.875, "qtyUnitCode": 8},
+        {**_row("X", 1.0), "qty": 0.0, "qtyUnitCode": -1},
+    ]
+    httpx_mock.add_response(url=_COMTRADE_URL, json={"data": rows})
+
+    result = await comtrade_client.get_comercio(periodo="2023")
+
+    assert [(r["cantidad"], r["unidad_cantidad"]) for r in result["registros"]] == [
+        (169936279.875, "kg"),
+        (None, None),
+    ]
+
+
+async def test_comtrade_text_declares_the_row_cut(httpx_mock):
+    rows = [_row("X", float(i), cmd="27", partner=i) for i in range(310)]
+    httpx_mock.add_response(url=_COMTRADE_URL, json={"data": rows})
+
+    result = await comtrade_client.get_comercio(periodo="2023", cmd="27")
+
+    assert "... y 10 más" in tool._to_text({"fuente": "comtrade", **result})
+
+
+def test_text_tolerates_null_values_from_xm_and_ember():
+    xm = {
+        "fuente": "xm",
+        "sentido": "s",
+        "desde": "a",
+        "hasta": "b",
+        "total_gwh": None,
+        "total_por_periodo": {"2026-12-01": 1.5, "2026-12-02": None},
+        "ultimo_dato": "2026-12-01",
+        "nota": "XM ha publicado hasta 2026-12-01",
+    }
+    text = tool._to_text(xm)
+    assert "- 2026-12-02: s/d" in text
+    assert "Último dato publicado: 2026-12-01" in text
+    assert "Nota: XM ha publicado hasta 2026-12-01" in text
+    assert "None GWh" not in text
+
+    ember = {
+        "fuente": "ember",
+        "nombre": "n",
+        "indicador": "i",
+        "pais": "ECU",
+        "frecuencia": "anual",
+        "unidad": "TWh",
+        "total_registros": 1,
+        "registros": [{"periodo": "2025", "valores": {"hydro": None}}],
+    }
+    assert "- 2025: s/d" in tool._to_text(ember)
+
+
+def test_series_text_names_the_world_partner_and_empty_flow_searches():
+    row = {
+        "periodo": "2024",
+        "flujo": "exportaciones",
+        "socio_codigo": 0,
+        "producto_hs": "TOTAL",
+        "valor_usd": 100.0,
+    }
+    data = {
+        "fuente": "comtrade",
+        "reportero": 218,
+        "total_registros": 1,
+        "truncado_500": False,
+        "registros": [row],
+        "url_fuente": "x",
+    }
+    assert "socio Mundo (0) | HS TOTAL: USD 100.0" in tool._to_text(data)
+
+    empty = {"fuente": "imf", "flujos": [], "total": 0, "total_catalogo": 201, "url_fuente": "x"}
+    assert "los nombres están en inglés" in tool._to_text(empty)

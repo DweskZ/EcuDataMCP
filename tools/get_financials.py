@@ -8,7 +8,7 @@ from mcp.types import CallToolResult
 from helpers.format_out import render_structured
 from helpers.logging import MAIN_LOGGER_NAME, log_tool
 from helpers.result_types import ResultadoSerie
-from helpers.sources import supercias_financials
+from helpers.sources import supercias_financials, supercias_financials_calidad
 from helpers.tool_errors import tool_errors
 from helpers.tool_meta import READ_ONLY
 
@@ -55,15 +55,22 @@ def register_get_financials_tool(mcp: MCPServer) -> None:
         the latest (`metadatos.base_local.anios_disponibles` lists them; the
         latest may still be incomplete). Ratios start in 2018 and CIIU in
         2009; earlier years only have revenue, assets, equity, profit, income
-        tax and employees. A year with no financial statement shows as such.
+        tax and employees. A year with no financial statement shows as such,
+        with null amounts (the source fills them with 0).
         Ratios Supercías could not calculate are empty (null), not 0. Each
         year with a CIIU sector also carries `cuartiles_sector`: p25, median
         and p75 of the main ratios across that sector's filings that year,
         computed from the ranking itself (Supercías' own sector means are
         dominated by a few extreme filings and are not used).
+        A year/field Supercías never loaded (amounts of 2010 and 2011, profits
+        and total income of 2014) has null instead of its 0, listed in
+        `valores_desconocidos`; impossible or wrong-signed values are kept and
+        explained in `valores_dudosos`.
         margen_operacional, per_med_cobranza and per_med_pago have no
         consistent scale in the source; read them with caution.
         If a RUC maps to several companies, the error lists their expedientes.
+        The data is a bulk copy of an export Supercías regenerates daily, not
+        a real-time lookup.
         Complements get_compania_info, which has legal/registry data but no
         financials.
 
@@ -108,10 +115,12 @@ def register_get_financials_tool(mcp: MCPServer) -> None:
             years = data.get("years") or []
             header = data.get("nombre") or f"Expediente {data.get('expediente')}"
             parts = [f"Financieros: {header}"]
+            parts.extend(supercias_financials.bulk_copy_lines(data))
             parts.extend(supercias_financials.stale_warning_lines(data))
             if data.get("ruc"):
                 parts.append(f"RUC: {data['ruc']}")
             parts.append(f"Expediente: {data.get('expediente')}")
+            parts.extend(f"Nota: {nota}" for nota in data.get("notas") or [])
             parts.append("")
             if not years:
                 parts.append(
@@ -121,7 +130,7 @@ def register_get_financials_tool(mcp: MCPServer) -> None:
                 return "\n".join(parts)
             for y in years:
                 parts.append(f"--- Año fiscal {y.get('anio')} ---")
-                # Unranked rows (2008-2018 mostly) carry zeros, not figures.
+                # Unranked rows (2008-2018 mostly): their amounts are null.
                 if y.get("id_estado_financiero") is None:
                     parts.append("  Sin estado financiero presentado ese año.")
                 cuartiles = y.get("cuartiles_sector") or {}
@@ -137,6 +146,7 @@ def register_get_financials_tool(mcp: MCPServer) -> None:
                                 f" · p75 {q['p75']:.2f}, n={q['n']})"
                             )
                         parts.append(line)
+                parts.extend(supercias_financials_calidad.row_lines(y, "  "))
                 parts.append("")
             return "\n".join(parts).rstrip()
 

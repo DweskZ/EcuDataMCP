@@ -1,0 +1,2 @@
+# Lets the updater restart this one service, and nothing else, without a password.
+ubuntu ALL=(root) NOPASSWD: /usr/bin/systemctl restart ecuador-mcp

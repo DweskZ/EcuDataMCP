@@ -60,8 +60,9 @@ def register_search_eventos_riesgo_tool(mcp: MCPServer) -> None:
 
         def to_text(data: dict) -> str:
             events = data.get("events") or []
+            aviso = f"⚠ {data['aviso']}\n" if data.get("aviso") else ""
             if not events:
-                return (
+                return aviso + (
                     "No se encontraron eventos de riesgo con esos filtros. "
                     "Prueba provincia='Guayas', evento='Inundación', estado='Seguimiento'."
                 )
@@ -72,7 +73,7 @@ def register_search_eventos_riesgo_tool(mcp: MCPServer) -> None:
                     f"(mostrando {len(events)})"
                 ),
                 f"Fuente: {data.get('source')}",
-                "",
+                aviso,
             ]
             for i, ev in enumerate(events, 1):
                 parts.append(

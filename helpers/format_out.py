@@ -130,6 +130,20 @@ def cap_response(payload: dict[str, Any]) -> dict[str, Any]:
     return cap_rows(payload, key, max_response_bytes(), hint=_GENERIC_HINT)
 
 
+def cap_table(payload: dict[str, Any], key: str, *, offset: int | None = None) -> dict[str, Any]:
+    """`cap_response` for a tool that reports its own row count.
+
+    The tool calls it before building its text, so the count it states is the
+    rows it sends. With `offset`, the notice gives the exact next offset: the
+    client that asked for 500 rows and got 252 must not go on from 500.
+    """
+    capped = cap_rows(payload, key, max_response_bytes(), hint="pedir menos filas (rows)")
+    if capped is not payload and offset is not None:
+        siguiente = offset + len(capped[key])
+        capped["metadatos"]["truncado"]["como_pedir_el_resto"] = f"seguir con offset={siguiente}"
+    return capped
+
+
 def _int(value: Any) -> int | None:
     return value if isinstance(value, int) and not isinstance(value, bool) else None
 
@@ -229,6 +243,27 @@ def resource_links(payload: dict[str, Any]) -> list[ResourceLink]:
     return links
 
 
+def _notices(data: dict[str, Any], text: str) -> list[str]:
+    """The metadatos warnings that change how the figures read, as text lines."""
+    metadatos = data["metadatos"]
+    lines = []
+    cut = metadatos.get("truncado")
+    # search_datasets already writes its own line, with the same opening.
+    if isinstance(cut, dict) and "Respuesta recortada" not in text:
+        lines.append(
+            f"⚠ Respuesta recortada por tamaño: trae {cut.get('filas_devueltas')} filas y "
+            f"faltan {cut.get('filas_omitidas')}. Para verlas: {cut.get('como_pedir_el_resto')}."
+        )
+    stale = metadatos.get("respuesta_obsoleta")
+    if isinstance(stale, dict):
+        lines.append(
+            "⚠ La fuente no respondió: se usó la última copia guardada, del "
+            f"{str(stale.get('datos_de'))[:16].replace('T', ' ')} UTC "
+            f"({', '.join(stale.get('catalogos') or [])}). Puede estar desactualizada."
+        )
+    return lines
+
+
 def render_structured(
     data: dict[str, Any],
     fmt: str = "text",
@@ -241,6 +276,9 @@ def render_structured(
     `format` as legacy output during the transition) -- this only adds the
     same payload as structured_content alongside it, so a client that reads
     structured output doesn't need to re-parse the text block.
+
+    Text is the default format, so a response cut by size or answered from an
+    old copy says so there too, not only in `metadatos`.
     """
     links: list[ResourceLink] = []
     if isinstance(data, dict):
@@ -251,6 +289,10 @@ def render_structured(
             data = {**data, "metadatos": {**data["metadatos"], "paginacion": pagination}}
         links = resource_links(data)
     text = render_output(data, fmt, text_builder=text_builder)
+    if isinstance(data, dict) and text_builder is not None and normalize_format(fmt) == "text":
+        notices = _notices(data, text)
+        if notices:
+            text = "\n".join([text, "", *notices])
     return CallToolResult(
         content=[TextContent(type="text", text=text), *links], structured_content=data
     )

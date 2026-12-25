@@ -18,6 +18,7 @@ from mcp.server.mcpserver import MCPServer
 from mcp.types import CallToolResult
 
 from helpers.format_out import render_structured
+from helpers.geo_proxy import ensure_source_available
 from helpers.logging import log_tool
 from helpers.result_types import ResultadoBusqueda
 from helpers.sources import (
@@ -27,6 +28,7 @@ from helpers.sources import (
     bce_remesas_client,
     censo_client,
     cnig_client,
+    epmmop_client,
     gremios_client,
     iic_quito_client,
     mef_deuda_client,
@@ -35,6 +37,7 @@ from helpers.sources import (
     mit_client,
     msp_gacetas_client,
     msp_precios_client,
+    quito_como_vamos_client,
     salarios_sectoriales_client,
     senescyt_client,
     sni_client,
@@ -73,6 +76,8 @@ Fuente = Literal[
     "sni_evaluaciones",
     "mef_deuda",
     "iic_quito",
+    "quito_como_vamos",
+    "epmmop",
 ]
 
 # Clients that paginate themselves; the rest return every match and are
@@ -105,6 +110,8 @@ _UNPAGINATED: dict[str, Callable[..., Awaitable[dict[str, Any]]]] = {
     "sni_evaluaciones": sni_client.search_evaluaciones,
     "mef_deuda": mef_deuda_client.search_boletines,
     "iic_quito": iic_quito_client.search_publicaciones,
+    "quito_como_vamos": quito_como_vamos_client.search_archivos,
+    "epmmop": epmmop_client.search_archivos,
 }
 
 # Keys the clients use for the same three things, first match wins.
@@ -134,6 +141,7 @@ def _normalize_file(item: dict[str, Any]) -> dict[str, Any]:
 async def _search(
     fuente: str, query: str, limit: int, offset: int, formato: str = ""
 ) -> dict[str, Any]:
+    ensure_source_available("archivos", fuente, "otro valor de `fuente`")
     fmt = formato.strip().upper()
     if fuente in _PAGINATED:
         # These clients slice before returning, so a filter here would see
@@ -206,7 +214,7 @@ def register_search_archivos_tool(mcp: MCPServer) -> None:
             "File links from one institution's catalog, filtered by text: SRI, MEF, "
             "SENAE, Census 2022, MINEDEC, SENESCYT, MSP, CNIG, Trabajo, ARCOTEL and "
             "BCE, Turismo, FEDEXPOR, AEADE, ARCOTEL series, MSP drug prices, MIT road status, "
-            "SNI public-policy evaluations, MEF public-debt bulletins, Quito's IIC studies. "
+            "SNI evaluations, MEF public debt, Quito (IIC, Quito Cómo Vamos, EPMMOP). "
             "Links, not contents."
         ),
         annotations=READ_ONLY,
@@ -258,9 +266,12 @@ def register_search_archivos_tool(mcp: MCPServer) -> None:
           malaria...), piel_reemergentes, indicadores, general, etas, irag,
           brotes, efectos_toxicos, respiratorias, zoonoticas, muerte_materna,
           muerte_neonatal, tuberculosis, desnutricion, vih, fiebre_amarilla,
-          sive_alerta. Every file has `serie`, `anio`, `mes`, `semana` (the
-          last week of cumulative files, with `semana_desde`) and `tipo`
-          (disease companions such as tosferina or fiebre_amarilla). Name
+          sive_alerta. Every file has `serie`, `anio` (the epidemiological
+          year; null, with the reason in `anio_nota`, when the source does not
+          settle it), `semana` (the last week of cumulative files, with
+          `semana_desde`), `tipo` (disease companions such as tosferina or
+          fiebre_amarilla) and `anio_subida`/`mes_subida` (upload date, not
+          the period). Name
           the series in `query` ("vectoriales 2026") or the first call
           fetches all ~110 archive pages.
         - cnig: CNIG gender-violence PDFs incl. the femicide matrix (snapshot
@@ -301,8 +312,8 @@ def register_search_archivos_tool(mcp: MCPServer) -> None:
           preview_resource_data.
         - msp_precios: MSP medicine ceiling prices (Consejo Nacional de
           Fijación de Precios), every revision 2016 on (`tipo`
-          precios_techo or segmentos_mercado, `fecha_corte`); the first is
-          the one in force.
+          precios_techo or segmentos_mercado, `fecha_corte`); without a
+          query, the first of each `tipo` is the one in force.
         - mit_vias: today's MIT state-road status report (closed and
           restricted roads by province, PDF; earlier days are removed).
         - minedec_bases: MINEDEC per-school-year registers 2009-2010 to
@@ -331,11 +342,26 @@ def register_search_archivos_tool(mcp: MCPServer) -> None:
           "Quiteñas en cifras". The institute's analysis: figures come from
           the sources each PDF cites. The server sends files at 10-23 KB/s,
           so read_pdf may take minutes or time out.
+        - quito_como_vamos: civil-society data on the DMQ (`tipo`):
+          base_encuesta is the respondent-level perception survey 2020-2024
+          (one ZIP per year with XLSX and mostly SPSS; about 1,000 interviews per
+          round; open with list_zip_contents / read_zip_member), informe_encuesta its
+          yearly report, informe_calidad_vida the quality-of-life report 2020
+          on, ficha the "Datos al Paso" sheets. Perception, not records.
+        - epmmop: monthly transparency files of Quito's mobility and public-
+          works company, 2011 on (`categoria`: presupuesto, contratacion,
+          metas, planes, convenios, auditorias, credito; `tipo`: datos,
+          diccionario, metadatos, documento). CSV since September 2023, PDF
+          before. Name topic and year in `query` ("presupuesto 2026",
+          "contratacion noviembre 2026 datos"); with no year only the latest
+          one is searched. The site answers only from Ecuador.
 
         Args:
             fuente: Catalog to search; see the list above.
             query: Free text matched (accent-insensitive) against each file's
-                title and source-specific fields. Empty returns all files.
+                title and source-specific fields; for the ARCOTEL, CNIG,
+                IIC, MINEDEC, MSP, SENESCYT and Turismo catalogs every word
+                must appear, in any order. Empty returns all files.
             limit: Max files returned (1-100, default 50).
             offset: Pagination offset over the matched files.
             formato: Optional exact file format (PDF, XLSX, CSV, ZIP...); not
@@ -360,12 +386,21 @@ def register_search_archivos_tool(mcp: MCPServer) -> None:
             parts.append("")
             if not data["archivos"]:
                 parts.append("No se encontraron archivos.")
+                if query.strip():
+                    parts.append(
+                        "`query` filtra los títulos de los archivos, no su contenido: prueba "
+                        "con otra palabra o sin query para ver todo el catálogo."
+                    )
             for a in data["archivos"]:
                 contexto = ", ".join(
-                    str(a[k])
+                    f"semana {a[k]}" if k == "semana" else str(a[k])
                     for k in ("anio", "periodo", "categoria", "semana", "tipo", "fecha")
                     if a.get(k)
                 )
+                if a.get("anio_nota"):
+                    contexto += f"; año sin confirmar: {a['anio_nota']}"
+                    if a.get("anio_subida"):
+                        contexto += f", subido en {a['anio_subida']}-{a['mes_subida']}"
                 parts.append(
                     f"- {a['titulo']} [{a.get('formato') or '?'}]"
                     + (f" ({contexto})" if contexto else "")

@@ -15,8 +15,8 @@ def register_get_cenace_tablero_tool(mcp: MCPServer) -> None:
     @mcp.tool(
         title="Ver un tablero en vivo de CENACE",
         description=(
-            "CENACE live grid snapshot: generation mix and demand now, yesterday, "
-            "month or year to date. No historical queries."
+            "CENACE live grid snapshot: energy produced today so far, demand now, last "
+            "closed day, month or year to date, with units. No historical queries."
         ),
         annotations=READ_ONLY,
     )
@@ -37,14 +37,17 @@ def register_get_cenace_tablero_tool(mcp: MCPServer) -> None:
         demand, always as-of-now.
 
         Tableros:
-        - produccion_tiempo_real: current instant.
-        - demanda_tiempo_real: current instant, plus a per-distributor
+        - produccion_tiempo_real: energy produced since midnight (MWh), not
+          the power being generated now.
+        - demanda_tiempo_real: demand right now (MW), plus a per-distributor
           (empresa eléctrica/CNEL) MW breakdown.
-        - operativa_diaria: yesterday's full day total.
+        - operativa_diaria: total of the last closed day (MWh), one or two
+          days back; `periodo` has the date.
         - acumulada_mensual: month-to-date total (MWh).
         - acumulada_anual: year-to-date total (GWh).
 
-        Each returns "resumen" (produccion total/exportación/importación/
+        Each returns `unidad` (MW, MWh or GWh, read from the page) and
+        "resumen" (produccion total/exportación/importación/
         hidráulica/térmica/renovable no convencional, or the demand
         equivalent). There is no historical query here — CENACE's page
         has no date picker, only these 5 as-of-now views.
@@ -57,9 +60,13 @@ def register_get_cenace_tablero_tool(mcp: MCPServer) -> None:
             result = await cenace_client.get_tablero(tablero)
 
         def to_text(data: dict) -> str:
-            parts = [f"{data['titulo']} — {data['periodo']}", ""]
+            unidad = data["unidad"]
+            parts = [f"{data['titulo']} — {data['periodo']}"]
+            if data["tablero"] == "produccion_tiempo_real":
+                parts.append("Energía acumulada en el día hasta ahora, no potencia instantánea.")
+            parts.append("")
             for label, value in data["resumen"].items():
-                parts.append(f"  {label}: {value:,}".replace(",", " "))
+                parts.append(f"  {label}: {value:,}".replace(",", " ") + f" {unidad}")
             distribuidoras = data.get("por_distribuidora_mw")
             if distribuidoras:
                 parts.append("")

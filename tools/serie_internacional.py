@@ -190,6 +190,42 @@ def _pct(value: float | None) -> str:
     return "s/d" if value is None else f"{value * 100:.2f} %"
 
 
+def _v(value: Any) -> Any:
+    return "s/d" if value is None else value
+
+
+# Text output: rows per answer, and observations shared among the SDMX series shown.
+_MAX_ROWS = 300
+_MAX_SERIES = 60
+_MAX_OBS = 600
+
+
+def _sdmx_unit(serie: dict) -> str:
+    """The unit as the source declares it. IMF flows carry it as a dimension
+    (already in the label), so nothing is added when there is none there."""
+    unit, mult = serie.get("unidad"), serie.get("multiplicador")
+    text = f"unidad: {unit or 'no declarada por la fuente'}"
+    if mult and mult["exponente"] != 0:
+        power = f" (×10^{mult['exponente']})" if mult["exponente"] is not None else ""
+        text += f"; valores expresados en {mult['nombre']}{power}"
+        if "1000" in str(unit):
+            # NUTRITION: unit "1000" and multiplier "Thousands" say the same thing.
+            text += "; unidad y multiplicador pueden ser la misma escala, no los acumules"
+    return text
+
+
+def _sdmx_obs(obs: dict) -> str:
+    extra = [obs[k] for k in ("estado", "nota") if obs.get(k)]
+    if "unidad" in obs:
+        extra.insert(0, _sdmx_unit(obs))
+    return f"{obs['periodo']}: {_v(obs['valor'])}" + (f" ({'; '.join(extra)})" if extra else "")
+
+
+def _socio(r: dict) -> str:
+    """Comtrade partner; code 0 is the whole world, not a country."""
+    return "Mundo (0)" if str(r["socio_codigo"]) == "0" else str(r["socio_codigo"])
+
+
 def _to_text(data: dict) -> str:
     src = data["fuente"]
     # WDI is database 2; any other base is named by its id.
@@ -219,7 +255,12 @@ def _to_text(data: dict) -> str:
             f"{data['total_registros']} año(s) con dato, {data['anios_sin_dato']} sin dato",
             "",
         ]
-        parts += [f"- {r['anio']}: {r['valor']}" for r in data["serie"]]
+        if data.get("aviso_proyecciones"):
+            parts.insert(2, f"Aviso: {data['aviso_proyecciones']}")
+        parts += [
+            f"- {r['anio']}: {r['valor']}" + (" (proyección)" if r.get("proyeccion") else "")
+            for r in data["serie"]
+        ]
     elif src == "pip":
         parts = [
             f"PIP — pobreza y desigualdad, {data['pais']}: {data['total_registros']} año(s) con encuesta",
@@ -228,7 +269,7 @@ def _to_text(data: dict) -> str:
         parts += [
             f"- {r['anio']} ({r['cobertura']}, {r['encuesta']}, {r['bienestar']}): "
             f"pobreza {_pct(r['pobreza'])} con línea de {r['linea_pobreza']} USD/día, "
-            f"Gini {r['gini']}, media {r['media']}, mediana {r['mediana']}"
+            f"Gini {_v(r['gini'])}, media {_v(r['media'])}, mediana {_v(r['mediana'])}"
             for r in data["serie"]
         ]
         parts += ["", f"Nota: {data['nota']}"]
@@ -238,14 +279,17 @@ def _to_text(data: dict) -> str:
             "",
         ]
         parts += [
-            f"- {r['tecnologia']} | {r['tipo']} | {r['anio']}: {r['valor']}"
+            f"- {r['tecnologia']} | {r['tipo']} | {r['anio']}: {_v(r['valor'])}"
             for r in data["registros"][:300]
         ]
         if data["total_registros"] > 300:
             parts.append(f"... y {data['total_registros'] - 300} más (usa format=json)")
     elif src == "ember" and "indicadores" in data:
         parts = [
-            f"Ember — {data['total']} indicador(es) de {data['total_catalogo']} (indicador = métrica/fuente)",
+            (
+                f"Ember — {data['total']} indicador(es) de {data['total_catalogo']} "
+                f"(mostrando {len(data['indicadores'])}; indicador = métrica/fuente)"
+            ),
             "",
         ]
         parts += [f"- {i['indicador']}: {i['nombre']} ({i['unidad']})" for i in data["indicadores"]]
@@ -259,7 +303,7 @@ def _to_text(data: dict) -> str:
         ]
         for r in data["registros"][-120:]:
             vals = ", ".join(f"{k}: {v}" for k, v in r["valores"].items() if v is not None)
-            parts.append(f"- {r['periodo']}: {vals}")
+            parts.append(f"- {r['periodo']}: {vals or 's/d'}")
         if data["total_registros"] > 120:
             parts.append(
                 f"(últimos 120 de {data['total_registros']}; acota con desde/hasta o usa format=json)"
@@ -273,10 +317,12 @@ def _to_text(data: dict) -> str:
             parts.append("Aviso: la vista previa pública topa en 500 filas; acota socio/cmd.")
         parts.append("")
         parts += [
-            f"- {r['periodo']} | {r['flujo']} | socio {r['socio_codigo']} | HS {r['producto_hs']}: "
-            f"USD {r['valor_usd']}"
-            for r in data["registros"][:300]
+            f"- {r['periodo']} | {r['flujo']} | socio {_socio(r)} | HS {r['producto_hs']}: "
+            f"USD {_v(r['valor_usd'])}"
+            for r in data["registros"][:_MAX_ROWS]
         ]
+        if len(data["registros"]) > _MAX_ROWS:
+            parts.append(f"... y {len(data['registros']) - _MAX_ROWS} más (usa format=json)")
     elif src in _SDMX_NAME and "flujos" in data:
         parts = [
             (
@@ -286,6 +332,11 @@ def _to_text(data: dict) -> str:
             "",
         ]
         parts += [f"- {f['flujo']}: {f['nombre']}" for f in data["flujos"]]
+        if not data["flujos"]:
+            parts.append(
+                "Ningún flujo coincide: los nombres están en inglés (p. ej. price, mortality); "
+                "prueba otra palabra o sin query."
+            )
     elif src in _SDMX_NAME:
         dims = ".".join(d["id"] for d in data["dimensiones"])
         parts = [
@@ -296,12 +347,24 @@ def _to_text(data: dict) -> str:
             f"{data['total_series']} serie(s); orden de dimensiones: {dims}",
             "",
         ]
-        for serie in data["series"][:60]:
+        shown = data["series"][:_MAX_SERIES]
+        per_series = max(6, _MAX_OBS // max(1, len(shown)))
+        for serie in shown:
             label = " | ".join(d["nombre"] for d in serie["dimensiones"].values())
-            obs = ", ".join(f"{o['periodo']}: {o['valor']}" for o in serie["observaciones"][-6:])
+            if src != "imf" or serie.get("unidad") or serie.get("multiplicador"):
+                label += f" [{_sdmx_unit(serie)}]"
+            rows = serie["observaciones"]
+            obs = ", ".join(_sdmx_obs(o) for o in rows[-per_series:]) or "sin observaciones"
+            if len(rows) > per_series:
+                obs += (
+                    f"\n    (últimas {per_series} de {len(rows)} observaciones; "
+                    "acota la clave o usa format=json)"
+                )
             parts.append(f"- {serie['clave']} — {label}\n    {obs}")
-        if data["total_series"] > 60:
-            parts.append(f"... y {data['total_series'] - 60} serie(s) más (acota la clave)")
+        if data["total_series"] > _MAX_SERIES:
+            parts.append(
+                f"... y {data['total_series'] - _MAX_SERIES} serie(s) más (acota la clave)"
+            )
     elif src == "who" and "indicadores" in data:
         parts = [
             (
@@ -320,11 +383,23 @@ def _to_text(data: dict) -> str:
             f"{data['total_registros']} registro(s)",
             "",
         ]
-        parts += [
-            f"- {r['anio']} | {r['desglose'] or 'total'}: {r['valor']}" for r in data["serie"][:300]
-        ]
-        if data["total_registros"] > 300:
-            parts.append(f"... y {data['total_registros'] - 300} más (usa format=json)")
+        if not data.get("nombre"):
+            parts.insert(
+                2,
+                "Unidad: va en el nombre del indicador; búscalo con "
+                f"query={data['indicador']} e indicador vacío.",
+            )
+        notes: dict[str, int] = {}
+        for r in data["serie"][:_MAX_ROWS]:
+            mark = " (proyección)" if r.get("proyeccion") else ""
+            if r.get("comentario"):
+                mark += f" [nota {notes.setdefault(r['comentario'], len(notes) + 1)}]"
+            parts.append(f"- {r['anio']} | {r['desglose'] or 'total'}: {_v(r['valor'])}{mark}")
+        if data["total_registros"] > _MAX_ROWS:
+            parts.append(f"... y {data['total_registros'] - _MAX_ROWS} más (usa format=json)")
+        parts += [f"Nota {n}: {text}" for text, n in list(notes.items())[:30]]
+        if len(notes) > 30:
+            parts.append(f"... y {len(notes) - 30} nota(s) más (usa format=json)")
     elif src == "uis" and "indicadores" in data:
         parts = [
             (
@@ -348,7 +423,8 @@ def _to_text(data: dict) -> str:
             "",
         ]
         parts += [
-            f"- {r['anio']}: {r['valor']}" + (f" ({r['calificador']})" if r["calificador"] else "")
+            f"- {r['anio']}: {_v(r['valor'])}"
+            + "".join(f" ({r[k]})" for k in ("magnitud", "calificador") if r[k])
             for r in data["serie"]
         ]
     elif src == "unhcr":
@@ -363,19 +439,33 @@ def _to_text(data: dict) -> str:
                 "Aviso: resultado truncado al tope de páginas; acota con desde/hasta o socio."
             )
         parts.append("")
+        if len(data["registros"]) > _MAX_ROWS:
+            # Oldest first, so the cut must drop the oldest rows, not the latest years.
+            parts.append(
+                f"(los {_MAX_ROWS} registros más recientes de {data['total_registros']}; "
+                "acota con desde/hasta o usa format=json)"
+            )
         parts += [
-            f"- {r['anio']} | {r['origen']}: refugiados {r['refugiados']}, "
-            f"solicitantes de asilo {r['solicitantes_asilo']}, "
+            f"- {r['anio']} | {r['origen']}: refugiados {_v(r['refugiados'])}, "
+            f"solicitantes de asilo {_v(r['solicitantes_asilo'])}, "
             f"otras necesitadas de protección "
-            f"{r['otras_personas_necesitan_proteccion_internacional']}"
-            for r in data["registros"][:300]
+            f"{_v(r['otras_personas_necesitan_proteccion_internacional'])}"
+            for r in data["registros"][-_MAX_ROWS:]
         ]
     else:
         parts = [
-            f"XM — {data['sentido']}, {data['desde']} a {data['hasta']}: {data['total_gwh']} GWh",
+            f"XM — {data['sentido']}, {data['desde']} a {data['hasta']}: {_v(data['total_gwh'])} GWh",
             "",
         ]
-        parts += [f"- {p}: {v} GWh" for p, v in list(data["total_por_periodo"].items())[:400]]
+        # At most 366 days, so there is nothing to cut.
+        parts += [
+            f"- {p}: s/d" if v is None else f"- {p}: {v} GWh"
+            for p, v in data["total_por_periodo"].items()
+        ]
+        if data.get("nota"):
+            parts += ["", f"Nota: {data['nota']}"]
+    if data.get("ultimo_dato"):
+        parts += ["", f"Último dato publicado: {data['ultimo_dato']}"]
     parts += ["", f"Fuente: {data.get('url_fuente')}"]
     return "\n".join(parts)
 
@@ -449,7 +539,8 @@ def register_serie_internacional_tools(mcp: MCPServer) -> None:
           net_imports. Empty indicador + `query` lists the 56 views.
         - xm: XM Colombia hourly energy on the Colombia-Ecuador
           interconnection, summed to days or months. Requires desde/hasta.
-          Blank hours (no flow) count as zero. Shows the Oct-2024 suspension.
+          Blank hours (no flow) count as zero; days XM has not published
+          yet are null. Shows the Oct-2024 suspension.
         - comtrade: UN Comtrade merchandise trade (USD) of Ecuador with a
           partner, ONE period per call (`periodo`), public preview capped at
           500 rows and ~1 request/2 s (retried automatically). Codes only,
@@ -461,13 +552,15 @@ def register_serie_internacional_tools(mcp: MCPServer) -> None:
           (prefix ECU), last `ultimos` observations (default 5).
         - who: WHO Global Health Observatory (~2,000 indicators, yearly,
           by sex/age). `indicador` e.g. WHOSIS_000001 (life expectancy at
-          birth); empty + `query` (English) searches the catalog.
+          birth); empty + `query` (English) searches the catalog. Values
+          the WHO projects carry `proyeccion`.
         - ilo: ILOSTAT labour statistics, same pattern as imf. `indicador`
           is a flow id (DF_ prefix optional, e.g. UNE_DEAP_SEX_AGE_RT
           unemployment by sex and age). Short keys are padded with
           wildcards. Empty `indicador` + `query` lists flows.
         - unhcr: UNHCR refugees and asylum seekers hosted in Ecuador per
-          year (Venezuelans are the largest group), from `desde`/`hasta`.
+          year (Venezuelans are the largest group), from `desde`/`hasta`
+          (one bound alone works).
           `socio` = origin ISO3 (VEN) or `todos` for a row per origin;
           empty = totals.
         - unicef: UNICEF Data Warehouse SDMX (46 flows: CME child mortality,

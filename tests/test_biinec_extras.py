@@ -25,5 +25,33 @@ def test_search_extras_matches_description():
     assert any("ENEMDU" in m["nombre"] for m in matches)
 
 
+def test_search_extras_matches_words_in_any_order():
+    assert "ENEMDU" in search_extras("ENEMDU ambiental")[0]["nombre"]
+
+
+def test_entries_say_where_each_year_is_published():
+    """These modules were described as BIINEC-only, but each year has an INEC post."""
+    for item in list_extras():
+        published = {p["anio"] for p in item["publicaciones_ecuador_en_cifras"]}
+        assert published
+        assert published | set(item["anios_solo_biinec"]) >= set(item["anios_vistos"])
+        assert not published & set(item["anios_solo_biinec"])
+
+
+async def test_tool_text_gives_post_ids_and_does_not_deny_downloads():
+    from mcp.server.mcpserver import MCPServer
+
+    from tools.search_biinec_extras import register_search_biinec_extras_tool
+
+    mcp = MCPServer("test")
+    register_search_biinec_extras_tool(mcp)
+    fn = mcp._tool_manager.get_tool("search_biinec_extras").fn
+
+    text = (await fn(query="desechos")).content[0].text
+
+    assert "2020: 6104" in text and "get_inec_publicacion_archivos" in text
+    assert "No hay descarga directa" not in text and "exclusivo" not in text
+
+
 def test_search_extras_no_match():
     assert search_extras("empleo formal sector privado") == []

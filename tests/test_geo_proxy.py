@@ -2,6 +2,7 @@ import pytest
 
 from helpers.geo_proxy import (
     GEOBLOCKED_TOOLS,
+    ensure_source_available,
     explicit_hidden_tools,
     get_geo_hosts,
     hidden_tools,
@@ -97,3 +98,50 @@ def test_superbancos_archive_uses_opt_in_geo_proxy(monkeypatch):
     assert proxy_for("https://notwww.superbancos.gob.ec/") is None
     # INAMHI's geoportal also fails from Bogotá; do not route it needlessly.
     assert proxy_for("https://geoservicios.inamhi.gob.ec/geoserver/wms") is None
+
+
+@pytest.fixture
+def _hosted(monkeypatch):
+    monkeypatch.delenv("ECUADOR_MCP_ORIGIN", raising=False)
+    monkeypatch.delenv("ECUADOR_MCP_PEERS", raising=False)
+    monkeypatch.setenv("ECUADOR_MCP_HIDE_GEOBLOCKED", "1")
+
+
+def test_blocked_source_is_rejected_on_a_hosted_copy(_hosted):
+    with pytest.raises(ValueError, match="nacional"):
+        ensure_source_available("ckan", "nacional", "cuenca")
+    ensure_source_available("ckan", "iadb", "cuenca")
+
+
+def test_blocked_source_is_rejected_when_routing_is_active(monkeypatch):
+    monkeypatch.delenv("ECUADOR_MCP_HIDE_GEOBLOCKED", raising=False)
+    monkeypatch.setenv("ECUADOR_MCP_ORIGIN", "render")
+    monkeypatch.setenv("ECUADOR_MCP_PEERS", "oracle=https://example.test/mcp")
+    with pytest.raises(ValueError, match="minedec"):
+        ensure_source_available("archivos", "minedec", "otro")
+
+
+def test_blocked_source_is_allowed_without_a_switch_or_with_a_proxy(monkeypatch):
+    monkeypatch.delenv("ECUADOR_MCP_HIDE_GEOBLOCKED", raising=False)
+    monkeypatch.delenv("ECUADOR_MCP_ORIGIN", raising=False)
+    ensure_source_available("ckan", "nacional", "cuenca")
+    monkeypatch.setenv("ECUADOR_MCP_HIDE_GEOBLOCKED", "1")
+    monkeypatch.setenv("ECUADOR_MCP_GEO_PROXY", "socks5://127.0.0.1:1080")
+    ensure_source_available("ckan", "nacional", "cuenca")
+
+
+def test_ckan_client_rejects_nacional_before_any_request(_hosted):
+    from helpers.sources import ckan_client
+
+    with pytest.raises(ValueError, match="cuenca"):
+        ckan_client.site_url("nacional")
+    assert ckan_client.site_url("iadb")
+
+
+def test_search_archivos_rejects_minedec_before_any_request(_hosted):
+    import asyncio
+
+    from tools import search_archivos
+
+    with pytest.raises(ValueError, match="minedec_bases"):
+        asyncio.run(search_archivos._search("minedec_bases", "", 10, 0))

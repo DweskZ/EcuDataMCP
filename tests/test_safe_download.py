@@ -1,13 +1,19 @@
+import asyncio
+import gzip
 import ipaddress
 import socket
+import zlib
 
+import httpcore
 import httpx
 import pytest
 
+from helpers import download
 from helpers.safe_download import (
     UnsafeUrlError,
     _is_public_ip,
     assert_public_url,
+    iter_body,
     safe_stream,
 )
 
@@ -159,3 +165,172 @@ def test_assert_public_url_accepts_public_ipv6(monkeypatch):
 )
 def test_is_public_ip(ip, public):
     assert _is_public_ip(ipaddress.ip_address(ip)) is public
+
+
+# -- the connection itself ---------------------------------------------
+
+
+@pytest.mark.parametrize("ip", ["168.63.129.16", "fec0::1"])
+def test_assert_public_url_rejects_infrastructure_addresses(monkeypatch, ip):
+    monkeypatch.setattr(socket, "getaddrinfo", _fake_getaddrinfo(ip))
+    with pytest.raises(UnsafeUrlError):
+        assert_public_url("https://attacker-controlled.example/x")
+
+
+def test_assert_public_url_checks_the_name_httpx_connects_to(monkeypatch):
+    seen = []
+
+    def getaddrinfo(host, *args, **kwargs):
+        seen.append(host)
+        return _fake_getaddrinfo("93.184.216.34")(host, *args, **kwargs)
+
+    monkeypatch.setattr(socket, "getaddrinfo", getaddrinfo)
+    assert_public_url("http://faß.example/x")
+    assert seen == ["xn--fa-hia.example"]
+
+
+class _RecordingBackend(httpcore.AsyncNetworkBackend):
+    def __init__(self, failing=()):
+        self.hosts = []
+        self.failing = failing
+
+    async def connect_tcp(self, host, port, *args, **kwargs):
+        self.hosts.append(host)
+        if host in self.failing:
+            raise httpcore.ConnectError("caído")
+        return httpcore.AsyncMockStream([b"HTTP/1.1 200 OK\r\nContent-Length: 4\r\n\r\nhola"])
+
+
+def _direct_session(backend):
+    session = httpx.AsyncClient(trust_env=False)
+    session._transport._pool._network_backend = backend
+    return session
+
+
+async def test_safe_stream_connects_to_the_address_it_checked(monkeypatch):
+    monkeypatch.setattr(socket, "getaddrinfo", _fake_getaddrinfo("93.184.216.34"))
+    backend = _RecordingBackend()
+    async with (
+        _direct_session(backend) as session,
+        safe_stream(session, "http://example.com/x") as resp,
+    ):
+        assert await resp.aread() == b"hola"
+    assert backend.hosts == ["93.184.216.34"]
+
+
+async def test_safe_stream_rejects_dns_rebinding(monkeypatch):
+    # Public when the URL is checked, loopback when the connection is opened.
+    answers = iter(["93.184.216.34", "127.0.0.1"])
+    monkeypatch.setattr(
+        socket, "getaddrinfo", lambda *a, **k: _fake_getaddrinfo(next(answers))(*a, **k)
+    )
+    backend = _RecordingBackend()
+    async with _direct_session(backend) as session:
+        with pytest.raises(UnsafeUrlError):
+            async with safe_stream(session, "http://rebind.example/x") as resp:
+                await resp.aread()
+    assert backend.hosts == []
+
+
+async def test_safe_stream_tries_the_next_address(monkeypatch):
+    def getaddrinfo(host, port, *args, **kwargs):
+        return [
+            (socket.AF_INET6, socket.SOCK_STREAM, 6, "", ("2606:4700::1", 0, 0, 0)),
+            (socket.AF_INET, socket.SOCK_STREAM, 6, "", ("93.184.216.34", 0)),
+        ]
+
+    monkeypatch.setattr(socket, "getaddrinfo", getaddrinfo)
+    backend = _RecordingBackend(failing={"93.184.216.34"})
+    async with (
+        _direct_session(backend) as session,
+        safe_stream(session, "http://example.com/x") as resp,
+    ):
+        assert await resp.aread() == b"hola"
+    assert backend.hosts == ["93.184.216.34", "2606:4700::1"]
+
+
+# -- iter_body ---------------------------------------------------------
+
+
+class _Raw(httpx.AsyncByteStream):
+    def __init__(self, *chunks):
+        self.chunks = chunks
+
+    async def __aiter__(self):
+        for chunk in self.chunks:
+            yield chunk
+
+
+def _response(encoding, *chunks):
+    headers = {"content-encoding": encoding} if encoding else {}
+    request = httpx.Request("GET", "https://example.com/x")
+    return httpx.Response(200, headers=headers, stream=_Raw(*chunks), request=request)
+
+
+def _raw_deflate(data):
+    packer = zlib.compressobj(wbits=-zlib.MAX_WBITS)
+    return packer.compress(data) + packer.flush()
+
+
+@pytest.mark.parametrize(
+    ("encoding", "pack"),
+    [
+        ("", bytes),
+        ("identity", bytes),
+        ("gzip", gzip.compress),
+        ("deflate", zlib.compress),
+        ("deflate", _raw_deflate),
+    ],
+)
+async def test_iter_body_decodes(encoding, pack):
+    data = b"provincia;total\n" * 20_000
+    packed = pack(data)
+    chunks = [packed[i : i + 700] for i in range(0, len(packed), 700)]
+    assert b"".join([c async for c in iter_body(_response(encoding, *chunks))]) == data
+
+
+async def test_iter_body_keeps_a_compression_bomb_in_small_pieces():
+    bomb = gzip.compress(b"\0" * 50_000_000)
+    seen = 0
+    async for piece in iter_body(_response("gzip", bomb)):
+        assert len(piece) <= 64 * 1024
+        seen += len(piece)
+        if seen > 1_000_000:
+            break
+    assert seen < 1_100_000
+
+
+async def test_iter_body_refuses_stacked_encodings_and_bad_data():
+    with pytest.raises(ValueError, match="Compresión"):
+        [c async for c in iter_body(_response("gzip, gzip", b"x"))]
+    with pytest.raises(httpx.DecodingError):
+        [c async for c in iter_body(_response("gzip", b"no es gzip"))]
+
+
+async def test_a_dripping_download_has_a_total_deadline(monkeypatch, httpx_mock):
+    monkeypatch.setattr(socket, "getaddrinfo", _fake_getaddrinfo("93.184.216.34"))
+    monkeypatch.setattr(download, "_DEADLINE_BASE_SECONDS", 0.05)
+
+    class Drip(httpx.AsyncByteStream):
+        async def __aiter__(self):
+            while True:
+                yield b"x"
+                await asyncio.sleep(0.01)
+
+    httpx_mock.add_response(stream=Drip())
+    with pytest.raises(httpx.ReadTimeout):
+        await download.download_bytes("https://example.com/lento", max_bytes=1000)
+
+
+@pytest.mark.parametrize("header", ["UTF-8", "none", "binary"])
+async def test_a_charset_sent_as_content_encoding_is_ignored(header):
+    resp = httpx.Response(200, headers={"content-encoding": header}, stream=_Wire(b"a;b\n"))
+    assert b"".join([chunk async for chunk in iter_body(resp)]) == b"a;b\n"
+
+
+class _Wire(httpx.AsyncByteStream):
+    def __init__(self, body: bytes) -> None:
+        self.body = body
+
+    async def __aiter__(self):
+        yield self.body

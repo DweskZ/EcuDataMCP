@@ -60,7 +60,7 @@ Los tools CKAN genéricos aceptan `source="nacional"` (default), `source="cuenca
 |------|-------------|
 | `search_companias` | Buscar en el directorio de compañías de la Superintendencia de Compañías (226k+, por nombre/RUC, provincia, situación legal). |
 | `get_compania_info` | Ficha completa de una compañía por RUC: representante legal, capital suscrito, CIIU, dirección. |
-| `search_ranking` | Rankear/filtrar compañías por indicadores financieros (año, CIIU, cualquier columna); requiere el build local de la base financiera. |
+| `search_ranking` | Rankear/filtrar compañías por indicadores financieros (año, CIIU, provincia, tamaño, cualquier columna), o totales y medianas con `agrupar`; requiere el build local de la base financiera. |
 | `get_financials` | Historial financiero de una compañía por expediente o RUC: ingresos, activos, patrimonio, ~38 ratios (liquidez, endeudamiento, rentabilidad). |
 | `search_auditores` | Buscar en el registro de auditores externos autorizados (1,447 firmas/personas, por nombre o identificación, provincia). |
 | `get_auditor_info` | Ficha completa de un auditor externo por identificación: resolución de autorización, nacionalidad, dirección, contacto. |
@@ -73,7 +73,7 @@ Los tools CKAN genéricos aceptan `source="nacional"` (default), `source="cuenca
 | `get_regulacion_info` | Detalle de una regulación + enlace al PDF. |
 | `search_contratos` | Buscar procedimientos de contratación pública (SERCOP/OCDS). |
 | `get_contrato_info` | Expediente OCDS: comprador, licitación, adjudicaciones, contratos. |
-| `get_resumen_compras` | Resumen de las compras de un comprador en un año: procesos, monto total, por tipo de procedimiento, por mes y principales proveedores (hasta 300 procesos; marca `parcial` si hay más). |
+| `get_resumen_compras` | Resumen de las compras de un comprador en un año: procesos, monto total, por tipo de procedimiento, por mes y principales proveedores (hasta 300 procesos, o el año completo del archivo de Open Contracting si se armó con `scripts/build_sercop_db.py`; marca `parcial` lo que falte). |
 
 ## Riesgos y sismos
 
@@ -162,10 +162,11 @@ Los tools CKAN genéricos aceptan `source="nacional"` (default), `source="cuenca
 | `get_cenace_boletin` | Boletín y Estadística Mensual de Transacciones Comerciales de CENACE (2019 en adelante): producción por recurso, demanda por distribuidora, precios medios e intercambios con Colombia y Perú. Sin `mes` lista los números; con `mes=YYYY-MM` devuelve el texto de cada página. |
 | `list_archivo_secciones` (`fuente="cenace"`) | Las 11 categorías de la Biblioteca de CENACE (~2.480 PDF): informes ejecutivos mensuales, informes anuales y operativos, factores de emisión de CO₂, indisponibilidad del SNT. |
 | `search_capas_geo` / `get_capa_geo_datos` (`fuente="arconel"`\|`"celec"`) | Capas ArcGIS del sector eléctrico: balance de energía y pérdidas por distribuidora y mes (1999-abr 2024), facturación, recaudación, subsidios y clientes (1999-2025), centrales, líneas, subestaciones y áreas de servicio (ARCONEL); centrales y red de transmisión de CELEC. `get_capa_geo_datos` acepta un `filtro` SQL y `offset`, hasta 500 filas. |
+| `search_capas_geo` / `get_capa_geo_datos` (`fuente="quito"`\|`"ambato"`\|`"riobamba"`) | Capas ArcGIS municipales, sin catastro ni datos personales. En todas las fuentes, `zona` filtra por caja (`lon_min,lat_min,lon_max,lat_max`); en ArcGIS también por radio (`lon,lat,radio_km`). |
 | `list_archivo_secciones` (`fuente="arconel"`) | Archivos publicados por ARCONEL: estadística anual y multianual 1990-2025 y Atlas, mapas, balance nacional vigente y multianual, cobertura, tarifas 2023-2026 y las 51 regulaciones vigentes por tema. |
 | `get_arconel_reporte` | Ejecuta un reporte de ARCONEL (p. ej. "Balance Energía" de un año) y devuelve sus filas. |
 | `search_cortes` (`distribuidora="eeq"`\|`"centrosur"`) | Archivo de PDFs de cortes de luz programados de EEQ (Quito, crisis 2023-2024) o Centrosur (Azuay, Cañar, Morona Santiago, 2023 en adelante). |
-| `search_cortes` (`distribuidora="emelnorte"`\|`"elecgalapagos"`\|`"eeasa"`) | Avisos vigentes de cortes por mantenimiento: los 100 más recientes de Emelnorte (Imbabura, Carchi, norte de Pichincha) y ElecGalápagos (por isla), y los trabajos programados de los próximos días de EEASA (Tungurahua, Pastaza). |
+| `search_cortes` (`distribuidora="emelnorte"`\|`"elecgalapagos"`\|`"eeasa"`) | Avisos vigentes de cortes por mantenimiento: los 100 más recientes de Emelnorte (Imbabura, Carchi, norte de Pichincha) y ElecGalápagos (por isla), y los trabajos programados de los próximos días de EEASA (Tungurahua, Pastaza), más sus 21 PDFs de cortes de abril y sep-nov 2024. |
 | `get_cortes_horarios` | Convierte un PDF o aviso de cortes en filas: fecha, bloques horarios sin luz, ubicación (subestación, provincia/cantón/zona o isla), sectores y, en los avisos de mantenimiento, el motivo. |
 | `get_informe_igepn` | Descarga y extrae el texto de un informe del IG-EPN encontrado vía search_informes_igepn. |
 | `get_sut_indicador_schema` | Lista las columnas/medidas/niveles de fecha consultables de un tablero Power BI del SUT, la Judicatura, la CFN o el IESS (`fuente`), descubiertos desde la definición propia del reporte (la consulta subyacente de cada visual), no por adivinanza. |
@@ -263,6 +264,8 @@ Datos de sociedad civil: los mantiene la Fundación Ciudadanía y Desarrollo, no
 | `search_infomies_boletines_zonales` | Boletines zonales de infoMIES, por zona o consolidados por año. |
 | `search_archivos` (`fuente="trabajo_boletin"`) | Boletín estadístico anual del mercado laboral ecuatoriano. |
 | `search_archivos` (`fuente="iic_quito"`) | Estudios y boletines del Instituto de Investigaciones de la Ciudad (Municipio de Quito) sobre el DMQ: mercado laboral, pobreza, vivienda, ENIGHUR, censo. |
+| `search_archivos` (`fuente="quito_como_vamos"`) | Bases por persona de la encuesta de percepción de Quito Cómo Vamos (2020-2024), sus informes, los informes de calidad de vida y las fichas por tema. |
+| `search_archivos` (`fuente="epmmop"`) | Archivos mensuales de transparencia de la EPMMOP desde 2011 (presupuesto, contratación, metas, planes, convenios, auditorías, crédito). El tema y el año van en `query`; el sitio solo responde desde Ecuador. |
 | `search_archivos` (`fuente="salarios"`) | Tablas de salarios mínimos sectoriales de Ecuador. |
 | `search_archivos` (`fuente="senescyt"`) | Reportes del SIAU de SENESCYT: estadísticas de educación superior y CTI. |
 | `list_archivo_secciones` (`fuente="senescyt"`) | Categorías de la Biblioteca de Educación Superior (MINEDEC/SENESCYT). |

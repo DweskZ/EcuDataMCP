@@ -26,7 +26,12 @@ September to mid-October 2024, and the October-November 2023 crisis) were
 linked from pages that are not indexed as "Horarios" articles, so the site
 search never returns them. They were recovered via search-engine indexing
 and are kept here as `_SEED_ARCHIVOS`, each confirmed live and dated from
-its own first page on 2026-09-25.
+its own first page (2026-09-25, twelve more on 2026-12-25).
+
+`elaborado` is the PDF's own creation date, filled where periods overlap and
+on the files added later: EEQ replaced some weekly schedules midweek without
+taking the first version down, and the later file is the revision.
+`lunes-20-martes-21` prints no month; its creation date (2023-11-15) gives it.
 """
 
 from __future__ import annotations
@@ -91,9 +96,39 @@ _SEED_ARCHIVOS: tuple[dict[str, str], ...] = (
         "fecha": "2023-11-13",
     },
     {
+        "slug": "lunes-20-martes-21",
+        "periodo": "Lunes 20 y martes 21 de noviembre de 2023",
+        "fecha": "2023-11-20",
+        "elaborado": "2023-11-15",
+    },
+    {
         "slug": "24-27-28-30",
         "periodo": "Viernes 24 a jueves 30 de noviembre de 2023",
         "fecha": "2023-11-24",
+    },
+    {
+        "slug": "dic-05-06-y-07",
+        "periodo": "Martes 5 a jueves 7 de diciembre de 2023",
+        "fecha": "2023-12-05",
+        "elaborado": "2023-11-29",
+    },
+    {
+        "slug": "desconexion-8-a-14-de-diciembre-2023",
+        "periodo": "Viernes 8 y lunes 11 a jueves 14 de diciembre de 2023",
+        "fecha": "2023-12-08",
+        "elaborado": "2023-12-07",
+    },
+    {
+        "slug": "desconexion-15-18-19-20-y-21",
+        "periodo": "Miércoles 20 y jueves 21 de diciembre de 2023",
+        "fecha": "2023-12-20",
+        "elaborado": "2023-12-18",
+    },
+    {
+        "slug": "20-abril",
+        "periodo": "Sábado 20 de abril de 2024",
+        "fecha": "2024-04-20",
+        "elaborado": "2024-04-20",
     },
     {"slug": "22-abril", "periodo": "Lunes 22 de abril de 2024", "fecha": "2024-04-22"},
     {
@@ -132,9 +167,28 @@ _SEED_ARCHIVOS: tuple[dict[str, str], ...] = (
         "fecha": "2024-09-23",
     },
     {
+        "slug": "30-sep-al-06-oct",
+        "periodo": "Lunes 30 de septiembre a domingo 6 de octubre de 2024",
+        "fecha": "2024-09-30",
+        "elaborado": "2024-09-26",
+    },
+    {
         "slug": "04-al-06-oct",
         "periodo": "Viernes 4 a domingo 6 de octubre de 2024",
         "fecha": "2024-10-04",
+        "elaborado": "2024-10-02",
+    },
+    {
+        "slug": "07-al-10-oct",
+        "periodo": "Lunes 7 a jueves 10 de octubre de 2024",
+        "fecha": "2024-10-07",
+        "elaborado": "2024-10-06",
+    },
+    {
+        "slug": "09-a-13-2024",
+        "periodo": "Miércoles 9 a domingo 13 de octubre de 2024",
+        "fecha": "2024-10-09",
+        "elaborado": "2024-10-09",
     },
     # The one "Horarios"-era file whose article isn't tagged/titled
     # "Horarios": the site search only returns it for "programación".
@@ -144,15 +198,51 @@ _SEED_ARCHIVOS: tuple[dict[str, str], ...] = (
         "fecha": "2024-10-14",
     },
     {
+        "slug": "eeq-21-27-",
+        "periodo": "Lunes 21 a domingo 27 de octubre de 2024",
+        "fecha": "2024-10-21",
+        "elaborado": "2024-10-18",
+    },
+    {
         "slug": "25-27",
         "periodo": "Viernes 25 a domingo 27 de octubre de 2024",
         "fecha": "2024-10-25",
+        "elaborado": "2024-10-24",
+    },
+    {
+        "slug": "eeq-28-3-1",
+        "periodo": "Lunes 28 de octubre a domingo 3 de noviembre de 2024",
+        "fecha": "2024-10-28",
+        "elaborado": "2024-10-18",
+    },
+    {
+        "slug": "eeq-d-28-30",
+        "periodo": "Lunes 28 a miércoles 30 de octubre de 2024",
+        "fecha": "2024-10-28",
+        "elaborado": "2024-10-27",
     },
     {
         "slug": "mf-09-10-nov",
         "periodo": "Sábado 9 y domingo 10 de noviembre de 2024",
         "fecha": "2024-11-09",
+        "elaborado": "2024-11-09",
     },
+    {
+        "slug": "13-14-nov-1",
+        "periodo": "Miércoles 13 y jueves 14 de noviembre de 2024",
+        "fecha": "2024-11-13",
+        "elaborado": "2024-11-11",
+    },
+)
+
+COBERTURA = (
+    "Archivo de las crisis de 2023 y 2024, sin actualización. No se encontraron archivos de: "
+    "antes del 30 de octubre de 2023; 31 de octubre al 12 de noviembre, 17 al 19 y 22 al 23 de "
+    "noviembre, 1 al 4 y 15 al 19 de diciembre de 2023; 22 de diciembre de 2023 al 19 de abril "
+    "de 2024; 21, 24, 27 y 28 de abril; 1 de mayo al 20 de junio; 22 de junio al 22 de "
+    "septiembre; 4 de noviembre y 2 al 4 de diciembre de 2024; ni después del 19 de diciembre de 2024. Que falte un "
+    "día no significa que no hubo cortes. Si dos archivos cubren el mismo día, el último en "
+    "elaborarse o publicarse es la revisión."
 )
 
 _CARD_RE = re.compile(r'class="card-body">(.*?)</li', re.DOTALL)
@@ -274,6 +364,7 @@ async def search_eeq_cortes(query: str = "") -> dict[str, Any]:
             "energía eléctrica (Quito y área de concesión)"
         ),
         "url_fuente": f"{_SEARCH_URL}?q={_SEARCH_TERM}",
+        "nota": COBERTURA,
         "archivos": matched,
     }
 

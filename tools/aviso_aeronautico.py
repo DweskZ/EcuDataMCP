@@ -35,6 +35,8 @@ def _text_notam(data: dict) -> str:
     notams = data.get("notams") or []
     nombre = f" — {data['aerodromo_nombre']}" if data.get("aerodromo_nombre") else ""
     parts = [f"NOTAM — {data['designador']}{nombre} ({data['total']} activo(s))", ""]
+    if data.get("aviso"):
+        parts += [f"⚠ {data['aviso']}", ""]
     if not notams:
         parts.append("Sin NOTAM activos para ese designador.")
         return "\n".join(parts)
@@ -94,7 +96,8 @@ def register_aviso_aeronautico_tool(mcp: MCPServer) -> None:
           For its fixed data sheet use get_aip_aerodromo.
         - sigmet: active SIGMETs (volcanic ash, turbulence, icing, storms)
           for Ecuador's single FIR (SEFG); no per-aerodrome filter. Zero
-          results means none are active, not an error.
+          results means the page was read and lists none; a page that can't
+          be read is an error.
 
         An unknown designador returns an empty result rather than an error.
 

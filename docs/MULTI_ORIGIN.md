@@ -101,6 +101,17 @@ la API no abrió la conexión desde Render ni desde la VM de Bogotá, aunque el
 2026-10-07 Render sí lo alcanzaba; desde Quito responde, lento (24 a 45 s). Un
 servidor local desde Ecuador las sigue mostrando y funcionando.
 
+**Valores de parámetros sin origen.** Con el enrutamiento activo (o con
+`ECUADOR_MCP_HIDE_GEOBLOCKED`) y sin `ECUADOR_MCP_GEO_PROXY`, las herramientas
+rechazan de entrada los valores que ningún origen alcanza
+(`GEOBLOCKED_SOURCES` en `helpers/geo_proxy.py`): `source="nacional"` en las
+herramientas CKAN (datosabiertos.gob.ec responde 403 desde Render y desde Bogotá)
+y `fuente="minedec"` o `"minedec_bases"` en `search_archivos` (educacion.gob.ec no
+abre la conexión desde ninguno). El error nombra los valores que sí funcionan. El
+esquema y los valores por defecto no cambian, y un servidor local o con proxy
+sigue igual. Si un origen llega a alguno de estos hosts, hay que quitarlo de la
+lista.
+
 ## Despliegue
 
 Orden: primero el código en las dos copias (sin variables todo sigue igual),

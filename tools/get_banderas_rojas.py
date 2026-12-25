@@ -102,7 +102,8 @@ def register_get_banderas_rojas_tool(mcp: MCPServer) -> None:
                 pts = " ".join(f"{k}={v:.2f}" for k, v in p["puntajes"].items() if v is not None)
                 monto = f"USD {p['monto']:,.2f}" if p["monto"] is not None else "s/m"
                 lines.append(
-                    f"- {p['ocid']} ({p['fecha']}) {p['entidad']} -> {p['proveedor']}, {monto}. {pts}"
+                    f"- {p['ocid']} ({p['fecha']}) {p['entidad'] or 'entidad s/d'} -> "
+                    f"{p['proveedor'] or 'proveedor s/d'}, {monto}. {pts}"
                 )
                 if p["banderas"]:
                     lines.append(f"  banderas: {', '.join(p['banderas'])}")

@@ -1,3 +1,4 @@
+import re
 from functools import partial
 from typing import Annotated, Literal
 
@@ -25,19 +26,18 @@ from tools.preview_resource_data import (
 
 _ANALYZE_MAX_ROWS = 500
 
-_PERIOD_KEYWORDS = (
-    "fecha",
-    "date",
-    "periodo",
-    "ano",
-    "anio",
-    "year",
-    "mes",
-    "month",
-    "semana",
-    "week",
-    "trimestre",
-    "quarter",
+# A header names a period when one of its words is one of these (or several run
+# together: "AnioMes", "fechacorte"). Whole words, because "ano" also ends
+# "urbano" and "Tamaño", and such a column in the key hides the overlap.
+_PERIOD_WORD_RE = re.compile(
+    r"(?:fechas?|dates?|periodos?|anos?|anios?|years?|mes(?:es)?|months?|semanas?|weeks?"
+    r"|bimestres?|trimestres?|cuatrimestres?|semestres?|quarters?|corte)+\d*"
+)
+_CAMEL_RE = re.compile(r"(?<=[a-z])(?=[A-Z])")
+_YEAR_RE = re.compile(r"(?<!\d)(?:19|20)\d\d(?!\d)")
+# Also the year of "202506" and "20250630" in a file name.
+_NAME_YEAR_RE = re.compile(
+    r"(?<!\d)((?:19|20)\d\d)(?:(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])?)?(?!\d)"
 )
 
 # Coverage thresholds for classifying the newer file's period set against the
@@ -56,8 +56,8 @@ _strip_accents = partial(strip_accents, lower=False)
 def _find_period_columns(headers: list[str]) -> list[int]:
     idxs = []
     for i, header in enumerate(headers):
-        normalized = _strip_accents(header).strip().lower()
-        if any(kw in normalized for kw in _PERIOD_KEYWORDS):
+        words = re.split(r"[^a-z0-9]+", _CAMEL_RE.sub(" ", _strip_accents(header)).lower())
+        if any(w != "corte" and _PERIOD_WORD_RE.fullmatch(w) for w in words):
             idxs.append(i)
     return idxs
 
@@ -134,6 +134,23 @@ def _period_keys(headers: list[str], rows: list[list[str]]) -> tuple[set[str], l
     if not keys:
         return None
     return keys, [headers[i] for i in idxs]
+
+
+def _different_years_in_names(
+    name_old: str, name_new: str, keys_old: set[str], keys_new: set[str]
+) -> tuple[str, str] | None:
+    """(old year, new year) when only the file names tell the years apart.
+
+    "Ventas 2024" and "Ventas 2025" with a lone "Mes" column share all twelve
+    values without sharing a single period, so the overlap means nothing.
+    """
+    if any(_YEAR_RE.search(k) for k in keys_old) and any(_YEAR_RE.search(k) for k in keys_new):
+        return None
+    years_old = _NAME_YEAR_RE.findall(name_old)
+    years_new = _NAME_YEAR_RE.findall(name_new)
+    if not years_old or not years_new or max(years_old) == max(years_new):
+        return None
+    return max(years_old), max(years_new)
 
 
 async def _fetch_table(res: dict) -> dict:
@@ -216,7 +233,9 @@ def register_detect_series_pattern_tool(mcp: MCPServer) -> None:
         ano, periodo, semana, ...), and compares which period values appear in
         both. High overlap means the newer file already contains the older
         file's periods (cumulative); near-zero overlap means each file covers
-        its own distinct period (incremental). This is a heuristic over a
+        its own distinct period (incremental). When the period column has no
+        year (only "Mes" or "Semana") and the two file names carry different
+        years, the overlap proves nothing and the answer is indeterminado. This is a heuristic over a
         sample of up to 500 rows per file -- confirm with preview_resource_data
         if the result is close to the threshold or comes back indeterminado.
 
@@ -317,7 +336,15 @@ def register_detect_series_pattern_tool(mcp: MCPServer) -> None:
             overlap = keys_old & keys_new
             coverage = len(overlap) / len(keys_old) if keys_old else 0.0
 
-            if coverage >= _CUMULATIVE_COVERAGE and len(keys_new) >= len(keys_old):
+            distintos = _different_years_in_names(
+                res_old.get("name") or "", res_new.get("name") or "", keys_old, keys_new
+            )
+
+            if distintos:
+                classification = "indeterminado"
+                payload["reason"] = "periodo_sin_anio"
+                payload["anio_en_nombre_old"], payload["anio_en_nombre_new"] = distintos
+            elif coverage >= _CUMULATIVE_COVERAGE and len(keys_new) >= len(keys_old):
                 classification = "acumulado"
             elif coverage <= _INCREMENTAL_COVERAGE:
                 classification = "incremental"
@@ -372,7 +399,15 @@ def register_detect_series_pattern_tool(mcp: MCPServer) -> None:
                     "también están en el nuevo)"
                 )
                 parts.append("")
-                if classification == "acumulado":
+                if data.get("reason") == "periodo_sin_anio":
+                    parts.append(
+                        "Clasificación: INDETERMINADO -- la columna de período no trae el año y "
+                        f"los archivos son de años distintos ({data['anio_en_nombre_old']} y "
+                        f"{data['anio_en_nombre_new']}): que coincidan los meses o semanas no "
+                        "significa que sean los mismos períodos. No descartes el archivo antiguo "
+                        "ni sumes sin revisar ambos con preview_resource_data."
+                    )
+                elif classification == "acumulado":
                     parts.append(
                         "Clasificación: ACUMULADO -- el archivo más reciente ya incluye "
                         "los períodos del anterior. Probablemente basta con leer el más "

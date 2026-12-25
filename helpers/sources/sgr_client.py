@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+from datetime import UTC, datetime
 from typing import Any
 
 import httpx
@@ -44,6 +45,13 @@ def _object_id(item: dict[str, Any]) -> int:
         return 0
 
 
+def _iso_date(value: Any) -> Any:
+    """ArcGIS date fields arrive as epoch milliseconds (UTC); text dates pass through."""
+    if isinstance(value, int | float) and not isinstance(value, bool):
+        return datetime.fromtimestamp(value / 1000, tz=UTC).date().isoformat()
+    return value
+
+
 async def _coe2_layer_url() -> str:
     cached = _events_cache.get("coe2_layer_url")
     if isinstance(cached, str):
@@ -56,6 +64,40 @@ async def _coe2_layer_url() -> str:
     url = f"{_COE2_SERVICE}/{layer_id}"
     _events_cache.set("coe2_layer_url", url)
     return url
+
+
+_MAX_PAGES = 20
+
+
+async def _all_events(layer_url: str) -> tuple[list[dict[str, Any]], bool]:
+    """Every event of the layer, and whether some are missing.
+
+    ArcGIS cuts an answer at the layer's maxRecordCount and says so with
+    exceededTransferLimit; the rest is asked for by offset. A server that
+    can't page leaves the list flagged as incomplete.
+    """
+    params = {"where": "1=1", "outFields": "*", "returnGeometry": "false", "f": "json"}
+    data = await _get_json(f"{layer_url}/query", params=params)
+    features = list(data.get("features") or [])
+    seen = {_object_id(f.get("attributes") or {}) for f in features}
+    for _ in range(_MAX_PAGES):
+        if not data.get("exceededTransferLimit"):
+            return features, False
+        try:
+            data = await _get_json(
+                f"{layer_url}/query", params={**params, "resultOffset": len(features)}
+            )
+        except (httpx.HTTPError, RuntimeError) as exc:
+            logger.warning("SGR: no se pudo leer la página %d: %s", len(features), exc)
+            return features, True
+        page = data.get("features") or []
+        ids = {_object_id(f.get("attributes") or {}) for f in page}
+        if not page or ids & seen:
+            # The offset was ignored or the order moved: rows may be missing.
+            return features, True
+        seen |= ids
+        features.extend(page)
+    return features, bool(data.get("exceededTransferLimit"))
 
 
 async def list_risk_events(
@@ -72,20 +114,15 @@ async def list_risk_events(
     The SGR layer snapshot name changes over time; we resolve layer 0 dynamically.
     """
     cache_key = "coe2_all_events"
-    features = _events_cache.get(cache_key)
-    if features is None:
-        layer_url = await _coe2_layer_url()
-        data = await _get_json(
-            f"{layer_url}/query",
-            params={
-                "where": "1=1",
-                "outFields": "*",
-                "returnGeometry": "false",
-                "f": "json",
-            },
-        )
-        features = data.get("features") or []
-        _events_cache.set(cache_key, features)
+    cached = _events_cache.get(cache_key)
+    if cached is None:
+        cached = await _all_events(await _coe2_layer_url())
+        for feat in cached[0]:
+            attrs = feat.get("attributes") or {}
+            if "FechaDelEvento" in attrs:
+                attrs["FechaDelEvento"] = _iso_date(attrs["FechaDelEvento"])
+        _events_cache.set(cache_key, cached)
+    features, incompleto = cached
 
     q = _strip(query)
     p = _strip(provincia)
@@ -98,7 +135,7 @@ async def list_risk_events(
         attrs = feat.get("attributes") or {}
         blob = _strip(
             " ".join(
-                str(attrs.get(k, ""))
+                str(attrs.get(k) or "")
                 for k in (
                     "Provincia",
                     "Canton",
@@ -126,8 +163,9 @@ async def list_risk_events(
         matched.append(attrs)
 
     # Newest first (OBJECTID numeric, not string-sorted), then stable-sort
-    # active/follow-up events to the front.
-    matched.sort(key=lambda a: (str(a.get("FechaDelEvento", "")), _object_id(a)), reverse=True)
+    # active/follow-up events to the front. A null date sorts last: str(None)
+    # would rank above every "20..." date.
+    matched.sort(key=lambda a: (str(a.get("FechaDelEvento") or ""), _object_id(a)), reverse=True)
     matched.sort(
         key=lambda a: 0 if "seguimiento" in _strip(str(a.get("EstadoDelEvento", ""))) else 1
     )
@@ -136,6 +174,16 @@ async def list_risk_events(
         "total": len(matched),
         "source": "SGR COE2 MapServer",
         "events": matched[:limit],
+        **(
+            {
+                "aviso": (
+                    f"Lista incompleta: el servidor del SGR entregó {len(features)} eventos y "
+                    "tiene más. `total` cuenta solo los recibidos y pueden faltar eventos recientes."
+                )
+            }
+            if incompleto
+            else {}
+        ),
     }
 
 

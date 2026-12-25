@@ -1,8 +1,10 @@
 import asyncio
+import time
 
 import pytest
 
 from helpers.sources import superbancos_client as sb
+from tools.archivo_secciones import _get_seccion
 
 _WPCP_WIDGET_HTML = """
 <div id='ShareoneDrive-23214b114edeaceb9b0ef5e8467f8b10' data-token='23214b114edeaceb9b0ef5e8467f8b10' data-account-id='341c37a6-daa9-4b83-adad-506b00ccb984' data-drive-id='b!Iz-mji9B1EqK1eiAuGWU7x82x3m7uftFja_xK_rSLWY6gLR41EOqTYg222Ho8lwD'></div>
@@ -109,8 +111,10 @@ _CALENDARIO_HTML = """
 @pytest.fixture(autouse=True)
 def clear_cache():
     sb._files_cache.clear()
+    sb._parciales_cache.clear()
     yield
     sb._files_cache.clear()
+    sb._parciales_cache.clear()
 
 
 def test_list_secciones_returns_the_fixed_secciones():
@@ -460,7 +464,7 @@ def test_widget_inside_a_tab_panel_takes_the_tab_title():
 async def test_generic_section_prefixes_page_label_and_dedups(httpx_mock, monkeypatch):
     calls = []
 
-    async def fake_pagina(label, url, seccion):
+    async def fake_pagina(label, url, seccion, fallos):
         calls.append(url)
         return [
             {
@@ -482,3 +486,68 @@ async def test_generic_section_prefixes_page_label_and_dedups(httpx_mock, monkey
     assert len(calls) == 3
     assert len(result["archivos"]) == 1
     assert "5 MB" in result["nota"]
+
+
+@pytest.mark.asyncio
+async def test_failed_onedrive_listing_is_declared_and_not_kept_as_complete(httpx_mock):
+    url = sb._SECCIONES_BY_KEY["boletines_financieros"]["url"]
+    httpx_mock.add_response(url=url, html=_BOLETINES_HTML + _WPCP_WIDGET_HTML)
+    httpx_mock.add_response(method="POST", url=sb._WPCP_AJAX_URL, status_code=502)
+
+    result = await _get_seccion("superbancos", "boletines_financieros")
+
+    assert result["total"] == 3
+    assert "INCOMPLETO" in result["descripcion"]
+    assert "OneDrive" in result["descripcion"]
+    assert sb._files_cache.get("boletines_financieros") is None
+    # Reused for a few minutes rather than crawling a flaky portal each call.
+    again = await sb.get_seccion_archivos("boletines_financieros")
+    assert again["incompleto"]
+
+
+@pytest.mark.asyncio
+async def test_failed_folder_and_page_are_named(monkeypatch):
+    async def filelist(params, folder_id, page_url):
+        if folder_id == "Y14":
+            raise RuntimeError("502")
+        return {
+            "tree": [
+                {"id": "R", "text": "Inicio", "parent": "#"},
+                {"id": "Y14", "text": "Año 2014", "parent": "R"},
+            ],
+            "html": _file_html("F1", "captaciones dic 2015"),
+        }
+
+    paginas = sb._SECCIONES_BY_KEY["cartera_depositos"]["paginas"]
+
+    async def download(url):
+        if url == paginas[1][1]:
+            raise RuntimeError("timeout")
+        return (_WPCP_WIDGET_HTML if url == paginas[0][1] else "<html></html>").encode(), False
+
+    monkeypatch.setattr(sb, "_wpcp_get_filelist", filelist)
+    monkeypatch.setattr(sb, "download_bytes", download)
+
+    result = await sb.get_seccion_archivos("cartera_depositos")
+
+    assert len(result["archivos"]) == 1
+    assert "Bancos privados / carpeta Año 2014" in result["descripcion"]
+    assert "página Instituciones públicas" in result["descripcion"]
+
+
+@pytest.mark.asyncio
+async def test_every_page_failing_is_an_error_or_the_last_complete_copy(monkeypatch):
+    async def down(url):
+        raise RuntimeError("host caído")
+
+    monkeypatch.setattr(sb, "download_bytes", down)
+
+    with pytest.raises(RuntimeError, match="No se pudo leer la sección"):
+        await sb.get_seccion_archivos("boletines_series")
+
+    good = {"seccion": "boletines_series", "nombre": "x", "archivos": [{"url": "u"}]}
+    sb._files_cache._store["boletines_series"] = (time.time() - 10, good)
+    result = await sb.get_seccion_archivos("boletines_series")
+
+    assert result["archivos"] == good["archivos"]
+    assert "última copia completa" in result["descripcion"]

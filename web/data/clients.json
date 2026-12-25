@@ -48,7 +48,7 @@
     "intro": "Para clientes remotos o despliegues propios. Docker exige un token (`MCP_AUTH_TOKEN`); el endpoint queda en `http://localhost:8000/mcp`. Sin Docker, `uv run` lo levanta en el mismo puerto.",
     "steps": [],
     "lang": "bash",
-    "code": "MCP_AUTH_TOKEN=\"$(openssl rand -hex 32)\" docker compose up -d\n# o, sin Docker:\nuv sync && uv run python main.py --transport http --port 8000",
+    "code": "export MCP_AUTH_TOKEN=\"$(openssl rand -hex 32)\"\necho \"$MCP_AUTH_TOKEN\"  # guárdalo: va en tu cliente\ndocker compose up -d\n# o, sin Docker:\nuv sync && uv run python main.py --transport http --port 8000",
     "alt": {
       "label": "Comprueba que responde",
       "lang": "bash",
@@ -67,12 +67,12 @@
   {
     "id": "chatgpt",
     "name": "ChatGPT",
-    "intro": "*Disponible para planes pagos (Plus, Pro, Team, Enterprise).*",
+    "intro": "Disponible para planes pagos (Plus, Pro, Team, Enterprise). ChatGPT se conecta desde sus propios servidores: necesita una URL HTTPS pública de un servidor tuyo, no `localhost`, y solo acepta OAuth o ninguna autenticación.",
     "steps": [
       "Ve a `Settings` > `Apps and connectors`",
       "Abre `Advanced settings` y habilita **Developer mode**",
       "En `Settings` > `Connectors` > `Browse connectors`, haz clic en **Add a new connector**",
-      "Configura la URL: `http://localhost:8000/mcp`"
+      "Configura la URL pública: `https://tu-servidor.example/mcp`"
     ],
     "lang": null,
     "code": null,
@@ -99,11 +99,11 @@
   {
     "id": "le-chat",
     "name": "Le Chat (Mistral)",
-    "intro": "",
+    "intro": "Se conecta desde la nube: necesita una URL HTTPS pública de un servidor tuyo, no `localhost`.",
     "steps": [
       "Ve a `Intelligence` > `Connectors`",
       "`Add connector` > `Custom MCP Connector`",
-      "Nombre: \"Ecuador Datos\" / URL: `http://localhost:8000/mcp`"
+      "Nombre: \"Ecuador Datos\" / URL: `https://tu-servidor.example/mcp`"
     ],
     "lang": null,
     "code": null,
@@ -121,10 +121,10 @@
   {
     "id": "huggingchat",
     "name": "HuggingChat",
-    "intro": "",
+    "intro": "Se conecta desde la nube: necesita una URL HTTPS pública de un servidor tuyo, no `localhost`.",
     "steps": [
       "En el chat, haz clic en el ícono `+` > `MCP Servers` > `Manage MCP Servers`",
-      "`Add Server` con nombre \"Ecuador Datos\" y URL `http://localhost:8000/mcp`"
+      "`Add Server` con nombre \"Ecuador Datos\" y URL `https://tu-servidor.example/mcp`"
     ],
     "lang": null,
     "code": null,

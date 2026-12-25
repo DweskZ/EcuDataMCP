@@ -66,7 +66,7 @@
 <div class="container-page">
 <h2>Sismos de los últimos 30 días</h2>
 {% if datos.sismos %}
-<p class="section-lede">{{ datos.sismos.count }} sismos en el catálogo del Instituto Geofísico (IG-EPN){% if datos.sismos.off_map %}, {{ datos.sismos.off_map }} fuera del mapa continental{% endif %}. El tamaño del punto crece con la magnitud.</p>
+<p class="section-lede">{{ datos.sismos.total }} sismos en el catálogo del Instituto Geofísico (IG-EPN){% if datos.sismos.since %} desde el {{ datos.sismos.since }}, lo más atrás que llega hoy su archivo público{% endif %}.{% if datos.sismos.total > datos.sismos.count %} El mapa y la lista muestran solo los {{ datos.sismos.count }} más recientes.{% endif %}{% if datos.sismos.off_map %} Fuera del mapa continental: {{ datos.sismos.off_map }}.{% endif %} El tamaño del punto crece con la magnitud.</p>
 {{ quake_map(datos.sismos, datos.geo, t) }}
 {% else %}
 <p class="dato-missing">{{ t.sin_dato }}</p>

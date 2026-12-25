@@ -85,7 +85,13 @@ _WARNINGS_BODY = {
     "alerts": [],
     "checked_at": "2026-11-29T22:50:22+00:00",
     "sources": [
-        {"source": "advertencia", "result": "no se encontraron la vigencia o el fenómeno"},
+        {
+            "source": "advertencia",
+            "attempts": [{"url": "https://www.inamhi.gob.ec/pronostico/advertencia.pdf"}],
+            "downloaded": True,
+            "text_chars": 3,
+            "result": "no se encontraron la vigencia o el fenómeno",
+        },
         {"source": "corto_plazo", "result": "no se encontraron la vigencia o el fenómeno"},
     ],
 }
@@ -197,4 +203,65 @@ async def test_tool_text_marks_borrowed_temperature_and_empty_area(httpx_mock):
     assert "temperatura 22.3 °C (aproximada, de una estación a 86.0 km)" in text
     assert "Ninguna estación del INAMHI a esa distancia." in text
     assert "Pronóstico oficial 2026-11-29 para Macas (Morona Santiago)" in text
-    assert "Sin advertencias en la lista (lectura del servidor: advertencia:" in text
+    # The server could not read either PDF, so "no warnings" would be a guess.
+    assert "Sin advertencias" not in text
+    assert "No se pudieron leer todas las advertencias" in text
+    assert "https://www.inamhi.gob.ec/pronostico/advertencia.pdf" in text
+
+
+def test_warnings_read_by_the_server_carry_no_alarm():
+    result = client.parse_warnings(
+        {"alerts": [], "sources": [{"source": "a", "text_chars": 900, "result": "sin vigencia"}]}
+    )
+
+    assert "aviso" not in result
+    assert result["lectura"][0]["leida"] is True
+    assert "aviso" in client.parse_warnings(None)
+
+
+_FORECAST_GUAYAQUIL = {
+    "items": [
+        {
+            "locality_name": "Guayaquil",
+            "province": "Guayas",
+            "date": "2026-12-24",
+            "latitude": -2.1894128,
+            "longitude": -79.8890662,
+            "min_temperature": "25",
+            "max_temperature": "34",
+            "periods": [],
+        }
+    ]
+}
+
+
+async def test_canton_is_read_at_its_city_not_at_the_centroid(httpx_mock):
+    # Guayaquil's centroid is 40 km from the city, with no station in range.
+    httpx_mock.add_response(url=f"{_BASE}/tiempo-real/-2.189/-79.889", json=_REALTIME_QUITO)
+    httpx_mock.add_response(url=_FORECAST, json=_FORECAST_GUAYAQUIL)
+    httpx_mock.add_response(url=_WARNINGS, json=_WARNINGS_BODY)
+
+    lat, lon, place = tool._locate("Guayaquil", "", None, None)
+    data = await client.get_tiempo(lat, lon, canton=place["nombre"])
+
+    assert data["punto"]["referencia"] == "localidad"
+    assert data["pronostico"]["distancia_km"] == 0.0
+    assert len(data["tiempo_real"]["estaciones"]) == 2
+    text = tool._text({"canton": place, **data})
+    assert "Guayaquil (Guayas), localidad del INAMHI -2.1894128, -79.8890662" in text
+
+
+def test_locality_point_ignores_homonyms_and_unknown_names():
+    assert client.locality_point(_FORECAST_GUAYAQUIL, "Guayaquil", 0.9, -78.0) is None
+    assert client.locality_point(_FORECAST_GUAYAQUIL, "Daule", -2.2, -79.9) is None
+    assert client.locality_point(None, "Guayaquil", -2.2, -79.9) is None
+
+
+async def test_forecast_with_minimum_above_maximum_is_flagged(httpx_mock):
+    # Ibarra, 2026-12-24: INAMHI published min 24 and max 23.
+    item = _FORECAST_GUAYAQUIL["items"][0] | {"min_temperature": "24", "max_temperature": "23"}
+    httpx_mock.add_response(url=_REALTIME, json=_REALTIME_EMPTY)
+    httpx_mock.add_response(url=_FORECAST, json={"items": [item]})
+    httpx_mock.add_response(url=_WARNINGS, json=_WARNINGS_BODY)
+
+    assert "mínima mayor que la máxima" in tool._text(await client.get_tiempo(-2.19, -79.89))

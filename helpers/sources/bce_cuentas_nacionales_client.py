@@ -349,8 +349,8 @@ async def get_archivo(pagina_id: str, max_archivos: int = _DEFAULT_MAX_ARCHIVOS)
     if entry is None:
         raise ValueError(
             f"Página de Cuentas Nacionales '{pagina_id}' no encontrada. "
-            "Usa search_bce_cuentas_nacionales para ver los pagina_id válidos."
-            + _nota_catalogo_incompleto(paginas_fallidas)
+            "Usa search_bce_paginas(catalogo='cuentas_nacionales') para ver los "
+            "pagina_id válidos." + _nota_catalogo_incompleto(paginas_fallidas)
         )
 
     archivos = entry["archivos"]

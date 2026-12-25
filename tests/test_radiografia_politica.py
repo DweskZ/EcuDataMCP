@@ -179,3 +179,34 @@ def test_tool_renders_text():
     result = asyncio.run(mcp.call_tool("search_funcionarios_patrimonio", {"query": "reyes"}))
     text = result.content[0].text
     assert "USD 375,000.00" in text and "Licencia" in text
+
+
+def test_contradictory_tax_rows_are_all_returned_and_flagged(monkeypatch):
+    # Live on 2026-12-24, 38 person-year-tax combinations had two amounts.
+    base = _API["sri"]["datosSRIPersona"][1]
+    rows = [
+        {**base, "anio_declaracion": 2022, "valor_impuesto_sri": "5103.56"},
+        {**base, "anio_declaracion": 2022, "valor_impuesto_sri": "0.00"},
+        {**base, "anio_declaracion": 2019, "valor_impuesto_sri": "31628.06"},
+        {**base, "anio_declaracion": 2019, "valor_impuesto_sri": "6280.81"},
+    ]
+    monkeypatch.setitem(_API, "sri", {"datosSRIPersona": rows})
+
+    lasso = asyncio.run(client.search_funcionarios("lasso"))["funcionarios"][0]
+    assert lasso["impuestos_sri"]["2022"]["impuesto_renta"] == {
+        "conflicto": True,
+        "valores": [0.0, 5103.56],
+    }
+
+    mcp = MCPServer("test")
+    register_tools(mcp)
+    result = asyncio.run(mcp.call_tool("search_funcionarios_patrimonio", {"query": "lasso"}))
+    text = result.content[0].text
+    assert "renta EN CONFLICTO en la fuente (USD 0.00 o USD 5,103.56)" in text
+    assert "otros años con valores en conflicto: 2019" in text
+
+
+def test_a_count_the_declaration_lacks_is_not_printed_as_none():
+    from tools.search_funcionarios_patrimonio import _n
+
+    assert (_n(None), _n(0), _n(3)) == ("s/d", "0", "3")

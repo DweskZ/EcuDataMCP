@@ -30,10 +30,10 @@ _WORD_RE = re.compile(r"\w+", re.UNICODE)
 def expand_acronyms(query: str) -> str:
     """Append full-term expansions for known Ecuadorian acronyms in `query`.
 
-    CKAN's default Solr query operator is OR across terms, so appending
-    expansion words broadens recall without narrowing the original match —
-    a document matching only the acronym, only the full name, or both, all
-    still come back.
+    This can also narrow a search: CKAN's default `mm` ("2<-1 5<80%") asks a
+    document to hold most of the words, so one with only the acronym may drop
+    out (data.iadb.org, 2026-12-24: "sri" 15 results, expanded 0).
+    ckan_client.search_datasets compares both and keeps the larger result.
     """
     query_lower = query.lower()
     words = _WORD_RE.findall(query_lower)

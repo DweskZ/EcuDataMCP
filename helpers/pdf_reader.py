@@ -62,6 +62,11 @@ def _parse_pages(pages: str, total_pages: int) -> tuple[list[int], bool]:
                 indices.add(p - 1)
         matched = sorted(indices)
 
+    if total_pages and not matched:
+        raise ValueError(
+            f"El PDF tiene {total_pages} página(s) y pages={pages!r} no incluye ninguna de ellas."
+        )
+
     was_capped = len(matched) > MAX_PAGES_PER_CALL
     return matched[:MAX_PAGES_PER_CALL], was_capped
 

@@ -67,7 +67,7 @@ from urllib.parse import unquote, urlparse
 from helpers.cache import TtlCache
 from helpers.csv_reader import download_bytes
 from helpers.logging import MAIN_LOGGER_NAME
-from helpers.text_utils import strip_accents as _strip
+from helpers.text_match import file_words, matches_all_words
 
 logger = logging.getLogger(MAIN_LOGGER_NAME)
 
@@ -214,20 +214,15 @@ async def search_estadisticas(query: str = "") -> dict[str, Any]:
     labor-demand characterization, and the COVID-19 impact study.
 
     Args:
-        query: Free text matched (accent-insensitive) against the file's
-            seccion, titulo, tipo ("wpdm"/"directo"), or URL. Empty returns
-            all files.
+        query: Words (accent-insensitive), all of which must appear in the
+            file's seccion, titulo, tipo ("wpdm"/"directo") or file name.
+            Empty returns all files.
     """
     archivos = await _fetch_archivos()
-    q = _strip(query)
     matched = [
         f
         for f in archivos
-        if not q
-        or q in _strip(f["seccion"])
-        or q in _strip(f["titulo"])
-        or q in _strip(f["tipo"])
-        or q in _strip(f["url"])
+        if matches_all_words(query, f["seccion"], f["titulo"], f["tipo"], file_words(f["url"]))
     ]
     return {
         "total": len(matched),

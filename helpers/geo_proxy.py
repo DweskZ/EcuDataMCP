@@ -48,6 +48,9 @@ _DEFAULT_GEO_HOSTS = (
     # 2026-12-10..12; the Bogotá deployment returned both catalogs on
     # 2026-12-12. Route this host via the regional egress if configured.
     "www.superbancos.gob.ec",
+    # EPMMOP did not answer from Canada or the Bogotá VM (2026-11-30) and
+    # loads in under a second from a connection in Ecuador (2026-12-23).
+    "epmmop.quito.gob.ec",
 )
 
 
@@ -81,6 +84,16 @@ GEOBLOCKED_TOOLS = frozenset(
 )
 
 
+# Values of a tool parameter, not whole tools, whose host refuses every hosted
+# origin measured on 2026-12-19: datosabiertos.gob.ec answers 403 from Render and
+# the Bogota VM, and educacion.gob.ec never opens the connection from either.
+# The tools stay (the other values work), so they reject these values up front.
+GEOBLOCKED_SOURCES = {
+    "ckan": frozenset({"nacional"}),
+    "archivos": frozenset({"minedec", "minedec_bases"}),
+}
+
+
 def hide_geoblocked() -> bool:
     """True when ECUADOR_MCP_HIDE_GEOBLOCKED is on and nothing else reaches the sources.
 
@@ -91,6 +104,24 @@ def hide_geoblocked() -> bool:
     return (
         flag in {"1", "true", "yes", "on"} and get_geo_proxy() is None and not routing.is_active()
     )
+
+
+def ensure_source_available(family: str, source: str, use_instead: str) -> None:
+    """Raise ValueError when ``source`` cannot be reached from this copy.
+
+    Applies on a copy that hides geoblocked tools (ECUADOR_MCP_HIDE_GEOBLOCKED,
+    or routing between hosted origins), because no origin it knows reaches the
+    source. A geo proxy reaches it, so with one set nothing is rejected, and
+    neither is a copy running from Ecuador (no switch set).
+    """
+    if source not in GEOBLOCKED_SOURCES.get(family, ()) or get_geo_proxy() is not None:
+        return
+    flag = os.getenv("ECUADOR_MCP_HIDE_GEOBLOCKED", "").strip().lower()
+    if flag in {"1", "true", "yes", "on"} or routing.is_active():
+        raise ValueError(
+            f"La fuente {source!r} no está disponible en esta copia alojada: su sitio "
+            f"rechaza las conexiones desde fuera de Ecuador. Usa {use_instead}."
+        )
 
 
 HIDE_TOOLS_ENV = "ECUADOR_MCP_HIDE_TOOLS"

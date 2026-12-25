@@ -56,6 +56,34 @@ uv run python main.py --host 127.0.0.1
 Este repositorio deja preparado el proceso y su configuración, pero no crea
 una instancia pública ni administra DNS, certificados, secretos o facturación.
 
+## Actualización, respaldo y arquitecturas
+
+- **Servidor con systemd y un clon de git:** `deploy/` trae un temporizador que
+  sigue `origin/main` y vuelve atrás si el commit nuevo no arranca. Es opcional; los
+  pasos, escritos para una VM con usuario `ubuntu`, están en
+  [ORACLE_INSTANCE.md](ORACLE_INSTANCE.md#actualización-automática-opcional).
+- **Respaldo:** `scripts/backup_data.py` respalda y restaura el directorio de datos,
+  también con el servidor en marcha, y conserva los últimos N. Con Docker Compose
+  (el usuario del contenedor, uid 1000, debe poder escribir en `respaldos/`):
+
+```bash
+mkdir -p respaldos
+docker compose run --rm --no-deps -v "$PWD/respaldos:/respaldos" mcp \
+  /app/.venv/bin/python scripts/backup_data.py backup --dest /respaldos --keep 7
+
+docker compose stop mcp
+docker compose run --rm --no-deps -v "$PWD/respaldos:/respaldos" mcp \
+  /app/.venv/bin/python scripts/backup_data.py restore /respaldos/<archivo>.tar.gz --overwrite
+docker compose start mcp
+```
+
+  No incluye `BCE_CATALOG_SNAPSHOT_DIR`, `BCE_EQUIVALENCE_REVIEW_DIR` ni
+  `IEM_CATALOG_DIR` si apuntan fuera del directorio de datos.
+- **amd64 y arm64:** el `Dockerfile` sirve para las dos sin cambios, y CI construye y
+  prueba ambas. `docker compose build` usa la arquitectura de la máquina. Para una
+  sola etiqueta con las dos, en un registro propio (el proyecto no publica imagen):
+  `docker buildx build --platform linux/amd64,linux/arm64 -t <registro>/ecuador-mcp --push .`
+
 ## Variables de entorno
 
 Lista completa de lo que lee el código (`helpers/env_config.py`,
@@ -85,6 +113,12 @@ es obligatoria salvo `MCP_AUTH_TOKEN` cuando `MCP_REQUIRE_AUTH=1`.
 `MCP_MAINTENANCE_AUTH_TOKEN` para el servicio `mcp-maintenance`; se traducen a
 `MCP_PORT` y `MCP_AUTH_TOKEN` dentro de ese contenedor, el código no las lee.
 
+Con Docker Compose, las variables de esta página se definen en el entorno o en
+`.env` y el servicio `mcp` las recibe. Hay excepciones: `MCP_HOST` y
+`MCP_TRANSPORT` quedan fijas, y `ECUADOR_MCP_DATA_DIR` no se pasa, porque el
+volumen está montado en la ruta por defecto (`/app/data`). `mcp-maintenance`
+recibe solo las que usan sus dos tools.
+
 ### Datos en disco
 
 | Variable | Descripción | Default |
@@ -106,7 +140,7 @@ es obligatoria salvo `MCP_AUTH_TOKEN` cuando `MCP_REQUIRE_AUTH=1`.
 |----------|-------------|---------|
 | `ECUADOR_MCP_GEO_PROXY` | URL `http://`, `https://` o `socks5://` de un egress dentro de LatAm por el que salen las peticiones a los hosts geobloqueados (ver [GEOBLOCK_PLAN.md](GEOBLOCK_PLAN.md)) | vacío (conexión directa) |
 | `ECUADOR_MCP_GEO_HOSTS` | Lista separada por comas de hosts que usan ese proxy; sustituye la lista por defecto de `helpers/geo_proxy.py` (datosabiertos.gob.ec, www.gob.ec, ANDA, ARCONEL, SERCOP, Supercías, …) | lista interna |
-| `ECUADOR_MCP_HIDE_GEOBLOCKED` | `1` retira de `tools/list` las tools cuya única fuente rechaza tráfico fuera de la región (ANDA, Supercías, infoMIES y SERCOP) cuando no hay proxy | vacío |
+| `ECUADOR_MCP_HIDE_GEOBLOCKED` | `1` retira de `tools/list` las tools cuya única fuente rechaza tráfico fuera de la región (ANDA, Supercías, infoMIES y SERCOP) cuando no hay proxy, y hace que `source="nacional"` (CKAN) y `fuente="minedec"`/`"minedec_bases"` (`search_archivos`) fallen de entrada con un mensaje claro | vacío |
 | `ECUADOR_MCP_HIDE_TOOLS` | Nombres de tools separados por comas (o espacios) que se retiran de `tools/list`, además de las de `ECUADOR_MCP_HIDE_GEOBLOCKED`. Para un host que llega a unas fuentes y a otras no (p. ej. una VM en Bogotá llega a ANDA y Supercías pero no a SERCOP ni a infoMIES). Un nombre que no corresponde a ninguna tool se avisa en el log | vacío |
 | `ECUADOR_MCP_ORIGIN` | Nombre de esta copia en el enrutamiento multiorigen (`oracle` o `render`); con `ECUADOR_MCP_PEERS`, las herramientas que su origen no alcanza se reenvían al par (ver [MULTI_ORIGIN.md](MULTI_ORIGIN.md)) | vacío (cada tool corre donde se llama) |
 | `ECUADOR_MCP_PEERS` | Pares `nombre=url` separados por comas con el `/mcp` de las otras copias | vacío |

@@ -91,6 +91,8 @@ def register_get_iess_archivos_tool(mcp: MCPServer) -> None:
                 f"IESS — {coleccion} ({data.get('total', len(items))} documento(s)):",
                 "",
             ]
+            if data.get("aviso"):
+                parts += [f"Aviso: {data['aviso']}", ""]
             if not items:
                 parts.append("No se encontraron documentos con esos filtros.")
                 if data.get("nota"):

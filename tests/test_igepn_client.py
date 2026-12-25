@@ -170,3 +170,49 @@ def test_feed_time_is_utc_like_usgs():
 
 def test_parse_time_invalid():
     assert igepn_client._parse_time("ayer") is None
+
+
+_HEADER = "latitude,longitude,mag,depth,time,status,id,place\n"
+
+
+@pytest.mark.parametrize(
+    "body",
+    ["", "<html><body>Sitio en mantenimiento</body></html>", _HEADER + "a,b,c,d,e,f,g,h\n"],
+)
+async def test_a_page_that_is_not_the_feed_raises_and_is_not_cached(monkeypatch, body):
+    bodies = [body, SAMPLE_CSV]
+
+    async def fake_get_text(url: str) -> str:
+        return bodies.pop(0)
+
+    monkeypatch.setattr(igepn_client, "_get_text", fake_get_text)
+    monkeypatch.setattr(igepn_client, "_events_cache", TtlCache(ttl_seconds=60))
+
+    with pytest.raises(ValueError, match="no significa que no haya sismos"):
+        await igepn_client.list_earthquakes()
+    assert (await igepn_client.list_earthquakes())["total"] == 2
+
+
+def test_a_header_without_rows_is_an_empty_feed():
+    assert igepn_client.parse_events_csv(_HEADER) == []
+
+
+async def test_a_period_longer_than_the_feed_is_declared(monkeypatch):
+    now = datetime.now(UTC)
+
+    def row(days: int) -> str:
+        when = (now - timedelta(days=days)).strftime("%Y/%m/%d %H:%M:%S")
+        return f"-2.1,-77.6,4.0,10,{when},confirmed,ig{days},Macas\n"
+
+    async def fake_get_text(url: str) -> str:
+        return _HEADER + row(1) + row(29)
+
+    monkeypatch.setattr(igepn_client, "_get_text", fake_get_text)
+    monkeypatch.setattr(igepn_client, "_events_cache", TtlCache(ttl_seconds=60))
+
+    year = await igepn_client.list_earthquakes(dias=365)
+    week = await igepn_client.list_earthquakes(dias=7)
+
+    assert "no cubre los 365 días pedidos" in year["aviso"]
+    assert year["feed_desde"][:10] == (now - timedelta(days=29)).date().isoformat()
+    assert "aviso" not in week
