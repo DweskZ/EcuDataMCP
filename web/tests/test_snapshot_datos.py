@@ -59,6 +59,8 @@ CORTES = {
     ]
 }
 SISMOS = {
+    "total": 1,
+    "feed_desde": "2026-11-17T01:00:00+00:00",
     "url_fuente": "https://www.igepn.edu.ec/portal/eventos/www/events.csv",
     "events": [
         {
@@ -127,6 +129,18 @@ def test_a_failed_item_keeps_its_previous_version():
     assert data["cards"]["sismos"]["ultimos_30_dias"] == old_quakes
     assert len(warnings) == 1 and warnings[0].startswith("sismos/ultimos_30_dias")
     assert refreshed == 13
+
+
+def test_quakes_keep_the_total_and_a_short_feed_start():
+    cut = {**SISMOS, "total": 250, "aviso": "El feed solo trae sismos desde 2026-11-17"}
+
+    async def call(name: str, **args):
+        assert args["limit"] <= 100  # the tool clamps anything above
+        return cut
+
+    item = asyncio.run(sd.fetch_sismos(call))
+    assert item["total"] == 250
+    assert item["cobertura_desde"] == "2026-11-17"
 
 
 def test_a_failed_item_without_previous_version_is_left_out():

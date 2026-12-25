@@ -85,6 +85,12 @@ es obligatoria salvo `MCP_AUTH_TOKEN` cuando `MCP_REQUIRE_AUTH=1`.
 `MCP_MAINTENANCE_AUTH_TOKEN` para el servicio `mcp-maintenance`; se traducen a
 `MCP_PORT` y `MCP_AUTH_TOKEN` dentro de ese contenedor, el código no las lee.
 
+Con Docker Compose, las variables de esta página se definen en el entorno o en
+`.env` y el servicio `mcp` las recibe. Hay excepciones: `MCP_HOST` y
+`MCP_TRANSPORT` quedan fijas, y `ECUADOR_MCP_DATA_DIR` no se pasa, porque el
+volumen está montado en la ruta por defecto (`/app/data`). `mcp-maintenance`
+recibe solo las que usan sus dos tools.
+
 ### Datos en disco
 
 | Variable | Descripción | Default |

@@ -30,6 +30,7 @@ async def _run(hash_xlsx: bool, max_hash_files: int, desde_anio: int, hasta_anio
         hasta_anio=hasta_anio or datetime.now(UTC).year,
         limit=10_000,
         guardar_catalogo=True,
+        todos_los_boletines=True,
         hash_archivos=hash_xlsx,
         max_hash_archivos=max_hash_files,
     )

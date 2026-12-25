@@ -175,8 +175,9 @@ def test_trigger_background_build_skips_while_lock_held(monkeypatch):
     supercias_financials._trigger_background_build()
     assert popen_calls == []
 
-    # An abandoned lock (older than the build timeout) no longer blocks.
-    old = time.time() - supercias_financials.BUILD_TIMEOUT_SECONDS - 60
+    # An abandoned lock (older than the build timeout) no longer blocks, once
+    # the wait after the failure it stands for has passed too.
+    old = time.time() - supercias_financials._RETRY_BACKOFF_SECONDS[0] - 60
     os.utime(lock, (old, old))
     supercias_financials._trigger_background_build()
     assert len(popen_calls) == 1
@@ -213,6 +214,8 @@ def test_build_in_progress_kills_hung_build(monkeypatch):
     assert killed == [True]
     assert waited == [5]
     assert supercias_financials._build_process is None
+    assert "tiempo máximo" in supercias_financials.read_build_state()["ultimo_error"]
+    assert supercias_financials._in_backoff(supercias_financials.read_build_state())
 
 
 class _FakeBuild:
@@ -816,8 +819,9 @@ async def test_year_errors_become_tool_errors(db_path):
 
 
 def test_lock_with_dead_pid_is_not_held(monkeypatch):
-    # A build killed along with its stdio session leaves its lock behind;
-    # once its PID is gone the lock must stop blocking retries.
+    # A killed build leaves its lock behind; once its PID is gone the lock
+    # no longer counts as a running build, but as a failed one: retrying at
+    # once would loop forever where the build runs out of memory.
     popen_calls: list[list[str]] = []
     monkeypatch.setattr(supercias_financials, "_build_process", None)
     monkeypatch.setattr(
@@ -828,12 +832,92 @@ def test_lock_with_dead_pid_is_not_held(monkeypatch):
     lock = supercias_financials.lock_path()
     lock.parent.mkdir(parents=True, exist_ok=True)
     lock.write_text("999999")
+    started = time.time() - 300
+    os.utime(lock, (started, started))
     monkeypatch.setattr(supercias_financials, "_pid_alive", lambda pid: pid != 999999)
 
     assert supercias_financials.lock_is_stale() is True
     assert supercias_financials.financials_status()["construccion_en_curso"] is False
     supercias_financials._trigger_background_build()
+    supercias_financials._trigger_background_build()
+    assert popen_calls == []
+    state = supercias_financials.read_build_state()
+    assert state["fallos_consecutivos"] == 1  # counted once
+    assert "se detuvo sin terminar" in state["ultimo_error"]
+
+    old = time.time() - 3700
+    os.utime(lock, (old, old))
+    supercias_financials.write_build_state({**state, "ultimo_intento_ts": old})
+    supercias_financials._trigger_background_build()
     assert len(popen_calls) == 1
+
+
+def test_lock_of_another_host_is_held_until_it_expires(monkeypatch):
+    # Containers sharing the volume can't see each other's processes.
+    monkeypatch.setattr(supercias_financials, "_pid_alive", lambda pid: False)
+    lock = supercias_financials.lock_path()
+    lock.parent.mkdir(parents=True, exist_ok=True)
+
+    lock.write_text("31 otro-contenedor")
+    assert supercias_financials._lock_is_held() is True
+    old = time.time() - supercias_financials.BUILD_TIMEOUT_SECONDS - 60
+    os.utime(lock, (old, old))
+    assert supercias_financials._lock_is_held() is False
+
+    lock.write_text(supercias_financials.lock_owner_id())
+    assert supercias_financials._lock_is_held() is False  # same host, dead PID
+
+
+def test_killed_build_is_recorded_and_backs_off(monkeypatch):
+    launches: list[subprocess.Popen] = []
+
+    def spawn(log_file):
+        launches.append(subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"]))
+        return launches[-1]
+
+    monkeypatch.setattr(supercias_financials, "_build_process", None)
+    monkeypatch.setattr(supercias_financials, "_spawn_build", spawn)
+
+    supercias_financials._trigger_background_build()
+    launches[0].kill()  # as the kernel does when memory runs out
+    launches[0].wait()
+    for _ in range(3):
+        supercias_financials._trigger_background_build()
+
+    assert len(launches) == 1
+    state = supercias_financials.read_build_state()
+    assert state["fallos_consecutivos"] == 1
+    assert "falta de memoria" in state["ultimo_error"]
+
+
+def test_failure_the_build_recorded_itself_is_not_counted_twice(monkeypatch):
+    class _Failed(_RunningProcess):
+        def poll(self):
+            return 1
+
+    monkeypatch.setattr(supercias_financials, "_build_process", _Failed())
+    monkeypatch.setattr(supercias_financials, "_build_started_at", time.time() - 100)
+    supercias_financials.write_build_state(
+        {
+            "fallos_consecutivos": 1,
+            "ultimo_intento_ts": time.time() - 99,
+            "ultimo_error": "ConnectError: boom",
+        }
+    )
+
+    assert supercias_financials._build_in_progress() is False
+    state = supercias_financials.read_build_state()
+    assert (state["fallos_consecutivos"], state["ultimo_error"]) == (1, "ConnectError: boom")
+
+
+def test_maintenance_profile_does_not_build(tmp_path, monkeypatch, no_real_build):
+    monkeypatch.setenv("MCP_PROFILE", "maintenance")
+    supercias_financials.ensure_financials_db_fresh()
+    assert no_real_build == []
+
+    monkeypatch.setenv("MCP_PROFILE", "public")
+    supercias_financials.ensure_financials_db_fresh()
+    assert no_real_build == [None]
 
 
 def test_lock_without_pid_yet_is_held():

@@ -161,7 +161,7 @@ async def fetch_cortes_lista(call: Caller, distribuidora: str, n: int) -> dict:
 
 
 async def fetch_sismos(call: Caller) -> dict:
-    args = {"dias": 30, "limit": 200}
+    args = {"dias": 30, "limit": 100}  # 100 is the most the tool returns
     data = await call("search_sismos", **args)
     eventos = [
         {
@@ -176,6 +176,10 @@ async def fetch_sismos(call: Caller) -> dict:
         for e in data["events"]
     ]
     return {
+        # Events in the period; `eventos` holds only the latest 100 of them.
+        "total": data["total"],
+        # Set when the feed does not reach back 30 days, so the page says so.
+        "cobertura_desde": data["feed_desde"][:10] if data.get("aviso") else None,
         "eventos": eventos,
         "llamada": {"tool": "search_sismos", "args": args},
         "url": data["url_fuente"],

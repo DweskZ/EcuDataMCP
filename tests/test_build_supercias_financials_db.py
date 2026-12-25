@@ -1,5 +1,6 @@
 import os
 import sqlite3
+import threading
 from pathlib import Path
 
 import httpx
@@ -394,6 +395,40 @@ def test_acquire_lock_records_own_pid(isolated_state):
     assert build_script._acquire_lock() is True
     assert isolated_state.read_lock_pid() == os.getpid()
     assert build_script._acquire_lock() is False  # held by a live process
+
+
+def test_release_leaves_a_lock_another_host_took_over(isolated_state):
+    lock = isolated_state.lock_path()
+    lock.parent.mkdir(parents=True)
+    lock.write_text(f"{os.getpid()} otro-contenedor")
+
+    build_script._release_lock()
+
+    assert lock.exists()
+
+
+def test_hung_build_records_its_failure_and_stops(isolated_state, monkeypatch):
+    exits: list[int] = []
+    stopped = threading.Event()
+
+    def fake_exit(code):
+        exits.append(code)
+        stopped.set()
+
+    monkeypatch.setattr(build_script.os, "_exit", fake_exit)
+    monkeypatch.setattr(build_script, "_SELF_STOP_SECONDS", 0.05)
+    seen: list[dict] = []
+
+    def hang():
+        assert stopped.wait(5)
+        seen.append(isolated_state.read_build_state())
+
+    monkeypatch.setattr(build_script, "_build", hang)
+    build_script.main()
+
+    assert exits == [1]
+    assert seen[0]["fallos_consecutivos"] == 1
+    assert "TimeoutError" in seen[0]["ultimo_error"]
 
 
 def test_reclaiming_the_lock_of_a_dead_build_says_so_in_the_log(

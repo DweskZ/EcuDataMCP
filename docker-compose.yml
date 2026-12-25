@@ -28,6 +28,40 @@ services:
       - FORWARDED_ALLOW_IPS=${FORWARDED_ALLOW_IPS:-127.0.0.1}
       - BCE_CATALOG_SNAPSHOT_DIR=${BCE_CATALOG_SNAPSHOT_DIR:-/app/data/bce_catalog_snapshots}
       - IEM_CATALOG_DIR=${IEM_CATALOG_DIR:-/app/data/iem_catalog_snapshots}
+      - BCE_EQUIVALENCE_REVIEW_DIR=${BCE_EQUIVALENCE_REVIEW_DIR:-/app/data/bce_equivalence_reviews}
+      # Optional settings of docs/DEPLOYMENT.md. A name without a value is taken
+      # from the shell or .env, and stays unset in the container when neither
+      # sets it, so the server's own default applies. ECUADOR_MCP_DATA_DIR is
+      # left out on purpose: the volume below is mounted at the default path.
+      - ECUADOR_MCP_DISK_CACHE
+      - ECUADOR_MCP_MAX_RESPONSE_BYTES
+      - ECUADOR_MCP_USAGE_LOG
+      - ECUADOR_MCP_COMMIT
+      - ECUADOR_MCP_GEO_PROXY
+      - ECUADOR_MCP_GEO_HOSTS
+      - ECUADOR_MCP_NO_RANGE_ZIP_MB
+      - ECUADOR_MCP_SUPERCIAS_YEARS
+      - ECUADOR_MCP_HIDE_GEOBLOCKED
+      - ECUADOR_MCP_HIDE_TOOLS
+      - ECUADOR_MCP_ORIGIN
+      - ECUADOR_MCP_PEERS
+      - ECUADOR_MCP_PEER_TOKEN
+      - ECUADOR_MCP_SOURCE_PROBES
+      - CKAN_INSECURE_TLS
+      - CKAN_API_URL
+      - CKAN_SITE_URL
+      - CUENCA_API_URL
+      - CUENCA_SITE_URL
+      - LATACUNGA_API_URL
+      - LATACUNGA_SITE_URL
+      - IADB_API_URL
+      - IADB_SITE_URL
+      - ANDA_API_URL
+      - ANDA_SITE_URL
+      - GOBEC_API_URL
+      - GOBEC_SITE_URL
+      - SERCOP_API_URL
+      - SERCOP_SITE_URL
     restart: unless-stopped
     healthcheck:
       # Reads the port/TLS settings from the container's own environment, so
@@ -66,6 +100,14 @@ services:
       - MCP_SSL_KEYFILE=${MCP_SSL_KEYFILE:-}
       - BCE_CATALOG_SNAPSHOT_DIR=${BCE_CATALOG_SNAPSHOT_DIR:-/app/data/bce_catalog_snapshots}
       - IEM_CATALOG_DIR=${IEM_CATALOG_DIR:-/app/data/iem_catalog_snapshots}
+      - BCE_EQUIVALENCE_REVIEW_DIR=${BCE_EQUIVALENCE_REVIEW_DIR:-/app/data/bce_equivalence_reviews}
+      # Optional settings, passed through as in `mcp` above.
+      - ECUADOR_MCP_DISK_CACHE
+      - ECUADOR_MCP_MAX_RESPONSE_BYTES
+      - ECUADOR_MCP_USAGE_LOG
+      - ECUADOR_MCP_COMMIT
+      - ECUADOR_MCP_GEO_PROXY
+      - ECUADOR_MCP_GEO_HOSTS
     restart: unless-stopped
     volumes:
       # Same volume as `mcp` -- audit_bce_catalog's snapshots and

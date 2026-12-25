@@ -33,9 +33,6 @@ def register_search_bce_iem_tool(mcp: MCPServer) -> None:
         historico: bool = False,
         desde_anio: int = 0,
         hasta_anio: int = 0,
-        guardar_catalogo: bool = False,
-        hash_archivos: bool = False,
-        max_hash_archivos: int = 5000,
         format: Literal["text", "json"] = "text",
     ) -> Annotated[CallToolResult, ResultadoBusqueda]:
         """Search individual Excel tables in the BCE's latest IEM bulletin.
@@ -47,13 +44,9 @@ def register_search_bce_iem_tool(mcp: MCPServer) -> None:
         a returned table_id to inspect one official XLSX file. Set
         historico=true (or provide desde_anio/hasta_anio) to search across
         all matching monthly bulletin pages; this is slower on the first call
-        because the archive pages must be read.
-        Set guardar_catalogo=true to persist the complete catalog assembled by
-        this search under IEM_CATALOG_DIR (or data/iem_catalog_snapshots by
-        default). Pagination still keeps the MCP response bounded.
-        Set hash_archivos=true for an operator-style SHA-256 audit of the
-        discovered XLSX files. This downloads complete files, so it is
-        deliberately opt-in and bounded by max_hash_archivos.
+        because the archive pages must be read, and each call reads at most
+        the 120 newest bulletins of the range (60 without years);
+        boletines_omitidos says how many were left out.
 
         Args:
             query: Free text matched against table titles and sections
@@ -63,11 +56,6 @@ def register_search_bce_iem_tool(mcp: MCPServer) -> None:
             historico: Also search past monthly bulletins, not just the latest.
             desde_anio: Earliest bulletin year to search (implies historico).
             hasta_anio: Latest bulletin year to search (implies historico).
-            guardar_catalogo: Save the full assembled catalog under
-                IEM_CATALOG_DIR.
-            hash_archivos: Download each discovered XLSX and report its SHA-256
-                (operator audit; slow).
-            max_hash_archivos: Cap on files hashed when hash_archivos is set.
             format: text | json
         """
         limit = min(max(limit, 1), 100)
@@ -84,9 +72,6 @@ def register_search_bce_iem_tool(mcp: MCPServer) -> None:
                 historico,
                 desde_anio,
                 hasta_anio,
-                guardar_catalogo,
-                hash_archivos,
-                max_hash_archivos,
             )
 
         def to_text(data: dict) -> str:
@@ -125,6 +110,12 @@ def register_search_bce_iem_tool(mcp: MCPServer) -> None:
                         2,
                         f"Boletines omitidos sin XLSX individual: {data['boletines_sin_tablas']}.",
                     )
+            if data.get("boletines_omitidos"):
+                parts.insert(
+                    1,
+                    f"⚠ Quedaron fuera los {data['boletines_omitidos']} boletines más antiguos "
+                    "del rango. Usa desde_anio y hasta_anio para leerlos por partes.",
+                )
             for index, table in enumerate(tables, 1):
                 parts.extend(
                     [
@@ -143,15 +134,6 @@ def register_search_bce_iem_tool(mcp: MCPServer) -> None:
                 parts.append("Sin resultados.")
             else:
                 parts.append("Usa get_bce_iem_table(table_id=...) para leer una tabla.")
-            if data.get("catalogo_guardado"):
-                parts.append("Catálogo completo guardado: " + data["catalogo_guardado"]["archivo"])
-            if data.get("hash_archivos"):
-                audit = data["hash_archivos"]
-                parts.append(
-                    "Auditoría SHA-256: "
-                    f"{audit['archivos_exitosos']}/{audit['archivos_consultados']} "
-                    "archivos calculados."
-                )
             return "\n".join(part for part in parts if part is not None)
 
         bulletin = result["boletin"]

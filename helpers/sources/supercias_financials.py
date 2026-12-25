@@ -27,8 +27,10 @@ Failed builds back off (1h/6h/24h, recorded in supercias_build.state.json)
 and the build script's lock file keeps concurrent processes from building
 at the same time. The build runs detached from the server (own session on
 POSIX, outside the client's job object on Windows when allowed), and its
-lock holds its PID, so a build killed anyway frees the lock at once instead
-of blocking retries until the 45-minute timeout.
+lock holds its host and PID, so a build killed anyway stops holding the lock
+at once instead of until the 45-minute timeout. A build that dies without
+recording its own failure (out of memory, timeout, its container replaced)
+is recorded by the server that notices, so it backs off like any other.
 
 The build also turns ratios Supercías could not calculate (stored as 0)
 into NULL and precomputes per-sector quartiles (`cuartiles_sector`), which
@@ -55,6 +57,7 @@ import json
 import logging
 import os
 import shutil
+import socket
 import sqlite3
 import subprocess
 import sys
@@ -64,6 +67,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from helpers.env_config import get_mcp_profile
 from helpers.paths import data_dir
 from helpers.response_contract import with_response_metadata
 
@@ -340,12 +344,31 @@ def _pid_alive(pid: int) -> bool:
     return True
 
 
-def read_lock_pid() -> int | None:
-    """PID recorded in the build lock, or None if missing/unreadable."""
+def read_lock() -> tuple[int, str] | None:
+    """(PID, host) recorded in the build lock, or None if missing/unreadable.
+
+    The host is "" in a lock written before it was recorded.
+    """
     try:
-        return int(lock_path().read_text(encoding="utf-8").strip())
+        pid, _, host = lock_path().read_text(encoding="utf-8").strip().partition(" ")
+        return int(pid), host
     except (OSError, ValueError):
         return None
+
+
+def read_lock_pid() -> int | None:
+    """PID recorded in the build lock, or None if missing/unreadable."""
+    owner = read_lock()
+    return owner[0] if owner else None
+
+
+def lock_owner_id() -> str:
+    """What this process writes in the lock it takes.
+
+    The host too, because containers sharing the data volume each number
+    their processes from 1: another one's live PID looks dead from here.
+    """
+    return f"{os.getpid()} {socket.gethostname()}"
 
 
 def lock_is_stale() -> bool:
@@ -353,7 +376,9 @@ def lock_is_stale() -> bool:
 
     A build killed along with its session (a stdio client closing on
     Windows) never reaches the `finally` that removes the lock, so its age
-    alone would block every retry for BUILD_TIMEOUT_SECONDS.
+    alone would block every retry for BUILD_TIMEOUT_SECONDS. A PID from
+    another host (container) can't be checked, so only age frees that lock;
+    a build stops itself before then (`_stop_hung_build` in the build script).
     """
     try:
         age = time.time() - lock_path().stat().st_mtime
@@ -361,14 +386,49 @@ def lock_is_stale() -> bool:
         return False
     if age > BUILD_TIMEOUT_SECONDS:
         return True
-    pid = read_lock_pid()
-    # No PID yet: the lock was created a moment ago and is still being written.
-    return pid is not None and not _pid_alive(pid)
+    owner = read_lock()
+    if owner is None:
+        # No PID yet: the lock was created a moment ago and is being written.
+        return False
+    pid, host = owner
+    return host in ("", socket.gethostname()) and not _pid_alive(pid)
 
 
 def _lock_is_held() -> bool:
     """True while a live build process holds a lock younger than the timeout."""
     return lock_path().exists() and not lock_is_stale()
+
+
+def _record_interrupted(started: float, detail: str, at: float) -> None:
+    """Record a build that ended without recording its own outcome.
+
+    Without this a build killed for lack of memory left no trace, and every
+    query started another 356 MB download. ``at`` is when the wait counts from.
+    """
+    state = read_build_state()
+    if float(state.get("ultimo_intento_ts") or 0) >= started:
+        return  # it did record it
+    state["ultimo_intento"] = datetime.fromtimestamp(at, UTC).isoformat()
+    state["ultimo_intento_ts"] = at
+    state["ultimo_error"] = detail
+    state["fallos_consecutivos"] = int(state.get("fallos_consecutivos") or 0) + 1
+    write_build_state(state)
+    logger.warning("Build de Supercías interrumpido: %s", detail)
+
+
+def _record_abandoned_lock() -> None:
+    """Record the failure behind a lock whose build is gone."""
+    try:
+        started = lock_path().stat().st_mtime
+    except OSError:
+        return
+    if lock_is_stale():
+        _record_interrupted(
+            started,
+            "el build anterior se detuvo sin terminar (proceso o contenedor "
+            "reiniciado, falta de memoria o tiempo máximo superado)",
+            at=started,
+        )
 
 
 def _in_backoff(state: dict[str, Any]) -> bool:
@@ -412,7 +472,18 @@ def _build_in_progress() -> bool:
     Mutates `_build_process`: the caller must hold `_build_lock`.
     """
     global _build_process
-    if _build_process is None or _build_process.poll() is not None:
+    if _build_process is None:
+        return False
+    code = _build_process.poll()
+    if code is not None:
+        _build_process = None
+        # A build that found the lock taken also ends without an outcome.
+        if code != 0 and _build_started_at is not None and not _lock_is_held():
+            _record_interrupted(
+                _build_started_at,
+                f"el build terminó de golpe (código {code}), posiblemente por falta de memoria",
+                at=time.time(),
+            )
         return False
     # Kill a server-launched build that hangs (e.g. a download trickling
     # below httpx's read timeout), or it would block every future refresh.
@@ -432,6 +503,11 @@ def _build_in_progress() -> bool:
                 _build_process.pid,
             )
         _build_process = None
+        _record_interrupted(
+            _build_started_at,
+            f"el build superó el tiempo máximo ({BUILD_TIMEOUT_SECONDS // 60} min)",
+            at=time.time(),
+        )
         return False
     return True
 
@@ -612,6 +688,7 @@ def _trigger_background_build() -> None:
     with _build_lock:
         if _build_in_progress() or _lock_is_held():
             return
+        _record_abandoned_lock()
         if _in_backoff(read_build_state()):
             return
         # Under the stdio transport the server's stdout IS the JSON-RPC
@@ -622,9 +699,10 @@ def _trigger_background_build() -> None:
         # diagnosing a failure, and appending forever was never rotated.
         log_path = DB_PATH.parent / "supercias_build.log"
         log_path.parent.mkdir(parents=True, exist_ok=True)
+        # Before the launch, so the start time the build records is later.
+        _build_started_at = time.time()
         with open(log_path, "wb") as log_file:
             _build_process = _spawn_build(log_file)
-        _build_started_at = time.time()
         logger.info(
             "Construyendo/refrescando la base financiera de Supercías en "
             "segundo plano (PID %d): %s -- log en %s",
@@ -833,7 +911,11 @@ def ensure_financials_db_fresh() -> None:
     reuses the same missing/stale check _connect() runs per query, and
     swallows FinancialsDbUnavailable since at startup there's no request to
     fail; _trigger_background_build already logged that the build started.
+    The maintenance profile has no financials tools, and normally shares its
+    data volume with a server that does, so it builds nothing.
     """
+    if get_mcp_profile() == "maintenance":
+        return
     try:
         _check_db_fresh()
     except FinancialsDbUnavailable:

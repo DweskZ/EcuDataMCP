@@ -21,23 +21,20 @@ assumed to be a fixed row number. The worksheet path itself is resolved from
 `sheet1.xml`, so an export that ever gains a second/leading sheet doesn't
 silently get parsed against the wrong one.
 
-Because parsing 226k rows takes several seconds even with the fast path, the
-full parsed table is cached in memory (see `_companias_cache`) rather than
-re-fetched per call, guarded by `_fetch_lock` so concurrent callers don't
-independently download+parse the same ~35 MB file. That cache holds the
-entire registry as one row list plus precomputed search indexes, which is a
-non-trivial amount of memory (roughly a few hundred MB) — acceptable since
-it's built lazily on first use, not at server startup, but worth knowing if
-this process runs somewhere memory-constrained.
+The parsed table lives in a SQLite file, `data_dir()/supercias_directorio.sqlite3`,
+not in memory: 230k rows of 25 text columns took ~400 MB as Python tuples,
+and ~630 MB during a refresh, when the old and new tables coexisted -- more
+than a 512 MB host has. The export is streamed row by row into a new file
+that replaces the old one only once complete (`_build_directory`), so queries
+keep reading the previous copy during a refresh and after a failed one.
 
-The download itself took ~90 s on 2026-10-07, longer than MCP clients wait
-for one tool call, so it runs as a background task (`_download_task`): a
-cold call waits `_INLINE_WAIT_SECONDS`, then asks the caller to retry while
-the download continues. Each good download is also saved to
-`data_dir()/supercias_directorio.xlsx`; a fresh copy there is parsed instead
-of re-downloaded (every stdio session is a new process), and a stale copy is
-served while a refresh runs, so a Supercías outage doesn't take the tools
-down with it.
+The download itself took ~90 s on 2026-10-07 and the load ~30 s more, longer
+than MCP clients wait for one tool call, so both run as a background task
+(`_download_task`): a cold call waits `_INLINE_WAIT_SECONDS`, then asks the
+caller to retry while the task continues. A saved copy is reused across
+processes (every stdio session is a new one); past `_DISK_MAX_AGE_SECONDS` it
+is still served, with its date, while a refresh runs, so a Supercías outage
+doesn't take the tools down with it.
 
 The same host also publishes a second, much smaller export: the registry of
 firms/individuals authorized to act as external auditors (~190 KB / 1,447
@@ -51,14 +48,19 @@ from __future__ import annotations
 
 import asyncio
 import io
+import itertools
+import json
 import logging
 import os
 import re
+import sqlite3
 import time
 import zipfile
+from collections.abc import Iterator
+from contextlib import closing
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any
+from typing import IO, Any
 from xml.etree import ElementTree as ET
 
 import httpx
@@ -68,6 +70,7 @@ from helpers.geo_proxy import unreachable_hint
 from helpers.http_client import base_client
 from helpers.logging import MAIN_LOGGER_NAME
 from helpers.paths import data_dir
+from helpers.sources.supercias_financials_build import _replace_with_retry
 from helpers.text_utils import strip_accents as _strip
 from helpers.tls import should_retry_insecure
 
@@ -91,14 +94,16 @@ _NS = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
 _REL_NS = "{http://schemas.openxmlformats.org/package/2006/relationships}"
 _R_NS = "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}"
 
-# Refreshed daily upstream; a few hours balances staleness against the cost
-# of re-downloading/re-parsing ~35 MB.
-_companias_cache = TtlCache(ttl_seconds=21600.0, max_entries=1)
-# Guards the cache-miss path so concurrent callers don't each independently
-# parse the saved export or start a second download.
-_fetch_lock = asyncio.Lock()
+# Bump when the layout of the directory's SQLite file changes: older files are
+# rebuilt instead of read.
+_DIRECTORY_SCHEMA = 1
+_DIRECTORY_BATCH = 2000
+# With an old copy to serve, a failed refresh is retried at most this often
+# instead of on every query.
+_REFRESH_RETRY_SECONDS = 3600
+_last_refresh_at = 0.0
 _download_task: asyncio.Task | None = None
-# When the export behind `_companias_cache` was downloaded (epoch seconds).
+# When the export behind the last answer was downloaded (epoch seconds).
 _directory_saved_at: float | None = None
 
 
@@ -108,14 +113,6 @@ class DirectorioEnDescarga(Exception):
 
 class RucAmbiguo(ValueError):
     """One RUC belongs to several companies in the directory."""
-
-
-# Lazily-built RUC -> row index, invalidated whenever the cached row list is
-# replaced (compared by identity, not equality, so a cache refresh always
-# rebuilds it). Only get_compania_by_ruc needs this; search_companias doesn't,
-# so it isn't computed on every cache refresh regardless of which tool is used.
-_ruc_index_state: tuple[list[tuple[str, ...]], dict[str, list[tuple[str, ...]]]] | None = None
-_expediente_index_state: tuple[list[tuple[str, ...]], dict[str, tuple[str, ...]]] | None = None
 
 
 def _normalize_header(header: str) -> str:
@@ -171,6 +168,23 @@ def _first_worksheet_path(z: zipfile.ZipFile) -> str:
         ) from exc
 
 
+def _iter_children(f: IO[bytes], parent_tag: str, tag: str) -> Iterator[ET.Element]:
+    """Stream the `tag` children of `parent_tag`, dropping each once consumed.
+
+    Clearing only the child would leave its empty element attached to the
+    parent: over a million of them in this export.
+    """
+    parent: ET.Element | None = None
+    for event, elem in ET.iterparse(f, events=("start", "end")):
+        if event == "start":
+            if elem.tag == _NS + parent_tag:
+                parent = elem
+        elif elem.tag == _NS + tag:
+            yield elem
+            if parent is not None:
+                parent.clear()
+
+
 def _read_shared_strings(z: zipfile.ZipFile) -> list[str]:
     # Present when strings are stored by index (the real Supercías export);
     # absent for writers that use inline strings instead (e.g. some openpyxl
@@ -179,11 +193,9 @@ def _read_shared_strings(z: zipfile.ZipFile) -> list[str]:
         return []
     shared: list[str] = []
     with z.open("xl/sharedStrings.xml") as f:
-        for _, elem in ET.iterparse(f):
-            if elem.tag == _NS + "si":
-                texts = elem.findall(f".//{_NS}t")
-                shared.append("".join(t.text or "" for t in texts))
-                elem.clear()
+        for elem in _iter_children(f, "sst", "si"):
+            texts = elem.findall(f".//{_NS}t")
+            shared.append("".join(t.text or "" for t in texts))
     return shared
 
 
@@ -211,31 +223,28 @@ def _row_cells(elem: ET.Element, shared: list[str]) -> dict[int, str]:
     return cells
 
 
-def _parse_xlsx(
-    raw: bytes, header_markers: tuple[str, ...] = ("ruc", "nombre")
-) -> tuple[tuple[str, ...], list[tuple[str, ...]]]:
-    """Parse a Supercías Excel export into (fields, rows).
+def _iter_xlsx(source: IO[bytes] | Path, header_markers: tuple[str, ...]) -> Iterator[tuple]:
+    """Stream a Supercías Excel export: the header fields first, then each row.
 
     `header_markers` are the normalized column names used to detect which
     scanned row is the real header — every Supercías export has a few
     title/metadata rows before it. Different reports use different id
     columns (the company directory has "RUC", the external-auditors report
     has "IDENTIFICACION" instead), so this isn't hardcoded to one report.
+
+    Raises after the last row if any row was wider than the header, so a
+    caller must exhaust it before trusting what it read.
     """
-    with zipfile.ZipFile(io.BytesIO(raw)) as z:
+    with zipfile.ZipFile(source) as z:
         shared = _read_shared_strings(z)
         sheet_path = _first_worksheet_path(z)
         fields: tuple[str, ...] | None = None
-        rows: list[tuple[str, ...]] = []
         scanned = 0
         max_seen_col = -1
         header_label = "/".join(m.upper() for m in header_markers)
         with z.open(sheet_path) as f:
-            for _, elem in ET.iterparse(f, events=("end",)):
-                if elem.tag != _NS + "row":
-                    continue
+            for elem in _iter_children(f, "sheetData", "row"):
                 cells = _row_cells(elem, shared)
-                elem.clear()
                 row_max = max(cells, default=-1)
                 max_seen_col = max(max_seen_col, row_max)
                 if fields is None:
@@ -250,9 +259,9 @@ def _parse_xlsx(
                     )
                     if all(marker in candidate for marker in header_markers):
                         fields = candidate
+                        yield fields
                     continue
-                width = len(fields)
-                rows.append(tuple(cells.get(i, "") for i in range(width)))
+                yield tuple(cells.get(i, "") for i in range(len(fields)))
         if fields is None:
             raise ValueError(
                 f"No se encontró la fila de encabezado ({header_label}) en el reporte de Supercías"
@@ -270,7 +279,14 @@ def _parse_xlsx(
                 "detectadas en el encabezado; el encabezado parece estar "
                 "incompleto"
             )
-        return fields, rows
+
+
+def _parse_xlsx(
+    raw: bytes, header_markers: tuple[str, ...] = ("ruc", "nombre")
+) -> tuple[tuple[str, ...], list[tuple[str, ...]]]:
+    """Parse a small Supercías export into (fields, rows), all in memory."""
+    fields, *rows = _iter_xlsx(io.BytesIO(raw), header_markers)
+    return fields, rows
 
 
 async def _download_once(url: str, verify: bool = True) -> bytes:
@@ -326,6 +342,11 @@ async def _download_full(url: str) -> bytes:
 
 
 def _directory_path() -> Path:
+    return data_dir() / "supercias_directorio.sqlite3"
+
+
+def _legacy_directory_path() -> Path:
+    """The raw export earlier versions saved and re-parsed in every process."""
     return data_dir() / "supercias_directorio.xlsx"
 
 
@@ -353,44 +374,105 @@ def directory_status() -> dict[str, str]:
     return status
 
 
-async def _load_directory(
-    raw: bytes, saved_at: float
-) -> tuple[tuple[str, ...], list[tuple[str, ...]], list[str], list[str], list[str]]:
-    """Parse the export, build the search columns and cache the bundle."""
-    global _directory_saved_at
-    # _parse_xlsx is CPU-bound (streaming XML parse over ~35 MB) and takes
-    # seconds; running it inline would block the event loop for every other
-    # concurrent request on this server for that whole window.
-    fields, rows = await asyncio.to_thread(_parse_xlsx, raw)
+def _build_directory(export: Path, saved_at: float) -> None:
+    """Stream the export into a new SQLite file, then swap it in.
 
-    nombre_pos = fields.index("nombre")
-    provincia_pos = fields.index("provincia")
-    situacion_pos = fields.index("situacion_legal")
-    normalized_names = [_strip(row[nombre_pos]) for row in rows]
-    normalized_provincias = [_strip(row[provincia_pos]) for row in rows]
-    normalized_situaciones = [_strip(row[situacion_pos]) for row in rows]
-
-    bundle = (fields, rows, normalized_names, normalized_provincias, normalized_situaciones)
-    _companias_cache.set("companias", bundle)
-    _directory_saved_at = saved_at
-    logger.info("Directorio de Supercías cargado: %d compañías", len(rows))
-    return bundle
-
-
-async def _download_directory() -> tuple[
-    tuple[str, ...], list[tuple[str, ...]], list[str], list[str], list[str]
-]:
-    logger.info("Descargando el directorio de Supercías (~37 MB)")
-    raw = await _download_full(_EXCEL_URL)
-
-    # Parsed before saving, so a broken export never replaces a good copy.
-    bundle = await _load_directory(raw, time.time())
+    A broken export raises before the swap, so it never replaces a good copy.
+    """
     path = _directory_path()
-    path.parent.mkdir(parents=True, exist_ok=True)
-    partial = path.with_name(path.name + ".part")
-    await asyncio.to_thread(partial.write_bytes, raw)
-    os.replace(partial, path)
-    return bundle
+    # Per process: two servers can share the data directory.
+    building = path.with_name(f"{path.name}.{os.getpid()}.building")
+    building.unlink(missing_ok=True)
+    try:
+        with closing(sqlite3.connect(building)) as conn:
+            # A half-written file is discarded, so there is nothing to recover.
+            conn.execute("PRAGMA journal_mode = OFF")
+            conn.execute("PRAGMA synchronous = OFF")
+            rows = _iter_xlsx(export, ("ruc", "nombre"))
+            fields = next(rows)
+            ruc, expediente = fields.index("ruc"), fields.index("expediente")
+            # Accent-free copies of the searched columns.
+            searched = [fields.index(name) for name in ("nombre", "provincia", "situacion_legal")]
+            # Columns go by position; their names come from the file.
+            columns = [f"c{i}" for i in range(len(fields))]
+            conn.execute(
+                f"CREATE TABLE companias (id INTEGER PRIMARY KEY, {', '.join(columns)}, "
+                "n_nombre, n_provincia, n_situacion)"
+            )
+            marks = ", ".join("?" for _ in range(len(fields) + 3))
+            insert = f"INSERT INTO companias VALUES (NULL, {marks})"
+            total = 0
+            while batch := [
+                (*row, *(_strip(row[i]) for i in searched))
+                for row in itertools.islice(rows, _DIRECTORY_BATCH)
+            ]:
+                conn.executemany(insert, batch)
+                total += len(batch)
+            if not total:
+                raise ValueError("El directorio de Supercías vino sin compañías")
+            conn.execute(f"CREATE INDEX idx_ruc ON companias(c{ruc})")
+            conn.execute(f"CREATE INDEX idx_expediente ON companias(c{expediente})")
+            conn.execute("CREATE TABLE meta (campos TEXT, descargado REAL)")
+            conn.execute("INSERT INTO meta VALUES (?, ?)", (json.dumps(fields), saved_at))
+            conn.execute(f"PRAGMA user_version = {_DIRECTORY_SCHEMA}")
+            conn.commit()
+        _replace_with_retry(building, path)
+    finally:
+        building.unlink(missing_ok=True)
+    logger.info("Directorio de Supercías cargado: %d compañías", total)
+
+
+def _connect_directory() -> sqlite3.Connection:
+    return sqlite3.connect(f"{_directory_path().as_uri()}?mode=ro", uri=True)
+
+
+def _directory_date() -> float | None:
+    """Download time of the saved directory; None if there is no usable one."""
+    if not _directory_path().is_file():
+        return None
+    try:
+        with closing(_connect_directory()) as conn:
+            if conn.execute("PRAGMA user_version").fetchone()[0] != _DIRECTORY_SCHEMA:
+                return None
+            return conn.execute("SELECT descargado FROM meta").fetchone()[0]
+    except sqlite3.DatabaseError:
+        logger.exception("Copia guardada del directorio de Supercías ilegible; se reconstruye")
+        return None
+
+
+def _convert_legacy_directory() -> bool:
+    """Load the .xlsx an earlier version saved, so an upgrade needs no download."""
+    legacy = _legacy_directory_path()
+    if _directory_path().is_file() or not legacy.is_file():
+        return False
+    try:
+        _build_directory(legacy, legacy.stat().st_mtime)
+    except (OSError, ValueError, zipfile.BadZipFile, ET.ParseError):
+        logger.exception("Copia guardada del directorio de Supercías ilegible; se descarta")
+        return False
+    finally:
+        legacy.unlink(missing_ok=True)
+    return True
+
+
+def _save_directory(raw: bytes) -> None:
+    export = _directory_path().with_name(f"supercias_directorio.{os.getpid()}.part")
+    export.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        export.write_bytes(raw)
+        _build_directory(export, time.time())
+    finally:
+        export.unlink(missing_ok=True)
+    _legacy_directory_path().unlink(missing_ok=True)
+
+
+async def _download_directory() -> None:
+    # Loading is CPU-bound and takes ~30 s; inline it would block the event
+    # loop for every other request.
+    if await asyncio.to_thread(_convert_legacy_directory):
+        return
+    logger.info("Descargando el directorio de Supercías (~37 MB)")
+    await asyncio.to_thread(_save_directory, await _download_full(_EXCEL_URL))
 
 
 def _log_download_outcome(task: asyncio.Task) -> None:
@@ -401,105 +483,87 @@ def _log_download_outcome(task: asyncio.Task) -> None:
 
 
 def _start_download() -> asyncio.Task:
-    global _download_task
+    global _download_task, _last_refresh_at
     if _download_task is None or _download_task.done():
+        _last_refresh_at = time.time()
         _download_task = asyncio.create_task(_download_directory())
         _download_task.add_done_callback(_log_download_outcome)
     return _download_task
 
 
-async def _fetch_companias() -> tuple[
-    tuple[str, ...], list[tuple[str, ...]], list[str], list[str], list[str]
-]:
-    """Return (fields, rows, normalized_names, normalized_provincias,
-    normalized_situaciones), from cache or fresh."""
-    cached = _companias_cache.get("companias")
-    if cached is not None:
-        return cached
+async def _ensure_directory() -> None:
+    """Return once there is a directory to query, starting a refresh if it is old."""
+    saved_at = await asyncio.to_thread(_directory_date)
+    if saved_at is not None:
+        now = time.time()
+        if (
+            now - saved_at > _DISK_MAX_AGE_SECONDS
+            and now - _last_refresh_at > _REFRESH_RETRY_SECONDS
+        ):
+            _start_download()
+        return
 
-    async with _fetch_lock:
-        # Another coroutine may have populated the cache while this one was
-        # waiting for the lock; re-check before parsing again.
-        cached = _companias_cache.get("companias")
-        if cached is not None:
-            return cached
-
-        path = _directory_path()
-        if path.is_file():
-            saved_at = path.stat().st_mtime
-            if time.time() - saved_at > _DISK_MAX_AGE_SECONDS:
-                # The download task replaces this bundle in the cache once
-                # it finishes; until then the previous export is served.
-                _start_download()
-            try:
-                raw = await asyncio.to_thread(path.read_bytes)
-                return await _load_directory(raw, saved_at)
-            except (OSError, ValueError, zipfile.BadZipFile, ET.ParseError):
-                logger.exception("Copia guardada del directorio de Supercías ilegible; se descarta")
-                path.unlink(missing_ok=True)
-
-        task = _start_download()
-
-    # Waited outside the lock, so concurrent cold callers each wait at most
-    # _INLINE_WAIT_SECONDS instead of queueing behind one another.
+    task = _start_download()
     done, _ = await asyncio.wait({task}, timeout=_INLINE_WAIT_SECONDS)
     if not done:
         raise DirectorioEnDescarga(
             "El directorio de Supercías (~37 MB) se está descargando en segundo "
             "plano; suele tardar 1-2 minutos. Reintenta la consulta en un momento."
         )
-    return task.result()
+    task.result()
 
 
-def _ruc_index_for(
-    fields: tuple[str, ...], rows: list[tuple[str, ...]]
-) -> dict[str, list[tuple[str, ...]]]:
-    """Build (and cache, by identity of `rows`) the RUC -> rows lookup.
-
-    A list per RUC: a few RUCs belong to more than one company in the export
-    (an active one and a liquidated one, for instance), and picking either
-    would attribute one company's record to the other.
-
-    Built lazily instead of alongside the main table in `_fetch_companias`
-    because only get_compania_by_ruc needs it; search_companias doesn't, so
-    a cache window with only search calls never pays for it.
-    """
-    global _ruc_index_state
-    if _ruc_index_state is not None and _ruc_index_state[0] is rows:
-        return _ruc_index_state[1]
-
-    ruc_pos = fields.index("ruc")
-    index: dict[str, list[tuple[str, ...]]] = {}
-    for row in rows:
-        ruc = row[ruc_pos]
-        if ruc:
-            index.setdefault(ruc, []).append(row)
-    _ruc_index_state = (rows, index)
-    return index
+def _directory_meta(conn: sqlite3.Connection) -> tuple[tuple[str, ...], str]:
+    """(fields, their SQL column list), noting the date of the copy being read."""
+    global _directory_saved_at
+    campos, _directory_saved_at = conn.execute("SELECT campos, descargado FROM meta").fetchone()
+    fields = tuple(json.loads(campos))
+    return fields, ", ".join(f"c{i}" for i in range(len(fields)))
 
 
-def _expediente_index_for(
-    fields: tuple[str, ...], rows: list[tuple[str, ...]]
-) -> dict[str, tuple[str, ...]]:
-    """Build (and cache, by identity of `rows`) the expediente -> row lookup.
+def _companias_by(field: str, value: str) -> list[dict[str, str]]:
+    with closing(_connect_directory()) as conn:
+        fields, columns = _directory_meta(conn)
+        cur = conn.execute(
+            f"SELECT {columns} FROM companias WHERE c{fields.index(field)} = ? ORDER BY id",
+            (value,),
+        )
+        return [_row_to_dict(fields, row) for row in cur]
 
-    Same lazy-by-identity pattern as `_ruc_index_for`; kept as a separate
-    dict rather than folded into it since the two id spaces don't overlap
-    (expediente is a small integer string, RUC is 13 digits) but callers
-    look up by one or the other, not both.
-    """
-    global _expediente_index_state
-    if _expediente_index_state is not None and _expediente_index_state[0] is rows:
-        return _expediente_index_state[1]
 
-    expediente_pos = fields.index("expediente")
-    index: dict[str, tuple[str, ...]] = {}
-    for row in rows:
-        expediente = row[expediente_pos]
-        if expediente:
-            index[expediente] = row
-    _expediente_index_state = (rows, index)
-    return index
+def _query_companias(
+    query: str, provincia: str, situacion_legal: str, limit: int, offset: int
+) -> tuple[int, list[dict[str, str]]]:
+    q = _strip(query)
+    prov = _strip(provincia)
+    situ = _strip(situacion_legal).strip()
+    with closing(_connect_directory()) as conn:
+        fields, columns = _directory_meta(conn)
+        clauses: list[str] = []
+        params: list[Any] = []
+        if q:
+            clauses.append(f"(instr(n_nombre, ?) OR instr(c{fields.index('ruc')}, ?))")
+            params += [q, q]
+        if prov:
+            clauses.append("instr(n_provincia, ?)")
+            params.append(prov)
+        if situ:
+            # Few distinct statuses, so match those once instead of every row.
+            pattern = re.compile(rf"\b{re.escape(situ)}")
+            situaciones = [
+                s
+                for (s,) in conn.execute("SELECT DISTINCT n_situacion FROM companias")
+                if pattern.search(s)
+            ]
+            clauses.append(f"n_situacion IN ({', '.join('?' for _ in situaciones)})")
+            params += situaciones
+        where = f"WHERE {' AND '.join(clauses)}" if clauses else ""
+        total = conn.execute(f"SELECT COUNT(*) FROM companias {where}", params).fetchone()[0]
+        cur = conn.execute(
+            f"SELECT {columns} FROM companias {where} ORDER BY id LIMIT ? OFFSET ?",
+            (*params, limit, offset),
+        )
+        return total, [_row_to_dict(fields, row) for row in cur]
 
 
 def _row_to_dict(fields: tuple[str, ...], row: tuple[str, ...]) -> dict[str, str]:
@@ -514,7 +578,7 @@ async def search_companias(
     offset: int = 0,
 ) -> dict[str, Any]:
     """
-    Search the Supercías company directory client-side.
+    Search the saved copy of the Supercías company directory.
 
     Args:
         query: Free text matched (accent-insensitive) against company name or RUC.
@@ -524,39 +588,17 @@ async def search_companias(
         limit: Max results returned.
         offset: Pagination offset over the matched set.
     """
-    (
-        fields,
-        rows,
-        normalized_names,
-        normalized_provincias,
-        normalized_situaciones,
-    ) = await _fetch_companias()
-    ruc_pos = fields.index("ruc")
-
-    q = _strip(query)
-    prov = _strip(provincia)
-    situ = _strip(situacion_legal).strip()
-    # Few distinct statuses, so match those once instead of every row.
-    situaciones = {s for s in set(normalized_situaciones) if re.search(rf"\b{re.escape(situ)}", s)}
-
-    matched: list[int] = []
-    for i, row in enumerate(rows):
-        if q and q not in normalized_names[i] and q not in row[ruc_pos]:
-            continue
-        if prov and prov not in normalized_provincias[i]:
-            continue
-        if situ and normalized_situaciones[i] not in situaciones:
-            continue
-        matched.append(i)
-
-    page = matched[offset : offset + limit]
+    await _ensure_directory()
+    total, companias = await asyncio.to_thread(
+        _query_companias, query, provincia, situacion_legal, limit, offset
+    )
     return {
-        "total": len(matched),
+        "total": total,
         "offset": offset,
         "source": "Superintendencia de Compañías, Valores y Seguros — Directorio de Companias",
         "url_fuente": _EXCEL_URL,
         **directory_status(),
-        "companias": [_row_to_dict(fields, rows[i]) for i in page],
+        "companias": companias,
     }
 
 
@@ -565,20 +607,22 @@ async def get_compania_by_ruc(ruc: str) -> dict[str, str] | None:
 
     Raises RucAmbiguo, listing the candidates, when several companies share it.
     """
-    fields, rows, *_ = await _fetch_companias()
-    matches = _ruc_index_for(fields, rows).get((ruc or "").strip())
+    ruc = (ruc or "").strip()
+    if not ruc:
+        return None  # thousands of companies have no RUC yet
+    await _ensure_directory()
+    matches = await asyncio.to_thread(_companias_by, "ruc", ruc)
     if not matches:
         return None
     if len(matches) > 1:
         candidatos = "; ".join(
-            f"expediente {c['expediente']} ({c['nombre']}, {c['situacion_legal']})"
-            for c in (_row_to_dict(fields, row) for row in matches)
+            f"expediente {c['expediente']} ({c['nombre']}, {c['situacion_legal']})" for c in matches
         )
         raise RucAmbiguo(
             f"El RUC '{ruc}' corresponde a varias compañías en Supercías: {candidatos}. "
             f"Usa search_companias(query='{ruc}') para ver el registro de cada una."
         )
-    return _row_to_dict(fields, matches[0])
+    return matches[0]
 
 
 async def get_compania_by_expediente(expediente: str) -> dict[str, str] | None:
@@ -589,12 +633,12 @@ async def get_compania_by_expediente(expediente: str) -> dict[str, str] | None:
     that tried `search_companias(query=str(expediente))` would silently
     get no match for almost every real expediente.
     """
-    fields, rows, *_ = await _fetch_companias()
-    expediente_index = _expediente_index_for(fields, rows)
-    row = expediente_index.get((expediente or "").strip())
-    if row is None:
+    expediente = (expediente or "").strip()
+    if not expediente:
         return None
-    return _row_to_dict(fields, row)
+    await _ensure_directory()
+    matches = await asyncio.to_thread(_companias_by, "expediente", expediente)
+    return matches[0] if matches else None
 
 
 # Separate, much smaller export (~190 KB / 1,447 rows vs. ~35 MB / 226k) --

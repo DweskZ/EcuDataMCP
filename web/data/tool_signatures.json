@@ -2445,28 +2445,13 @@
         "default": "0"
       },
       {
-        "name": "guardar_catalogo",
-        "type": "bool",
-        "default": "False"
-      },
-      {
-        "name": "hash_archivos",
-        "type": "bool",
-        "default": "False"
-      },
-      {
-        "name": "max_hash_archivos",
-        "type": "int",
-        "default": "5000"
-      },
-      {
         "name": "format",
         "type": "Literal['text', 'json']",
         "default": "'text'"
       }
     ],
     "description": "Search the Excel tables of BCE's monthly IEM bulletin (trade by country, debt, fiscal, oil, GDP detail). historico=true searches past bulletins. Next: get_bce_iem_table.",
-    "summary": "Search individual Excel tables in the BCE's latest IEM bulletin. Use this for detailed BCE tables not conveniently available through search_indicadores_bce/BCEData: trade by country, debt, public finance by government level, oil, GDP breakdowns, and more. It lists tables from the current monthly bulletin; use get_bce_iem_table with a returned table_id to inspect one official XLSX file. Set historico=true (or provide desde_anio/hasta_anio) to search across all matching monthly bulletin pages; this is slower on the first call because the archive pages must be read. Set guardar_catalogo=true to persist the complete catalog assembled by this search under IEM_CATALOG_DIR (or data/iem_catalog_snapshots by default). Pagination still keeps the MCP response bounded. Set hash_archivos=true for an operator-style SHA-256 audit of the discovered XLSX files. This downloads complete files, so it is deliberately opt-in and bounded by max_hash_archivos.",
+    "summary": "Search individual Excel tables in the BCE's latest IEM bulletin. Use this for detailed BCE tables not conveniently available through search_indicadores_bce/BCEData: trade by country, debt, public finance by government level, oil, GDP breakdowns, and more. It lists tables from the current monthly bulletin; use get_bce_iem_table with a returned table_id to inspect one official XLSX file. Set historico=true (or provide desde_anio/hasta_anio) to search across all matching monthly bulletin pages; this is slower on the first call because the archive pages must be read, and each call reads at most the 120 newest bulletins of the range (60 without years); boletines_omitidos says how many were left out.",
     "args_doc": {
       "query": "Free text matched against table titles and sections (accent-insensitive). Empty lists every table.",
       "limit": "Max tables returned (default 20).",
@@ -2474,9 +2459,6 @@
       "historico": "Also search past monthly bulletins, not just the latest.",
       "desde_anio": "Earliest bulletin year to search (implies historico).",
       "hasta_anio": "Latest bulletin year to search (implies historico).",
-      "guardar_catalogo": "Save the full assembled catalog under IEM_CATALOG_DIR.",
-      "hash_archivos": "Download each discovered XLSX and report its SHA-256 (operator audit; slow).",
-      "max_hash_archivos": "Cap on files hashed when hash_archivos is set.",
       "format": "text | json"
     }
   },
@@ -2700,8 +2682,8 @@
         "default": "'text'"
       }
     ],
-    "description": "Unified first-step search across CKAN datasets, organizations, gob.ec trámites and regulations, SERCOP contracts and SGR risk events, a few hits per source. Drill down with the source-specific get_* tools; for CKAN datasets alone use search_datasets.",
-    "summary": "Unified search across Ecuador open data, trámites, regulations, contracts and risk events. Use this as the first step for broad questions. Then drill down with get_dataset_info, query_resource_data, get_tramite_info, get_regulacion_info, get_contrato_info or search_eventos_riesgo.",
+    "description": "Unified first-step search across CKAN datasets, organizations, gob.ec trámites and regulations, public contracts (where this server reaches them) and SGR risk events, a few hits per source. Drill down with the source-specific get_* tools; for CKAN datasets alone use search_datasets.",
+    "summary": "Unified search across Ecuador open data, trámites, regulations, contracts and risk events. Use this as the first step for broad questions. Then drill down with get_dataset_info, query_resource_data, get_tramite_info, get_regulacion_info, get_contrato_info or search_eventos_riesgo. gob.ec has no text search, so only the first page of trámites and the first two of regulations are read here: `cobertura` says how many pages were read and whether more remain (`hay_mas`). An empty list with `hay_mas` true is not \"no results\"; use search_tramites or search_regulaciones. A section that failed carries `error`, and one that was not queried (e.g. SERCOP on a server that cannot reach it) carries `omitido`. If every queried source fails the tool errors.",
     "args_doc": {
       "query": "Search terms in Spanish (e.g. \"salud\", \"RUC\", \"medicinas\")",
       "limit": "Max results per section (default 5, max 10)",

@@ -1,6 +1,16 @@
+import re
+
 from mcp.server.mcpserver import MCPServer
 
 from helpers.geo_proxy import hidden_tools
+
+
+def _aviso_ocultas(text: str) -> str:
+    """`text` plus a note on the tools it names that this server hides."""
+    ocultas = sorted(t for t in hidden_tools() if re.search(rf"\b{re.escape(t)}\b", text))
+    if not ocultas:
+        return text
+    return f"{text}\nEste servidor no ofrece {', '.join(ocultas)}: omite esos pasos y dilo."
 
 
 def register_workflow_prompts(mcp: MCPServer) -> None:
@@ -11,7 +21,7 @@ def register_workflow_prompts(mcp: MCPServer) -> None:
     )
     def explorar_datos(tema: str = "salud") -> str:
         """Prompt para explorar datasets abiertos por tema."""
-        return (
+        return _aviso_ocultas(
             f"Quiero explorar datos abiertos de Ecuador sobre '{tema}'.\n"
             "1) Usa search_ecuador o search_datasets con ese tema.\n"
             "2) Elige el dataset más relevante y llama get_dataset_info.\n"
@@ -28,7 +38,7 @@ def register_workflow_prompts(mcp: MCPServer) -> None:
     )
     def consultar_tramite(tramite: str = "RUC") -> str:
         """Prompt para consultar trámites gubernamentales."""
-        return (
+        return _aviso_ocultas(
             f"Necesito los requisitos para el trámite '{tramite}' en Ecuador.\n"
             "1) Usa search_tramites (con institution_id si lo conoces: "
             "SRI=8, Registro Civil=23, ANT=48, Cancillería=6, IESS=163).\n"
@@ -44,12 +54,21 @@ def register_workflow_prompts(mcp: MCPServer) -> None:
     )
     def investigar_contrato(tema: str = "medicinas", anio: str = "0") -> str:
         """Prompt para investigación de compras públicas."""
+        if "search_contratos" in hidden_tools():
+            return _aviso_ocultas(
+                f"Investiga contrataciones públicas de Ecuador sobre '{tema}'.\n"
+                "Este servidor no tiene acceso a la API de SERCOP, así que no puede buscar "
+                "contratos por tema. Dilo así, sin concluir que no existen, y remite a "
+                "https://datosabiertos.compraspublicas.gob.ec/PLATAFORMA/.\n"
+                "Como apoyo, get_banderas_rojas trae puntajes de riesgo por procedimiento "
+                "sobre datos de SERCOP, solo hasta marzo de 2024."
+            )
         year_hint = (
             f"Usa year={anio}."
             if anio and anio != "0"
             else "Si no hay resultados este año, deja year=0 para probar años previos."
         )
-        return (
+        return _aviso_ocultas(
             f"Investiga contrataciones públicas de Ecuador sobre '{tema}'.\n"
             f"1) Usa search_contratos(query='{tema}'). {year_hint}\n"
             "2) Elige 1–3 OCIDs relevantes y llama get_contrato_info.\n"
@@ -64,7 +83,7 @@ def register_workflow_prompts(mcp: MCPServer) -> None:
     )
     def buscar_regulacion(tema: str = "datos personales") -> str:
         """Prompt para buscar regulaciones en gob.ec."""
-        return (
+        return _aviso_ocultas(
             f"Busca regulaciones ecuatorianas relacionadas con '{tema}'.\n"
             "1) Usa search_regulaciones con ese tema.\n"
             "2) Detalla 1–3 con get_regulacion_info (tipo, R.O., PDF).\n"
@@ -79,21 +98,28 @@ def register_workflow_prompts(mcp: MCPServer) -> None:
     )
     def explorar_tema(tema: str = "empleo") -> str:
         """Prompt para exploración temática transversal a todas las fuentes del MCP."""
-        return (
+        contratos = "get_contrato_info" not in hidden_tools()
+        return _aviso_ocultas(
             f"Quiero un panorama completo sobre '{tema}' en Ecuador, cruzando "
             "todas las fuentes disponibles en este MCP.\n"
             f"1) Empieza con search_ecuador('{tema}') para ver qué hay en cada fuente "
-            "(datasets, trámites, regulaciones, contratos, riesgos) de un vistazo.\n"
+            f"(datasets, trámites, regulaciones, {'contratos, ' if contratos else ''}riesgos) "
+            "de un vistazo.\n"
             "2) Si hay datasets relevantes, profundiza con get_dataset_info y "
             "list_dataset_resources; usa query_resource_data o preview_resource_data "
             "para traer cifras concretas.\n"
             "3) Si hay trámites relacionados, usa get_tramite_info para requisitos y costos.\n"
-            "4) Si hay regulaciones o contratos públicos relevantes, detállalos con "
-            "get_regulacion_info / get_contrato_info.\n"
-            "5) Si el tema toca riesgos o emergencias, revisa search_eventos_riesgo "
+            + (
+                "4) Si hay regulaciones o contratos públicos relevantes, detállalos con "
+                "get_regulacion_info / get_contrato_info.\n"
+                if contratos
+                else "4) Si hay regulaciones relevantes, detállalas con get_regulacion_info. Este "
+                "servidor no tiene acceso a los contratos de SERCOP: dilo en la respuesta.\n"
+            )
+            + "5) Si el tema toca riesgos o emergencias, revisa search_eventos_riesgo "
             "o search_sismos según aplique.\n"
             "Organiza la respuesta en español por fuente (Datos Abiertos, Trámites, "
-            "Regulaciones, Contratos, Riesgos), citando IDs y URLs, y omite las "
+            f"Regulaciones, {'Contratos, ' if contratos else ''}Riesgos), citando IDs y URLs, y omite las "
             "secciones sin resultados relevantes."
         )
 
@@ -104,18 +130,24 @@ def register_workflow_prompts(mcp: MCPServer) -> None:
     )
     def buscar_inec(tema: str = "empleo") -> str:
         """Prompt para recorrer las fuentes del INEC en el orden correcto."""
-        return (
+        return _aviso_ocultas(
             f"Busca información del INEC sobre '{tema}'. El INEC publica sus datos "
             "en tres sitios distintos que no son intercambiables — sigue este orden, "
             "no pares en el primer resultado sin revisar si responde la pregunta:\n\n"
-            f"1) **ANDA (search_anda('{tema}'))** — el catálogo más amplio (437+ "
-            "encuestas/censos/registros). Empieza aquí siempre: te dice si la "
-            "operación existe y si tiene microdatos descargables "
-            "(`microdatos_disponibles`). Si el resultado dice 'no (solo agregados)' "
-            "(típico de índices como IPC), la operación existe pero el archivo real "
-            "no está aquí — sigue al paso 2, no lo reportes como 'sin datos'. Si sí "
-            "tiene microdatos, usa get_anda_survey_info y download_anda_microdata.\n"
-            f"2) **Ecuador en Cifras (search_inec_estadisticas('{tema}'))** — ~75 "
+            + (
+                "1) **ANDA** — este servidor no lo ofrece (anda.inec.gob.ec rechaza "
+                "conexiones desde fuera de la región): salta el paso 1, empieza en el 2 y remite a "
+                "https://anda.inec.gob.ec/anda5/ para microdatos.\n"
+                if "search_anda" in hidden_tools()
+                else f"1) **ANDA (search_anda('{tema}'))** — el catálogo más amplio (437+ "
+                "encuestas/censos/registros). Empieza aquí siempre: te dice si la "
+                "operación existe y si tiene microdatos descargables "
+                "(`microdatos_disponibles`). Si el resultado dice 'no (solo agregados)' "
+                "(típico de índices como IPC), la operación existe pero el archivo real "
+                "no está aquí — sigue al paso 2, no lo reportes como 'sin datos'. Si sí "
+                "tiene microdatos, usa get_anda_survey_info y download_anda_microdata.\n"
+            )
+            + f"2) **Ecuador en Cifras (search_inec_estadisticas('{tema}'))** — ~75 "
             "temas con boletines, metodología y series históricas agregadas "
             "(Excel/CSV/PDF). Es la fuente correcta para el caso 'solo agregados' del "
             "paso 1, y también para cifras publicadas recientes (inflación, pobreza, "
@@ -129,14 +161,7 @@ def register_workflow_prompts(mcp: MCPServer) -> None:
             "hay resultado ahí, el tool mismo indica cómo buscar directamente en "
             "aplicaciones3.ecuadorencifras.gob.ec/BIINEC-war/ — pásale esa instrucción "
             "al usuario en vez de asumir que el dato no existe.\n\n"
-            + (
-                "Este servidor no ofrece ANDA (anda.inec.gob.ec rechaza conexiones "
-                "desde fuera de la región): salta el paso 1, empieza en el 2 y "
-                "remite a https://anda.inec.gob.ec/anda5/ para microdatos.\n\n"
-                if "search_anda" in hidden_tools()
-                else ""
-            )
-            + "Responde en español, indicando de cuál de las tres fuentes viene cada "
+            "Responde en español, indicando de cuál de las tres fuentes viene cada "
             "dato."
         )
 
@@ -152,7 +177,7 @@ def register_workflow_prompts(mcp: MCPServer) -> None:
             if evento
             else "Si aplica, filtra por evento (Deslizamiento, Inundación, Aluvión, etc.)."
         )
-        return (
+        return _aviso_ocultas(
             f"Revisa eventos de riesgo en Ecuador para '{lugar}'.\n"
             "1) Usa lookup_ubicacion para confirmar provincia/cantón/parroquia.\n"
             f"2) Llama search_eventos_riesgo(provincia o canton='{lugar}', "
