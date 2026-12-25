@@ -27,21 +27,20 @@ like this:
 }
 ```
 
-The VM runs this fork's `main` as the systemd service `ecuador-mcp`, so it only
-changes when someone updates it. To update it by hand, on the VM:
+The VM runs this fork's `main` as the systemd service `ecuador-mcp`. Since
+2026-12-25 a systemd timer updates it every hour, fast-forward only, and rolls
+back when the new commit does not come up. To update without waiting, on the VM:
 
 ```bash
-cd ~/EcuDataMCP && git pull && uv sync --no-dev && sudo systemctl restart ecuador-mcp
+sudo systemctl start ecuador-mcp-update.service
 ```
 
-`deploy/` has an opt-in systemd timer that does this every hour, fast-forward
-only, and rolls back when the new commit does not come up, plus a daily backup
-of the data directory. Neither is active until someone installs it on the VM:
+Another timer backs up the data directory every day. For both,
 see "Actualización automática" and "Respaldo y restauración" in
 `docs/ORACLE_INSTANCE.md`.
 
-Render redeploys on every push to this fork's `main`; without that timer the VM
-does not, so the two can drift. Since 0.16.0, `/health` on both returns `version` and `commit`, the
+Render redeploys on every push to this fork's `main` and the VM within about an
+hour and a quarter, so they can differ meanwhile. Since 0.16.0, `/health` on both returns `version` and `commit`, the
 SHA the server started from. Compare it with this branch:
 
 ```bash
@@ -87,8 +86,16 @@ default `GITHUB_TOKEN` is refused (HTTP 422) and the run fails, so no
 machine instead:
 
 ```bash
-git fetch origin && git merge origin/main && git push fork HEAD:main
+git fetch origin && git switch -c sync-upstream fork/main && git merge origin/main
+git push fork sync-upstream    # then open a pull request to the fork's `main`
 ```
+
+`main` is protected (no force push, CI required), so changes reach it through a
+pull request.
+
+The history of both repositories was rewritten on 2026-12-25 and every commit
+since 2026-08-30 has a new id. Never merge or push from a clone or branch made
+before that date: it would bring the old commits back. Clone again.
 
 This fork's `main` has commits upstream does not, so `gh repo sync` (a
 fast-forward) fails here; merge instead, as above, or use "Sync fork > Update
