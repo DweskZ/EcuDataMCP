@@ -431,7 +431,9 @@ def register_get_download_script_tool(mcp: MCPServer) -> None:
                 if e.response.status_code == 404:
                     raise ToolError(f"Recurso con ID '{resource_id}' no encontrado.") from e
                 raise ToolError(f"Error HTTP {e.response.status_code} al leer el recurso.") from e
-            except httpx.HTTPError as e:
+            except Exception as e:
+                # Not only httpx errors: the client reports a 403 or an
+                # unreachable portal as RuntimeError and a CKAN error as ValueError.
                 raise ToolError(f"Error al obtener metadata del recurso: {e}") from e
             url = (res.get("url") or "").strip()
             if not url:

@@ -43,7 +43,8 @@ el disco guarda la base de financieros de Supercías entre reinicios.
   para conectores personalizados sin OAuth) y en el espacio de ChatGPT de
   LIDE (instalado para todo el espacio).
 - **Actualizar:** `git pull` en `~/EcuDataMCP`, `uv sync --no-dev` y
-  `sudo systemctl restart ecuador-mcp`.
+  `sudo systemctl restart ecuador-mcp`, o instalar el temporizador de
+  [Actualización automática](#actualización-automática-opcional).
 
 La instancia anterior en Render (plan gratuito, Oregon,
 `https://ecuador-mcp-lb0s.onrender.com/mcp`) se suspendía tras unos 15
@@ -473,8 +474,9 @@ WantedBy=multi-user.target
    `tools/list` con 83 tools.
 9. Reinstalar el temporizador `keep-active` (sección "Riesgo: recuperación por
    inactividad"), o una VM nueva volverá a quedar bajo el umbral de inactividad.
+   Si se usaban, reinstalar también los de actualización y respaldo (abajo).
 
-### Actualizar, con comprobación y vuelta atrás
+### Actualizar a mano, con comprobación y vuelta atrás
 
 ```bash
 cd ~/EcuDataMCP && git rev-parse --short HEAD     # anotar: punto de vuelta atrás
@@ -501,3 +503,117 @@ clon. Si los tres no coinciden, la VM necesita el bloque de arriba.
 
 Si falla: `git reset --hard <commit anotado>`, `uv sync --no-dev` y reiniciar. La
 reconstrucción de la base se dispara sola cuando cambia la versión del esquema.
+
+### Actualización automática (opcional)
+
+No está instalada en la VM: hay que seguir estos pasos una vez.
+`ecuador-mcp-update.timer` lanza `deploy/update.sh` cada hora (con hasta 15
+minutos de retraso aleatorio). El script:
+
+1. No hace nada si el clon ya está en `origin/main`.
+2. Avanza solo por fast-forward, corre `uv sync --no-dev --locked` y comprueba
+   `import main` antes de tocar el servicio. Si algo de esto falla, deja el commit
+   anterior sin haber reiniciado.
+3. Reinicia y espera hasta 120 s a que `/health` devuelva el commit nuevo. Si no
+   llega, vuelve al commit anterior y reinicia otra vez. Ese commit no se reintenta
+   hasta que `main` avance, para no causar un corte cada hora.
+
+Se detiene con un mensaje, sin cambiar nada, si hay archivos editados en el clon, si
+no está en la rama `main` o si `origin/main` no desciende del commit local (historia
+remota reescrita o commits locales). Ese último caso nunca se resuelve solo: alguien
+tiene que mirar qué pasó.
+
+**Antes de activarlo:** todo lo que llegue a `main` del fork correrá en la VM en
+menos de hora y cuarto, sin que nadie lo revise allí y sin esperar a CI. Conviene
+proteger la rama en GitHub (sin `force push` y con CI obligatorio).
+
+Instalación, en la VM. La primera vez hay que actualizar a mano para tener
+`deploy/`:
+
+```bash
+cd ~/EcuDataMCP && git status --short              # debe salir vacío
+git pull --ff-only && ~/.local/bin/uv sync --no-dev
+sudo systemctl restart ecuador-mcp
+
+# Permiso para reiniciar solo este servicio, sin contraseña
+sudo visudo -cf deploy/ecuador-mcp-update.sudoers
+sudo install -m 440 -o root -g root deploy/ecuador-mcp-update.sudoers \
+  /etc/sudoers.d/ecuador-mcp-update
+
+deploy/update.sh                                   # "Al día: ..."
+
+sudo install -m 644 deploy/ecuador-mcp-update.service \
+  deploy/ecuador-mcp-update.timer /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl start ecuador-mcp-update.service    # prueba con systemd
+journalctl -u ecuador-mcp-update -n 20
+sudo systemctl enable --now ecuador-mcp-update.timer
+```
+
+El script corre como `ubuntu` y solo usa `sudo` para
+`systemctl restart ecuador-mcp`. Muchas imágenes de Ubuntu en la nube ya dan a ese
+usuario `sudo` sin contraseña para todo; en ese caso la regla no reduce permisos,
+solo hace que el script siga funcionando si se quita ese acceso amplio
+(`sudo -l` lo muestra).
+
+Uso diario:
+
+```bash
+systemctl list-timers ecuador-mcp-update.timer
+journalctl -u ecuador-mcp-update --since "2 days ago"
+systemctl --failed                                 # un rechazo o una vuelta atrás sale aquí
+UPDATE_RETRY=1 deploy/update.sh                    # reintentar un commit que ya falló
+sudo systemctl disable --now ecuador-mcp-update.timer   # apagarlo
+```
+
+- Códigos de salida: `0` actualizado o al día; `1` se detuvo o volvió atrás; `2`
+  tampoco arrancó el commit anterior y el servicio necesita atención; `75` ya hay
+  otra actualización en curso.
+- Si el servicio define `ECUADOR_MCP_COMMIT`, hay que quitarlo: `/health`
+  devolvería siempre ese valor y cada actualización se desharía.
+- Los archivos de `/etc` son copias. Si cambian en `deploy/`, hay que repetir los
+  `install`; `update.sh` sí se actualiza con el clon.
+- Si el puerto o el nombre del servicio son otros: `UPDATE_HEALTH_URL`,
+  `UPDATE_SERVICE` y `UPDATE_HEALTH_TIMEOUT` (con otro servicio cambia también la
+  regla de `sudoers`).
+
+### Respaldo y restauración de los datos (opcional)
+
+`scripts/backup_data.py` guarda `~/EcuDataMCP/data` en un `.tar.gz` con fecha y
+conserva los 7 más recientes. Se puede correr con el servidor en marcha: las bases
+SQLite se copian con la API de respaldo de SQLite y se comprueban antes de
+archivarlas. El único dato que no se puede volver a descargar es `usage.jsonl`; las
+bases de Supercías se reconstruyen solas, pero restaurarlas evita esperar. Con 477 MB
+de datos, un respaldo de prueba ocupó 166 MB y tardó 19 s (en una máquina de
+desarrollo, no en la VM). El `.env` no entra: está fuera de `data/`.
+
+```bash
+cd ~/EcuDataMCP
+mkdir -p -m 700 ~/backups/ecuador-mcp              # la unidad falla si no existe
+sudo install -m 644 deploy/ecuador-mcp-backup.service \
+  deploy/ecuador-mcp-backup.timer /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl start ecuador-mcp-backup.service
+journalctl -u ecuador-mcp-backup -n 20             # "Respaldo listo: ..."
+sudo systemctl enable --now ecuador-mcp-backup.timer   # cada día, 03:40 en Bogotá
+```
+
+Estos respaldos están en el mismo disco: sirven ante un borrado o una base dañada, no
+si Oracle recupera la VM. Para eso hay que copiarlos fuera, desde otra máquina:
+`scp 'ubuntu@<IP>:backups/ecuador-mcp/*.tar.gz' .`
+
+Para restaurar:
+
+```bash
+cd ~/EcuDataMCP
+ls ~/backups/ecuador-mcp
+sudo systemctl stop ecuador-mcp
+.venv/bin/python scripts/backup_data.py restore \
+  ~/backups/ecuador-mcp/<archivo>.tar.gz --overwrite
+sudo systemctl start ecuador-mcp
+```
+
+Comprueba el archivo entero antes de reemplazar nada. Sin `--overwrite` se niega a
+pisar archivos existentes; lo que no está en el respaldo se queda como estaba. Si
+`usage.jsonl` tiene llamadas posteriores al respaldo, se pierden: conviene hacer un
+respaldo nuevo antes.

@@ -70,6 +70,8 @@ from typing import Any
 from helpers.env_config import get_mcp_profile
 from helpers.paths import data_dir
 from helpers.response_contract import with_response_metadata
+from helpers.sources import supercias_financials_calidad as calidad
+from helpers.text_utils import strip_accents
 
 logger = logging.getLogger(__name__)
 
@@ -262,6 +264,10 @@ UNRELIABLE_RATIOS = ("margen_operacional", "per_med_cobranza", "per_med_pago")
 UNRELIABLE_RATIOS_NOTE = (
     "margen_operacional, per_med_cobranza y per_med_pago no tienen una escala "
     "coherente en la fuente (ni en la mediana del sector): úsalos con cautela."
+)
+COLUMN_COVERAGE_NOTE = (
+    "Supercías publica el CIIU desde 2009, el tamaño, los ingresos totales y las "
+    "utilidades del ejercicio y neta desde 2010, y los ratios desde 2018."
 )
 # Ratios compared against the sector in get_financials (one entry per year).
 COMPARISON_COLUMNS = (
@@ -880,6 +886,16 @@ def with_financials_metadata(payload: dict[str, Any]) -> dict[str, Any]:
     return result
 
 
+def bulk_copy_lines(data: dict[str, Any]) -> list[str]:
+    """Say in text that this is a bulk copy: `frescura` alone is easy to miss."""
+    built = ((data.get("metadatos") or {}).get("base_local") or {}).get("construida_en")
+    return [
+        "Datos: copia masiva del ranking, que Supercías regenera a diario"
+        + (f"; copia local del {built[:10]}" if built else "")
+        + ". No es una consulta en tiempo real."
+    ]
+
+
 def stale_warning_lines(data: dict[str, Any]) -> list[str]:
     status = (data.get("metadatos") or {}).get("base_local") or {}
     if status.get("actualizacion_pendiente"):
@@ -1053,6 +1069,10 @@ def _query_get_financials(
             (expediente, in_range[0], in_range[-1]),
         )
         years = [_ranking_row_to_dict(r) for r in cur.fetchall()]
+        facts = calidad.year_facts(conn)
+        for year in years:
+            calidad.flag_row(conn, facts, year)
+        notas = calidad.row_notes(years)
         # Quartiles of the company's own sector that year, so a ratio can be
         # read against peers rather than against Supercías' skewed means.
         if _has_quartiles(conn):
@@ -1069,9 +1089,50 @@ def _query_get_financials(
             "nombre": compania.get("nombre") if compania else None,
             "ruc": compania.get("ruc") if compania else None,
             "years": years,
+            **({"notas": notas} if notas else {}),
         }
     finally:
         conn.close()
+
+
+def _match_option(value: str, options: list[str], param: str) -> str:
+    """The option equal to `value`, or the only one starting with it."""
+    wanted = strip_accents(value.strip())
+    names = {strip_accents(o): o for o in options}
+    if wanted in names:
+        return names[wanted]
+    starts = [o for plain, o in names.items() if plain.startswith(wanted)]
+    if len(starts) == 1:
+        return starts[0]
+    raise ValueError(f"{param}='{value}' no existe. Disponibles: {', '.join(options)}")
+
+
+def company_filters(
+    conn: sqlite3.Connection, provincia: str, tamano: str
+) -> tuple[list[str], list[Any], dict[str, str]]:
+    """(SQL clauses on `ranking r`, params, names matched) for province and size."""
+    clauses: list[str] = []
+    params: list[Any] = []
+    names: dict[str, str] = {}
+    if provincia.strip():
+        options = [
+            row[0]
+            for row in conn.execute(
+                "SELECT DISTINCT provincia FROM companias WHERE provincia <> '' ORDER BY 1"
+            )
+        ]
+        names["provincia"] = _match_option(provincia, options, "provincia")
+        clauses.append("r.expediente IN (SELECT expediente FROM companias WHERE provincia = ?)")
+        params.append(names["provincia"])
+    if tamano.strip():
+        segments = {
+            row["segmento"]: row["id_segmento"]
+            for row in conn.execute("SELECT * FROM segmentos ORDER BY id_segmento")
+        }
+        names["tamano"] = _match_option(tamano, list(segments), "tamano")
+        clauses.append("r.cod_segmento = ?")
+        params.append(segments[names["tamano"]])
+    return clauses, params, names
 
 
 def _query_search_ranking(
@@ -1081,7 +1142,9 @@ def _query_search_ranking(
     descending: bool,
     limit: int,
     offset: int,
-) -> tuple[int | None, int, list[dict[str, Any]], list[str], dict[str, Any] | None]:
+    provincia: str = "",
+    tamano: str = "",
+) -> tuple[int | None, int, list[dict[str, Any]], list[str], dict[str, Any] | None, dict[str, str]]:
     if order_by not in _ORDERABLE_COLUMNS:
         disponibles = ", ".join(sorted(_ORDERABLE_COLUMNS))
         raise ValueError(f"order_by inválido '{order_by}'. Disponibles: {disponibles}")
@@ -1112,6 +1175,8 @@ def _query_search_ranking(
                 f"ciiu_n1 no está disponible para {anio}: Supercías publica la "
                 "actividad económica (CIIU) desde 2009."
             )
+        if anio is not None and tamano.strip() and not _year_has_data(conn, anio, "cod_segmento"):
+            raise ValueError(f"tamano no está disponible para {anio}: {COLUMN_COVERAGE_NOTE}")
 
         clauses: list[str] = []
         params: list[Any] = []
@@ -1137,6 +1202,13 @@ def _query_search_ranking(
                 f"ciiu_n1='{ciiu_n1}' no existe en {anio}: el filtro es la letra de la "
                 f"sección CIIU, no un código más detallado. Disponibles: {letras}."
             )
+        # After the CIIU check above, so an empty province is not reported as
+        # a letter that does not exist.
+        extra, extra_params, filtros = company_filters(conn, provincia, tamano)
+        if extra:
+            where = f"{where} {'AND' if where else 'WHERE'} {' AND '.join(extra)}"
+            params += extra_params
+            total = conn.execute(f"SELECT COUNT(*) FROM ranking r {where}", params).fetchone()[0]
 
         direction = "DESC" if descending else "ASC"
         # LEFT JOIN, not INNER: a ranking row missing from companias should
@@ -1147,10 +1219,12 @@ def _query_search_ranking(
         # 0 amounts are not figures either, so they sort last too.
         sort_key = f"r.{order_by}"
         if order_by in _STATEMENT_COLUMNS:
-            sort_key = (
-                f"CASE WHEN r.id_estado_financiero IS NULL AND r.{order_by} = 0 "
-                f"THEN NULL ELSE r.{order_by} END"
-            )
+            sort_key = calidad.value_sql(order_by)
+        # A 0 in a year the source never loaded is unknown, not the lowest value.
+        facts = calidad.year_facts(conn)
+        order_not_loaded = facts.is_unknown(order_by, anio, 0)
+        if order_not_loaded:
+            sort_key = f"nullif({sort_key}, 0)"
         cur = conn.execute(
             f"""
             SELECT r.*, c.ruc AS ruc, c.nombre AS nombre
@@ -1163,8 +1237,20 @@ def _query_search_ranking(
             (*params, limit, offset),
         )
         rows = [_ranking_row_to_dict(r) for r in cur.fetchall()]
+        for company in rows:
+            calidad.flag_row(conn, facts, company)
 
         notas: list[str] = []
+        if order_not_loaded:
+            usable = conn.execute(
+                f"SELECT COUNT({sort_key}) FROM ranking r {where}", params
+            ).fetchone()[0]
+            notas.append(
+                f"Solo {usable} de {total} compañías traen {order_by} distinto de 0 en {anio}; "
+                "las demás no tienen un valor utilizable y van al final, sin dato. No es un "
+                "ranking completo."
+            )
+        notas += calidad.row_notes(rows)
         if anio is not None and not _year_has_data(conn, anio, "roe"):
             notas.append(
                 f"Para {anio} Supercías no publica ratios financieros (empiezan "
@@ -1176,7 +1262,7 @@ def _query_search_ranking(
         cuartiles = None
         if anio is not None and ciiu_n1 and _has_quartiles(conn):
             cuartiles = _sector_quartiles(conn, anio, ciiu_n1) or None
-        return anio, total, rows, notas, cuartiles
+        return anio, total, rows, notas, cuartiles, filtros
     finally:
         conn.close()
 
@@ -1263,6 +1349,8 @@ async def search_ranking(
     descending: bool = False,
     limit: int = 20,
     offset: int = 0,
+    provincia: str = "",
+    tamano: str = "",
 ) -> dict[str, Any]:
     """
     Filter/rank companies within one fiscal year of the local DB.
@@ -1277,9 +1365,19 @@ async def search_ranking(
             (1 = best), so leave this False when sorting by it.
         limit: Max results.
         offset: Pagination offset.
+        provincia: Optional province of the company's current registry record.
+        tamano: Optional company size that year (micro, pequeña, mediana, grande).
     """
-    anio, total, rows, notas, cuartiles = await asyncio.to_thread(
-        _query_search_ranking, anio, ciiu_n1, order_by, descending, limit, offset
+    anio, total, rows, notas, cuartiles, filtros = await asyncio.to_thread(
+        _query_search_ranking,
+        anio,
+        ciiu_n1,
+        order_by,
+        descending,
+        limit,
+        offset,
+        provincia,
+        tamano,
     )
     result: dict[str, Any] = {
         "anio": anio,
@@ -1289,6 +1387,8 @@ async def search_ranking(
         "descending": descending,
         "companias": rows,
     }
+    if filtros:
+        result["filtros"] = filtros
     if cuartiles:
         result["cuartiles_sector"] = cuartiles
     if notas:

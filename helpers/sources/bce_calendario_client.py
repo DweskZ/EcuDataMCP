@@ -195,6 +195,7 @@ async def search_calendario(
         "consultado_en": datetime.now(UTC).isoformat(),
         "total": len(matched),
         "total_calendario": len(entries),
+        "calendario_hasta": max((e["fecha"] for e in entries), default=None),
         "offset": offset,
         "publicaciones": matched[offset : offset + cap],
     }

@@ -152,7 +152,12 @@ def _codigo(row: dict[str, Any]) -> str:
 
 
 def _datapoint(row: dict[str, Any]) -> dict[str, Any]:
-    valores = {k: v for k, v in row.items() if k not in _METADATA_FIELDS}
+    # datos_tes.json pads its figures with spaces ("        2.77").
+    valores = {
+        k: v.strip() if isinstance(v, str) else v
+        for k, v in row.items()
+        if k not in _METADATA_FIELDS
+    }
     if list(valores.keys()) == ["Valor"]:
         return {"fecha": row["Fecha"], "valor": valores["Valor"]}
     return {"fecha": row["Fecha"], "valores": valores}
@@ -179,7 +184,8 @@ def _fechas_en_conflicto(
 
 # Files change at most once a day (some less often); cache accordingly.
 _files_cache = TtlCache(ttl_seconds=21600.0, max_entries=len(_ARCHIVOS))
-_fetch_lock = asyncio.Lock()
+# One lock per file, so a file that times out does not hold up the others.
+_fetch_locks = {archivo: asyncio.Lock() for archivo in _ARCHIVOS}
 
 
 async def _get_archivo(archivo: str) -> list[dict[str, Any]]:
@@ -190,7 +196,7 @@ async def _get_archivo(archivo: str) -> list[dict[str, Any]]:
     if cached is not None:
         return cached
 
-    async with _fetch_lock:
+    async with _fetch_locks[archivo]:
         cached = _files_cache.get(archivo)
         if cached is not None:
             return cached
@@ -214,17 +220,26 @@ def list_archivos() -> list[str]:
     return list(_ARCHIVOS)
 
 
-async def list_indicadores() -> list[dict[str, Any]]:
+async def list_indicadores() -> dict[str, Any]:
     """Every indicator found across all known files, discovered from the
     data itself (name, periodicity, unit, full date range, row count) --
     not a hardcoded catalog, since a code's meaning depends on which file
-    it came from."""
-    results = await asyncio.gather(*(_get_archivo(a) for a in _ARCHIVOS), return_exceptions=True)
+    it came from. `archivos_no_leidos` names the files that failed, whose
+    indicators are missing from `catalogo`; if every file fails, it raises."""
+    en_paralelo = asyncio.Semaphore(4)  # gentle with the BCE's server
+
+    async def leer(archivo: str) -> list[dict[str, Any]]:
+        async with en_paralelo:
+            return await _get_archivo(archivo)
+
+    results = await asyncio.gather(*(leer(a) for a in _ARCHIVOS), return_exceptions=True)
 
     catalog: list[dict[str, Any]] = []
+    no_leidos: list[str] = []
     for archivo, rows_or_exc in zip(_ARCHIVOS, results):
         if isinstance(rows_or_exc, BaseException):
             logger.warning("No se pudo leer %s: %s", archivo, rows_or_exc)
+            no_leidos.append(archivo)
             continue
         by_codigo: dict[str, dict[str, Any]] = {}
         for r in rows_or_exc:
@@ -252,7 +267,12 @@ async def list_indicadores() -> list[dict[str, Any]]:
                     entry["fecha_hasta"] = fecha if hasta is None else max(hasta, fecha)
                 entry["n_datos"] += 1
         catalog.extend(by_codigo.values())
-    return catalog
+    if len(no_leidos) == len(_ARCHIVOS):
+        raise ValueError(
+            "contenido.bce.fin.ec no entregó ninguno de sus archivos de indicadores; "
+            "reintenta en unos minutos."
+        )
+    return {"total": len(catalog), "catalogo": catalog, "archivos_no_leidos": no_leidos}
 
 
 async def get_indicador_diario(

@@ -25,8 +25,12 @@ def _station(r: dict[str, Any]) -> str:
 def _text(data: dict[str, Any]) -> str:
     point = data["punto"]
     place = data.get("canton")
+    referencia = (
+        "localidad del INAMHI" if point["referencia"] == "localidad" else "centroide del cantón"
+    )
     where = (
-        f"{place['nombre']} ({place['provincia']}), centroide {point['latitud']}, {point['longitud']}"
+        f"{place['nombre']} ({place['provincia']}), {referencia} "
+        f"{point['latitud']}, {point['longitud']}"
         if place
         else f"{point['latitud']}, {point['longitud']}"
     )
@@ -63,6 +67,12 @@ def _text(data: dict[str, Any]) -> str:
                 f"a {fc['distancia_km']} km: mín {fc['temp_min_c']} °C, máx {fc['temp_max_c']} °C"
             ),
             f"  {periods}",
+            *(
+                ["  ⚠ El INAMHI publica una mínima mayor que la máxima: no uses esas temperaturas."]
+                if None not in (fc["temp_min_c"], fc["temp_max_c"])
+                and fc["temp_min_c"] > fc["temp_max_c"]
+                else []
+            ),
             "",
         ]
     adv = data["advertencias"]
@@ -86,8 +96,8 @@ def register_get_tiempo_inamhi_tool(mcp: MCPServer) -> None:
     @mcp.tool(
         title="Tiempo actual por cantón o coordenada (estaciones, pronóstico y advertencias del INAMHI)",
         description=(
-            "Current rain at INAMHI automatic stations within 15 km of an Ecuadorian canton "
-            "(its centroid) or a latitude/longitude, the official INAMHI forecast for the "
+            "Current rain at INAMHI automatic stations near an Ecuadorian canton "
+            "(its city or centroid) or a latitude/longitude, the official INAMHI forecast for the "
             "nearest locality, and active warnings. Now only, no history."
         ),
         annotations=READ_ONLY,
@@ -103,7 +113,8 @@ def register_get_tiempo_inamhi_tool(mcp: MCPServer) -> None:
         """
         Weather now near a canton or a point, from INAMHI's own website API.
 
-        - `tiempo_real.estaciones`: automatic stations within 15 km with a
+        - `tiempo_real.estaciones`: automatic stations within `radio_km` (15, or 50
+          where the API widens it) with a
           reading from the last ~20 minutes: rain in the last 15 minutes,
           rate (mm/h) and an accumulated rain whose period the API does not
           document, plus the observation time. Stations that are near but
@@ -121,8 +132,10 @@ def register_get_tiempo_inamhi_tool(mcp: MCPServer) -> None:
         No history: for past rain use get_clima_nasa_power (a satellite and
         model grid). The API is undocumented and the station data is not
         validated. If one part fails, the others are returned and `errores`
-        names the failure. A canton is queried at its centroid; pass
-        `latitud`/`longitud` for a precise place.
+        names the failure. A canton is queried at INAMHI's forecast locality
+        of the same name, else at its centroid, which can be far from the
+        city (`punto.referencia` says which); pass `latitud`/`longitud` for a
+        precise place.
 
         Args:
             canton: Canton name or 4-digit INEC code (e.g. "Quito", "1701"). Use this or latitud/longitud.
@@ -133,7 +146,9 @@ def register_get_tiempo_inamhi_tool(mcp: MCPServer) -> None:
         """
         with tool_errors("Error al consultar el INAMHI"):
             lat, lon, place = _locate(canton, provincia, latitud, longitud)
-            result = await inamhi_tiempo_client.get_tiempo(lat, lon)
+            result = await inamhi_tiempo_client.get_tiempo(
+                lat, lon, canton=place["nombre"] if place else ""
+            )
         if place:
             result = {"canton": place, **result}
         return render_structured(result, format, text_builder=_text)

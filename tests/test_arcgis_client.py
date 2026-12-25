@@ -176,8 +176,6 @@ async def test_sumar_rejects_unknown_and_text_fields(httpx_mock):
         await client.get_layer_features("arconel", "produccion_centrales", sumar="1=1; drop")
     with pytest.raises(ValueError, match="no numéricos"):
         await client.get_layer_features("arconel", "produccion_centrales", sumar="TipoCentral")
-    with pytest.raises(ValueError, match="junto con"):
-        await client.get_layer_features("arconel", "produccion_centrales", agrupar="TipoCentral")
 
 
 async def test_unreachable_server_names_the_host(httpx_mock):
@@ -255,3 +253,26 @@ async def test_groups_past_the_limit_of_a_server_without_paging_raise(httpx_mock
 )
 def test_dates_before_1970_are_converted(raw, expected):
     assert client._fix_date(raw) == expected
+
+
+async def test_grouping_alone_counts_rows_on_the_object_id(monkeypatch):
+    seen = []
+
+    async def fake(url):
+        if "/query?" not in url:
+            return {
+                "geometryType": "esriGeometryPoint",
+                "fields": [
+                    {"name": "FID", "type": "esriFieldTypeOID"},
+                    {"name": "TipoCentral", "type": "esriFieldTypeString"},
+                ],
+            }
+        seen.append(url)
+        return {"features": [{"attributes": {"TipoCentral": None, "filas": 3}}]}
+
+    monkeypatch.setattr(client, "_get_json", fake)
+    monkeypatch.setattr(client, "_layer_meta", lambda url: fake(url))
+    data = await client.get_layer_features("arconel", "produccion_centrales", agrupar="tipocentral")
+
+    assert data["grupos"] == [{"TipoCentral": None, "filas": 3}]
+    assert "FID" in seen[0] and "sum" not in seen[0]

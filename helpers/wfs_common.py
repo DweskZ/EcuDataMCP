@@ -19,6 +19,7 @@ from xml.etree import ElementTree as ET
 from helpers.cache import TtlCache
 from helpers.csv_reader import download_bytes
 from helpers.logging import MAIN_LOGGER_NAME
+from helpers.zona_geo import Zona
 
 logger = logging.getLogger(MAIN_LOGGER_NAME)
 
@@ -111,7 +112,28 @@ async def _get_json(url: str, what: str, who: str) -> dict[str, Any]:
         raise ValueError(f"{what} falló: {_exception_text(raw)}") from exc
 
 
-async def feature_sample(base: str, layer_name: str, count: int, who: str) -> dict[str, Any]:
+def _total(payload: dict[str, Any]) -> int | str | None:
+    """Features matching the request; 0 is an answer, not a missing value."""
+    matched = payload.get("numberMatched")
+    return payload.get("totalFeatures") if matched is None else matched
+
+
+def zona_fields(zona: Zona | None) -> dict[str, str]:
+    """What a result says about its spatial filter."""
+    if zona is None:
+        return {}
+    return {
+        "zona": zona.describe(),
+        "aviso": (
+            "En WFS la caja puede incluir líneas y polígonos cuyo rectángulo envolvente la "
+            "toca aunque su forma no."
+        ),
+    }
+
+
+async def feature_sample(
+    base: str, layer_name: str, count: int, who: str, zona: Zona | None = None
+) -> dict[str, Any]:
     """A layer's attribute names and `count` features without geometry.
 
     Returns the fields every WFS client reports the same way: `tipo_geometria`,
@@ -147,6 +169,8 @@ async def feature_sample(base: str, layer_name: str, count: int, who: str) -> di
     }
     if campos:
         params["propertyName"] = ",".join(campos)
+    if zona:
+        params.update(zona.wfs_params())
     url = f"{base}?" + urlencode(params)
     logger.info("Consultando GetFeature del %s para la capa %s (count=%d)", who, layer_name, count)
     payload = await _get_json(url, "GetFeature", who)
@@ -159,7 +183,7 @@ async def feature_sample(base: str, layer_name: str, count: int, who: str) -> di
     return {
         "tipo_geometria": tipo,
         "campos": campos,
-        "total_features_en_capa": payload.get("numberMatched") or payload.get("totalFeatures"),
+        "total_features_en_capa": _total(payload),
         "features_devueltas": len(features),
         "features": features,
         "url_consulta": url,
@@ -234,7 +258,7 @@ async def feature_attributes(url: str, label: str) -> dict[str, Any]:
         for f in payload.get("features") or []
     ]
     return {
-        "total_features_en_capa": payload.get("totalFeatures") or payload.get("numberMatched"),
+        "total_features_en_capa": _total(payload),
         "features_devueltas": len(features),
         "features": features,
         "url_consulta": url,

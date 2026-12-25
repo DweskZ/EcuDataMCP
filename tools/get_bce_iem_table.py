@@ -45,7 +45,8 @@ def register_get_bce_iem_table_tool(mcp: MCPServer) -> None:
         year down the month rows and merge year + month into a single
         "Período" ("2024-01", "2024" for annual rows, "2022 Enero - Marzo" for
         quarters); "Bloque" names the banner a row sits under (e.g.
-        "Porcentaje del PIB") and is empty for rows under none. Monthly tables
+        "Porcentaje del PIB"), is empty for rows under none, and starts with
+        "Sin confirmar:" when the sheet does not settle it. Monthly tables
         whose years sit above a row of months return one "YYYY-MM" period per
         month. In the series formats, a block's "unidad" is the banner above
         those series: a unit or a section name. unidad_tabla is the unit line

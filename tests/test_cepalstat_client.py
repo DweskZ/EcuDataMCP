@@ -467,3 +467,14 @@ async def test_reliability_notes_and_projections_reach_record_and_text(httpx_moc
     assert "- 9.1 [Años=2999] (proyección)" in text
     assert f"- nota 13639: {note}" in text
     assert "Características: Estimaciones y proyecciones" in text
+
+
+def test_float32_noise_is_removed_and_real_decimals_are_kept():
+    # Indicator 3328, Ecuador 2001: the API prints 63.7 as 63.70000076293945.
+    assert client._unwiden(63.70000076293945) == 63.7
+    assert client._unwiden("63.70000076293945") == "63.7"
+    assert client._unwiden("48") == "48"
+    assert client._unwiden("s/d") == "s/d"
+    assert client._unwiden(48) == 48
+    assert client._unwiden(18103660.123) == 18103660.123
+    assert client._unwiden(None) is None

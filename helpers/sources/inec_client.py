@@ -153,12 +153,15 @@ _YEAR_MONTH_RE = re.compile(
     rf"(?<!\d)({_YEAR})(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])?(?!\d)"
     rf"|(?<!\d)(?:0[1-9]|1[0-2])({_YEAR})(?!\d)"
 )
+# "1950-2050": a population projection. Alone, "2050" is more often a code.
+_PROJECTION_RE = re.compile(rf"(?<!\d){_YEAR}\s*(?:[-_–a ]+)\s*(20[4-9]\d|2100)(?!\d)")
 # "24_04_2014": the day the file was made, not the period it covers.
 _DATE_STAMP_RE = re.compile(rf"(?<!\d)\d{{1,2}}[-_ ]\d{{1,2}}[-_ ]{_YEAR}(?!\d)")
 
 
 def _years_in(text: str) -> list[int]:
     found = [m.group(1) for m in _YEAR_RE.finditer(text)]
+    found += [m.group(1) for m in _PROJECTION_RE.finditer(text)]
     found += [m.group(1) or m.group(2) for m in _YEAR_MONTH_RE.finditer(text)]
     return sorted({int(y) for y in found})
 

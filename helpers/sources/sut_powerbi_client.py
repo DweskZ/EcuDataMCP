@@ -1019,7 +1019,7 @@ def _require_campos(
 
 
 def _repeated_totals(specs: list[dict[str, Any]], filas: list[dict[str, Any]]) -> list[str]:
-    """Properties of the measures that carry one same non-zero value on every row.
+    """Properties of the measures that carry one same value on every row.
 
     Power BI repeats the grand total when a measure's table is not related to
     the fields it is broken down by (12.9 million severance records for men and
@@ -1031,7 +1031,14 @@ def _repeated_totals(specs: list[dict[str, Any]], filas: list[dict[str, Any]]) -
         if spec["kind"] not in ("measure", "aggregation", "aggregated_sum"):
             continue
         valores = {fila.get(spec["query_name"]) for fila in filas}
-        if len(valores) == 1 and valores.isdisjoint({None, 0, "0"}):
+        if len(valores) != 1 or None in valores:
+            continue
+        try:
+            numero = float(valores.pop())
+        except (TypeError, ValueError):
+            continue
+        # Two provinces can both have 1 or 12 cases; equal large counts or ratios can't.
+        if not (numero.is_integer() and abs(numero) < 100):
             repetidas.append(spec["property"])
     return repetidas
 

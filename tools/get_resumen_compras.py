@@ -1,4 +1,7 @@
-from typing import Annotated, Literal
+import asyncio
+import logging
+import sqlite3
+from typing import Annotated, Any, Literal
 
 from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
@@ -7,16 +10,79 @@ from mcp.types import CallToolResult
 from helpers.ecuador_time import today_ecuador
 from helpers.env_config import get_base_url
 from helpers.format_out import render_structured
-from helpers.logging import log_tool
+from helpers.logging import MAIN_LOGGER_NAME, log_tool
 from helpers.result_types import ResultadoTabla
-from helpers.sources import sercop_client
+from helpers.sources import sercop_bulk, sercop_client
 from helpers.sources.sercop_client import SUMMARY_MAX_PAGES, SercopRateLimitError
 from helpers.tool_errors import tool_errors
 from helpers.tool_meta import READ_ONLY
 
+logger = logging.getLogger(MAIN_LOGGER_NAME)
 
-def _usd(value: float) -> str:
-    return f"USD {value:,.2f}"
+_BULK_NOTE = (
+    "Totales de todos los procesos del comprador en el archivo anual, no de SERCOP en vivo. "
+    "El registro de Open Contracting no recolecta todos los meses: ver cobertura. "
+    "monto_total suma solo el valor adjudicado (awards); un proceso sin adjudicación se cuenta "
+    "pero no suma, y la fuente no distingue los desiertos o cancelados. Las órdenes de catálogo "
+    "electrónico incluyen IVA; en los demás procedimientos la fuente no lo indica. "
+    "El presupuesto falta en todo el catálogo y en cerca de la mitad de los demás procesos, "
+    "así que no es comparable con lo adjudicado. El año y el "
+    "mes son los de la fecha del proceso, no los de la adjudicación. Los compradores se agrupan "
+    "por RUC."
+)
+_STREAM_LABELS = {
+    "procedimientos": "procedimientos",
+    "catalogo_electronico": "órdenes de catálogo electrónico",
+}
+
+
+def _usd(value: float | None) -> str:
+    return "sin monto" if value is None else f"USD {value:,.2f}"
+
+
+def _from_bulk(comprador: str, year: int) -> dict[str, Any] | None:
+    try:
+        return sercop_bulk.summarize_buyer(comprador, year)
+    except sqlite3.Error as exc:
+        # The database is optional: an unreadable one means the live search.
+        logger.warning("SERCOP: base anual %s ilegible, se usa la API: %s", year, exc)
+        return None
+
+
+def _bulk_lines(p: dict[str, Any]) -> list[str]:
+    lines = [
+        (
+            f"Fuente: archivo OCDS {p['year']} del registro de Open Contracting, actualizado el "
+            f"{p['archivo_actualizado']}; último proceso del {p['ultimo_proceso']}."
+        ),
+        f"Procesos en el archivo: {p['procesos_leidos']}",
+        f"Monto adjudicado: {_usd(p['monto_total'])} ({p['procesos_con_monto']} procesos con monto)",
+    ]
+    for key, label in _STREAM_LABELS.items():
+        gaps = p["cobertura"][key]
+        for field, what in (
+            ("meses_sin_datos", "no trae datos de"),
+            ("meses_con_muy_pocos", "casi no trae datos de"),
+        ):
+            if gaps[field]:
+                months = ", ".join(map(str, gaps[field]))
+                lines.append(f"⚠ PARCIAL: el archivo {what} {label} en los meses {months}.")
+    if p["archivo_actualizado"][:4] == str(p["year"]):
+        lines.append("⚠ PARCIAL: el año no había terminado cuando se publicó el archivo.")
+    return lines
+
+
+def _live_lines(p: dict[str, Any]) -> list[str]:
+    return [
+        f"Procesos leídos: {p['procesos_leidos']} de {p['total_en_fuente']}"
+        + (
+            f" (PARCIAL: faltan procesos; máximo {SUMMARY_MAX_PAGES * 10}, "
+            "repite la consulta más tarde)"
+            if p["parcial"]
+            else ""
+        ),
+        f"Monto total: {_usd(p['monto_total'])} ({p['procesos_con_monto']} procesos con monto)",
+    ]
 
 
 def register_get_resumen_compras_tool(mcp: MCPServer) -> None:
@@ -25,7 +91,7 @@ def register_get_resumen_compras_tool(mcp: MCPServer) -> None:
         description=(
             "Summarize one buyer's SERCOP procurement in a year: process count, "
             "total amount, by procedure type, by month and top suppliers. Reads up "
-            "to 300 processes and says when the summary is partial."
+            "to 300 processes, or a prebuilt yearly file if installed; says when partial."
         ),
         annotations=READ_ONLY,
     )
@@ -59,6 +125,15 @@ def register_get_resumen_compras_tool(mcp: MCPServer) -> None:
         rows. A page that fails is listed in `paginas_fallidas`. For one
         process's full record use get_contrato_info(ocid).
 
+        If this server has the year's prebuilt database (made by hand with
+        scripts/build_sercop_db.py from the Open Contracting registry's OCDS
+        bulk file) and `query` is empty, the summary comes from it instead
+        (`origen: archivo_anual`): every process in the file, no 300 cap,
+        buyers grouped by RUC (a 13-digit RUC also works as `comprador`),
+        awarded amounts only. It is as old as
+        `archivo_actualizado`, and the file misses whole months in some years,
+        listed in `cobertura` and marked `parcial`.
+
         Args:
             comprador: Buyer/institution keyword, min 3 chars (e.g. "Municipio de Quito", "IESS").
             year: Year of the processes (2015-current). 0 = current year.
@@ -75,20 +150,27 @@ def register_get_resumen_compras_tool(mcp: MCPServer) -> None:
         if year < 2015:
             raise ToolError("Error: SERCOP publica datos OCDS desde 2015.")
 
-        with tool_errors(
-            "Error al resumir las compras en SERCOP",
-            raw=(ValueError,),
-            labels={SercopRateLimitError: "SERCOP ocupado"},
-            suffix=".",
-        ):
-            result = await sercop_client.summarize_buyer(comprador, year, query=query)
+        # The yearly file holds no descriptions, so a topic needs the live search.
+        result = None if query else await asyncio.to_thread(_from_bulk, comprador, year)
+        bulk = result is not None
+        if result is None:
+            with tool_errors(
+                "Error al resumir las compras en SERCOP",
+                raw=(ValueError,),
+                labels={SercopRateLimitError: "SERCOP ocupado"},
+                suffix=".",
+            ):
+                result = await sercop_client.summarize_buyer(comprador, year, query=query)
 
         site = get_base_url("sercop_site").rstrip("/")
         payload = {
             **result,
-            "source": "SERCOP — Datos Abiertos de Compras Públicas (OCDS)",
-            "url_fuente": f"{site}/procedimientos",
-            "nota": (
+            "source": "SERCOP — Datos Abiertos de Compras Públicas (OCDS)"
+            + (", archivo anual del registro de Open Contracting (CC BY 3.0 EC)" if bulk else ""),
+            "url_fuente": sercop_bulk.PUBLICATION_URL if bulk else f"{site}/procedimientos",
+            "nota": _BULK_NOTE
+            if bulk
+            else (
                 "Montos según el campo amount de la búsqueda OCDS (valor adjudicado o "
                 "estimado; el valor adjudicado tiene prioridad sobre el estimado, y el "
                 "presupuesto se suma aparte); los procesos sin monto se cuentan pero no suman. "
@@ -100,26 +182,25 @@ def register_get_resumen_compras_tool(mcp: MCPServer) -> None:
         def to_text(p: dict) -> str:
             parts = [
                 f"Compras públicas (SERCOP) — comprador '{p['comprador']}' — {p['year']}",
-                f"Procesos leídos: {p['procesos_leidos']} de {p['total_en_fuente']}"
-                + (
-                    f" (PARCIAL: faltan procesos; máximo {SUMMARY_MAX_PAGES * 10}, "
-                    "repite la consulta más tarde)"
-                    if p["parcial"]
-                    else ""
-                ),
-                (
-                    f"Monto total: {_usd(p['monto_total'])} "
-                    f"({p['procesos_con_monto']} procesos con monto)"
-                ),
+                *(_bulk_lines(p) if bulk else _live_lines(p)),
             ]
             if p["paginas_fallidas"]:
                 parts.append(f"⚠ Páginas que fallaron: {p['paginas_fallidas']}")
             if not p["compradores"]:
-                parts.append("\nNo se encontraron procesos para ese comprador y año.")
+                parts.append(
+                    "\nNingún comprador del archivo coincide con ese nombre o RUC."
+                    if bulk
+                    else "\nNo se encontraron procesos para ese comprador y año."
+                )
+                if p.get("sugerencias"):
+                    parts.append("Compradores con nombre parecido:")
+                    parts += [f"- {s['comprador']} (RUC {s['ruc']})" for s in p["sugerencias"]]
                 return "\n".join(parts)
             for c in p["compradores"]:
                 parts.append("")
-                parts.append(f"■ {c['comprador']}")
+                parts.append(f"■ {c['comprador']}" + (f" (RUC {c['ruc']})" if bulk else ""))
+                if c.get("otros_nombres"):
+                    parts.append(f"  También figura como: {'; '.join(c['otros_nombres'])}")
                 parts.append(
                     f"  {c['procesos']} procesos · {_usd(c['monto_total'])} · "
                     f"presupuesto {_usd(c['presupuesto_total'])} · "
@@ -133,7 +214,12 @@ def register_get_resumen_compras_tool(mcp: MCPServer) -> None:
                     )
                     parts.append(f"  Proveedores principales: {top}")
             if p["otros_compradores"]:
-                parts.append(f"\n… y {p['otros_compradores']} compradores más (ver format=json).")
+                parts.append(
+                    f"\n… y {p['otros_compradores']} compradores más"
+                    + ("; precisa el nombre o usa el RUC." if bulk else " (ver format=json).")
+                )
+            if bulk:
+                parts.append(f"\n{p['nota']}")
             parts.append(
                 "\nTip: search_contratos lista los procesos; get_contrato_info(ocid) da el expediente."
             )

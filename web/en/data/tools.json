@@ -745,13 +745,31 @@
             "description": "Pagination offset."
           },
           {
+            "name": "agrupar",
+            "type": "str",
+            "default": "''",
+            "description": "Totals instead of a list: anio, ciiu_seccion, ciiu_division, provincia or tamano. order_by is the metric."
+          },
+          {
+            "name": "provincia",
+            "type": "str",
+            "default": "''",
+            "description": "Optional province filter (the current registry's)."
+          },
+          {
+            "name": "tamano",
+            "type": "str",
+            "default": "''",
+            "description": "Optional company-size filter."
+          },
+          {
             "name": "format",
             "type": "Literal['text', 'json']",
             "default": "'text'",
             "description": "Output format: `text` (default) or `json`."
           }
         ],
-        "long_description": "Rank/filter Supercías companies by financial indicators for a fiscal year. Filter by year and/or CIIU level-1 economic activity (single letter, e.g. \"C\" for manufacturing), sorted by any indicator column (defaults to the dataset's own precomputed posicion_general). Each result includes the company's nombre/ruc alongside its financials. Covers every fiscal year Supercías publishes, 2008 to the latest (metadatos.base_local.anios_disponibles lists them). Older years carry fewer columns: financial ratios start in 2018 and CIIU in 2009, so sorting by a ratio or filtering by ciiu_n1 in a year without them returns an error that says so. 2008-2018 also include unranked companies (no financial statement that year), listed after the ranked ones. Use get_financials for one company's full detail, or get_compania_info for legal/registry data (address, legal representative, etc.)."
+        "long_description": "Rank/filter Supercías companies by financial indicators for a fiscal year. Filter by year and/or CIIU level-1 economic activity (single letter, e.g. \"C\" for manufacturing), sorted by any indicator column (defaults to the dataset's own precomputed posicion_general). Each result includes the company's nombre/ruc alongside its financials. Covers every fiscal year Supercías publishes, 2008 to the latest (metadatos.base_local.anios_disponibles lists them). Older years carry fewer columns: financial ratios start in 2018 and CIIU in 2009, so sorting by a ratio or filtering by ciiu_n1 in a year without them returns an error that says so. 2008-2018 also include unranked companies (no financial statement that year), listed after the ranked ones. Use get_financials for one company's full detail, or get_compania_info for legal/registry data (address, legal representative, etc.). With agrupar it returns the sum, median and number of companies (with value, without, at 0 and excluded) by year, CIIU, province or size. Amounts the source carries as 0 in 2010, 2011 and 2014 come back as unknown."
       },
       {
         "name": "get_financials",
@@ -986,7 +1004,7 @@
             "description": "text | json"
           }
         ],
-        "long_description": "Summarizes the public procurement of one buyer (institution) in a year, from SERCOP's OCDS open data. It pages through the same search search_contratos uses, filtered by buyer, and totals what it reads: number of processes, total amount (the OCDS amount, awarded or estimated value) and budget, by procedure type, by month and by supplier, with first and last dates. The buyer is a keyword, so several institutions can match (\"agua\" brings every water utility): each is summarized separately, largest amount first, top 10. Reads up to 300 processes (30 pages); past that the summary is marked partial with total_en_fuente. Processes without an amount are counted but add nothing (procesos_con_monto), and a page that fails is listed in paginas_fallidas. For one process's full record use get_contrato_info."
+        "long_description": "Summarizes the public procurement of one buyer (institution) in a year, from SERCOP's OCDS open data. It pages through the same search search_contratos uses, filtered by buyer, and totals what it reads: number of processes, total amount (the OCDS amount, awarded or estimated value) and budget, by procedure type, by month and by supplier, with first and last dates. The buyer is a keyword, so several institutions can match (\"agua\" brings every water utility): each is summarized separately, largest amount first, top 10. Reads up to 300 processes (30 pages); past that the summary is marked partial with total_en_fuente. Processes without an amount are counted but add nothing (procesos_con_monto), and a page that fails is listed in paginas_fallidas. For one process's full record use get_contrato_info. If the operator built Open Contracting's yearly file, it is used with no process cap and the months it lacks are named."
       }
     ]
   },
@@ -2958,7 +2976,7 @@
             "name": "fuente",
             "type": "Fuente",
             "default": null,
-            "description": "One of arcsa, superbancos, seps, ineval, sgr, senescyt, sipa, petroecuador, energia, cne, bvg, bvq, cenace."
+            "description": "One of arcsa, superbancos, seps, ineval, sgr, senescyt, sipa, petroecuador, energia, cne, bvg, bvq, cenace, arconel, eeasa."
           },
           {
             "name": "format",
@@ -2967,7 +2985,7 @@
             "description": "Output format: `text` (default) or `json`."
           }
         ],
-        "long_description": "Lists the sections of one institution's document archive: the ARCSA sanitary registry, Superbancos and SEPS statistics, INEVAL evaluation datasets, the SGR, Higher Education and CENACE libraries, SIPA agricultural statistics, EP Petroecuador's Cifras Institucionales, the Energy Ministry's hydrocarbon and mining statistics, CNE election datasets, or the Guayaquil and Quito stock exchanges' statistics. Next: get_archivo_seccion(fuente, seccion)."
+        "long_description": "Lists the sections of one institution's document archive: the ARCSA sanitary registry, Superbancos and SEPS statistics, INEVAL evaluation datasets, the SGR, Higher Education and CENACE libraries, SIPA agricultural statistics, EP Petroecuador's Cifras Institucionales, the Energy Ministry's hydrocarbon and mining statistics, CNE election datasets, or the Guayaquil and Quito stock exchanges' statistics. Next: get_archivo_seccion(fuente, seccion). Also ARCONEL and EEASA's yearly statistics (2008-2024)."
       },
       {
         "name": "get_archivo_seccion",
@@ -3026,7 +3044,7 @@
             "name": "fuente",
             "type": "Fuente",
             "default": null,
-            "description": "inamhi, mag, igm, arconel, celec, msp or guayaquil."
+            "description": "inamhi, mag, igm, arconel, celec, msp, guayaquil, quito, ambato or riobamba."
           },
           {
             "name": "query",
@@ -3053,7 +3071,7 @@
             "description": "Output format: `text` (default) or `json`."
           }
         ],
-        "long_description": "Searches one geoportal's layer catalog: inamhi (precipitation normals, anomalies, WRF grids, watersheds), mag (agro-ecological zoning, land cover, agricultural censuses, rural cadastre), arconel (energy balance and losses by distributor and month 1999-Apr 2024, billing, collection, subsidies and customers 1999-2025, plants, lines, substations, service areas) or celec (CELEC's plants and the March 2025 SNT transmission network; Survey123 layers are excluded on purpose). Each layer carries `capa`, the id get_capa_geo_datos takes. Source igm: 737 WFS layers of official cartography from the Military Geographic Institute (68 national 1:1M from 2024, 505 at 1:50,000 and 164 at 1:25,000; the reserved igm_reservada workspace is left out); categoria picks the scale (nacional, 50k or 25k). Source guayaquil: 15 curated ArcGIS Online layers of the Municipality of Guayaquil (urban parish boundaries, urban, rural and parish-seat land use, urban land classification, landslide susceptibility, flood events, points prone to flooding from piled-up garbage, wildfire hazard, peak ground acceleration (PGA), health and education facilities, fire stations, municipal markets and the urban road network), queried like arconel; layers with personal data (plot owners and debts, cameras, forms) are not reachable. Source msp: 9 ArcGIS Online layers of the Ministry of Public Health (6,411 public-network facilities, MSP facilities, 18 sexual and reproductive health indicators by canton 2018-2026, visits and discharges by facility since 2019, fertility, COVID vaccination by canton, EAIS areas, districts)."
+        "long_description": "Searches one geoportal's layer catalog: inamhi (precipitation normals, anomalies, WRF grids, watersheds), mag (agro-ecological zoning, land cover, agricultural censuses, rural cadastre), arconel (energy balance and losses by distributor and month 1999-Apr 2024, billing, collection, subsidies and customers 1999-2025, plants, lines, substations, service areas) or celec (CELEC's plants and the March 2025 SNT transmission network; Survey123 layers are excluded on purpose). Each layer carries `capa`, the id get_capa_geo_datos takes. Source igm: 737 WFS layers of official cartography from the Military Geographic Institute (68 national 1:1M from 2024, 505 at 1:50,000 and 164 at 1:25,000; the reserved igm_reservada workspace is left out); categoria picks the scale (nacional, 50k or 25k). Source guayaquil: 15 curated ArcGIS Online layers of the Municipality of Guayaquil (urban parish boundaries, urban, rural and parish-seat land use, urban land classification, landslide susceptibility, flood events, points prone to flooding from piled-up garbage, wildfire hazard, peak ground acceleration (PGA), health and education facilities, fire stations, municipal markets and the urban road network), queried like arconel; layers with personal data (plot owners and debts, cameras, forms) are not reachable. Source msp: 9 ArcGIS Online layers of the Ministry of Public Health (6,411 public-network facilities, MSP facilities, 18 sexual and reproductive health indicators by canton 2018-2026, visits and discharges by facility since 2019, fertility, COVID vaccination by canton, EAIS areas, districts). quito, ambato and riobamba: 35 municipal ArcGIS layers, without cadastre or personal data."
       },
       {
         "name": "get_capa_geo_datos",
@@ -3063,7 +3081,7 @@
             "name": "fuente",
             "type": "Fuente",
             "default": null,
-            "description": "inamhi, mag, igm, arconel, celec, msp or guayaquil."
+            "description": "inamhi, mag, igm, arconel, celec, msp, guayaquil, quito, ambato or riobamba."
           },
           {
             "name": "capa",
@@ -3090,13 +3108,31 @@
             "description": "arconel/celec only: rows to skip when paging."
           },
           {
+            "name": "agrupar",
+            "type": "str",
+            "default": "''",
+            "description": "ArcGIS only: comma-separated fields to group by."
+          },
+          {
+            "name": "sumar",
+            "type": "str",
+            "default": "''",
+            "description": "ArcGIS only: numeric fields summed on the server."
+          },
+          {
+            "name": "zona",
+            "type": "str",
+            "default": "''",
+            "description": "Spatial filter in degrees, longitude first: box \"lon_min,lat_min,lon_max,lat_max\", or on ArcGIS \"lon,lat,radio_km\" (up to 200 km)."
+          },
+          {
             "name": "format",
             "type": "Literal['text', 'json']",
             "default": "'text'",
             "description": "Output format: `text` (default) or `json`."
           }
         ],
-        "long_description": "Fetches the attributes of a layer from search_capas_geo, geometry coordinates dropped. For inamhi and mag it is a WFS GetFeature sample with no filters; layers without WFS return an error. For arconel, celec, msp and guayaquil it is an ArcGIS REST query: `filtro` is a SQL where clause on the layer's fields (listed in `campos`), e.g. \"Anio = 2024 AND IdMes = 4\" or \"Empresa LIKE 'CNEL%'\"; `total_features_en_capa` counts the rows matching it and `hay_mas` says whether to page on with `offset`. Dates come back as ISO dates. For igm the sample carries attributes only (DescribeFeatureType then GetFeature with propertyName), no geometry: one province weighs ~1.5 MB."
+        "long_description": "Fetches the attributes of a layer from search_capas_geo, geometry coordinates dropped. For inamhi and mag it is a WFS GetFeature sample with no filters; layers without WFS return an error. For arconel, celec, msp and guayaquil it is an ArcGIS REST query: `filtro` is a SQL where clause on the layer's fields (listed in `campos`), e.g. \"Anio = 2024 AND IdMes = 4\" or \"Empresa LIKE 'CNEL%'\"; `total_features_en_capa` counts the rows matching it and `hay_mas` says whether to page on with `offset`. Dates come back as ISO dates. For igm the sample carries attributes only (DescribeFeatureType then GetFeature with propertyName), no geometry: one province weighs ~1.5 MB. zona limits the result to a box or a radius; sums count whole shapes."
       }
     ]
   },

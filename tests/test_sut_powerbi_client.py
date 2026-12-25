@@ -1015,3 +1015,19 @@ async def test_error_inside_data_shapes_is_reported(httpx_mock):
 def test_notas_state_the_date_filter_format_and_the_contratos_bucket():
     assert "'2025-11-01'" in sut.list_indicadores("iess")[0]["nota"]
     assert "2015-12-31" in sut.list_indicadores()[0]["nota"]
+
+
+def test_equal_small_counts_are_not_a_repeated_total():
+    spec = [{"kind": "measure", "query_name": "M", "property": "Casos"}]
+    assert sut._repeated_totals(spec, [{"M": 1}] * 2) == []
+    assert sut._repeated_totals(spec, [{"M": 12927653}] * 2) == ["Casos"]
+    assert sut._repeated_totals(spec, [{"M": "0.39"}] * 3) == ["Casos"]
+
+
+def test_text_shows_epoch_dates_as_days():
+    from tools.query_sut_indicador import _celda
+
+    # IESS, afiliados_activos: January 2025 arrives as 1735689600000.
+    assert _celda("CALENDARIO.Fecha", 1735689600000) == "2025-01-01"
+    assert _celda("Medidas.Número Afiliados", 1735689600000) == 1735689600000
+    assert _celda("FiltroFecha.Fecha [Año]", 2025) == 2025

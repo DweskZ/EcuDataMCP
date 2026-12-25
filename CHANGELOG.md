@@ -2,6 +2,38 @@
 
 ## Unreleased
 
+- **Company totals** (2026-12-25): `search_ranking(agrupar=...)` gives the sum, median and
+  company counts of a metric by year, CIIU, province or size. Supercías' file has 0 in 90-99%
+  of the 2010 and 2011 amounts and of the 2014 profits and total income: `search_ranking` and
+  `get_financials` now return those as unknown (null), and flag impossible values.
+- **Procurement without the 300-process cap** (2026-12-25): `scripts/build_sercop_db.py`
+  builds a yearly file from the Open Contracting registry and `get_resumen_compras` uses it
+  when present. The registry lacks whole months (June 2021, February to April 2019); the
+  tool names them and marks the year `parcial`.
+- **Quito, Ambato and Riobamba maps** (2026-12-25): 35 municipal layers in
+  `search_capas_geo`. `get_capa_geo_datos` takes `zona` (a box, or a point and radius on
+  ArcGIS), and `agrupar` alone counts features per group.
+- **Power cuts of 2024** (2026-12-25): 21 EEASA PDFs, 12 more from EEQ and 18 more from
+  Centrosur, plus EEASA's yearly statistics 2008-2024 in `get_archivo_seccion`. Centrosur's
+  tables are now read by their cell borders: in the two worst files about 1 row in 5 had a
+  wrong canton or zone with no warning. Files that cannot be read well carry an `aviso`, and
+  two of October 2023 return only the link. `canton_inferido` is gone.
+- **Self-update and backups for a systemd server** (2026-12-25): `deploy/` has an opt-in
+  updater that fast-forwards to `origin/main` and rolls back when the new commit does not
+  start, and a daily backup of the data directory. CI builds the image on amd64 and arm64.
+- **Fixes from a second review** (2026-12-25)
+  - IEM tables: a unit line right under a data row, a blank row inside a block and a first
+    month without data no longer give a wrong unit or year. A unit the sheet does not
+    settle starts with "Sin confirmar:".
+  - `aggregate_csv`: one invalid byte no longer turns every "CAÑAR" of a UTF-8 file into
+    "CAÃ‘AR". Files served with a charset as `Content-Encoding` are read again, and INEC
+    projections to 2050 keep their years.
+  - Damaged files and portals that answer without JSON give a readable error; a JSON null
+    is an empty cell, not "None".
+  - `search_tramites` sends "pasaporte" to Registro Civil and understands full questions;
+    `get_tiempo_inamhi` finds Guayaquil's stations; `list_catalogo(fuente="bce_diarios")`
+    names the files that failed.
+  - mypy runs in CI.
 - **`search_ecuador` and `search_regulaciones`** (2026-12-25) match at the start of a word
   ("RUC" no longer returns "construcción" or "ESTRUCTURA"). `search_ecuador` adds
   `cobertura` when pages are left unread, marks a source it does not query as `omitido`,

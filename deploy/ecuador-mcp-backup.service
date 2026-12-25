@@ -1,0 +1,20 @@
+[Unit]
+Description=Back up the EcuDataMCP data directory (docs/ORACLE_INSTANCE.md)
+
+[Service]
+Type=oneshot
+User=ubuntu
+WorkingDirectory=/home/ubuntu/EcuDataMCP
+# If ecuador-mcp.service sets ECUADOR_MCP_DATA_DIR, set the same value here.
+ExecStart=/home/ubuntu/EcuDataMCP/.venv/bin/python scripts/backup_data.py backup --dest /home/ubuntu/backups/ecuador-mcp --keep 7
+TimeoutStartSec=30min
+Nice=10
+IOSchedulingClass=idle
+UMask=0077
+NoNewPrivileges=yes
+PrivateNetwork=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=/home/ubuntu/backups/ecuador-mcp
