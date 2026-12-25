@@ -605,7 +605,7 @@ def _all_fuentes() -> dict:
             },
             {
                 "id": "epmmop",
-                "nombre": "EPMMOP — Empresa Metropolitana de Movilidad y Obras Públicas de Quito (transparencia mensual desde 2011: presupuesto, contratación, metas, planes, convenios, auditorías y crédito; solo responde desde Ecuador)",
+                "nombre": "EPMMOP — Empresa Metropolitana de Movilidad y Obras Públicas de Quito (transparencia mensual desde 2011: presupuesto, contratación, metas, planes, convenios, auditorías y crédito; no responde desde algunas redes fuera de Ecuador)",
                 "base": "https://epmmop.quito.gob.ec/",
                 "tools": ["search_archivos"],
             },

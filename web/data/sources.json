@@ -691,7 +691,7 @@
           {
             "name": "Transparencia mensual de la EPMMOP",
             "tag": "EPMMOP",
-            "description": "Presupuesto y ejecución, contratación, metas, planes, convenios, auditorías y crédito desde 2011, en CSV desde septiembre de 2023; solo responde desde Ecuador; tool search_archivos con fuente=\"epmmop\"",
+            "description": "Presupuesto y ejecución, contratación, metas, planes, convenios, auditorías y crédito desde 2011, en CSV desde septiembre de 2023; no responde desde algunas redes fuera de Ecuador; tool search_archivos con fuente=\"epmmop\"",
             "coverage": "epmmop.quito.gob.ec",
             "url": "https://epmmop.quito.gob.ec/",
             "status": "live"

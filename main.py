@@ -131,6 +131,7 @@ def with_health_endpoint(
                         "origin": routing.get_origin(),
                         "peers": sorted(routing.get_peers()),
                         "forwarded_tools": sorted(routing.remote_routes()),
+                        "forwarded_values": routing.remote_values(),
                         # Where each routed tool ran on its last call, best origin
                         # first; it changes with what the sources measure.
                         "route_orders": routing.last_orders(),

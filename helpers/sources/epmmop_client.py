@@ -343,7 +343,7 @@ async def search_archivos(query: str = "") -> dict[str, Any]:
         "y el formato de las cifras cambia según el mes (13.417.694,13; 6,735,455.39; 6768556.06): "
         "revisa el separador decimal antes de sumar. La ejecución presupuestaria es acumulada del "
         "año: no sumes meses. No se listan los archivos de personal ni las solicitudes ciudadanas. El "
-        "sitio solo responde desde Ecuador."
+        "sitio no responde desde algunas redes fuera de Ecuador."
     )
     if sin_anio:
         nota += f" Sin año en `query` se busca solo en {years[0]}."

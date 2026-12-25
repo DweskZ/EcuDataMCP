@@ -354,7 +354,8 @@ def register_search_archivos_tool(mcp: MCPServer) -> None:
           diccionario, metadatos, documento). CSV since September 2023, PDF
           before. Name topic and year in `query` ("presupuesto 2026",
           "contratacion noviembre 2026 datos"); with no year only the latest
-          one is searched. The site answers only from Ecuador.
+          one is searched. The site does not
+          answer some networks outside Ecuador.
 
         Args:
             fuente: Catalog to search; see the list above.

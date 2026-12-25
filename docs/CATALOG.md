@@ -581,7 +581,7 @@ descripciones de `tools/*.py`; no editar a mano.
 
 - `search_archivos`: File links from one institution's catalog, filtered by text: SRI, MEF, SENAE, Census 2022, MINEDEC, SENESCYT, MSP, CNIG, Trabajo, ARCOTEL and BCE, Turismo, FEDEXPOR, AEADE, ARCOTEL series, MSP drug prices, MIT road status, SNI evaluations, MEF public debt, Quito (IIC, Quito Cómo Vamos, EPMMOP). Links, not contents.
 
-## EPMMOP — Empresa Metropolitana de Movilidad y Obras Públicas de Quito (transparencia mensual desde 2011: presupuesto, contratación, metas, planes, convenios, auditorías y crédito; solo responde desde Ecuador)
+## EPMMOP — Empresa Metropolitana de Movilidad y Obras Públicas de Quito (transparencia mensual desde 2011: presupuesto, contratación, metas, planes, convenios, auditorías y crédito; no responde desde algunas redes fuera de Ecuador)
 
 - Id: `epmmop`
 - Base: https://epmmop.quito.gob.ec/

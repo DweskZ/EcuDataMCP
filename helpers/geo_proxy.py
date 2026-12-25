@@ -49,7 +49,8 @@ _DEFAULT_GEO_HOSTS = (
     # 2026-12-12. Route this host via the regional egress if configured.
     "www.superbancos.gob.ec",
     # EPMMOP did not answer from Canada or the Bogotá VM (2026-11-30) and
-    # loads in under a second from a connection in Ecuador (2026-12-23).
+    # loads in under a second from a connection in Ecuador (2026-12-23). Render
+    # reaches it (2026-12-25), so routing sends the VM's calls there.
     "epmmop.quito.gob.ec",
 )
 

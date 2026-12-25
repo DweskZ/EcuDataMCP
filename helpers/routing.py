@@ -15,7 +15,9 @@ every origin measured for the tool's source (helpers/source_health.py, read from
 each peer's /health): origins where the source is blocked, unreachable or down
 are skipped, `ok` beats `slow`, and a tie goes to this copy so a call that can
 run here does not take a hop. When nothing has been measured yet, the order in
-ROUTES decides. A tool that is absent from ROUTES runs locally on every copy.
+ROUTES decides. A tool that is absent from ROUTES runs locally on every copy,
+except for the parameter values VALUE_ROUTES names: those go to the origin that
+reaches their host, while the tool's other values stay where they were called.
 """
 
 from __future__ import annotations
@@ -77,6 +79,13 @@ ROUTES: dict[str, tuple[str, ...]] = {
     # to it (see GEOBLOCKED_TOOLS).
     **dict.fromkeys(_SRI, ("render",)),
     **dict.fromkeys(_CENACE, ("oracle", "render")),
+}
+
+# Tool -> (parameter, value -> origins), for a tool that reads a different host for
+# each value. EPMMOP's site answers Render (four queries, 1-7 s) and times out on
+# connect from the Bogota VM (2026-12-25).
+VALUE_ROUTES: dict[str, tuple[str, dict[str, tuple[str, ...]]]] = {
+    "search_archivos": ("fuente", {"epmmop": ("render",)}),
 }
 
 # The source (a name in helpers/source_health.SOURCES) whose state decides where
@@ -148,6 +157,19 @@ def remote_routes() -> dict[str, tuple[str, ...]]:
         if reachable:
             routes[tool] = reachable
     return routes
+
+
+def remote_values() -> list[str]:
+    """Parameter values this copy forwards, as ``tool(parameter=value)``."""
+    own, peers = get_origin(), get_peers()
+    if own is None:
+        return []
+    return sorted(
+        f"{tool}({parameter}={value})"
+        for tool, (parameter, values) in VALUE_ROUTES.items()
+        for value, origins in values.items()
+        if own not in origins and any(n in peers for n in origins)
+    )
 
 
 async def _call_peer(url: str, tool: str, arguments: dict[str, Any]) -> CallToolResult:
@@ -286,6 +308,7 @@ async def route(
     local: Callable[..., Any],
     *,
     call_peer: Callable[[str, str, dict[str, Any]], Awaitable[CallToolResult]] | None = None,
+    origins: tuple[str, ...] | None = None,
 ) -> Any:
     """Run ``tool`` here or on the best peer, and fall through the list on failure.
 
@@ -295,17 +318,23 @@ async def route(
     because asking another origin the same question would repeat it. A request
     that a peer forwarded here always runs here, or fails if ROUTES does not
     allow this copy to serve the tool.
+
+    ``origins`` replaces ROUTES for a value in VALUE_ROUTES; nothing measures
+    those hosts, so they are tried in the order given.
     """
     call_peer = call_peer or _call_peer
     own = get_origin()
     if _forwarded_request.get():
-        if own in ROUTES.get(tool, ()):
+        if own in (origins or ROUTES.get(tool, ())):
             return await _run_local(local, arguments)
         raise ToolError(f"{tool} no está disponible en este origen y no se reenvía otra vez.")
 
     peers = get_peers()
-    order = await plan(tool)
-    _last_order[tool] = order
+    if origins is None:
+        order = await plan(tool)
+        _last_order[tool] = order
+    else:
+        order = [n for n in origins if n == own or n in peers]
     now = time.monotonic()
     # When every peer is cooling down, try them anyway rather than fail blind.
     candidates = [n for n in order if n == own or _down_until.get(n, 0.0) <= now] or order
@@ -365,6 +394,18 @@ def _make_router(tool: str, local: Callable[..., Any]) -> Callable[..., Awaitabl
     return router
 
 
+def _make_value_router(tool: str, local: Callable[..., Any]) -> Callable[..., Awaitable[Any]]:
+    parameter, values = VALUE_ROUTES[tool]
+
+    async def router(**arguments: Any) -> Any:
+        origins = values.get(arguments.get(parameter, ""))
+        if origins is None or get_origin() in origins:
+            return await _run_local(local, arguments)
+        return await route(tool, arguments, local, origins=origins)
+
+    return router
+
+
 def install_forwarders(mcp: MCPServer) -> list[str]:
     """Put each routed tool behind the router, keeping its own code as the local branch.
 
@@ -384,6 +425,13 @@ def install_forwarders(mcp: MCPServer) -> list[str]:
         if registered is None:
             continue
         registered.fn = _make_router(tool_name, registered.fn)
+        registered.is_async = True
+        installed.append(tool_name)
+    for tool_name in sorted({value.partition("(")[0] for value in remote_values()}):
+        registered = mcp._tool_manager.get_tool(tool_name)
+        if registered is None:
+            continue
+        registered.fn = _make_value_router(tool_name, registered.fn)
         registered.is_async = True
         installed.append(tool_name)
     return installed

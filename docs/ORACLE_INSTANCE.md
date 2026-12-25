@@ -42,9 +42,9 @@ el disco guarda la base de financieros de Supercías entre reinicios.
   (cada miembro pulsa Connect una vez; Claude no permite conexión automática
   para conectores personalizados sin OAuth) y en el espacio de ChatGPT de
   LIDE (instalado para todo el espacio).
-- **Actualizar:** `git pull` en `~/EcuDataMCP`, `uv sync --no-dev` y
-  `sudo systemctl restart ecuador-mcp`, o instalar el temporizador de
-  [Actualización automática](#actualización-automática-opcional).
+- **Actualizar:** se actualiza sola cada hora desde `main` del fork
+  ([Actualización automática](#actualización-automática-opcional)). Para no
+  esperar: `sudo systemctl start ecuador-mcp-update.service`.
 
 La instancia anterior en Render (plan gratuito, Oregon,
 `https://ecuador-mcp-lb0s.onrender.com/mcp`) se suspendía tras unos 15
@@ -506,7 +506,7 @@ reconstrucción de la base se dispara sola cuando cambia la versión del esquema
 
 ### Actualización automática (opcional)
 
-No está instalada en la VM: hay que seguir estos pasos una vez.
+Instalada en la VM desde el 2026-12-25; los pasos sirven para una VM nueva.
 `ecuador-mcp-update.timer` lanza `deploy/update.sh` cada hora (con hasta 15
 minutos de retraso aleatorio). El script:
 
@@ -525,7 +525,8 @@ tiene que mirar qué pasó.
 
 **Antes de activarlo:** todo lo que llegue a `main` del fork correrá en la VM en
 menos de hora y cuarto, sin que nadie lo revise allí y sin esperar a CI. Conviene
-proteger la rama en GitHub (sin `force push` y con CI obligatorio).
+proteger la rama en GitHub (sin `force push` y con CI obligatorio), como está la del
+fork desde el 2026-12-25.
 
 Instalación, en la VM. La primera vez hay que actualizar a mano para tener
 `deploy/`:
@@ -578,6 +579,8 @@ sudo systemctl disable --now ecuador-mcp-update.timer   # apagarlo
   regla de `sudoers`).
 
 ### Respaldo y restauración de los datos (opcional)
+
+Instalado en la VM desde el 2026-12-25, a diario.
 
 `scripts/backup_data.py` guarda `~/EcuDataMCP/data` en un `.tar.gz` con fecha y
 conserva los 7 más recientes. Se puede correr con el servidor en marcha: las bases
