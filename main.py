@@ -166,22 +166,26 @@ def with_health_endpoint(
     return app
 
 
-asgi_app = with_health_endpoint(
-    with_http_security(
-        routing.with_forward_guard(
-            mcp.streamable_http_app(
-                stateless_http=True,
-                # The SDK only trusts loopback Host headers unless told the bind
-                # host; without it a non-loopback deploy answers 421.
-                host=get_mcp_host(),
-            )
-        ),
-        auth_token=get_mcp_auth_token(),
-        max_concurrent_requests=get_mcp_max_concurrent_requests(),
-        rate_limit_requests=get_mcp_rate_limit_requests(),
-        rate_limit_window_seconds=get_mcp_rate_limit_window_seconds(),
+def build_asgi_app(host: str) -> Callable[[dict, Callable, Callable], Awaitable[None]]:
+    return with_health_endpoint(
+        with_http_security(
+            routing.with_forward_guard(
+                mcp.streamable_http_app(
+                    stateless_http=True,
+                    # The SDK only trusts loopback Host headers unless told the bind
+                    # host; without it a non-loopback deploy answers 421.
+                    host=host,
+                )
+            ),
+            auth_token=get_mcp_auth_token(),
+            max_concurrent_requests=get_mcp_max_concurrent_requests(),
+            rate_limit_requests=get_mcp_rate_limit_requests(),
+            rate_limit_window_seconds=get_mcp_rate_limit_window_seconds(),
+        )
     )
-)
+
+
+asgi_app = build_asgi_app(get_mcp_host())
 
 
 def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
@@ -265,7 +269,8 @@ def main(argv: list[str] | None = None) -> None:
     import uvicorn
 
     uvicorn.run(
-        asgi_app,
+        # --host replaces MCP_HOST, which the app above was built with.
+        asgi_app if host == get_mcp_host() else build_asgi_app(host),
         host=host,
         port=port,
         log_level=uvicorn_log_level(),

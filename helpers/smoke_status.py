@@ -16,6 +16,8 @@ class SmokeAssessment:
 
 
 _DEGRADED_SOURCES = (
+    # A wait page instead of the listing (gremios_client._page), 2026-12-25.
+    ("fedexpor_wait_page", "fedexpor.com", "página de espera"),
     (
         # Seen 2026-12-12 from a GitHub runner, a home connection and the
         # Bogotá VM: every path under /server/rest/services (the folder
@@ -365,10 +367,11 @@ def assess_response(text: str, required: list[str], is_error: bool = False) -> S
         if source:
             return SmokeAssessment("degraded", text[:240], source)
         return SmokeAssessment("failed", text[:240])
-    if required and not any(token.casefold() in text.casefold() for token in required):
+    missing = [token for token in required if token.casefold() not in text.casefold()]
+    if missing:
         if source:
             return SmokeAssessment("degraded", "required fields unavailable", source)
-        return SmokeAssessment("failed", f"none of {required!r} found: {text[:240]}")
+        return SmokeAssessment("failed", f"{missing!r} not found: {text[:240]}")
     stripped = text.strip()
     if stripped.startswith(("Error:", "ERROR:")) or '"error"' in stripped[:300]:
         if source:

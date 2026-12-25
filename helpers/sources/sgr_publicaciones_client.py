@@ -365,7 +365,7 @@ async def get_sitrep_archivos(evento_url: str) -> dict[str, Any]:
     if not _is_gestionderiesgos_url(evento_url):
         raise ValueError(
             f"URL '{evento_url}' no pertenece a gestionderiesgos.gob.ec — se esperaba una "
-            "url obtenida de list_eventos_sitrep."
+            "url obtenida de search_sgr_sitreps."
         )
 
     cached = _sitrep_event_cache.get(evento_url)

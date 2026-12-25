@@ -1391,31 +1391,13 @@
             "description": "Latest bulletin year to search (implies historico)."
           },
           {
-            "name": "guardar_catalogo",
-            "type": "bool",
-            "default": "False",
-            "description": "Save the full assembled catalog under IEM_CATALOG_DIR."
-          },
-          {
-            "name": "hash_archivos",
-            "type": "bool",
-            "default": "False",
-            "description": "Download each discovered XLSX and report its SHA-256 (operator audit; slow)."
-          },
-          {
-            "name": "max_hash_archivos",
-            "type": "int",
-            "default": "5000",
-            "description": "Cap on files hashed when hash_archivos is set."
-          },
-          {
             "name": "format",
             "type": "Literal['text', 'json']",
             "default": "'text'",
             "description": "Output format: `text` (default) or `json`."
           }
         ],
-        "long_description": "Search individual Excel tables in the BCE's latest IEM bulletin. Use this for detailed BCE tables not conveniently available through search_indicadores_bce/BCEData: trade by country, debt, public finance by government level, oil, GDP breakdowns, and more. It lists tables from the current monthly bulletin; use get_bce_iem_table with a returned table_id to inspect one official XLSX file. Set historico=true (or provide desde_anio/hasta_anio) to search across all matching monthly bulletin pages; this is slower on the first call because the archive pages must be read. Set guardar_catalogo=true to persist the complete catalog assembled by this search under IEM_CATALOG_DIR (or data/iem_catalog_snapshots by default). Pagination still keeps the MCP response bounded. Set hash_archivos=true for an operator-style SHA-256 audit of the discovered XLSX files. This downloads complete files, so it is deliberately opt-in and bounded by max_hash_archivos."
+        "long_description": "Search individual Excel tables in the BCE's latest IEM bulletin. Use this for detailed BCE tables not conveniently available through search_indicadores_bce/BCEData: trade by country, debt, public finance by government level, oil, GDP breakdowns, and more. It lists tables from the current monthly bulletin; use get_bce_iem_table with a returned table_id to inspect one official XLSX file. Set historico=true (or provide desde_anio/hasta_anio) to search across all matching monthly bulletin pages; this is slower on the first call because the archive pages must be read. Each call reads at most the 120 newest bulletins of the range (60 without years)."
       },
       {
         "name": "search_bce_calendario",

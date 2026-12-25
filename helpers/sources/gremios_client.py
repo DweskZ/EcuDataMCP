@@ -126,15 +126,16 @@ async def _page(url: str) -> str:
     raw, truncated = await download_bytes(url)
     if truncated:
         raise ValueError(f"La página {url} superó el límite de descarga.")
-    return _decode_text(raw)
+    html = _decode_text(raw)
+    # fedexpor.com sometimes answers 200 with a small page that only reloads
+    # itself after 5 s (seen 2026-12-25).
+    if len(html) < 20_000 and "setTimeout" in html and "window.location" in html:
+        raise ValueError(f"{url} respondió con una página de espera. Reintenta en unos minutos.")
+    return html
 
 
 def _require(items: list[dict[str, Any]], url: str) -> list[dict[str, Any]]:
-    """Raise on an empty listing instead of reporting "no files".
-
-    fedexpor.com sometimes answers 200 with a small page that only reloads
-    itself after 5 s (seen 2026-12-25), so no links means the page did not load.
-    """
+    """Raise on an empty listing instead of reporting "no files"."""
     if not items:
         raise ValueError(
             f"La página {url} no trajo la lista de archivos (respuesta temporal del sitio "

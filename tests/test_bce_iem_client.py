@@ -278,15 +278,17 @@ async def test_fetch_historical_tables_caps_unbounded_fanout(monkeypatch):
 
     monkeypatch.setattr(bce_iem_client, "_fetch_tables_for_bulletin", fake_fetch)
 
-    _, selected, loaded = await bce_iem_client._fetch_historical_tables(bulletins, 0, 0)
+    _, selected, loaded, omitted = await bce_iem_client._fetch_historical_tables(bulletins, 0, 0)
 
     assert len(selected) == bce_iem_client._MAX_HISTORICAL_BULLETINS
     assert loaded == bce_iem_client._MAX_HISTORICAL_BULLETINS
+    assert omitted == 20
 
 
 @pytest.mark.asyncio
-async def test_fetch_historical_tables_respects_explicit_range_beyond_cap(monkeypatch):
-    total = bce_iem_client._MAX_HISTORICAL_BULLETINS + 20
+async def test_fetch_historical_tables_caps_a_range_and_says_so(monkeypatch):
+    cap = bce_iem_client._MAX_RANGE_BULLETINS
+    total = cap + 20
     bulletins = [
         {"numero": n, "mes": 1, "anio": 2000 + n, "url": f"http://x/{n}"} for n in range(total)
     ]
@@ -296,12 +298,14 @@ async def test_fetch_historical_tables_respects_explicit_range_beyond_cap(monkey
 
     monkeypatch.setattr(bce_iem_client, "_fetch_tables_for_bulletin", fake_fetch)
 
-    _, selected, loaded = await bce_iem_client._fetch_historical_tables(
-        bulletins, 2000, 2000 + total - 1
-    )
+    _, selected, loaded, omitted = await bce_iem_client._fetch_historical_tables(bulletins, 1, 0)
+    assert (len(selected), loaded, omitted) == (cap, cap, 20)
 
-    assert len(selected) == total
-    assert loaded == total
+    # Only the operator's audit script lifts the cap.
+    _, selected, _, omitted = await bce_iem_client._fetch_historical_tables(
+        bulletins, 1, 0, todos=True
+    )
+    assert (len(selected), omitted) == (total, 0)
 
 
 def test_extract_long_table_filters_rows_by_year():

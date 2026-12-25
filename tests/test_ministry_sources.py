@@ -1,5 +1,7 @@
+import httpx
 import pytest
 
+from helpers.cache import TtlCache
 from helpers.sources import (
     arcgis_client,
     arcotel_client,
@@ -86,6 +88,69 @@ def test_msp_price_releases_carry_their_cutoff_date():
     assert [f["fecha_corte"] for f in files] == ["2026-10-30", "2021-08-23"]
     assert files[1]["titulo"] == "Consolidado precios techo actualizado 2021 08 23"
     assert {f["tipo"] for f in files} == {"precios_techo"}
+
+
+_PAST_LAST_PAGE = {"code": "rest_post_invalid_page_number", "data": {"status": 400}}
+
+
+def _media(base: str, name: str, n: int) -> list[dict]:
+    return [
+        {"date": "2026-10-30T09:00:00", "source_url": f"{base}/{name}-{i}.xlsx"} for i in range(n)
+    ]
+
+
+@pytest.mark.parametrize(
+    ("client", "search"),
+    [
+        (msp_precios_client, msp_precios_client.search_precios),
+        (arcotel_client, arcotel_client.search_series_estadisticas),
+    ],
+)
+async def test_a_400_on_the_first_media_page_is_an_error_not_an_empty_list(
+    client, search, monkeypatch, httpx_mock
+):
+    for name in ("_cache", "_series_cache"):
+        if hasattr(client, name):
+            monkeypatch.setattr(client, name, TtlCache(ttl_seconds=60))
+    httpx_mock.add_response(
+        status_code=400, json={"code": "rest_invalid_param"}, is_reusable=True, is_optional=True
+    )
+
+    with pytest.raises(httpx.HTTPStatusError):
+        await search()
+
+
+async def test_msp_paging_stops_at_the_400_past_the_last_page(monkeypatch, httpx_mock):
+    monkeypatch.setattr(msp_precios_client, "_cache", TtlCache(ttl_seconds=60))
+    base = "https://www.salud.gob.ec/wp-content/uploads/2026/10"
+
+    def respond(request):
+        params = request.url.params
+        if params["page"] != "1":
+            return httpx.Response(400, json=_PAST_LAST_PAGE)
+        return httpx.Response(200, json=_media(base, params["search"], 100))
+
+    httpx_mock.add_callback(respond, is_reusable=True)
+
+    result = await msp_precios_client.search_precios()
+
+    assert len(result["archivos"]) == 200
+
+
+async def test_arcotel_paging_tolerates_the_400_past_the_last_page(monkeypatch, httpx_mock):
+    monkeypatch.setattr(arcotel_client, "_series_cache", TtlCache(ttl_seconds=60))
+    url = "https://www.arcotel.gob.ec/wp-content/uploads/2026/10/1.1.1-Lineas-activas_agosto_2026.xlsx"
+
+    def respond(request):
+        if request.url.params["page"] != "1":
+            return httpx.Response(400, json=_PAST_LAST_PAGE)
+        return httpx.Response(200, json=[{"date": "2026-10-05T10:00:00", "source_url": url}])
+
+    httpx_mock.add_callback(respond, is_reusable=True)
+
+    result = await arcotel_client.search_series_estadisticas()
+
+    assert [a["codigo"] for a in result["archivos"]] == ["1.1.1"]
 
 
 # -- MIT road status --------------------------------------------------------------

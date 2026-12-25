@@ -66,7 +66,7 @@
 <div class="container-page">
 <h2>Earthquakes in the last 30 days</h2>
 {% if datos.sismos %}
-<p class="section-lede">{{ datos.sismos.count }} earthquakes in the Instituto Geofísico (IG-EPN) catalog{% if datos.sismos.off_map %}, {{ datos.sismos.off_map }} outside the mainland map{% endif %}. The larger the dot, the stronger the quake.</p>
+<p class="section-lede">{{ datos.sismos.total }} earthquakes in the Instituto Geofísico (IG-EPN) catalog{% if datos.sismos.since %} since {{ datos.sismos.since }}, as far back as its public file goes today{% endif %}.{% if datos.sismos.total > datos.sismos.count %} The map and the list show only the latest {{ datos.sismos.count }}.{% endif %}{% if datos.sismos.off_map %} Outside the mainland map: {{ datos.sismos.off_map }}.{% endif %} The larger the dot, the stronger the quake.</p>
 {{ quake_map(datos.sismos, datos.geo, t) }}
 {% else %}
 <p class="dato-missing">{{ t.sin_dato }}</p>

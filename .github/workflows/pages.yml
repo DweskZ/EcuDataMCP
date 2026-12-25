@@ -39,10 +39,16 @@ jobs:
         continue-on-error: true
         timeout-minutes: 15
         run: |
-          uv sync --locked
           previous="$RUNNER_TEMP/datos-previous.json"
-          curl -sfL https://dweskz.github.io/EcuDataMCP/datos.json -o "$previous" \
-            || cp web/data/datos.json "$previous"
+          # Put the live copy in place first: if anything below crashes or times
+          # out, the build republishes it instead of the older committed one.
+          if curl -sfL https://dweskz.github.io/EcuDataMCP/datos.json -o "$previous" \
+            && jq -e .cards "$previous" > /dev/null; then
+            cp "$previous" web/data/datos.json
+          else
+            cp web/data/datos.json "$previous"
+          fi
+          uv sync --locked
           uv run python web/scripts/snapshot_datos.py --previous "$previous"
       - name: Build site
         working-directory: web
