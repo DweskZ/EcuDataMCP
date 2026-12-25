@@ -4,7 +4,7 @@ from helpers import http_security
 from helpers.http_security import with_http_security
 
 
-async def _call(app, path="/mcp", headers=(), client=None):
+async def _call(app, path="/mcp", headers=(), client=None, method="POST"):
     messages = []
 
     async def receive():
@@ -13,7 +13,13 @@ async def _call(app, path="/mcp", headers=(), client=None):
     async def send(message):
         messages.append(message)
 
-    scope = {"type": "http", "path": path, "headers": list(headers), "client": client}
+    scope = {
+        "type": "http",
+        "method": method,
+        "path": path,
+        "headers": list(headers),
+        "client": client,
+    }
     await app(scope, receive, send)
     return messages
 
@@ -107,3 +113,14 @@ async def test_rate_limiter_evicts_expired_clients(monkeypatch):
         if isinstance(c.cell_contents, dict) and "4.4.4.4" in c.cell_contents
     ]
     assert hits and list(hits[0]) == ["4.4.4.4"]
+
+
+async def test_get_streams_do_not_take_the_slots():
+    async def never_ends(scope, receive, send):
+        await asyncio.Event().wait()
+
+    app = with_http_security(never_ends, max_concurrent_requests=1)
+    for _ in range(3):
+        messages = await asyncio.wait_for(_call(app, method="GET"), timeout=1)
+        assert messages[0]["status"] == 405
+        assert (b"allow", b"POST") in messages[0]["headers"]

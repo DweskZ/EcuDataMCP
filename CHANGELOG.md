@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **Hardening for hosted copies** (2026-12-25). Downloads connect only to the public
+  address they checked, compressed bodies are unpacked in bounded pieces,
+  `aggregate_csv` limits line and group-key size, `GET /mcp` answers 405 instead of
+  holding a request slot, request URLs are logged only with `LOG_LEVEL=DEBUG`, and
+  `opentelemetry-api` is at least 1.45.2. Hosted copies should update.
+
 - **`query_sut_indicador(fuente="iess")` rejects a count without its month**
   (2026-12-24). Without `CALENDARIO.Fecha` (or the year and month in the cantonal
   dashboard) the source adds up every month and repeats the total on each row: 81

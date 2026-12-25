@@ -124,6 +124,19 @@ def with_http_security(
                 hits.append(now)
                 rate_hits[client_key] = hits
 
+        if scope.get("method") == "GET":
+            # A GET opens a stream for server-initiated messages. This server is
+            # stateless and never sends any, so the stream would only hold a slot
+            # until the client left: eight idle clients shut everyone else out.
+            # The MCP spec has servers without that stream answer 405.
+            await _json_response(
+                send,
+                405,
+                {"error": "Este servidor no ofrece un stream por GET; usa POST."},
+                [(b"allow", b"POST")],
+            )
+            return
+
         try:
             await asyncio.wait_for(slots.acquire(), timeout=_QUEUE_TIMEOUT_SECONDS)
         except TimeoutError:

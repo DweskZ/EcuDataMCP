@@ -424,3 +424,22 @@ async def test_tool_names_the_columns_when_one_is_not_found(httpx_mock):
 
     with pytest.raises(Exception, match="No hay una columna 'NOPE'"):
         await _server().call_tool("aggregate_csv", {"url": URL, "group_by": "NOPE"})
+
+
+def test_skip_rows_past_the_end_stops_at_the_end():
+    with pytest.raises(ValueError, match="vacío"):
+        aggregate_bytes(b"a,b\n1,2\n", group_by=["a"], sum_columns=[], filters={}, skip_rows=10**12)
+
+
+def test_a_line_too_long_to_hold_is_refused(monkeypatch):
+    monkeypatch.setattr(csv_aggregate, "_MAX_LINE_CHARS", 100)
+    for raw in (b"a" * 500, b"a,b\n" + b"1" * 500):
+        with pytest.raises(ValueError, match="línea de más de"):
+            aggregate_bytes(raw, group_by=["a"], sum_columns=[], filters={})
+
+
+def test_group_keys_have_a_total_size_limit(monkeypatch):
+    monkeypatch.setattr(csv_aggregate, "_MAX_KEY_CHARS", 50)
+    raw = b"a,b\n" + b"".join(b"%020d,1\n" % n for n in range(5))
+    with pytest.raises(ValueError, match="memoria"):
+        aggregate_bytes(raw, group_by=["a"], sum_columns=["b"], filters={})

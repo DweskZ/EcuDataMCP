@@ -26,7 +26,7 @@ from helpers.download import (
 )
 from helpers.http_client import with_tls_fallback
 from helpers.logging import MAIN_LOGGER_NAME
-from helpers.safe_download import safe_stream
+from helpers.safe_download import iter_body, safe_stream
 from helpers.table_format import _HEADER_SCAN_ROWS, _tidy_report_table
 from helpers.tabular import (
     _MAX_DECOMPRESSED_BYTES,
@@ -128,7 +128,7 @@ async def _fetch_range(
                 resp.raise_for_status()
             chunks: list[bytes] = []
             total = 0
-            async for chunk in resp.aiter_bytes(chunk_size=64 * 1024):
+            async for chunk in iter_body(resp):
                 chunks.append(chunk)
                 total += len(chunk)
                 if total > cap:
