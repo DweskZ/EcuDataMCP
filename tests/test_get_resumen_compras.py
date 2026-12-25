@@ -80,7 +80,9 @@ def _page_resp(rows, total, pages):
 
 
 @pytest.fixture(autouse=True)
-def _fresh_state(monkeypatch):
+def _fresh_state(monkeypatch, tmp_path):
+    # These cover the live search: a developer's own yearly database must not answer.
+    monkeypatch.setenv("ECUADOR_MCP_DATA_DIR", str(tmp_path))
     http_client.reset_cooldowns()
     monkeypatch.setattr(sercop_client, "_summary_rows_cache", TtlCache(ttl_seconds=60))
 

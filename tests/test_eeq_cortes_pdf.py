@@ -158,3 +158,8 @@ def test_pdf_over_page_cap_is_rejected(monkeypatch):
 def test_unreadable_pdf_is_a_value_error():
     with pytest.raises(ValueError, match="no se pudo leer"):
         parse_pdf(b"%PDF-1.4 garbage")
+
+
+def test_middle_dot_separates_hours():
+    # Centrosur's December 2023 pages print "12:00 · 15:00".
+    assert parse_horario("12:00 · 15:00") == ["12:00-15:00"]

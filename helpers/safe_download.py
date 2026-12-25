@@ -169,7 +169,7 @@ async def safe_stream(
     session: httpx.AsyncClient,
     url: str,
     max_redirects: int = _MAX_REDIRECTS,
-    **kwargs: object,
+    **kwargs: Any,
 ) -> AsyncIterator[httpx.Response]:
     """Drop-in replacement for `session.stream("GET", url)` that validates
     the URL and every redirect hop before following it.
@@ -198,6 +198,9 @@ async def safe_stream(
             return
 
 
+_CODINGS = {"gzip", "x-gzip", "deflate", "br", "zstd", "compress", "x-compress"}
+
+
 async def iter_body(resp: httpx.Response, chunk_size: int = 64 * 1024) -> AsyncIterator[bytes]:
     """Like `resp.aiter_bytes()`, but no piece is ever larger than `chunk_size`.
 
@@ -209,7 +212,8 @@ async def iter_body(resp: httpx.Response, chunk_size: int = 64 * 1024) -> AsyncI
     encodings = [
         name
         for part in resp.headers.get("content-encoding", "").lower().split(",")
-        if (name := part.strip()) and name != "identity"
+        # Some servers put a charset here ("UTF-8", "none"): the body is as is.
+        if (name := part.strip()) in _CODINGS
     ]
     if not encodings:
         async for chunk in resp.aiter_raw(chunk_size):

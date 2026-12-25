@@ -1300,3 +1300,136 @@ async def test_iem_table_text_states_unit_and_partial_bulletin_list(monkeypatch)
     assert "Unidad (según la hoja): Millones de USD" in text
     assert "puede existir un boletín más reciente" in text
     assert "2025-12" in text
+
+
+def _wide_blocks(rows: list[list]) -> list[tuple[str, list[str]]]:
+    result = bce_iem_client._extract_wide_series(_sheet(rows), "", "", 50)
+    return [(b["unidad"], [s["nombre"] for s in b["series"]]) for b in result["bloques"]]
+
+
+def test_unit_banner_directly_below_a_data_row_opens_its_own_block():
+    rows = [
+        ["Período", 2022, 2023, 2024],
+        ["Millones de USD", None, None, None],
+        ["PIB", 1, 2, 3],
+        ["Porcentaje del PIB", None, None, None],
+        ["Deuda", 50, 51, 52],
+        # Names a component of GDP, not a unit: an empty series.
+        ["Variación de existencias", None, None, None],
+        ["Consumo", 60, 61, 62],
+    ]
+    assert _wide_blocks(rows) == [
+        ("Millones de USD", ["PIB"]),
+        ("Porcentaje del PIB", ["Deuda", "Variación de existencias", "Consumo"]),
+    ]
+
+
+@pytest.mark.parametrize("mark", ["(1)", "(p)", "(2)(3)", "*"])
+def test_unheaded_column_of_footnote_marks_keeps_the_structured_output(mark):
+    rows = [["Período", 2022, 2023, 2024], ["PIB", 1, 2, 3, None], ["Deuda", 50, 51, 52, mark]]
+    result = bce_iem_client._extract_wide_series(_sheet(rows), "", "", 50)
+
+    assert result["periodos"] == ["2022", "2023", "2024"]
+    assert result["bloques"][0]["series"][1]["valores"] == {"2022": 50, "2023": 51, "2024": 52}
+
+    # A figure there still has no known period.
+    rows[2][4] = 53
+    assert bce_iem_client._extract_wide_series(_sheet(rows), "", "", 50) is None
+
+
+def test_long_table_empty_row_still_sets_the_year_of_the_months_below():
+    rows = [
+        ["Período", None, "Exportaciones", "Importaciones"],
+        [2024, "Noviembre", 10, 1],
+        [None, "Diciembre", 11, 2],
+        [2025, "Enero", None, None],
+        [None, "Febrero", 12, 3],
+    ]
+    result = bce_iem_client._extract_long_table(_sheet(rows), "", "", 50)
+    assert [r[0] for r in result["filas"]] == ["2024-11", "2024-12", "2025-02"]
+
+    only_2025 = bce_iem_client._extract_long_table(_sheet(rows), "2025", "2025", 50)
+    assert only_2025["filas"] == [["2025-02", "12", "3"]]
+
+
+def test_long_table_empty_combined_month_rows_set_the_year_and_are_not_banners():
+    rows = [
+        ["Período", "Exportaciones", "Importaciones"],
+        ["2024 Diciembre", 11, 2],
+        ["2025 Enero", None, None],
+        ["Febrero", None, None],
+        ["Marzo", 13, 3],
+    ]
+    result = bce_iem_client._extract_long_table(_sheet(rows), "", "", 50)
+    assert result["filas"] == [["2024 Diciembre", "11", "2"], ["2025 Marzo", "13", "3"]]
+
+
+def _bloques(rows: list[list]) -> list[tuple[str, str]]:
+    result = bce_iem_client._extract_long_table(_sheet(rows), "", "", 50)
+    return [(r[0], r[1]) for r in result["filas"]]
+
+
+def test_long_table_block_goes_on_after_a_spacer_row():
+    rows = [
+        ["Período", "PIB", "Consumo"],
+        [2022, 100, 50],
+        ["Porcentaje del PIB", None, None],
+        [2021, 5.0, 1.0],
+        [None, None, None],
+        [2022, 6.0, 1.1],
+    ]
+    assert _bloques(rows) == [
+        ("2022", ""),
+        ("2021", "Porcentaje del PIB"),
+        ("2022", "Porcentaje del PIB"),
+    ]
+
+
+def test_long_table_marks_the_block_unconfirmed_when_periods_start_over():
+    rows = [
+        ["Período", None, "PIB", "Consumo"],
+        ["Porcentaje del PIB"],
+        ["2024", None, 5.0, 1.0],
+        [],
+        ["2024", "Enero", 6.0, 1.1],
+        [None, "Febrero", 6.1, 1.2],
+    ]
+    unconfirmed = "Sin confirmar: filas tras una línea en blanco, después de «Porcentaje del PIB»"
+    assert _bloques(rows) == [
+        ("2024", "Porcentaje del PIB"),
+        ("2024-01", unconfirmed),
+        ("2024-02", unconfirmed),
+    ]
+
+
+def test_long_table_caption_that_is_not_a_unit_ends_with_its_rows():
+    rows = [
+        ["Período", None, "Índice", "Variación"],
+        ["A diciembre"],
+        ["2024", None, 97.6, 0.5],
+        [],
+        ["2024", "Enero", 97.0, 1.3],
+        [None, "Febrero", 97.1, 1.4],
+    ]
+    assert _bloques(rows) == [("2024", "A diciembre"), ("2024-01", ""), ("2024-02", "")]
+
+
+def test_long_table_partial_year_row_does_not_continue_an_annual_block():
+    rows = [
+        ["Periodo", "Total", "Bonos del Estado"],
+        [2008, 3645.4, 3559.4],
+        [],
+        ["Relación con el PIB"],
+        [2007, 7.1, 6.7],
+        [2008, 6.9, 6.8],
+        [],
+        ["2009 Enero-mayo", 3049.6, 2945.1],
+        ["           Enero", 3617.4, 3530.9],
+    ]
+    assert [bloque for _, bloque in _bloques(rows)] == [
+        "",
+        "Relación con el PIB",
+        "Relación con el PIB",
+        "",
+        "",
+    ]

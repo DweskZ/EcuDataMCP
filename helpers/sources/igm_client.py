@@ -30,6 +30,7 @@ from helpers.cache import TtlCache
 from helpers.csv_reader import download_bytes
 from helpers.logging import MAIN_LOGGER_NAME
 from helpers.text_utils import strip_accents as _strip
+from helpers.zona_geo import Zona
 
 logger = logging.getLogger(MAIN_LOGGER_NAME)
 
@@ -117,7 +118,7 @@ async def search_capas(query: str = "", servicio: str = "") -> dict[str, Any]:
 
 
 async def get_layer_features(
-    layer_name: str, count: int = _DEFAULT_FEATURE_COUNT
+    layer_name: str, count: int = _DEFAULT_FEATURE_COUNT, zona: Zona | None = None
 ) -> dict[str, Any]:
     """A bounded sample of a layer's attributes (no geometry), via WFS GetFeature."""
     catalog = await _fetch_catalog()
@@ -130,7 +131,7 @@ async def get_layer_features(
             "Usa search_capas_geo(fuente='igm') para ver los nombres (con su prefijo)."
         )
     sample = await wfs_common.feature_sample(
-        _wfs_url(entry["servicio"]), layer_name, max(1, min(count, MAX_FEATURE_COUNT)), _WHO
+        _wfs_url(entry["servicio"]), layer_name, max(1, min(count, MAX_FEATURE_COUNT)), _WHO, zona
     )
     url = sample.pop("url_consulta")
     return {
@@ -138,6 +139,7 @@ async def get_layer_features(
         "titulo": entry["title"],
         "servicio": entry["servicio"],
         "escala": entry["escala"],
+        **wfs_common.zona_fields(zona),
         **sample,
         "nota": (
             "Solo atributos: la geometría se omite (una provincia pesa ~1,5 MB). "

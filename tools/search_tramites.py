@@ -42,7 +42,7 @@ _KEYWORD_TO_INSTITUTION = {
     "vehicul": "48",
     "ant": "48",
     "revision tecnica": "48",
-    "pasaporte": "6",
+    "pasaporte": "23",
     "apostilla": "6",
     "visa": "6",
     "consulado": "6",
@@ -55,6 +55,27 @@ _KEYWORD_TO_INSTITUTION = {
     "afiliacion": "163",
     "cesantia": "163",
 }
+
+
+# The Registro Civil issues passports in Ecuador; Cancillería, abroad and the
+# diplomatic ones.
+_CANCILLERIA = "6"
+
+# Words of a question that no trámite's name has to contain.
+_VACIAS = frozenset(
+    re.findall(
+        r"\w+",
+        "a al como con cual cuales cuando cuanto cuesta de del donde el en es la las lo los mi "
+        "necesito o para por puedo que quiero saca sacar saco se si su tramitar tramite tramites "
+        "un una y",
+    )
+)
+
+
+def _query_words(query: str) -> list[str]:
+    """The words to match, without punctuation or the filler of a question."""
+    words = [w for w in re.findall(r"\w+", strip_accents(query)) if len(w) >= 2]
+    return [w for w in words if w not in _VACIAS] or words
 
 
 # Keywords are matched as word prefixes ("vehicul" covers "vehículo"), and the
@@ -73,8 +94,8 @@ _WHOLE_WORD_SUFFIX = {
 def _guess_institution(query: str) -> str:
     """Return the institution ID whose keyword appears in the query, or ""."""
     q_plain = " ".join(_strip_accents(query.lower()).split())
-    # The keyword appearing first in the query wins, so "pasaporte con cédula"
-    # goes to Cancillería; dict order only breaks ties.
+    # The keyword appearing first in the query wins, so "visa con cédula" goes
+    # to Cancillería; dict order only breaks ties.
     best_start, best_id = len(q_plain) + 1, ""
     for keyword, inst_id in _KEYWORD_TO_INSTITUTION.items():
         words = _strip_accents(keyword).split()
@@ -87,8 +108,8 @@ def _guess_institution(query: str) -> str:
     return best_id
 
 
-def _matches_query(tramite: dict, words: list[str]) -> bool:
-    """Check if a trámite matches ALL query words in its name or description.
+def _count_matches(tramite: dict, words: list[str]) -> int:
+    """How many query words a trámite has in its name, code or description.
 
     Each word must start a word in the text ("ruc" matches "RUC" and
     "rucs" but not "construcción").
@@ -97,7 +118,32 @@ def _matches_query(tramite: dict, words: list[str]) -> bool:
     codigo = tramite.get("codigo", "").lower()
     desc = _clean_html(tramite.get("descripcion", "")).lower()
     searchable = _strip_accents(f"{nombre} {codigo} {desc}")
-    return all(re.search(r"(?<!\w)" + re.escape(w), searchable) for w in words)
+    return sum(bool(re.search(r"(?<!\w)" + re.escape(w), searchable)) for w in words)
+
+
+def _matches_query(tramite: dict, words: list[str]) -> bool:
+    """Whether a trámite matches ALL query words."""
+    return _count_matches(tramite, words) == len(words)
+
+
+def _full_matches(tramites: list[dict], words: list[str]) -> list[dict]:
+    """Trámites with every word, those that have them in the name first: many
+    ANT descriptions mention the licence, few names do."""
+    return sorted(
+        (t for t in tramites if _matches_query(t, words)),
+        key=lambda t: -_count_matches({"nombre": t.get("nombre", "")}, words),
+    )
+
+
+def _partial_matches(tramites: list[dict], words: list[str]) -> list[dict]:
+    """Trámites with at least half the words (and two), best first.
+
+    For "renovar licencia de conducir": the ANT writes "renovación".
+    """
+    minimo = max(2, -(-len(words) // 2))
+    scored = [(n, t) for t in tramites if (n := _count_matches(t, words)) >= minimo]
+    scored.sort(key=lambda x: (-x[0], -_count_matches({"nombre": x[1].get("nombre", "")}, words)))
+    return [t for _, t in scored]
 
 
 _PAGE_SIZE = 20
@@ -106,8 +152,8 @@ _MAX_PAGINAS_INSTITUCION = 10
 _MAX_PAGINAS_GLOBAL = 5
 
 
-async def _scan(institution_id: str, words: list[str]) -> tuple[list[dict], int, bool]:
-    """(matches, trámites read, whether unread pages may hold more)."""
+async def _scan(institution_id: str) -> tuple[list[dict], bool]:
+    """(trámites read, whether unread pages may hold more)."""
     leidos: list[dict] = []
     for api_page in range(_MAX_PAGINAS_INSTITUCION if institution_id else _MAX_PAGINAS_GLOBAL):
         batch = await gobec_client.search_tramites(institution_id=institution_id, page=api_page)
@@ -117,7 +163,7 @@ async def _scan(institution_id: str, words: list[str]) -> tuple[list[dict], int,
         leidos.extend(batch)
     else:
         incompleta = True
-    return [t for t in leidos if _matches_query(t, words)], len(leidos), incompleta
+    return leidos, incompleta
 
 
 def register_search_tramites_tool(mcp: MCPServer) -> None:
@@ -148,21 +194,25 @@ def register_search_tramites_tool(mcp: MCPServer) -> None:
         guessed from the query when a keyword names one ("RUC" -> SRI):
         `institucion_deducida` is then true, and if that institution has no match
         the search is repeated over the first trámites of the whole portal.
+        `coincidencia_parcial` is true when no trámite has every word and the
+        closest ones are returned instead.
         `busqueda_incompleta` is true when unread trámites may hold more matches.
 
         Common institution IDs (checked against gob.ec's /instituciones
         2026-10-07):
         - "8" = SRI (Servicio de Rentas Internas) — impuestos, RUC, facturación
-        - "23" = Registro Civil — cédula, partidas de nacimiento
+        - "23" = Registro Civil — cédula, pasaporte, partidas de nacimiento
         - "48" = ANT — licencias de conducir, matriculación vehicular
-        - "6" = Ministerio de Relaciones Exteriores — pasaportes, apostilla
+        - "6" = Ministerio de Relaciones Exteriores — visas, apostilla, pasaporte
+          en el exterior
         - "163" = IESS — seguro social, pensiones, fondos de reserva
 
         Use list_instituciones to find more institution IDs.
 
         Args:
             query: Keywords to filter results (e.g. "RUC", "inscripción RUC persona natural").
-                   Each word must appear in the trámite name or description.
+                   Each word must appear in the trámite name or description;
+                   articles and question words are ignored.
             institution_id: Institution ID (strongly recommended for relevant results)
             page: Page number (1-based, 20 results per page)
             format: text | json
@@ -175,24 +225,41 @@ def register_search_tramites_tool(mcp: MCPServer) -> None:
             institution_id = _guess_institution(query)
             institucion_deducida = bool(institution_id)
 
-        query_words = (
-            [_strip_accents(w.lower()) for w in query.split() if len(w) >= 2] if query else []
-        )
+        query_words = _query_words(query)
+        pide_pasaporte = any(w.startswith("pasaporte") for w in query_words)
 
         with tool_errors("Error al buscar trámites"):
             total: int | None = None
             total_scanned = None
             busqueda_incompleta = False
+            coincidencia_parcial = False
             if query:
-                matches, total_scanned, busqueda_incompleta = await _scan(
-                    institution_id, query_words
-                )
-                if institucion_deducida and not matches:
+                candidatas = [institution_id]
+                if institucion_deducida:
+                    if pide_pasaporte and institution_id != _CANCILLERIA:
+                        candidatas.append(_CANCILLERIA)
                     # "licencia ambiental" is not the ANT's: a wrong guess must
                     # not read as "no such trámite".
-                    institucion_descartada, institution_id = institution_id, ""
-                    institucion_deducida = False
-                    matches, total_scanned, busqueda_incompleta = await _scan("", query_words)
+                    candidatas.append("")
+                leidos = {}
+                matches: list[dict] = []
+                for candidata in candidatas:
+                    leidos[candidata] = await _scan(candidata)
+                    matches = _full_matches(leidos[candidata][0], query_words)
+                    if matches:
+                        break
+                else:
+                    # No trámite has every word: the closest ones, marked as such.
+                    for candidata in candidatas:
+                        matches = _partial_matches(leidos[candidata][0], query_words)
+                        if matches:
+                            coincidencia_parcial = True
+                            break
+                if candidata != institution_id:
+                    institucion_descartada, institution_id = institution_id, candidata
+                    institucion_deducida = bool(candidata)
+                total_scanned = len(leidos[candidata][0])
+                busqueda_incompleta = leidos[candidata][1]
                 total = len(matches)
                 tramites = matches[start : start + _PAGE_SIZE]
                 hay_mas = total > start + _PAGE_SIZE
@@ -215,6 +282,7 @@ def register_search_tramites_tool(mcp: MCPServer) -> None:
             "total": total,
             "hay_mas": hay_mas,
             "busqueda_incompleta": busqueda_incompleta,
+            "coincidencia_parcial": coincidencia_parcial,
             "results": [
                 {
                     "tramite_id": t.get("tramite_id"),
@@ -250,6 +318,16 @@ def register_search_tramites_tool(mcp: MCPServer) -> None:
                 return msg
 
             parts: list[str] = []
+            if data["coincidencia_parcial"]:
+                parts.append(
+                    "Ningún trámite tiene todas las palabras; estos son los más parecidos "
+                    "y pueden no ser el que buscas."
+                )
+            if data["institucion_deducida"] and pide_pasaporte:
+                parts.append(
+                    "El pasaporte ordinario lo emite el Registro Civil (institution_id=23) dentro "
+                    "del país y Cancillería (institution_id=6) en el exterior."
+                )
             if data.get("query") and data.get("institution_id"):
                 parts.append(
                     f"Trámites que coinciden con '{data['query']}' "

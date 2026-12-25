@@ -194,3 +194,11 @@ async def test_sercop_is_skipped_and_not_recommended_where_it_is_hidden(monkeypa
     assert "No consultado: este servidor no tiene acceso" in text
     assert "search_contratos" not in text and "get_contrato_info" not in text
     assert "SERCOP" not in tool.description
+
+
+async def test_text_points_to_the_statistics_it_does_not_search(quiet_sources):
+    # "inflación" found nothing here and named no tool that has the figure.
+    text = (await _make_tool()(query="inflación")).content[0].text
+
+    assert "no lee las estadísticas del INEC ni del BCE" in text
+    assert "search_inec_publicaciones / search_indicadores_bce" in text

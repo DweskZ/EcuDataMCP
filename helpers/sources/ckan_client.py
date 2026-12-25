@@ -56,7 +56,7 @@ async def _fetch_json(
     url: str,
     params: dict[str, Any] | None = None,
     session: httpx.AsyncClient | None = None,
-) -> dict[str, Any]:
+) -> Any:
     own = session is None
     if own:
         session = base_client(url)
@@ -86,7 +86,15 @@ async def _fetch_json(
             logger.warning("CKAN request to %s got 403 Forbidden", url)
             raise RuntimeError(_forbidden_message(httpx.URL(url).host))
         resp.raise_for_status()
-        data = resp.json()
+        try:
+            data = resp.json()
+        except ValueError as exc:
+            # data.iadb.org answers some calls with an empty 202 HTML page
+            # (seen live 2026-12-25 on organization_list with all_fields).
+            raise RuntimeError(
+                f"{resp.request.url.host} respondió HTTP {resp.status_code} sin JSON: el portal "
+                "no entregó datos para esta consulta (no significa que no haya resultados)."
+            ) from exc
         if not data.get("success"):
             error = data.get("error", {})
             raise ValueError(f"CKAN API error: {error}")

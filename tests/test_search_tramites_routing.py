@@ -8,6 +8,7 @@ from tools.get_tramite_info import register_get_tramite_info_tool
 from tools.search_tramites import (
     _guess_institution,
     _matches_query,
+    _query_words,
     register_search_tramites_tool,
 )
 
@@ -18,7 +19,7 @@ from tools.search_tramites import (
         ("inscripción RUC persona natural", "8"),
         ("licencia de conducir", "48"),
         ("matrícula vehicular", "48"),
-        ("renovar pasaporte", "6"),
+        ("renovar pasaporte", "23"),
         ("fondo de reserva IESS", "163"),
         ("pensión jubilar", "163"),
         ("cédula de identidad", "23"),
@@ -42,7 +43,7 @@ from tools.search_tramites import (
         ("ruc/rimpe", "8"),
         ("registro  civil", "23"),
         # First keyword in the query wins, not dict order.
-        ("pasaporte con cédula", "6"),
+        ("visa con cédula", "6"),
         ("SRI y matrícula", "8"),
         ("fondos de reserva", "163"),
     ],
@@ -248,3 +249,74 @@ async def test_tramite_info_says_when_regulations_failed(monkeypatch):
     text = (await fn(tramite_id="15674")).content[0].text
 
     assert "No se pudieron leer las regulaciones relacionadas: gob.ec cortó" in text
+
+
+def _fake_portal(monkeypatch, por_institucion):
+    async def fake_search(institution_id="", page=0, session=None):
+        return por_institucion.get(institution_id, []) if page == 0 else []
+
+    monkeypatch.setattr(gobec_client, "search_tramites", fake_search)
+    return _tool(register_search_tramites_tool, "search_tramites")
+
+
+def test_query_words_drop_punctuation_and_question_filler():
+    assert _query_words("¿Cómo saco el RUC?") == ["ruc"]
+    assert _query_words("cómo sacar la cédula por primera vez") == ["cedula", "primera", "vez"]
+    # A query made only of filler still filters by it.
+    assert _query_words("como sacar") == ["como", "sacar"]
+
+
+async def test_question_finds_the_ruc(monkeypatch):
+    fn = _fake_portal(monkeypatch, {"8": [{"tramite_id": "1", "nombre": "Inscripción de RUC"}]})
+
+    data = (await fn(query="¿Cómo saco el RUC?", format="json")).structured_content
+
+    assert [t["tramite_id"] for t in data["results"]] == ["1"]
+    assert data["coincidencia_parcial"] is False
+
+
+_PASAPORTES = {
+    "23": [{"tramite_id": "11761", "nombre": "Pasaporte para mayores de 18 años"}],
+    "6": [{"tramite_id": "4095", "nombre": "Emisión de pasaporte diplomático"}],
+}
+
+
+async def test_passport_goes_to_the_registro_civil_and_names_cancilleria(monkeypatch):
+    fn = _fake_portal(monkeypatch, _PASAPORTES)
+
+    result = await fn(query="pasaporte")
+
+    assert result.structured_content["institution_id"] == "23"
+    assert [t["tramite_id"] for t in result.structured_content["results"]] == ["11761"]
+    assert "Cancillería (institution_id=6) en el exterior" in result.content[0].text
+
+
+async def test_diplomatic_passport_is_still_found_at_cancilleria(monkeypatch):
+    fn = _fake_portal(monkeypatch, _PASAPORTES)
+
+    data = (await fn(query="pasaporte diplomático", format="json")).structured_content
+
+    assert [t["tramite_id"] for t in data["results"]] == ["4095"]
+    assert (data["institution_id"], data["institucion_descartada"]) == ("6", "23")
+
+
+async def test_no_full_match_returns_the_closest_and_says_so(monkeypatch):
+    # The ANT writes "renovación", so no trámite has the word "renovar".
+    ant = [
+        {
+            "tramite_id": "3",
+            "nombre": "Certificado del conductor",
+            "descripcion": "Datos de la licencia de conducir",
+        },
+        {"tramite_id": "1", "nombre": "Matrícula"},
+        {"tramite_id": "2", "nombre": "Renovación de licencia de conducir tipo B"},
+    ]
+    fn = _fake_portal(monkeypatch, {"48": ant})
+
+    result = await fn(query="renovar licencia de conducir")
+
+    data = result.structured_content
+    assert [t["tramite_id"] for t in data["results"]] == ["2", "3"]
+    assert data["coincidencia_parcial"] is True
+    assert data["institution_id"] == "48"
+    assert "Ningún trámite tiene todas las palabras" in result.content[0].text

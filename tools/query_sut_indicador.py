@@ -1,4 +1,5 @@
-from typing import Annotated, Literal
+from datetime import UTC, datetime
+from typing import Annotated, Any, Literal
 
 from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
@@ -11,6 +12,14 @@ from helpers.sources import sut_powerbi_client
 from helpers.tool_meta import READ_ONLY
 
 _TEXT_ROW_CAP = 200
+
+
+def _celda(campo: str, valor: Any) -> Any:
+    """Power BI sends dates as epoch milliseconds; the text shows the day."""
+    es_fecha = campo.rsplit(".", 1)[-1].lower().startswith("fecha")
+    if es_fecha and isinstance(valor, int | float) and abs(valor) >= 1e11:
+        return datetime.fromtimestamp(valor / 1000, UTC).date().isoformat()
+    return valor
 
 
 def register_query_sut_indicador_tool(mcp: MCPServer) -> None:
@@ -119,7 +128,7 @@ def register_query_sut_indicador_tool(mcp: MCPServer) -> None:
                 parts += [f"Aviso: {data['aviso']}", ""]
             shown = filas[:_TEXT_ROW_CAP]
             for row in shown:
-                parts.append(" | ".join(f"{k}={v}" for k, v in row.items()))
+                parts.append(" | ".join(f"{k}={_celda(k, v)}" for k, v in row.items()))
             if len(filas) > _TEXT_ROW_CAP:
                 parts.append(
                     f'... ({len(filas) - _TEXT_ROW_CAP} fila(s) más — usa format="json" '

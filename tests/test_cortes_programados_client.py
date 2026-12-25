@@ -287,8 +287,7 @@ async def test_tool_text_shows_the_note_of_each_row(monkeypatch):
             "total": 1,
             "total_en_archivo": 1,
             "filas_sin_horario": 0,
-            "filas_canton_inferido": 1,
-            "filas": [fila | {"canton_inferido": True, "nota": "Cantón sin confirmar: Cuenca"}],
+            "filas": [fila | {"nota": "Cantón no reconocido; el PDF dice «CUENC»."}],
         }
 
     monkeypatch.setattr(
@@ -302,4 +301,4 @@ async def test_tool_text_shows_the_note_of_each_row(monkeypatch):
         {"distribuidora": "centrosur", "archivo": "https://www.centrosur.gob.ec/x.pdf"},
     )
 
-    assert "Nota: Cantón sin confirmar: Cuenca" in got.content[0].text
+    assert "Nota: Cantón no reconocido; el PDF dice «CUENC»." in got.content[0].text

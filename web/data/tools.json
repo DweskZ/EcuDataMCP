@@ -745,13 +745,31 @@
             "description": "Offset de paginación."
           },
           {
+            "name": "agrupar",
+            "type": "str",
+            "default": "''",
+            "description": "Totales en vez de una lista: anio, ciiu_seccion, ciiu_division, provincia o tamano. order_by es la métrica."
+          },
+          {
+            "name": "provincia",
+            "type": "str",
+            "default": "''",
+            "description": "Filtro opcional por provincia (la del registro actual)."
+          },
+          {
+            "name": "tamano",
+            "type": "str",
+            "default": "''",
+            "description": "Filtro opcional por tamaño de compañía."
+          },
+          {
             "name": "format",
             "type": "Literal['text', 'json']",
             "default": "'text'",
             "description": "Formato de salida: `text` (default) o `json`."
           }
         ],
-        "long_description": "Rankea/filtra compañías de Supercías por indicadores financieros de un año fiscal. Filtra por año y/o actividad económica CIIU nivel 1 (una letra, ej. \"C\" para manufactura), ordenado por cualquier columna de indicador (default: posicion_general, ya precalculado en el dataset). Cada resultado incluye el nombre/RUC de la compañía junto a sus financieros. Cubre todos los años fiscales que publica Supercías, de 2008 al último (metadatos.base_local.anios_disponibles los lista). Los años antiguos traen menos columnas: los ratios financieros empiezan en 2018 y el CIIU en 2009, así que ordenar por un ratio o filtrar por ciiu_n1 en un año sin esos datos devuelve un error que lo explica. 2008-2018 incluyen además compañías sin posición (sin estado financiero ese año), listadas después de las rankeadas. Usa get_financials para el detalle completo de una compañía, o get_compania_info para datos legales/de registro (dirección, representante legal, etc.)."
+        "long_description": "Rankea/filtra compañías de Supercías por indicadores financieros de un año fiscal. Filtra por año y/o actividad económica CIIU nivel 1 (una letra, ej. \"C\" para manufactura), ordenado por cualquier columna de indicador (default: posicion_general, ya precalculado en el dataset). Cada resultado incluye el nombre/RUC de la compañía junto a sus financieros. Cubre todos los años fiscales que publica Supercías, de 2008 al último (metadatos.base_local.anios_disponibles los lista). Los años antiguos traen menos columnas: los ratios financieros empiezan en 2018 y el CIIU en 2009, así que ordenar por un ratio o filtrar por ciiu_n1 en un año sin esos datos devuelve un error que lo explica. 2008-2018 incluyen además compañías sin posición (sin estado financiero ese año), listadas después de las rankeadas. Usa get_financials para el detalle completo de una compañía, o get_compania_info para datos legales/de registro (dirección, representante legal, etc.). Con agrupar da suma, mediana y número de compañías (con dato, sin dato, en 0 y excluidas) por año, CIIU, provincia o tamaño. Los montos que la fuente trae en 0 en 2010, 2011 y 2014 salen como desconocidos."
       },
       {
         "name": "get_financials",
@@ -986,7 +1004,7 @@
             "description": "text | json"
           }
         ],
-        "long_description": "Resume las compras públicas de un comprador (institución) en un año, desde los datos abiertos OCDS del SERCOP. Recorre la misma búsqueda que search_contratos, filtrada por comprador, y totaliza lo leído: número de procesos, monto total (el amount OCDS, valor adjudicado o estimado) y presupuesto, por tipo de procedimiento, por mes y por proveedor, con primera y última fecha. Como comprador es una palabra clave, pueden coincidir varias instituciones (\"agua\" trae todas las empresas de agua): cada una se resume por separado, de mayor a menor monto, las 10 primeras. Lee hasta 300 procesos (30 páginas); si hay más, el resumen sale marcado parcial con total_en_fuente. Los procesos sin monto se cuentan pero no suman (procesos_con_monto) y una página que falla se lista en paginas_fallidas. Para el expediente de un proceso usa get_contrato_info."
+        "long_description": "Resume las compras públicas de un comprador (institución) en un año, desde los datos abiertos OCDS del SERCOP. Recorre la misma búsqueda que search_contratos, filtrada por comprador, y totaliza lo leído: número de procesos, monto total (el amount OCDS, valor adjudicado o estimado) y presupuesto, por tipo de procedimiento, por mes y por proveedor, con primera y última fecha. Como comprador es una palabra clave, pueden coincidir varias instituciones (\"agua\" trae todas las empresas de agua): cada una se resume por separado, de mayor a menor monto, las 10 primeras. Lee hasta 300 procesos (30 páginas); si hay más, el resumen sale marcado parcial con total_en_fuente. Los procesos sin monto se cuentan pero no suman (procesos_con_monto) y una página que falla se lista en paginas_fallidas. Para el expediente de un proceso usa get_contrato_info. Si el operador armó el archivo anual de Open Contracting, lo usa sin tope de procesos y señala los meses que le faltan."
       }
     ]
   },
@@ -2958,7 +2976,7 @@
             "name": "fuente",
             "type": "Fuente",
             "default": null,
-            "description": "Una de arcsa, superbancos, seps, ineval, sgr, senescyt, sipa, petroecuador, energia, cne, bvg, bvq, cenace."
+            "description": "Una de arcsa, superbancos, seps, ineval, sgr, senescyt, sipa, petroecuador, energia, cne, bvg, bvq, cenace, arconel, eeasa."
           },
           {
             "name": "format",
@@ -2967,7 +2985,7 @@
             "description": "Formato de salida: `text` (default) o `json`."
           }
         ],
-        "long_description": "Lista las secciones del archivo documental de una institución: registro sanitario de ARCSA, estadísticas de Superbancos y SEPS, bases de INEVAL, bibliotecas de la SGR, de Educación Superior y de CENACE, estadísticas agropecuarias del SIPA, Cifras Institucionales de EP Petroecuador, estadísticas de hidrocarburos y minería del Ministerio de Ambiente y Energía, bases electorales del CNE, o estadísticas de las bolsas de valores de Guayaquil y Quito. Siguiente paso: get_archivo_seccion(fuente, seccion)."
+        "long_description": "Lista las secciones del archivo documental de una institución: registro sanitario de ARCSA, estadísticas de Superbancos y SEPS, bases de INEVAL, bibliotecas de la SGR, de Educación Superior y de CENACE, estadísticas agropecuarias del SIPA, Cifras Institucionales de EP Petroecuador, estadísticas de hidrocarburos y minería del Ministerio de Ambiente y Energía, bases electorales del CNE, o estadísticas de las bolsas de valores de Guayaquil y Quito. Siguiente paso: get_archivo_seccion(fuente, seccion). También ARCONEL y la estadística anual de EEASA (2008-2024)."
       },
       {
         "name": "get_archivo_seccion",
@@ -3026,7 +3044,7 @@
             "name": "fuente",
             "type": "Fuente",
             "default": null,
-            "description": "inamhi, mag, igm, arconel, celec, msp o guayaquil."
+            "description": "inamhi, mag, igm, arconel, celec, msp, guayaquil, quito, ambato o riobamba."
           },
           {
             "name": "query",
@@ -3053,7 +3071,7 @@
             "description": "Formato de salida: `text` (default) o `json`."
           }
         ],
-        "long_description": "Busca en el catálogo de capas de un geoportal: inamhi (normales de precipitación, anomalías, grillas WRF, cuencas), mag (zonificación agroecológica, cobertura, censos agropecuarios, catastro rural), arconel (balance de energía y pérdidas por distribuidora y mes 1999-abr 2024, facturación, recaudación, subsidios y clientes 1999-2025, centrales, líneas, subestaciones, áreas de servicio) o celec (centrales de CELEC y red de transmisión SNT de marzo 2025; las capas de Survey123 se excluyen a propósito). Cada capa trae `capa`, el id que recibe get_capa_geo_datos. Fuente igm: 737 capas WFS de cartografía oficial del Instituto Geográfico Militar (68 nacionales 1:1M de 2024, 505 a 1:50.000 y 164 a 1:25.000; el espacio reservado igm_reservada queda fuera); categoria elige la escala (nacional, 50k o 25k). Fuente guayaquil: 15 capas curadas del ArcGIS Online del Municipio de Guayaquil (límites de parroquias urbanas, uso de suelo urbano, rural y de cabeceras parroquiales, clasificación del suelo urbano, susceptibilidad a deslizamientos, eventos de inundación, puntos vulnerables a inundación por basura, amenaza de incendios forestales, aceleración máxima del suelo (PGA), equipamientos de salud y educativos, cuarteles de bomberos, mercados municipales y estructura vial urbana), con la misma consulta que arconel; las capas con datos personales (propietarios y deudas de predios, cámaras, formularios) no son accesibles. Fuente msp: 9 capas ArcGIS Online del Ministerio de Salud Pública (6.411 establecimientos de la red pública, establecimientos MSP, 18 indicadores de salud sexual y reproductiva por cantón 2018-2026, atenciones y egresos por establecimiento desde 2019, fecundidad, vacunación COVID cantonal, áreas EAIS, distritos)."
+        "long_description": "Busca en el catálogo de capas de un geoportal: inamhi (normales de precipitación, anomalías, grillas WRF, cuencas), mag (zonificación agroecológica, cobertura, censos agropecuarios, catastro rural), arconel (balance de energía y pérdidas por distribuidora y mes 1999-abr 2024, facturación, recaudación, subsidios y clientes 1999-2025, centrales, líneas, subestaciones, áreas de servicio) o celec (centrales de CELEC y red de transmisión SNT de marzo 2025; las capas de Survey123 se excluyen a propósito). Cada capa trae `capa`, el id que recibe get_capa_geo_datos. Fuente igm: 737 capas WFS de cartografía oficial del Instituto Geográfico Militar (68 nacionales 1:1M de 2024, 505 a 1:50.000 y 164 a 1:25.000; el espacio reservado igm_reservada queda fuera); categoria elige la escala (nacional, 50k o 25k). Fuente guayaquil: 15 capas curadas del ArcGIS Online del Municipio de Guayaquil (límites de parroquias urbanas, uso de suelo urbano, rural y de cabeceras parroquiales, clasificación del suelo urbano, susceptibilidad a deslizamientos, eventos de inundación, puntos vulnerables a inundación por basura, amenaza de incendios forestales, aceleración máxima del suelo (PGA), equipamientos de salud y educativos, cuarteles de bomberos, mercados municipales y estructura vial urbana), con la misma consulta que arconel; las capas con datos personales (propietarios y deudas de predios, cámaras, formularios) no son accesibles. Fuente msp: 9 capas ArcGIS Online del Ministerio de Salud Pública (6.411 establecimientos de la red pública, establecimientos MSP, 18 indicadores de salud sexual y reproductiva por cantón 2018-2026, atenciones y egresos por establecimiento desde 2019, fecundidad, vacunación COVID cantonal, áreas EAIS, distritos). quito, ambato y riobamba: 35 capas ArcGIS municipales, sin catastro ni datos personales."
       },
       {
         "name": "get_capa_geo_datos",
@@ -3063,7 +3081,7 @@
             "name": "fuente",
             "type": "Fuente",
             "default": null,
-            "description": "inamhi, mag, igm, arconel, celec, msp o guayaquil."
+            "description": "inamhi, mag, igm, arconel, celec, msp, guayaquil, quito, ambato o riobamba."
           },
           {
             "name": "capa",
@@ -3090,13 +3108,31 @@
             "description": "Solo arconel/celec: filas a saltar para paginar."
           },
           {
+            "name": "agrupar",
+            "type": "str",
+            "default": "''",
+            "description": "Solo ArcGIS: campos por los que agrupar, separados por coma."
+          },
+          {
+            "name": "sumar",
+            "type": "str",
+            "default": "''",
+            "description": "Solo ArcGIS: campos numéricos que se suman en el servidor."
+          },
+          {
+            "name": "zona",
+            "type": "str",
+            "default": "''",
+            "description": "Filtro espacial en grados, longitud primero: caja «lon_min,lat_min,lon_max,lat_max», o en ArcGIS «lon,lat,radio_km» (hasta 200 km)."
+          },
+          {
             "name": "format",
             "type": "Literal['text', 'json']",
             "default": "'text'",
             "description": "Formato de salida: `text` (default) o `json`."
           }
         ],
-        "long_description": "Trae los atributos de una capa de search_capas_geo, sin coordenadas de geometría. En inamhi y mag es una muestra por WFS GetFeature, sin filtros; las capas sin WFS devuelven error. En arconel, celec, msp y guayaquil es una consulta ArcGIS REST: `filtro` es una cláusula SQL sobre los campos de la capa (listados en `campos`), p. ej. \"Anio = 2024 AND IdMes = 4\" o \"Empresa LIKE 'CNEL%'\"; `total_features_en_capa` cuenta las filas que cumplen el filtro y `hay_mas` indica si seguir con `offset`. Las fechas llegan como fechas ISO. Para igm la muestra trae solo atributos (DescribeFeatureType y GetFeature con propertyName), sin geometría: una provincia pesa ~1,5 MB."
+        "long_description": "Trae los atributos de una capa de search_capas_geo, sin coordenadas de geometría. En inamhi y mag es una muestra por WFS GetFeature, sin filtros; las capas sin WFS devuelven error. En arconel, celec, msp y guayaquil es una consulta ArcGIS REST: `filtro` es una cláusula SQL sobre los campos de la capa (listados en `campos`), p. ej. \"Anio = 2024 AND IdMes = 4\" o \"Empresa LIKE 'CNEL%'\"; `total_features_en_capa` cuenta las filas que cumplen el filtro y `hay_mas` indica si seguir con `offset`. Las fechas llegan como fechas ISO. Para igm la muestra trae solo atributos (DescribeFeatureType y GetFeature con propertyName), sin geometría: una provincia pesa ~1,5 MB. zona limita el resultado a una caja o a un radio; las sumas cuentan figuras completas."
       }
     ]
   },

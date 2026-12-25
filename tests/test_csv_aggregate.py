@@ -527,3 +527,13 @@ async def test_tool_text_declares_doubtful_separators_and_malformed_rows(httpx_m
     assert "1 filas tienen más valores" in text
     assert "1 filas tienen menos valores" in text
     assert "1 líneas con forma de registro" in text
+
+
+def test_one_broken_byte_does_not_change_the_rest_of_a_utf8_file():
+    raw = b"canton;n\n" + "CAÑAR;1\n".encode() * 3 + b"X\xff;1\n"
+
+    result = aggregate_bytes(
+        raw, group_by=["canton"], sum_columns=["n"], filters={"canton": ["CAÑAR"]}
+    )
+
+    assert result["rows"] == [["CAÑAR", 3, 3.0]]

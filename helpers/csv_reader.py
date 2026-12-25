@@ -19,9 +19,19 @@ function reaches the code that reads it, as it did when this was one file.
 
 import sys
 import types
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from helpers import download, remote_zip, table_format, tabular
+
+if TYPE_CHECKING:
+    # The loop below is invisible to a type checker; without this every use of
+    # the facade is an error or an untyped value.
+    from helpers.download import *
+    from helpers.remote_zip import *
+    from helpers.remote_zip import _fetch_range  # noqa: F401
+    from helpers.table_format import *
+    from helpers.tabular import *
+    from helpers.tabular import _EU_DECIMAL_RE, _convert_eu_decimal, _decode_text  # noqa: F401
 
 _PARTS: tuple[types.ModuleType, ...] = (download, tabular, remote_zip, table_format)
 

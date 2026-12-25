@@ -283,6 +283,11 @@ async def preview_csv(
     return result
 
 
+def _json_cell(value: Any) -> str:
+    """Cell text of a JSON value; null is an empty cell, not the word "None"."""
+    return "" if value is None else str(value)
+
+
 async def preview_json(
     url: str, max_rows: int = 20, session: httpx.AsyncClient | None = None
 ) -> dict[str, Any]:
@@ -306,8 +311,8 @@ async def preview_json(
             geom = feat.get("geometry") or {}
             rows.append(
                 [
-                    str(feat.get("id", "")),
-                    str(geom.get("type", "")),
+                    _json_cell(feat.get("id")),
+                    _json_cell(geom.get("type")),
                     json.dumps(props, ensure_ascii=False)[:200],
                 ]
             )
@@ -335,7 +340,7 @@ async def preview_json(
                 for key in item:
                     if key not in keys:
                         keys.append(key)
-            rows = [[str(item.get(k, ""))[:120] for k in keys] for item in data[:max_rows]]
+            rows = [[_json_cell(item.get(k))[:120] for k in keys] for item in data[:max_rows]]
             keys, rows, dropped_geom = strip_geometry_columns(keys, rows)
             result: dict[str, Any] = {
                 "headers": keys,
@@ -361,7 +366,7 @@ async def preview_json(
     if isinstance(data, dict):
         headers = ["key", "value"]
         items = list(data.items())
-        rows = [[str(k), str(v)[:200]] for k, v in items[:max_rows]]
+        rows = [[str(k), _json_cell(v)[:200]] for k, v in items[:max_rows]]
         return {
             "headers": headers,
             "rows": rows,

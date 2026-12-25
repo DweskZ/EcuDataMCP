@@ -51,7 +51,7 @@ def is_cert_verification_error(exc: BaseException) -> bool:
     without verification.
     """
     seen: set[int] = set()
-    stack = [exc]
+    stack: list[BaseException | None] = [exc]
     while stack:
         e = stack.pop()
         if e is None or id(e) in seen:

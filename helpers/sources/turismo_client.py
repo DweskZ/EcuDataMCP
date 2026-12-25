@@ -126,7 +126,8 @@ async def search_boletines(query: str = "") -> dict[str, Any]:
         "nota": (
             "Boletines mensuales en PDF (~33 páginas): llegadas y salidas por "
             "nacionalidad, ocupación en feriados, áreas protegidas y catastro. Sin "
-            "XLSX/CSV; usa read_pdf para extraer las tablas."
+            "XLSX/CSV; read_pdf extrae las tablas, salvo en los números publicados como "
+            "imágenes (noviembre de 2026)."
         ),
         "archivos": boletines,
     }

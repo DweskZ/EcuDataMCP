@@ -1,67 +1,94 @@
-from io import BytesIO
-
 import pytest
 from fpdf import FPDF
-from pypdf import PdfReader
+from mcp.server.mcpserver import MCPServer
 
 from helpers.sources import centrosur_cortes_client, centrosur_cortes_pdf
-from helpers.sources.centrosur_cortes_pdf import _split_place, parse_pdf
+from helpers.sources.centrosur_cortes_pdf import parse_pdf
 from helpers.sources.eeq_cortes_pdf import parse_horario
+from tools.cortes import register_cortes_tools
 
-# Synthetic PDFs reproducing the positions and font sizes measured on the
-# real Centrosur files (Oct 2023 tables, Apr 2024 infographic).
-_W, _H = 842, 1191
-
-
-def _pdf(pages: list[list[tuple[float, float, float, str]]], w=_W, h=_H) -> bytes:
-    pdf = FPDF(unit="pt", format=(w, h))
-    pdf.set_auto_page_break(False)
-    for items in pages:
-        pdf.add_page()
-        for x, y, size, text in items:
-            pdf.set_font("Helvetica", size=size)
-            pdf.text(x, h - y, text)  # fpdf measures y from the top
-    return bytes(pdf.output())
+# Synthetic PDFs reproducing the borders, positions and font sizes of the real
+# Centrosur files (Oct-Dec 2023 tables, Apr 2024 infographic).
+_URL = "https://www.centrosur.gob.ec/wp-content/uploads/2024/04/Cortes_22_ABRIL_2024v2.pdf"
+_X4 = [51, 170, 240, 478, 780]  # PROVINCIA, CANTÓN, ZONA, SECTORES
+_X3 = [40, 118, 320, 1040]  # CANTÓN, ZONA, SECTORES
 
 
-_TABLE_2023 = [
-    (109, 1084, 35.5, "Programación"),
-    (54, 935, 21.6, "Viernes, 27 de octubre de 2023"),
-    (54, 907, 21.6, "De 15:00 - 18:00"),
-    (87, 886, 8.4, "PROVINCIA CANTÓN ZONA DE CORTE SECTORES"),
-    # Row with its own province/canton/zone labels.
-    (101, 860, 6.6, "AZUAY CUENCA GAPAL"),
-    (479, 866, 6.6, "AV. 24 DE MAYO ENTRE 5 DE JUNIO Y GAPAL, CIRCUNVALACION SUR,"),
-    (479, 857, 6.6, "UDA, ESCUELA FE Y ALEGRIA."),
-    # Two rows under a canton printed once as a merged cell.
-    (238, 790, 6.6, "GUALACEO"),
-    (330, 810, 6.6, "GUALACEO CENTRO"),
-    (479, 810, 6.6, "GUALACEO CENTRO, AYALOMA, VIA QUIMZH, PARCULOMA, BULLCAY"),
-    (330, 770, 6.6, "MERCADO 25 DE JUNIO"),
-    (479, 770, 6.6, "MERCADO 25 DE JUNIO, CALLE COLON, CALLE GRAN COLOMBIA"),
-]
+class _Doc:
+    def __init__(self, w: float = 842, h: float = 1191):
+        self.h = h
+        self.pdf = FPDF(unit="pt", format=(w, h))
+        self.pdf.set_auto_page_break(False)
+        self.pdf.set_margin(0)
+        self.pdf.add_page()
 
-_INFOGRAPHIC_2024 = [
-    (793, 8052, 27.2, "Jueves 18 y viernes 19"),
-    (793, 8024, 27.2, "de abril del 2024"),
-    (36, 8050, 40.1, "Programación"),
-    (793, 7957, 45.7, "00:00 a 05:00"),
-    (62, 7895, 11.0, "CANTÓN ZONA DE CORTE  SECTORES"),
-    (57, 7861, 11.4, "CUENCA QUINTA CHICA"),
-    (
-        359,
-        7869,
-        11.4,
-        "AV AMERICAS ENTRE INDEPENDENCIA Y GONZALEZ SUAREZ, QUINTA CHICA,",
-    ),
-    (359, 7853, 11.4, "PASEO MILCHICHIG ENTRE AV ESPAÑA Y HUANCAVILCAS"),
-    (804, 7751, 50.2, "02:00 a 06:00"),
-    (69, 7699, 11.0, "CANTÓN ZONA DE CORTE  SECTORES"),
-    (57, 7650, 11.4, "SANTA ISABEL"),
-    (150, 7650, 11.4, "JUBONES"),
-    (359, 7658, 11.4, "JUBONES, CAÑARIBAMBA, PEÑA BLANCA, COCHA SECA, ÑUGRO,"),
-    (359, 7642, 11.4, "AZHIDEL"),
-]
+    def text(self, x: float, y: float, size: float, text: str) -> None:
+        self.pdf.set_font("Helvetica", size=size)
+        self.pdf.text(x, self.h - y, text)  # fpdf measures y from the top
+
+    def cell(self, x0: float, x1: float, top: float, height: float, lines: list[str]) -> None:
+        self.pdf.rect(x0, self.h - top, x1 - x0, height)
+        for i, line in enumerate(lines):
+            self.text(x0 + 3, top - 10 - 9 * i, 7, line)
+
+    def row(self, xs: list[float], top: float, height: float, cells: list[list[str]]) -> None:
+        for x0, x1, lines in zip(xs, xs[1:], cells):
+            self.cell(x0, x1, top, height, lines)
+
+    def bytes(self) -> bytes:
+        return bytes(self.pdf.output())
+
+
+def _tabla_2023(rows: int = 0) -> _Doc:
+    doc = _Doc()
+    doc.text(109, 1084, 35.5, "Programación")
+    doc.text(54, 935, 21.6, "Viernes, 27 de octubre de 2023")
+    doc.text(54, 907, 21.6, "De 15:00 - 18:00")
+    doc.row(_X4, 890, 15, [["PROVINCIA"], ["CANTÓN"], ["ZONA DE CORTE"], ["SECTORES"]])
+    # Province and canton are merged over the two rows.
+    doc.cell(51, 170, 875, 50, ["AZUAY"])
+    doc.cell(170, 240, 875, 50, ["GUALACEO"])
+    doc.row(_X4[2:], 875, 25, [["GUALACEO CENTRO"], ["AYALOMA, VIA QUIMZH,", "BULLCAY"]])
+    doc.row(_X4[2:], 850, 25, [["MERCADO 25 DE JUNIO"], ["CALLE COLON"]])
+    # CAÑAR is a province and a canton; the canton cell wraps.
+    doc.row(_X4, 825, 25, [["CAÑAR"], ["LA", "TRONCAL"], ["PIEDRERO"], ["MANUEL J CALLE"]])
+    for i in range(rows):
+        doc.row(_X4, 800 - 25 * i, 25, [["AZUAY"], ["CUENCA"], [f"ZONA {i}"], [f"SECTOR {i}"]])
+    return doc
+
+
+def _infografia_2024() -> _Doc:
+    doc = _Doc(1080, 1191)
+    doc.text(793, 1160, 27, "Lunes 22 de abril del 2024")
+    doc.text(804, 1100, 45, "08:00 a 12:00")
+    doc.row(_X3, 1060, 15, [["CANTÓN"], ["ZONA DE CORTE"], ["SECTORES"]])
+    # The zone wraps over more lines than the sectors, whose cell stays short:
+    # the old spacing-based parser cut and merged rows like these.
+    doc.row(
+        _X3, 1045, 40, [["CUENCA"], ["EL VECINO /", "BARRIAL BLANCO /", "UPS"], ["AV DEL TORIL"]]
+    )
+    doc.row(_X3, 1005, 20, [["CUENCA"], ["CHIQUINTAD"], ["CHIQUINTAD, CORPANCHE"]])
+    doc.text(804, 930, 45, "16:00 a 18:00")
+    doc.text(804, 905, 12, "Lunes 22 de abril")
+    doc.row(_X3, 880, 15, [["CANTÓN"], ["ZONA DE CORTE"], ["SECTORES"]])
+    doc.row(_X3, 865, 30, [["SUCUA Y", "LOGROÑO"], ["HUAMBI / SHIMPIS"], ["BARRIO SUR"]])
+    doc.row(_X3, 835, 30, [["GUALACE", "O"], ["BULLCAY"], ["PATUL"]])
+    return doc
+
+
+async def _tool(monkeypatch, raw: bytes, query: str = ""):
+    centrosur_cortes_client._horarios_cache.clear()
+
+    async def fake_download(_url, max_bytes):
+        return raw, False
+
+    monkeypatch.setattr(centrosur_cortes_client, "download_bytes", fake_download)
+    server = MCPServer("test")
+    register_cortes_tools(server)
+    args = {"distribuidora": "centrosur", "archivo": _URL, "query": query}
+    got = await server.call_tool("get_cortes_horarios", args)
+    centrosur_cortes_client._horarios_cache.clear()
+    return got.content[0].text, got.structured_content
 
 
 def test_parse_horario_accepts_unicode_hyphen():
@@ -69,76 +96,135 @@ def test_parse_horario_accepts_unicode_hyphen():
     assert parse_horario("08:00 ‐ 12:00") == ["08:00-12:00"]
 
 
-def test_split_place_reads_province_canton_and_zone():
-    assert _split_place("AZUAY CUENCA GAPAL") == ("Azuay", "Cuenca", "GAPAL")
-    assert _split_place("MORONA SANTIAGO MÉNDEZ VÍA GUARUMALES") == (
-        "Morona Santiago",
-        "Santiago",
-        "VÍA GUARUMALES",
-    )
-    assert _split_place("PLAZA DE LAS AMÉRICAS") == (
-        None,
-        None,
-        "PLAZA DE LAS AMÉRICAS",
-    )
+def test_table_2023_reads_merged_and_wrapped_cells_from_the_borders():
+    result = parse_pdf(_tabla_2023().bytes())
 
-
-def test_parse_table_2023():
-    result = parse_pdf(_pdf([_TABLE_2023]))
-
-    assert result["formato"] == "tabla"
-    filas = result["filas"]
-    assert [f["zona"] for f in filas] == [
-        "GAPAL",
-        "GUALACEO CENTRO",
-        "MERCADO 25 DE JUNIO",
+    assert (result["formato"], result["nota"], result["poco_confiable"]) == ("tabla", None, None)
+    assert [(f["provincia"], f["canton"], f["zona"], f["sectores"]) for f in result["filas"]] == [
+        ("Azuay", "Gualaceo", "GUALACEO CENTRO", "AYALOMA, VIA QUIMZH, BULLCAY"),
+        ("Azuay", "Gualaceo", "MERCADO 25 DE JUNIO", "CALLE COLON"),
+        ("Cañar", "La Troncal", "PIEDRERO", "MANUEL J CALLE"),
     ]
-    assert all(f["horario"] == ["15:00-18:00"] for f in filas)
-    assert filas[0]["fecha_texto"] == "Viernes, 27 de octubre de 2023"
-    assert (filas[0]["provincia"], filas[0]["canton"]) == ("Azuay", "Cuenca")
-    assert filas[0]["canton_inferido"] is False
-    assert filas[0]["sectores"].endswith("UDA, ESCUELA FE Y ALEGRIA.")
-
-    # The merged "GUALACEO" cell isn't level with either row: the canton is
-    # only a candidate, named in the note and never given as the row's own.
-    assert {(f["canton"], f["provincia"]) for f in filas[1:]} == {(None, None)}
-    assert all(f["canton_inferido"] and "Gualaceo" in f["nota"] for f in filas[1:])
-    assert "2 fila(s)" in result["nota"]
+    assert all(f["horario"] == ["15:00-18:00"] for f in result["filas"])
+    assert result["filas"][0]["fecha_texto"] == "Viernes, 27 de octubre de 2023"
 
 
-def test_parse_infographic_2024_time_sections():
-    filas = parse_pdf(_pdf([_INFOGRAPHIC_2024], w=1080, h=8096))["filas"]
+def test_infographic_2024_keeps_rows_sections_and_their_dates():
+    result = parse_pdf(_infografia_2024().bytes())
 
-    assert [(f["horario"], f["canton"], f["zona"]) for f in filas] == [
-        (["00:00-05:00"], "Cuenca", "QUINTA CHICA"),
-        (["02:00-06:00"], "Santa Isabel", "JUBONES"),
+    assert result["poco_confiable"] is None
+    assert [(f["horario"], f["canton"], f["zona"], f["sectores"]) for f in result["filas"]] == [
+        (["08:00-12:00"], "Cuenca", "EL VECINO / BARRIAL BLANCO / UPS", "AV DEL TORIL"),
+        (["08:00-12:00"], "Cuenca", "CHIQUINTAD", "CHIQUINTAD, CORPANCHE"),
+        (["16:00-18:00"], "Sucua, Logroño", "HUAMBI / SHIMPIS", "BARRIO SUR"),
+        (["16:00-18:00"], "Gualaceo", "BULLCAY", "PATUL"),
     ]
-    assert filas[1]["canton_inferido"] is False
-    assert filas[1]["sectores"].endswith("AZHIDEL")
-    assert filas[0]["fecha_texto"] == "Jueves 18 y viernes 19 de abril del 2024"
+    fechas = [f["fecha_texto"] for f in result["filas"]]
+    assert fechas[0] == "Lunes 22 de abril del 2024"
+    # 17 April prints each section's own dates next to its hours.
+    assert fechas[2] == "Lunes 22 de abril (Lunes 22 de abril del 2024)"
+
+
+def test_clipping_path_is_not_a_table_line():
+    doc = _tabla_2023()
+    # 14 December: a box that only clips a logo crosses the whole table.
+    doc.pdf._out("300 200 350 900 re W n")
+    assert parse_pdf(doc.bytes())["filas"] == parse_pdf(_tabla_2023().bytes())["filas"]
+
+
+async def test_text_over_a_border_gets_a_note_and_a_document_warning(monkeypatch):
+    # 18-19 April: "LA TRONCAL / COCHANCAY / PIEDRERO" is taller than its row
+    # and its last line falls between two boxes.
+    doc = _tabla_2023(rows=22)
+    doc.row(_X4, 248, 14, [["CAÑAR"], ["LA TRONCAL"], ["LA TRONCAL /"], ["MANUEL J"]])
+    doc.row(_X4, 232.6, 20, [["CAÑAR"], ["CAÑAR"], ["ZHUCAY"], ["RUIDOSO"]])
+    doc.text(300, 231, 7, "COCHANCAY")
+    text, data = await _tool(monkeypatch, doc.bytes())
+
+    assert data["aviso"].startswith("Lectura poco confiable de este PDF (1 de ")
+    assert "incluso en filas sin nota" in data["aviso"] and _URL in data["aviso"]
+    assert text.startswith(f"AVISO: {data['aviso']}")
+    con_nota = [f["zona"] for f in data["filas"] if f["nota"]]
+    assert con_nota == ["LA TRONCAL /", "ZHUCAY"]
+    assert data["total"] == 27
+
+    # The warning is about the file: a filtered or empty search keeps it.
+    text, data = await _tool(monkeypatch, doc.bytes(), query="cochancay")
+    assert data["total"] == 2 and text.startswith("AVISO: ")
+    text, data = await _tool(monkeypatch, doc.bytes(), query="inexistente")
+    assert data["filas"] == [] and text.startswith("AVISO: ") and "Sin resultados." in text
+
+
+async def test_share_of_noted_rows_raises_the_warning(monkeypatch):
+    doc = _tabla_2023(rows=15)
+    doc.row(_X4, 425, 25, [["AZUAY"], [], ["BAÑOS"], ["NARANCAY"]])
+    doc.row(_X4, 400, 25, [["AZUAY"], ["CUENCAX"], ["TURI"], ["GAPAL"]])
+    text, data = await _tool(monkeypatch, doc.bytes())
+
+    assert "(2 de 20 filas con nota)" in data["aviso"]
+    malas = [f for f in data["filas"] if f["nota"]]
+    assert [f["canton"] for f in malas] == [None, None]
+    assert "el PDF dice «CUENCAX»" in malas[1]["nota"]
+    assert "Nota: Cantón no reconocido; el PDF dice «CUENCAX»." in text
+
+
+@pytest.mark.parametrize("caso", ["sin_bordes", "celdas_juntas"])
+async def test_unreliable_file_returns_the_link_and_the_reason_not_rows(monkeypatch, caso):
+    if caso == "sin_bordes":
+        doc = _Doc()
+        doc.text(54, 907, 21.6, "De 15:00 - 18:00")
+        for i in range(5):
+            doc.text(101, 860 - 20 * i, 6.6, "AZUAY CUENCA GAPAL AV. 24 DE MAYO")
+    else:
+        # 27 October: one drawing operation writes the text of several cells,
+        # so every word reports the first cell's position.
+        doc = _tabla_2023()
+        for i in range(6):
+            junto = "AZUAY CUENCA ZONA DE BAÑOS Y NARANCAY"
+            doc.row(_X4, 800 - 25 * i, 25, [[junto], [], [], []])
+    text, data = await _tool(monkeypatch, doc.bytes())
+
+    assert (data["formato"], data["filas"], data["total_en_archivo"]) == ("ilegible", [], 0)
+    assert data["nota"].startswith("No se devuelven filas: ")
+    assert "no significa que no hubo cortes" in text
+    assert _URL in text and data["url"] == _URL
+    assert "Sin resultados." not in text
+    assert "GAPAL" not in text
+
+
+async def test_clean_file_has_no_warning(monkeypatch):
+    text, data = await _tool(monkeypatch, _infografia_2024().bytes(), query="chiquintad")
+
+    assert data["aviso"] is None and "AVISO" not in text
+    assert (data["total"], data["total_en_archivo"]) == (1, 4)
+    assert "08:00-12:00 · Azuay / Cuenca / CHIQUINTAD" in text
+
+
+def test_missing_word_positions_are_reported(monkeypatch):
+    monkeypatch.setattr(centrosur_cortes_pdf, "_with_words", lambda chunks, _chars: chunks)
+
+    result = parse_pdf(_tabla_2023().bytes())
+
+    assert "la página 1 no da la posición de cada palabra" in result["poco_confiable"]
+
+
+def test_ligature_does_not_lose_the_word_positions():
+    # "definidos" in 17 April's footer: the text has a ligature, the drawing
+    # operands a code that is not a letter.
+    chunks = [(10.0, 5.0, 7.0, "de\ufb01nidos CENACE", ())]
+    chars = [(c, 10.0, 5.0) for c in "denidos"] + [(c, 60.0, 5.0) for c in "CENACE"]
+
+    words = centrosur_cortes_pdf._with_words(chunks, chars)[0][4]
+
+    assert words == ((10.0, 5.0, "de\ufb01nidos"), (60.0, 5.0, "CENACE"))
 
 
 def test_image_only_pdf_is_reported_not_parsed():
-    result = parse_pdf(_pdf([[]]))
+    result = parse_pdf(_Doc().bytes())
 
     assert result["formato"] == "imagen"
     assert result["filas"] == []
     assert "OCR" in result["nota"]
-
-
-async def test_get_centrosur_cortes_horarios_filters_by_query(httpx_mock):
-    centrosur_cortes_client._horarios_cache.clear()
-    url = "https://www.centrosur.gob.ec/wp-content/uploads/2023/10/Desconexion-de-15-a-18-horas.pdf"
-    httpx_mock.add_response(
-        url=url,
-        content=_pdf([_TABLE_2023]),
-        headers={"Content-Type": "application/pdf"},
-    )
-
-    result = await centrosur_cortes_client.get_centrosur_cortes_horarios(url, query="gualaceo")
-
-    assert result["total"] == 2
-    assert result["total_en_archivo"] == 3
 
 
 async def test_get_centrosur_cortes_horarios_rejects_foreign_url():
@@ -146,97 +232,26 @@ async def test_get_centrosur_cortes_horarios_rejects_foreign_url():
         await centrosur_cortes_client.get_centrosur_cortes_horarios("https://example.com/x.pdf")
 
 
-def test_unlabelled_page_takes_the_nearest_preceding_horario():
-    # Page 1: 15:00-18:00. Page 2: 19:00-22:00. Page 3: a continuation of
-    # the page-2 table with no time label or date of its own -- it must
-    # inherit page 2's horario, not the first horario in the file.
-    second_block = [
-        (x, y, size, "De 19:00 - 22:00" if text == "De 15:00 - 18:00" else text)
-        for x, y, size, text in _TABLE_2023
-    ]
-    continuation = [
-        (x, y, size, text)
-        for x, y, size, text in _TABLE_2023
-        if not text.startswith(("De ", "Viernes"))
-    ]
-    filas = parse_pdf(_pdf([_TABLE_2023, second_block, continuation]))["filas"]
+def test_page_without_time_or_date_continues_the_previous_one():
+    doc = _tabla_2023()
+    doc.pdf.add_page()
+    doc.row(_X4, 1100, 25, [["AZUAY"], ["CUENCA"], ["GAPAL"], ["UDA"]])
 
-    horarios_por_pagina: dict[int, set[tuple[str, ...]]] = {}
-    for f in filas:
-        horarios_por_pagina.setdefault(f["pagina"], set()).add(tuple(f["horario"]))
-    assert horarios_por_pagina[1] == {("15:00-18:00",)}
-    assert horarios_por_pagina[2] == {("19:00-22:00",)}
-    assert horarios_por_pagina[3] == {("19:00-22:00",)}
-    assert all(f["fecha_texto"] == "Viernes, 27 de octubre de 2023" for f in filas)
+    fila = parse_pdf(doc.bytes())["filas"][-1]
+
+    assert (fila["pagina"], fila["zona"], fila["horario"]) == (2, "GAPAL", ["15:00-18:00"])
+    assert fila["fecha_texto"] == "Viernes, 27 de octubre de 2023"
 
 
 def test_pdf_over_page_cap_is_rejected(monkeypatch):
-    monkeypatch.setattr(centrosur_cortes_pdf, "_MAX_PAGES", 2)
+    monkeypatch.setattr(centrosur_cortes_pdf, "_MAX_PAGES", 1)
+    doc = _tabla_2023()
+    doc.pdf.add_page()
 
     with pytest.raises(ValueError, match="máximo procesable"):
-        parse_pdf(_pdf([[], [], []]))
+        parse_pdf(doc.bytes())
 
 
 def test_unreadable_pdf_is_a_value_error():
     with pytest.raises(ValueError, match="no se pudo leer"):
         parse_pdf(b"%PDF-1.4 garbage")
-
-
-def _pdf_with_joined_row() -> bytes:
-    # The April 2024 file draws some rows as consecutive strings of one text
-    # object; pypdf returns them as a single chunk at the row's left edge.
-    pdf = FPDF(unit="pt", format=(1080, 8096))
-    pdf.set_auto_page_break(False)
-    pdf.add_page()
-    for x, y, size, text in _INFOGRAPHIC_2024:
-        pdf.set_font("Helvetica", size=size)
-        pdf.text(x, 8096 - y, text)
-    pdf.set_font("Helvetica", size=11.4)
-    pdf._out(
-        "BT /F1 11.4 Tf 57 7590 Td (CUENCA MAYANCELA ) Tj "
-        "302 0 Td (VIA A PATAMARCA, LA COMPANIA, MAYANCELA, CIUDADELA EL ROSAL, TRIGALES) Tj ET"
-    )
-    return bytes(pdf.output())
-
-
-def test_row_joined_into_one_chunk_is_split_not_dropped():
-    raw = _pdf_with_joined_row()
-    page = PdfReader(BytesIO(raw)).pages[0]
-    assert any("MAYANCELA VIA A PATAMARCA" in c[3] for c in centrosur_cortes_pdf._chunks(page)), (
-        "the fixture no longer reproduces the joined chunk"
-    )
-
-    fila = parse_pdf(raw)["filas"][-1]
-
-    assert (fila["canton"], fila["zona"]) == ("Cuenca", "MAYANCELA")
-    assert (
-        fila["sectores"] == "VIA A PATAMARCA, LA COMPANIA, MAYANCELA, CIUDADELA EL ROSAL, TRIGALES"
-    )
-    assert fila["horario"] == ["02:00-06:00"]
-
-
-def test_joined_row_without_word_positions_is_returned_with_a_note(monkeypatch):
-    monkeypatch.setattr(centrosur_cortes_pdf, "_with_words", lambda chunks, _chars: chunks)
-
-    result = parse_pdf(_pdf_with_joined_row())
-
-    fila = result["filas"][-1]
-    assert fila["canton"] is None
-    assert "MAYANCELA VIA A PATAMARCA" in fila["sectores"]
-    assert "no se pudieron separar" in fila["nota"]
-    assert result["nota"]
-
-
-def test_label_mixing_two_provinces_gets_no_canton():
-    # Desconexion-de-15-a-18-horas.pdf sets La Troncal and Sucúa rows so close
-    # together that they come out as one.
-    table = [
-        *_TABLE_2023[:7],
-        (101, 700, 6.6, "LA TRONCAL BELLA UNION / VIA SUCUA MORONA SANTIAGO"),
-        (479, 700, 6.6, "PASO LATERAL, LA TRONCAL, HUAMBI, PATUCA, CHININBIMI"),
-    ]
-
-    fila = parse_pdf(_pdf([table]))["filas"][-1]
-
-    assert fila["canton"] is None
-    assert "La Troncal" in fila["nota"] and "Morona Santiago" in fila["nota"]

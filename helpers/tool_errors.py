@@ -32,7 +32,7 @@ import inspect
 import logging
 from collections.abc import Callable, Mapping
 from types import TracebackType
-from typing import Any, TypeVar
+from typing import Any, Literal, TypeVar
 
 from mcp.server.mcpserver.exceptions import ToolError
 
@@ -82,7 +82,7 @@ class tool_errors:
         exc_type: type[BaseException] | None,
         exc: BaseException | None,
         tb: TracebackType | None,
-    ) -> bool:
+    ) -> Literal[False]:  # never swallows, so code after the block has its names bound
         if exc is None or isinstance(exc, ToolError):
             return False
         if self.raw and isinstance(exc, self.raw):
