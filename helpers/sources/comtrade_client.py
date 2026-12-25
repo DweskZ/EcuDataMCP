@@ -69,6 +69,30 @@ _FLOWS = {
     "both": "X,M",
     "": "X,M",
 }
+# Comtrade's own QuantityUnits reference table.
+_QTY_UNITS = {
+    2: "m²",
+    3: "1000 kWh",
+    4: "m",
+    5: "unidades",
+    6: "pares",
+    7: "litros",
+    8: "kg",
+    9: "miles de unidades",
+    10: "paquetes",
+    11: "docenas",
+    12: "m³",
+    13: "quilates",
+    14: "km",
+    15: "g",
+    16: "colmenas",
+    17: "1000 m³",
+    18: "TJ",
+    19: "barriles",
+    20: "1000 litros",
+    21: "1000 kg",
+    22: "kWh",
+}
 _FLOW_NAMES = {"X": "exportaciones", "M": "importaciones"}
 _CODE = re.compile(r"^\d{1,4}$")
 _CMD = re.compile(r"^(TOTAL|\d{2}|\d{4}|\d{6})$", re.IGNORECASE)
@@ -84,6 +108,16 @@ def _country_code(value: str, name: str) -> str:
         f"`{name}` debe ser un código numérico M49 (ej. 842) o ISO3 de la lista: "
         f"{', '.join(k for k in PAISES if k != 'MUNDO')}."
     )
+
+
+def _quantity(row: dict[str, Any]) -> dict[str, Any]:
+    """Quantity with its unit. Unit -1 means the source has no quantity (it
+    sends qty 0.0 with it), so that is None, not zero."""
+    code = row.get("qtyUnitCode")
+    if code == -1:
+        return {"cantidad": None, "unidad_cantidad": None}
+    unit = None if code is None else _QTY_UNITS.get(code, f"código {code} de Comtrade")
+    return {"cantidad": row.get("qty"), "unidad_cantidad": unit}
 
 
 async def get_comercio(
@@ -135,7 +169,7 @@ async def get_comercio(
             "producto_hs": r.get("cmdCode"),
             "valor_usd": r.get("primaryValue"),
             "peso_neto_kg": r.get("netWgt"),
-            "cantidad": r.get("qty"),
+            **_quantity(r),
         }
         for r in data
     ]

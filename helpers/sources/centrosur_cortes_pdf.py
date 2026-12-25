@@ -45,10 +45,24 @@ from helpers.sources.eeq_cortes_pdf import _MAX_PAGES, parse_horario
 from helpers.sources.eeq_cortes_pdf import parse_pdf as parse_eeq_pdf
 from helpers.text_utils import strip_accents as _strip
 
-Chunk = tuple[float, float, float, str]  # x, y (up), font size, text
+Word = tuple[float, float, str]  # x, y (up), text
+# x, y (up), font size, text, and the words with their own positions (empty
+# when they could not be recovered, see _with_words)
+Chunk = tuple[float, float, float, str, tuple[Word, ...]]
 
 _TIME_FONT_MIN = 18.0
 _SECTOR_MIN_LEN = 30
+# How far (pt) a label must run into the sectors column to be a merged row
+# and not just a zone name whose estimated width is a little off.
+_OVERRUN = 60.0
+_NOTA_SIN_SECTORES = (
+    "Texto de zona sin sectores reconocidos: puede ser una fila aparte o parte de la "
+    "zona vecina; revisa el PDF."
+)
+_NOTA_SIN_UBICAR = (
+    "El PDF junta cantón, zona y sectores de esta fila y no se pudieron separar; "
+    "el texto completo está en sectores."
+)
 _HEADER_RE = re.compile(r"(PROVINCIA|CANT[OÓ]N).*SECTORES|SECTORES.*SUBESTACIONES", re.IGNORECASE)
 _NOISE_RE = re.compile(
     r"^(Programaci|cortes del servicio|de energ|[ÁA]rea de concesi|Azuay, Ca|Fecha|"
@@ -89,24 +103,92 @@ def _provincia_de() -> dict[str, str]:
     return {c["nombre"]: c["provincia"] for c in list_cantones()}
 
 
+def _otras_provincias(zona: str, provincia: str | None) -> list[str]:
+    """Concession provinces named inside a zone label, other than its own."""
+    texto = f" {_strip(zona).upper()} "
+    return [n for key, n in _places()[0].items() if f" {key} " in texto and n != provincia]
+
+
 def _chunks(page: Any) -> list[Chunk]:
     """Positioned text in reading orientation, including pages stored
     rotated (text matrix [0, s, -s, 0, e, f] under /Rotate 90)."""
     out: list[Chunk] = []
+    chars: list[tuple[str, float, float]] = []
+
+    def position(cm: list[float], tm: list[float]) -> tuple[float, float]:
+        if abs(tm[0]) < 1e-6 and tm[1] > 0:
+            return tm[5], -tm[4]
+        return tm[4] * cm[0] + cm[4], tm[5] * cm[3] + cm[5]
 
     def visit(text: str, cm: list[float], tm: list[float], _font: Any, size: float) -> None:
         text = text.strip()
         if not text:
             return
-        if abs(tm[0]) < 1e-6 and tm[1] > 0:
-            out.append((tm[5], -tm[4], abs(tm[1] * size), text))
-        else:
-            x = tm[4] * cm[0] + cm[4]
-            y = tm[5] * cm[3] + cm[5]
-            out.append((x, y, abs(tm[0] * size * cm[0]), text))
+        x, y = position(cm, tm)
+        scale = tm[1] if abs(tm[0]) < 1e-6 and tm[1] > 0 else tm[0] * cm[0]
+        out.append((x, y, abs(scale * size), text, ()))
 
-    page.extract_text(visitor_text=visit)
+    def operand(op: bytes, args: Any, cm: list[float], tm: list[float]) -> None:
+        if op not in (b"Tj", b"TJ") or not args:
+            return
+        x, y = position(cm, tm)
+        for part in args[0] if op == b"TJ" else args[:1]:
+            if isinstance(part, bytes):
+                # The 2023 tables draw spaces and U+2010 hyphens with a
+                # two-byte CID font; everything else is cp1252.
+                part = part.replace(b"\x00\x03", b" ").decode("cp1252", errors="replace")
+                part = part.replace("\x03r", "\u2010")
+            if isinstance(part, str):
+                chars.extend((ch, x, y) for ch in part if not ch.isspace())
+
+    page.extract_text(visitor_text=visit, visitor_operand_before=operand)
+    return _with_words(out, chars)
+
+
+def _with_words(chunks: list[Chunk], chars: list[tuple[str, float, float]]) -> list[Chunk]:
+    """Give each chunk the position of each of its words.
+
+    pypdf sometimes returns a whole table row (canton, zone and sectors) as
+    one chunk placed at the row's left edge. The drawing operands keep the
+    real position of every piece, so they are matched to the chunks character
+    by character. If the two streams differ (a font that is not cp1252), no
+    positions are attached rather than wrong ones.
+    """
+    if [c for c, _, _ in chars] != [ch for c in chunks for ch in c[3] if not ch.isspace()]:
+        return chunks
+    out: list[Chunk] = []
+    pos = 0
+    for x, y, size, text, _ in chunks:
+        words = []
+        for word in text.split():
+            words.append((chars[pos][1], chars[pos][2], word))
+            pos += len(word)
+        out.append((x, y, size, text, tuple(words)))
     return out
+
+
+def _split_at(chunks: list[Chunk], split_x: float) -> tuple[list[Chunk], list[Chunk]]:
+    """Cut chunks that cross the left edge of the sectors column into a label
+    and a sectors part. Returns (chunks, unplaced): a chunk that clearly runs
+    into the column but has no word positions cannot be cut."""
+    out: list[Chunk] = []
+    unplaced: list[Chunk] = []
+    for c in chunks:
+        x, _, size, text, words = c
+        cut = next((i for i, w in enumerate(words) if w[0] >= split_x), len(words))
+        if 0 < cut < len(words):
+            for part in (words[:cut], words[cut:]):
+                out.append((part[0][0], part[0][1], size, " ".join(w[2] for w in part), part))
+        elif (
+            not words
+            and x < split_x
+            and "," in text
+            and x + len(text) * 0.45 * size > (split_x + _OVERRUN)
+        ):
+            unplaced.append(c)
+        else:
+            out.append(c)
+    return out, unplaced
 
 
 def _assemble(chunks: list[Chunk]) -> list[Chunk]:
@@ -117,13 +199,28 @@ def _assemble(chunks: list[Chunk]) -> list[Chunk]:
     out: list[Chunk] = []
     for c in sorted(chunks, key=lambda c: (-round(c[1]), c[0])):
         if out:
-            x, y, size, text = out[-1]
+            x, y, size, text, words = out[-1]
             end = x + len(text) * 0.55 * size
             if abs(y - c[1]) < 1.5 and c[0] > x and c[0] - end < 1.5 * max(size, c[2]):
-                out[-1] = (x, y, max(size, c[2]), f"{text} {c[3]}")
+                # Positions are only usable when both sides have them.
+                both = words + c[4] if words and c[4] else ()
+                out[-1] = (x, y, max(size, c[2]), f"{text} {c[3]}", both)
                 continue
         out.append(c)
     return out
+
+
+def _reading_order(chunks: list[Chunk]) -> list[Chunk]:
+    """Top to bottom, and left to right within a line: pieces of one line can
+    differ by a fraction of a point in y."""
+    out: list[Chunk] = []
+    line: list[Chunk] = []
+    for c in sorted(chunks, key=lambda c: -c[1]):
+        if line and line[0][1] - c[1] >= 1.5:
+            out += sorted(line, key=lambda c: c[0])
+            line = []
+        line.append(c)
+    return out + sorted(line, key=lambda c: c[0])
 
 
 def _cut(lines: list[Chunk], upper: float, lower: float) -> float:
@@ -160,9 +257,14 @@ def _split_place(label: str) -> tuple[str | None, str | None, str]:
 
 
 def _parse_section(chunks: list[Chunk], horario: list[str], fecha: str) -> list[dict[str, Any]]:
-    long_lines = sorted(c[0] for c in chunks if "," in c[3] and len(c[3]) >= _SECTOR_MIN_LEN)
-    if not long_lines:
+    largas = [c for c in chunks if "," in c[3] and len(c[3]) >= _SECTOR_MIN_LEN]
+    if not largas:
         return []
+    # A long line that opens with a canton can be a whole joined row, which
+    # starts in the label column: use those only when there is nothing else.
+    long_lines = sorted(
+        c[0] for c in [c for c in largas if _split_place(c[3])[:2] == (None, None)] or largas
+    )
 
     # Left edge of the sectors column: where most long comma-separated
     # lines start, not the leftmost one — a zone label can contain a comma
@@ -171,8 +273,12 @@ def _parse_section(chunks: list[Chunk], horario: list[str], fecha: str) -> list[
     for x in long_lines:
         buckets[int(x // 20)] = buckets.get(int(x // 20), 0) + 1
     mode = max(buckets, key=lambda b: (buckets[b], -b))
-    split_x = min(x for x in long_lines if x >= (mode - 1) * 20) - 15
-    sectors = sorted((c for c in chunks if c[0] >= split_x), key=lambda c: -c[1])
+    column_x = min(x for x in long_lines if x >= (mode - 1) * 20)
+    split_x = column_x - 15
+    # Cut at the column itself: the 15 pt margin would catch the last letters
+    # of a wide zone name.
+    chunks, unplaced = _split_at(chunks, column_x - 2)
+    sectors = _reading_order([c for c in chunks if c[0] >= split_x])
     labels = [c for c in chunks if c[0] < split_x]
     if not sectors:
         return []
@@ -261,8 +367,6 @@ def _parse_section(chunks: list[Chunk], horario: list[str], fecha: str) -> list[
             parts = list(zip(groups, split))
 
         for group, lines in parts:
-            if not lines:
-                continue
             # Only labels starting in the leftmost label column carry a
             # province/canton prefix; in the zone column a leading place
             # name is part of the zone ("GUALACEO CENTRO").
@@ -270,19 +374,54 @@ def _parse_section(chunks: list[Chunk], horario: list[str], fecha: str) -> list[
                 provincia, canton, zona = _split_place(_join(group))
             else:
                 provincia, canton, zona = None, None, _join(group)
+            if not lines:
+                # The zone is in the PDF: say its sectors were not recognized
+                # instead of dropping it, which reads as "no cut there".
+                out.append(
+                    {
+                        "fecha_texto": fecha,
+                        "horario": horario,
+                        "provincia": _provincia_de().get(canton, provincia)
+                        if canton
+                        else provincia,
+                        "canton": canton,
+                        "canton_inferido": False,
+                        "zona": zona or None,
+                        "sectores": "",
+                        "nota": _NOTA_SIN_SECTORES,
+                    }
+                )
+                continue
             span_provincia, span_canton, span_y = spanning((lines[0][1] + lines[-1][1]) / 2)
 
             # A canton read from the row's own label is reliable; one taken
-            # from a merged cell is an estimate that can be off by a row or
-            # two at span boundaries (cells aren't always centered exactly,
-            # and spans can cross pages). Flagged so callers can tell.
+            # from a merged cell is an estimate that can be off (cells aren't
+            # always centered exactly, and spans can cross pages: Cuenca zones
+            # came out as El Tambo). It goes in `nota`, never in `canton`.
             # A canton cell level with this row's own lines is the row's own.
             inferido = (
                 canton is None
                 and span_canton is not None
                 and not (lines[-1][1] - pitch <= span_y <= lines[0][1] + pitch)
             )
-            canton = canton or span_canton
+            nota = None
+            if inferido:
+                nota = (
+                    "Cantón sin confirmar: la celda combinada más cercana dice "
+                    f"{span_canton}; revisa el PDF."
+                )
+                span_provincia = None
+            else:
+                canton = canton or span_canton
+                # Rows set too close together come out as one ("LA TRONCAL"
+                # with "SUCUA / MORONA SANTIAGO"): no single canton is right.
+                otras = _otras_provincias(zona, _provincia_de().get(canton)) if canton else []
+                if otras:
+                    nota = (
+                        f"El PDF junta filas de {canton} y de {', '.join(otras)} y no se "
+                        "pudieron separar; revisa el PDF."
+                    )
+                    provincia = canton = span_provincia = None
 
             # The canton decides the province when known: merged province
             # cells are the least reliable label on the page.
@@ -298,8 +437,22 @@ def _parse_section(chunks: list[Chunk], horario: list[str], fecha: str) -> list[
                     "canton_inferido": inferido,
                     "zona": zona or None,
                     "sectores": _join(lines),
+                    "nota": nota,
                 }
             )
+    out.extend(
+        {
+            "fecha_texto": fecha,
+            "horario": horario,
+            "provincia": None,
+            "canton": None,
+            "canton_inferido": False,
+            "zona": None,
+            "sectores": c[3],
+            "nota": _NOTA_SIN_UBICAR,
+        }
+        for c in unplaced
+    )
     return out
 
 
@@ -414,7 +567,11 @@ def parse_pdf(raw: bytes) -> dict[str, Any]:
     return {
         "paginas": n_pages,
         "formato": "tabla",
-        "nota": None,
+        "nota": (
+            f"{dudosas} fila(s) no se pudieron ubicar por completo; cada una lleva su nota."
+            if (dudosas := sum(1 for f in filas if f.get("nota")))
+            else None
+        ),
         "filas": filas,
         "filas_sin_horario": sum(1 for f in filas if not f["horario"]),
     }

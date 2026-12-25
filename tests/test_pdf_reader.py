@@ -189,3 +189,8 @@ def test_parse_pages_clamps_huge_range():
     indices, _ = _parse_pages("1-99999999999", total_pages=3)
 
     assert indices == [0, 1, 2]
+
+
+def test_parse_pages_past_the_end_is_an_error_with_the_page_count():
+    with pytest.raises(ValueError, match="tiene 3 página"):
+        _parse_pages("50", total_pages=3)

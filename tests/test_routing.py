@@ -1,5 +1,6 @@
 from datetime import UTC, datetime, timedelta
 
+import httpx
 import pytest
 from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
@@ -525,3 +526,25 @@ def test_install_leaves_alone_a_tool_no_configured_peer_can_serve(monkeypatch):
     _route_as(monkeypatch, "oracle", peers="oracle=https://oracle.example/mcp")
     mcp = _server_with("get_sri_ruc_info")
     assert routing.install_forwarders(mcp) == []
+
+
+async def test_a_local_connection_failure_moves_on_to_the_peer(monkeypatch):
+    _route_as(monkeypatch, "oracle")
+    _plan_is(monkeypatch, ["oracle", "render"])
+
+    async def unreachable():
+        try:
+            raise httpx.ConnectTimeout("sin respuesta")
+        except httpx.ConnectTimeout as exc:
+            raise ToolError("Error al consultar") from exc
+
+    async def not_found():
+        raise ToolError("no existe") from ValueError("no existe")
+
+    async def call_peer(url, tool, arguments):
+        return _result("del par", metadatos={})
+
+    result = await routing.route("search_auditores", {}, unreachable, call_peer=call_peer)
+    assert result.content[0].text.startswith("del par")
+    with pytest.raises(ToolError, match="no existe"):
+        await routing.route("search_auditores", {}, not_found, call_peer=call_peer)

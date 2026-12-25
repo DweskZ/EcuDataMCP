@@ -553,7 +553,13 @@ def build_home(lang: str, source_themes: list[dict], tool_count: int) -> dict:
         "online_count": online,
         "source_count": len(flat),
         "tool_count": tool_count,
-        "answers": answers,
+        # An answer whose last refresh failed keeps its own, older date.
+        "answers": [
+            {**a, "extracted_label": format_long_date(a["extracted_at"], lang)}
+            if a.get("extracted_at")
+            else a
+            for a in answers
+        ],
         "extracted_label": format_long_date(answers_raw["extracted_at"], lang),
         "server_version": answers_raw["server_version"],
         "transcripts": transcripts,

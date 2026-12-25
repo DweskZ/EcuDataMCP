@@ -21,7 +21,7 @@
     "entry_point": "main.py",
     "mcp_config": {
       "command": "uv",
-      "args": ["run", "--directory", "${__dirname}", "main.py", "--transport", "stdio"]
+      "args": ["run", "--no-dev", "--directory", "${__dirname}", "main.py", "--transport", "stdio"]
     }
   },
   "compatibility": {

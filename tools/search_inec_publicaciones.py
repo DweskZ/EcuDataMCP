@@ -15,8 +15,9 @@ def register_search_inec_publicaciones_tool(mcp: MCPServer) -> None:
     @mcp.tool(
         title="Buscar publicaciones de Ecuador en Cifras",
         description=(
-            "Every INEC post on Ecuador en Cifras, newest first; use for the latest "
-            "release of an operation (topic pages can go stale). Next: "
+            "Every INEC post on Ecuador en Cifras; posts matching the whole query come "
+            "first, latest update on top. Use for the latest release of an operation "
+            "(topic pages can go stale). Next: "
             "get_inec_publicacion_archivos."
         ),
         annotations=READ_ONLY,
@@ -30,7 +31,15 @@ def register_search_inec_publicaciones_tool(mcp: MCPServer) -> None:
     ) -> Annotated[CallToolResult, ResultadoBusqueda]:
         """
         Search every post INEC has published on Ecuador en Cifras, via its
-        public WordPress REST API -- always current, newest first.
+        public WordPress REST API -- always current.
+
+        Posts whose title or summary has every word of the query come first
+        ("coincidencia": "completa"), the most recently updated on top; then
+        posts with some word only in their body ("en_texto"), then posts
+        missing some word ("parcial"). INEC reuses a post for each new release
+        of a statistic, so check fecha_modificacion as well as
+        fecha_publicacion. "total" counts the three groups, "total_completas"
+        only the first.
 
         Complements search_inec_estadisticas: that tool's topic pages are
         curated landing pages that can go stale for months or years even
@@ -47,8 +56,10 @@ def register_search_inec_publicaciones_tool(mcp: MCPServer) -> None:
 
         Args:
             query: Free text matched against title/content (e.g. "ENEMDU
-                anual 2025", "inflación julio", "censo"). Empty returns the
-                most recent posts regardless of topic.
+                anual 2025", "inflación julio", "censo"); up to 6 words are
+                used. "último"/"reciente" are not searched for: the order
+                already covers them. Empty returns the most recent posts
+                regardless of topic.
             limit: Max results (default 20, max 100).
             offset: Pagination offset over the matched set.
             format: text | json
@@ -68,13 +79,33 @@ def register_search_inec_publicaciones_tool(mcp: MCPServer) -> None:
                 if total is not None
                 else f"Publicaciones de Ecuador en Cifras (INEC) — mostrando {len(posts)}"
             )
-            parts = [header, ""]
+            parts = [header]
+            if "total_completas" in data:
+                parts.append(
+                    f"{data['total_completas']} con todas las palabras en el título o resumen, "
+                    "primero la actualizada más recientemente; luego las demás."
+                )
+            if data.get("palabras_ignoradas"):
+                parts.append(f"Palabras no usadas: {', '.join(data['palabras_ignoradas'])}")
+            if data.get("descartadas"):
+                parts.append(
+                    f"{data['descartadas']} más descartadas: WordPress las devolvió, pero no se "
+                    "pudo comprobar que contengan la palabra completa."
+                )
+            parts.append("")
             if not posts:
                 parts.append("Sin resultados.")
                 return "\n".join(parts)
             for i, p in enumerate(posts, 1):
                 parts.append(f"{i}. {p.get('titulo')}")
-                parts.append(f"   ID: {p.get('id')} · Publicado: {p.get('fecha_publicacion')}")
+                parts.append(
+                    f"   ID: {p.get('id')} · Publicado: {p.get('fecha_publicacion')} · "
+                    f"Modificado: {p.get('fecha_modificacion')}"
+                )
+                if p.get("coincidencia") == "en_texto":
+                    parts.append("   Coincidencia solo en el texto de la publicación")
+                elif p.get("coincidencia") == "parcial":
+                    parts.append("   Coincidencia parcial: faltan palabras de la consulta")
                 categorias = p.get("categorias") or []
                 if categorias:
                     parts.append(f"   Categorías: {', '.join(categorias)}")

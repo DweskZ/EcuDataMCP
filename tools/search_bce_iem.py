@@ -97,6 +97,8 @@ def register_search_bce_iem_tool(mcp: MCPServer) -> None:
                 f"{data['total']} tabla(s) encontrada(s); mostrando {len(tables)}.",
                 "",
             ]
+            if data.get("fuentes_fallidas"):
+                parts.insert(1, "Aviso: " + bce_iem_client.AVISO_BOLETIN_PARCIAL)
             if data.get("boletines_descubiertos"):
                 parts.insert(
                     1,

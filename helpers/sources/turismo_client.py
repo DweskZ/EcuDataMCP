@@ -21,6 +21,7 @@ from urllib.parse import urlencode
 
 from helpers.cache import TtlCache
 from helpers.csv_reader import download_bytes
+from helpers.text_match import matches_all_words
 from helpers.text_utils import SPANISH_MONTHS_FULL, strip_accents
 
 _SITE = "https://www.produccion.gob.ec"
@@ -116,12 +117,9 @@ async def _fetch_boletines() -> list[dict[str, Any]]:
 
 async def search_boletines(query: str = "") -> dict[str, Any]:
     """Tourism bulletins, filtered by free text over title and period."""
-    boletines = await _fetch_boletines()
-    q = strip_accents(query)
-    if q:
-        boletines = [
-            b for b in boletines if q in strip_accents(f"{b['titulo']} {b['periodo'] or ''}")
-        ]
+    boletines = [
+        b for b in await _fetch_boletines() if matches_all_words(query, b["titulo"], b["periodo"])
+    ]
     return {
         "source": "Ministerio de Producción — Boletín de Cifras del Sector Turismo",
         "url_fuente": _POST_URL,

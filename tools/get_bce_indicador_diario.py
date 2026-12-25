@@ -64,7 +64,10 @@ def register_get_bce_indicador_diario_tool(mcp: MCPServer) -> None:
         Each point in "datos" has "valor" (one number) for almost every
         indicator, except Inflación (datos_ipc.json), which has no single
         value — its points carry "valores": {"Mensual":..., "Anual":...,
-        "Acumulada":...} instead.
+        "Acumulada":...} instead. fechas_en_conflicto lists the dates of the
+        window for which the BCE publishes different values (all are kept in
+        "datos"); filas_sin_fecha counts published rows left out for having
+        no date.
 
         Args:
             archivo: A file name from list_catalogo(fuente='bce_diarios').
@@ -89,8 +92,22 @@ def register_get_bce_indicador_diario_tool(mcp: MCPServer) -> None:
                 f"{data['indicador']} ({data['archivo']} / {data['codigo']})",
                 f"Periodicidad: {data['periodicidad']}  ·  Unidad: {data['unidad']}",
                 f"Rango completo: {rc['desde']} a {rc['hasta']} ({rc['n_datos']} datos totales)",
-                "",
             ]
+            if data.get("filas_sin_fecha"):
+                parts.append(
+                    f"Aviso: {data['filas_sin_fecha']} fila(s) publicadas sin fecha, excluidas."
+                )
+            conflictos = data.get("fechas_en_conflicto") or []
+            if conflictos:
+                parts.append(
+                    "Aviso: el BCE publica valores distintos para una misma fecha; no se "
+                    "puede saber cuál es el correcto: "
+                    + "; ".join(
+                        f"{c['fecha']} ({' vs '.join(str(v) for v in c['valores'])})"
+                        for c in conflictos
+                    )
+                )
+            parts.append("")
             datos = data.get("datos") or []
             if not datos:
                 parts.append("Sin datos en la ventana solicitada.")

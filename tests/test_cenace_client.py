@@ -1,6 +1,8 @@
 import pytest
+from mcp.server.mcpserver import MCPServer
 
 from helpers.sources import cenace_client as cenace
+from tools.get_cenace_tablero import register_get_cenace_tablero_tool
 
 _RESUMEN_TEMPLATE = """
                 <div class="resumen">
@@ -169,3 +171,39 @@ async def test_resumen_labels_are_html_unescaped(httpx_mock):
     result = await cenace.get_tablero("produccion_tiempo_real")
 
     assert result["resumen"]["R. NO CONVENCIONAL & OTRAS"] == 596
+
+
+@pytest.mark.asyncio
+async def test_get_tablero_reports_the_unit_of_each_tab(httpx_mock):
+    httpx_mock.add_response(url=cenace._URL, text=_PAGE)
+
+    unidades = {t: (await cenace.get_tablero(t))["unidad"] for t in cenace.list_tableros()}
+
+    assert unidades == {
+        "produccion_tiempo_real": "MWh",
+        "demanda_tiempo_real": "MW",
+        "operativa_diaria": "MWh",
+        "acumulada_mensual": "MWh",
+        "acumulada_anual": "GWh",
+    }
+
+
+@pytest.mark.asyncio
+async def test_get_tablero_without_a_unit_raises(httpx_mock):
+    httpx_mock.add_response(url=cenace._URL, text=_PAGE.replace(" (GWh)", ""))
+
+    with pytest.raises(ValueError, match="unidad"):
+        await cenace.get_tablero("acumulada_anual")
+
+
+@pytest.mark.asyncio
+async def test_tool_text_shows_units_and_that_production_is_accumulated(httpx_mock):
+    httpx_mock.add_response(url=cenace._URL, text=_PAGE)
+    server = MCPServer("test")
+    register_get_cenace_tablero_tool(server)
+
+    got = await server.call_tool("get_cenace_tablero", {"tablero": "produccion_tiempo_real"})
+
+    text = got.content[0].text
+    assert "PRODUCCIÓN TOTAL: 97 995 MWh" in text
+    assert "no potencia instantánea" in text

@@ -536,3 +536,55 @@ def test_lock_pool_is_bounded():
         aviacion_client._lock_for(store, f"K{i}")
     assert len(store) <= aviacion_client._LOCK_POOL_SIZE
     assert aviacion_client._lock_for(store, "SEQM") is aviacion_client._lock_for(store, "SEQM")
+
+
+_OUTAGE_HTML = "<html><body><h1>Sitio en mantenimiento</h1></body></html>"
+
+
+@pytest.mark.parametrize(
+    "path,call,good_html",
+    [
+        ("sigmet", lambda: aviacion_client.get_sigmet(), _SIGMET_ACTIVE_HTML),
+        ("notam?designador=SEQM", lambda: aviacion_client.get_notam("SEQM"), _NOTAM_SEQM_HTML),
+        ("metar/SEQM", lambda: aviacion_client.get_metar("SEQM"), _METAR_SEQM_HTML),
+    ],
+)
+async def test_an_outage_page_raises_and_is_not_cached(httpx_mock, path, call, good_html):
+    url = f"https://www.ais.aviacioncivil.gob.ec/{path}"
+    httpx_mock.add_response(url=url, html=_OUTAGE_HTML)
+    httpx_mock.add_response(url=url, html=good_html)
+
+    with pytest.raises(ValueError, match="no significa que no haya avisos"):
+        await call()
+    assert (await call())["total"] > 0
+
+
+async def test_a_sigmet_the_parser_cannot_read_is_not_reported_as_none(httpx_mock):
+    httpx_mock.add_response(
+        url="https://www.ais.aviacioncivil.gob.ec/sigmet",
+        html=_SIGMET_ACTIVE_HTML.replace("sigmet_raw", "sigmet_nuevo"),
+    )
+
+    with pytest.raises(ValueError, match="no significa que no haya avisos"):
+        await aviacion_client.get_sigmet()
+
+
+async def test_notams_declared_but_not_parsed(httpx_mock):
+    url = "https://www.ais.aviacioncivil.gob.ec/notam?designador=SEQM"
+    httpx_mock.add_response(url=url, html=_NOTAM_SEQM_HTML.replace("notam_raw", "otra"))
+    httpx_mock.add_response(url=url, html=_NOTAM_SEQM_HTML.replace("NOTAMs (2)", "NOTAMs (3)"))
+
+    with pytest.raises(ValueError, match="no significa que no haya avisos"):
+        await aviacion_client.get_notam("SEQM")
+    assert "declara 3 NOTAM" in (await aviacion_client.get_notam("SEQM"))["aviso"]
+
+
+async def test_metar_empty_panel_is_a_valid_empty_answer(httpx_mock):
+    # What the site served for an unknown code on 2026-12-25: its own tabs and
+    # an empty panel, without the "No existe registro" message.
+    httpx_mock.add_response(
+        url="https://www.ais.aviacioncivil.gob.ec/metar/ZZZZ",
+        html='<ul><li><a href="/metar/ZZZZ" title="Metar">METAR</a></li></ul><div class="left"> </div>',
+    )
+
+    assert (await aviacion_client.get_metar("ZZZZ"))["total"] == 0

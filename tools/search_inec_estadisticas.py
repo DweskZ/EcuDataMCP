@@ -16,7 +16,7 @@ def register_search_inec_estadisticas_tool(mcp: MCPServer) -> None:
         title="Buscar temas estadísticos del INEC",
         description=(
             "INEC's ~75 statistical topic pages on ecuadorencifras.gob.ec (IPC, "
-            "ENEMDU, pobreza, cuentas nacionales...), where published aggregate "
+            "ENEMDU, pobreza, comercio exterior...), where published aggregate "
             "series live. Next: get_inec_estadistica_files."
         ),
         annotations=READ_ONLY,
@@ -43,8 +43,10 @@ def register_search_inec_estadisticas_tool(mcp: MCPServer) -> None:
         links.
 
         Args:
-            query: Free text matched against the topic name (accent-insensitive),
-                e.g. "precios", "empleo", "pobreza". Empty returns all topics.
+            query: Free text; every word must match the topic name or a common
+                synonym (accent-insensitive, any order), e.g. "precios",
+                "inflación", "empleo". Empty returns all topics. Pages INEC no
+                longer updates come last, with an "aviso".
             limit: Max results (default 30, max 100)
             offset: Pagination offset over the matched set
             format: text | json
@@ -65,11 +67,13 @@ def register_search_inec_estadisticas_tool(mcp: MCPServer) -> None:
                 "",
             ]
             if not temas:
-                parts.append("Sin resultados.")
+                parts.append(f"Sin resultados. {data.get('sugerencia', '')}".strip())
                 return "\n".join(parts)
             for i, t in enumerate(temas, 1):
                 parts.append(f"{i}. {t.get('nombre')}")
                 parts.append(f"   {t.get('url')}")
+                if t.get("aviso"):
+                    parts.append(f"   Aviso: {t['aviso']}")
             return "\n".join(parts)
 
         return render_structured(result, format, text_builder=to_text)

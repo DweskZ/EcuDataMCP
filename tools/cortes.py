@@ -175,9 +175,12 @@ def register_cortes_tools(mcp: MCPServer) -> None:
           marking industrial-customer pages. Parsed from the slide layout
           and validated on all 26 archived PDFs (2,150 rows); the result
           counts rows without a recognized substation or time block.
-        - centrosur: rows by `provincia`, `canton`, `zona`. Cantons taken
-          from a merged table cell are flagged `canton_inferido` (can be off
-          near span boundaries). The Sep 2024 file is a scan with no text
+        - centrosur: rows by `provincia`, `canton`, `zona`. When the canton
+          could only be guessed from a merged table cell, `canton` is null,
+          `canton_inferido` is true and the row's `nota` names the candidate
+          (query matches it too). Rows whose zone or sectors could not be
+          told apart are returned with a `nota`, not dropped. The Sep 2024
+          file is a scan with no text
           (returned with a note, no rows); one file is an EEQ schedule and
           is parsed as such (`nota` says so).
         - emelnorte, elecgalapagos, eeasa: one row per job with `motivo`
@@ -221,8 +224,8 @@ def register_cortes_tools(mcp: MCPServer) -> None:
                 )
             if data.get("filas_canton_inferido"):
                 avisos.append(
-                    f"{data['filas_canton_inferido']} fila(s) con cantón inferido de una "
-                    "celda combinada (marcadas con *)"
+                    f"{data['filas_canton_inferido']} fila(s) del archivo con cantón sin "
+                    "confirmar (ver la nota de cada fila)"
                 )
             if avisos:
                 parts += ["Aviso: " + "; ".join(avisos) + ".", ""]
@@ -235,7 +238,7 @@ def register_cortes_tools(mcp: MCPServer) -> None:
                     x
                     for x in (
                         f.get("provincia"),
-                        (f.get("canton") or "") + ("*" if f.get("canton_inferido") else ""),
+                        f.get("canton"),
                         f.get("zona"),
                     )
                     if x
@@ -251,6 +254,8 @@ def register_cortes_tools(mcp: MCPServer) -> None:
                 parts.append(f"   {sectores}")
                 if f.get("motivo"):
                     parts.append(f"   Motivo: {f['motivo']}")
+                if f.get("nota"):
+                    parts.append(f"   Nota: {f['nota']}")
             for imagen in data.get("imagenes") or []:
                 parts.append(f"Imagen: {imagen}")
             if len(filas) > _TEXT_ROWS:

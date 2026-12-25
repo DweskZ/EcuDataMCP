@@ -423,7 +423,7 @@ async def get_archivo(
         pagina_id: The page's slug, from search_bce_indices' `pagina_id`
             field (e.g. "boletin-analitico-del-sector-petrolero-indice").
         anio: Restrict to one calendar year. 0 returns all years found.
-        max_archivos: Cap on returned files (most recent years first),
+        max_archivos: Cap on returned files (most recent first),
             1-200. Use `anio` to reach further back than the cap allows.
     """
     catalog, paginas_fallidas = await _fetch_catalog()
@@ -437,6 +437,11 @@ async def get_archivo(
     archivos = entry["archivos"]
     if anio:
         archivos = [item for item in archivos if item["anio"] == anio]
+    # The BCE lists years newest first but each year from January on; reverse
+    # inside the year, or the cap would drop the latest files (the sort is
+    # stable, so it keeps the reversed order within a year).
+    newest_last = archivos[::-1]
+    archivos = sorted(newest_last, key=lambda item: -(item["anio"] or 0))
     cap = min(max(max_archivos, 1), _MAX_ARCHIVOS)
     limitado = archivos[:cap]
     return {

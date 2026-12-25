@@ -24,7 +24,7 @@ from urllib.parse import urlencode
 
 from helpers.cache import TtlCache
 from helpers.csv_reader import download_bytes
-from helpers.text_utils import strip_accents
+from helpers.text_match import matches_all_words
 
 _MEDIA_URL = "https://www.salud.gob.ec/wp-json/wp/v2/media"
 _PAGE_URL = (
@@ -105,21 +105,18 @@ async def _fetch() -> list[dict[str, Any]]:
 
 
 async def search_precios(query: str = "") -> dict[str, Any]:
-    archivos = await _fetch()
-    q = strip_accents(query)
-    if q:
-        archivos = [
-            a
-            for a in archivos
-            if q in strip_accents(f"{a['titulo']} {a['tipo']} {a['fecha_corte'] or ''}")
-        ]
+    archivos = [
+        a
+        for a in await _fetch()
+        if matches_all_words(query, a["titulo"], a["tipo"], a["fecha_corte"])
+    ]
     return {
         "source": "MSP — Consejo Nacional de Fijación y Revisión de Precios de Medicamentos",
         "url_fuente": _PAGE_URL,
         "nota": (
             "tipo precios_techo: precio techo en USD de cada medicamento regulado (hoja "
             "ESTRATÉGICOS, encabezado en la fila 3); tipo segmentos_mercado: segmentos en "
-            "régimen liberado. El primero de la lista es la revisión vigente."
+            "régimen liberado. Sin filtro, el primero de cada tipo es la revisión vigente."
         ),
         "archivos": archivos,
     }

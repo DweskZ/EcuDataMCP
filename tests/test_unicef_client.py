@@ -198,3 +198,55 @@ async def test_tool_dispatch_and_text(httpx_mock):
     assert text.startswith("UNICEF — CME (Child Mortality), clave ECU")
     assert "ECU.CME_MRY0T4.F._T" in text
     assert "2024: 11.3456663472182" in text
+
+
+async def test_population_in_thousands_says_so(httpx_mock):
+    # Trimmed from a live answer (2026-12-25) to DM/ECU.DM_POP_TOT.
+    payload = {
+        "data": {
+            "dataSets": [
+                {
+                    "series": {
+                        "0": {
+                            "attributes": [0, 0],
+                            "observations": {"0": ["17980.083", 0, None], "1": ["18135.5", 0, 0]},
+                        }
+                    }
+                }
+            ],
+            "structure": {
+                "name": "Demography",
+                "dimensions": {
+                    "series": [
+                        {
+                            "id": "INDICATOR",
+                            "keyPosition": 0,
+                            "values": [{"id": "DM_POP_TOT", "name": "Total population"}],
+                        }
+                    ],
+                    "observation": [{"values": [{"id": "2023"}, {"id": "2024"}]}],
+                },
+                "attributes": {
+                    "series": [
+                        {"id": "UNIT_MEASURE", "values": [{"id": "PS", "name": "Persons"}]},
+                        {"id": "UNIT_MULTIPLIER", "values": [{"id": "3", "name": "Thousands"}]},
+                    ],
+                    "observation": [
+                        {"id": "OBS_STATUS", "values": [{"id": "PRED", "name": "Predicted"}]},
+                        {"id": "OBS_FOOTNOTE", "values": [{"id": "x", "name": "2030 target"}]},
+                    ],
+                },
+            },
+        }
+    }
+    httpx_mock.add_response(url=re.compile(r".*/data/UNICEF,DM/.*"), json=payload)
+
+    result = await unicef_client.get_serie("DM", clave="ECU.DM_POP_TOT")
+    text = tool._to_text({"fuente": "unicef", **result})
+
+    serie = result["series"][0]
+    assert serie["unidad"] == "Persons"
+    assert serie["multiplicador"] == {"exponente": 3, "nombre": "Thousands"}
+    assert serie["observaciones"][0]["valor"] == 17980.083  # never rescaled
+    assert "[unidad: Persons; valores expresados en Thousands (×10^3)]" in text
+    assert "2023: 17980.083 (Predicted), 2024: 18135.5 (Predicted; 2030 target)" in text

@@ -393,3 +393,46 @@ async def test_list_indicadores_tolerates_row_without_fecha(httpx_mock):
     assert entry["n_datos"] == 3
     assert entry["fecha_desde"] == "2026-10-01"
     assert entry["fecha_hasta"] == "2026-10-03"
+
+
+def _fila(fecha, valor, codigo="9999"):
+    fila = {"Indicador": "Captaciones OSD", "Código Variable Dinámica": codigo, "Valor": valor}
+    return {**fila, "Fecha": fecha} if fecha else fila
+
+
+async def test_undated_row_is_excluded_and_counted():
+    """Live datos_ipc.json has one row without "Fecha": it crashed the sort."""
+    bce._files_cache.set("datos.json", [_fila("2024-10-31", "1"), _fila(None, "2")])
+
+    result = await bce.get_indicador_diario("datos.json", "9999")
+
+    assert result["datos"] == [{"fecha": "2024-10-31", "valor": "1"}]
+    assert result["filas_sin_fecha"] == 1
+    assert result["rango_completo"]["n_datos"] == 1
+
+
+async def test_series_without_any_date_is_a_clear_error():
+    bce._files_cache.set("datos.json", [_fila(None, "2")])
+
+    with pytest.raises(ValueError, match="sin fecha"):
+        await bce.get_indicador_diario("datos.json", "9999")
+
+
+async def test_conflicting_values_for_one_date_are_flagged():
+    bce._files_cache.set(
+        "datos.json",
+        [
+            _fila("2024-11-30", "10950.014646"),
+            _fila("2024-11-30", "55523.438929"),
+            _fila("2024-12-31", "7"),
+            _fila("2024-12-31", "7"),
+        ],
+    )
+
+    # The window cuts through the conflicting pair: both values still show.
+    result = await bce.get_indicador_diario("datos.json", "9999", ultimos_n=3)
+
+    assert result["fechas_en_conflicto"] == [
+        {"fecha": "2024-11-30", "valores": ["10950.014646", "55523.438929"]}
+    ]
+    assert len(result["datos"]) == 3

@@ -266,6 +266,10 @@ _LEGACY_SECCIONES = {
 _files_cache = TtlCache(
     ttl_seconds=21600.0, max_entries=len(_SECCIONES), persist="superbancos_secciones"
 )
+# Listings with parts missing because a page or folder failed: kept briefly,
+# so a flaky portal is not crawled again on every call, and apart from
+# _files_cache, so they never replace the last complete copy.
+_parciales_cache = TtlCache(ttl_seconds=300.0, max_entries=len(_SECCIONES))
 _fetch_lock = asyncio.Lock()
 
 _TAG_RE = re.compile(r"<[^>]+>")
@@ -373,7 +377,10 @@ def _formato_from_name(name: str) -> str:
     return ext if ext in _KNOWN_FORMATS else "DESCONOCIDO"
 
 
-def _warn_if_widget_unparsed(html: str) -> None:
+_WIDGET_ILEGIBLE = "carpetas de OneDrive (no se pudo leer el widget)"
+
+
+def _warn_if_widget_unparsed(html: str, fallos: list[str] | None = None) -> None:
     """A page with no widget is normal; a widget we can't parse is a markup
     change that would otherwise just shrink the results to the static
     tables, so say so in the log."""
@@ -383,9 +390,11 @@ def _warn_if_widget_unparsed(html: str) -> None:
             "pudieron leer sus parámetros (¿cambió el HTML?); se devuelven "
             "solo las tablas estáticas."
         )
+        if fallos is not None:
+            fallos.append(_WIDGET_ILEGIBLE)
 
 
-def _extract_wpcp_params(html: str) -> dict[str, str] | None:
+def _extract_wpcp_params(html: str, fallos: list[str] | None = None) -> dict[str, str] | None:
     """Pull the OneDrive widget's identifying params out of a section
     page's static HTML. Returns None if the page has no such widget (or,
     on a page with more than one, of the wrong widget) -- both mean "no
@@ -395,7 +404,7 @@ def _extract_wpcp_params(html: str) -> dict[str, str] | None:
     drive_m = _WPCP_DRIVE_RE.search(html)
     nonce_m = _WPCP_NONCE_RE.search(html)
     if not (token_m and account_m and drive_m and nonce_m):
-        _warn_if_widget_unparsed(html)
+        _warn_if_widget_unparsed(html, fallos)
         return None
     return {
         "listtoken": token_m.group(1),
@@ -426,7 +435,7 @@ def _tab_title(html: str, pos: int) -> str | None:
     return titles[index] if index < len(titles) else None
 
 
-def _extract_all_wpcp_widgets(html: str) -> list[dict[str, Any]]:
+def _extract_all_wpcp_widgets(html: str, fallos: list[str] | None = None) -> list[dict[str, Any]]:
     """Like _extract_wpcp_params, but for a page with more than one OneDrive
     widget (servicios_financieros has three, distinct listtoken per widget,
     confirmed live). account_id/drive_id are pulled from a window right
@@ -444,7 +453,7 @@ def _extract_all_wpcp_widgets(html: str) -> list[dict[str, Any]]:
     since page structure can change)."""
     nonce_m = _WPCP_NONCE_RE.search(html)
     if nonce_m is None:
-        _warn_if_widget_unparsed(html)
+        _warn_if_widget_unparsed(html, fallos)
         return []
     nonce = nonce_m.group(1)
 
@@ -455,6 +464,8 @@ def _extract_all_wpcp_widgets(html: str) -> list[dict[str, Any]]:
         account_m = _WPCP_ACCOUNT_RE.search(window)
         drive_m = _WPCP_DRIVE_RE.search(window)
         if not (account_m and drive_m):
+            if fallos is not None:
+                fallos.append(_WIDGET_ILEGIBLE)
             continue
         heading = _tab_title(html, token_m.start())
         if heading is None:
@@ -556,14 +567,18 @@ def _parse_wpcp_files(html_fragment: str, seccion: str) -> list[dict[str, Any]]:
     return archivos
 
 
-async def _wpcp_boletines_recientes(html: str, page_url: str, seccion: str) -> list[dict[str, Any]]:
+async def _wpcp_boletines_recientes(
+    html: str, page_url: str, seccion: str, fallos: list[str] | None = None
+) -> list[dict[str, Any]]:
     """Boletines Financieros' OneDrive widget: one "Año NNNN" subfolder per
     year under the root, each holding that year's files directly (no
     further nesting) -- confirmed by driving the real widget in a browser.
     Returns [] (never raises) if the page has no widget or the AJAX call
     fails, so a portal-side change here degrades to "static tables only"
-    instead of breaking the whole section."""
-    params = _extract_wpcp_params(html)
+    instead of breaking the whole section; what could not be read is added
+    to ``fallos`` so the listing is declared incomplete."""
+    fallos = [] if fallos is None else fallos
+    params = _extract_wpcp_params(html, fallos)
     if params is None:
         return []
     try:
@@ -574,6 +589,7 @@ async def _wpcp_boletines_recientes(html: str, page_url: str, seccion: str) -> l
             seccion,
             exc_info=True,
         )
+        fallos.append("carpetas de OneDrive (años recientes)")
         return []
 
     year_folders = [
@@ -590,6 +606,7 @@ async def _wpcp_boletines_recientes(html: str, page_url: str, seccion: str) -> l
                 folder.get("text"),
                 exc_info=True,
             )
+            fallos.append(f"carpeta {folder['text']}")
             continue
         for archivo in _parse_wpcp_files(year_result.get("html") or "", seccion):
             archivo["grupo"] = folder["text"]
@@ -617,7 +634,7 @@ def _wpcp_node_path(by_id: dict[str, dict[str, Any]], node_id: str) -> str:
 
 
 async def _wpcp_crawl_tree(
-    params: dict[str, str], page_url: str, seccion: str
+    params: dict[str, str], page_url: str, seccion: str, fallos: list[str] | None = None
 ) -> list[dict[str, Any]]:
     """Generic OneDrive-widget crawler for a tree of unknown depth --
     unlike _wpcp_boletines_recientes' flat "Año NNNN" special case, this
@@ -630,7 +647,9 @@ async def _wpcp_crawl_tree(
     first call shouldn't serialize that many round trips one at a time.
     Same graceful-degradation contract as _wpcp_boletines_recientes --
     never raises, a single folder failing just means that folder's files
-    are missing from the result, not the whole section failing."""
+    are missing from the result (and named in ``fallos``), not the whole
+    section failing."""
+    fallos = [] if fallos is None else fallos
     try:
         root = await _wpcp_get_filelist(params, "", page_url)
     except Exception:
@@ -639,6 +658,7 @@ async def _wpcp_crawl_tree(
             seccion,
             exc_info=True,
         )
+        fallos.append(f"carpetas de OneDrive de '{params.get('heading') or 'la página'}'")
         return []
 
     by_id: dict[str, dict[str, Any]] = {}
@@ -684,6 +704,7 @@ async def _wpcp_crawl_tree(
                     node.get("text"),
                     exc_info=result,
                 )
+                fallos.append(f"carpeta {_wpcp_node_path(by_id, node['id'])}")
                 continue
             pending.extend(merge(result.get("tree") or []))
             path = _wpcp_node_path(by_id, node["id"])
@@ -696,11 +717,12 @@ async def _wpcp_crawl_tree(
             seccion,
             _WPCP_MAX_FOLDERS,
         )
+        fallos.append(f"{len(pending)} carpetas más allá del tope de {_WPCP_MAX_FOLDERS}")
     return archivos
 
 
 async def _wpcp_servicios_financieros_recientes(
-    html: str, page_url: str, seccion: str
+    html: str, page_url: str, seccion: str, fallos: list[str] | None = None
 ) -> list[dict[str, Any]]:
     """servicios_financieros embeds three separate OneDrive widgets (one
     per heading), confirmed live 2026-08-31: "Estadísticas Generales" (the
@@ -716,16 +738,18 @@ async def _wpcp_servicios_financieros_recientes(
     their internal folder names repeat (e.g. "Otros Años" under multiple
     categories in different widgets)."""
     archivos: list[dict[str, Any]] = []
-    for widget in _extract_all_wpcp_widgets(html):
+    for widget in _extract_all_wpcp_widgets(html, fallos):
         heading = widget.get("heading") or "Sin encabezado"
-        widget_archivos = await _wpcp_crawl_tree(widget, page_url, seccion)
+        widget_archivos = await _wpcp_crawl_tree(widget, page_url, seccion, fallos)
         for archivo in widget_archivos:
             archivo["grupo"] = f"{heading} / {archivo['grupo']}" if archivo["grupo"] else heading
         archivos.extend(widget_archivos)
     return archivos
 
 
-async def _pagina_generica(label: str | None, url: str, seccion: str) -> list[dict[str, Any]]:
+async def _pagina_generica(
+    label: str | None, url: str, seccion: str, fallos: list[str]
+) -> list[dict[str, Any]]:
     """One page of a newer section: its TablePress tables plus every
     OneDrive widget on it, crawled to full depth. grupo is prefixed with
     the page label (multi-page sections) and the widget's heading."""
@@ -734,12 +758,14 @@ async def _pagina_generica(label: str | None, url: str, seccion: str) -> list[di
         raise ValueError(f"La página de {url} superó el límite de descarga.")
     html = content.decode("utf-8", errors="replace")
     archivos = _parse_tablepress_archivos(html, seccion)
-    for widget in _extract_all_wpcp_widgets(html):
+    propios: list[str] = []
+    for widget in _extract_all_wpcp_widgets(html, propios):
         heading = widget.get("heading")
-        for archivo in await _wpcp_crawl_tree(widget, url, seccion):
+        for archivo in await _wpcp_crawl_tree(widget, url, seccion, propios):
             partes = [p for p in (heading, archivo["grupo"]) if p]
             archivo["grupo"] = " / ".join(partes) or None
             archivos.append(archivo)
+    fallos.extend(f"{label} / {f}" if label else f for f in propios)
     if label:
         for archivo in archivos:
             archivo["grupo"] = f"{label} / {archivo['grupo']}" if archivo["grupo"] else label
@@ -861,7 +887,7 @@ async def get_seccion_archivos(seccion: str) -> dict[str, Any]:
         valid = ", ".join(sorted(_SECCIONES_BY_KEY))
         raise ValueError(f"Sección '{seccion}' no reconocida. Válidas: {valid}")
 
-    cached = _files_cache.get(seccion)
+    cached = _files_cache.get(seccion) or _parciales_cache.get(seccion)
     if cached is not None:
         return cached
     try:
@@ -870,28 +896,65 @@ async def get_seccion_archivos(seccion: str) -> dict[str, Any]:
         stale = _files_cache.serve_stale(seccion, exc)
         if stale is None:
             raise
-        return stale
+        return {
+            **stale,
+            "descripcion": (
+                "AVISO: el portal no respondió ahora; esta es la última copia completa "
+                "guardada y puede faltarle lo publicado desde entonces."
+            ),
+        }
+
+
+def _nota_incompleto(fallos: list[str]) -> str:
+    unicos = list(dict.fromkeys(fallos))
+    partes = "; ".join(unicos[:10])
+    if len(unicos) > 10:
+        partes += f"; y {len(unicos) - 10} más"
+    return (
+        "AVISO: listado INCOMPLETO. No se pudo leer: "
+        f"{partes}. Que un archivo no aparezca aquí no significa que no exista; "
+        "reintenta en unos minutos o revisa la página."
+    )
+
+
+def _guardar(seccion: str, result: dict[str, Any], fallos: list[str]) -> dict[str, Any]:
+    """Cache a listing, declaring it incomplete when part of it failed."""
+    if not fallos:
+        if result["archivos"]:
+            _files_cache.set(seccion, result)
+        return result
+    if not result["archivos"]:
+        # Nothing was read: an error, not an empty section.
+        raise RuntimeError(
+            f"No se pudo leer la sección '{seccion}' del portal de la "
+            f"Superintendencia de Bancos ({len(fallos)} fallo(s): {fallos[0]})."
+        )
+    result = {**result, "descripcion": _nota_incompleto(fallos), "incompleto": fallos}
+    _parciales_cache.set(seccion, result)
+    return result
 
 
 async def _fetch_seccion_fresh(seccion: str, info: dict[str, Any]) -> dict[str, Any]:
     async with _fetch_lock:
-        cached = _files_cache.get(seccion)
+        cached = _files_cache.get(seccion) or _parciales_cache.get(seccion)
         if cached is not None:
             return cached
 
+        fallos: list[str] = []
         logger.info("Descargando página de sección Superbancos: %s", seccion)
         if seccion not in _LEGACY_SECCIONES:
             paginas = info.get("paginas") or [(None, info["url"])]
             archivos = []
             for label, url in paginas:
                 try:
-                    archivos.extend(await _pagina_generica(label, url, seccion))
+                    archivos.extend(await _pagina_generica(label, url, seccion, fallos))
                 except Exception:
                     if len(paginas) == 1:
                         raise
                     logger.warning(
                         "Superbancos sección %s: no se pudo leer %s.", seccion, url, exc_info=True
                     )
+                    fallos.append(f"página {label}")
             result = {
                 "seccion": seccion,
                 "nombre": info["nombre"],
@@ -902,9 +965,7 @@ async def _fetch_seccion_fresh(seccion: str, info: dict[str, Any]) -> dict[str, 
                 ),
                 "archivos": _dedup(archivos),
             }
-            if archivos:
-                _files_cache.set(seccion, result)
-            return result
+            return _guardar(seccion, result, fallos)
 
         content, truncated = await download_bytes(info["url"])
         if truncated:
@@ -916,10 +977,12 @@ async def _fetch_seccion_fresh(seccion: str, info: dict[str, Any]) -> dict[str, 
         else:
             archivos = _parse_tablepress_archivos(html, seccion)
             if seccion == "boletines_financieros":
-                archivos = archivos + await _wpcp_boletines_recientes(html, info["url"], seccion)
+                archivos = archivos + await _wpcp_boletines_recientes(
+                    html, info["url"], seccion, fallos
+                )
             elif seccion == "servicios_financieros":
                 archivos = archivos + await _wpcp_servicios_financieros_recientes(
-                    html, info["url"], seccion
+                    html, info["url"], seccion, fallos
                 )
 
         result = {
@@ -928,6 +991,4 @@ async def _fetch_seccion_fresh(seccion: str, info: dict[str, Any]) -> dict[str, 
             "url": info["url"],
             "archivos": archivos,
         }
-        if archivos:
-            _files_cache.set(seccion, result)
-        return result
+        return _guardar(seccion, result, fallos)

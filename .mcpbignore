@@ -13,7 +13,8 @@ __pycache__/
 *.egg-info/
 build/
 dist/
-data/
+# Anchored: helpers/data/ holds the cantons, parishes and census index.
+/data/
 docs/
 scripts/
 tests/

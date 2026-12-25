@@ -56,6 +56,7 @@ import os
 import re
 import time
 import zipfile
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 from xml.etree import ElementTree as ET
@@ -97,17 +98,23 @@ _companias_cache = TtlCache(ttl_seconds=21600.0, max_entries=1)
 # parse the saved export or start a second download.
 _fetch_lock = asyncio.Lock()
 _download_task: asyncio.Task | None = None
+# When the export behind `_companias_cache` was downloaded (epoch seconds).
+_directory_saved_at: float | None = None
 
 
 class DirectorioEnDescarga(Exception):
     """The directory export is still downloading in the background."""
 
 
+class RucAmbiguo(ValueError):
+    """One RUC belongs to several companies in the directory."""
+
+
 # Lazily-built RUC -> row index, invalidated whenever the cached row list is
 # replaced (compared by identity, not equality, so a cache refresh always
 # rebuilds it). Only get_compania_by_ruc needs this; search_companias doesn't,
 # so it isn't computed on every cache refresh regardless of which tool is used.
-_ruc_index_state: tuple[list[tuple[str, ...]], dict[str, tuple[str, ...]]] | None = None
+_ruc_index_state: tuple[list[tuple[str, ...]], dict[str, list[tuple[str, ...]]]] | None = None
 _expediente_index_state: tuple[list[tuple[str, ...]], dict[str, tuple[str, ...]]] | None = None
 
 
@@ -322,10 +329,35 @@ def _directory_path() -> Path:
     return data_dir() / "supercias_directorio.xlsx"
 
 
+def directory_status() -> dict[str, str]:
+    """Download date of the export being served, plus a warning if it is old.
+
+    A copy past `_DISK_MAX_AGE_SECONDS` keeps being served while Supercías is
+    down, for as long as that lasts, so the answer has to carry its date.
+    """
+    if _directory_saved_at is None:
+        return {}
+    fecha = datetime.fromtimestamp(_directory_saved_at, UTC).isoformat(timespec="seconds")
+    status = {"directorio_descargado_en": fecha}
+    age = time.time() - _directory_saved_at
+    if age > _DISK_MAX_AGE_SECONDS:
+        antiguedad = f"{age / 86400:.0f} días" if age >= 2 * 86400 else f"{age / 3600:.0f} horas"
+        aviso = (
+            f"Copia guardada del directorio, descargada el {fecha} (hace {antiguedad}); "
+            "puede no reflejar cambios posteriores."
+        )
+        task = _download_task
+        if task is not None and task.done() and not task.cancelled() and task.exception():
+            aviso += f" El último intento de actualizarla falló: {task.exception()}"
+        status["aviso"] = aviso
+    return status
+
+
 async def _load_directory(
-    raw: bytes,
+    raw: bytes, saved_at: float
 ) -> tuple[tuple[str, ...], list[tuple[str, ...]], list[str], list[str], list[str]]:
     """Parse the export, build the search columns and cache the bundle."""
+    global _directory_saved_at
     # _parse_xlsx is CPU-bound (streaming XML parse over ~35 MB) and takes
     # seconds; running it inline would block the event loop for every other
     # concurrent request on this server for that whole window.
@@ -340,6 +372,7 @@ async def _load_directory(
 
     bundle = (fields, rows, normalized_names, normalized_provincias, normalized_situaciones)
     _companias_cache.set("companias", bundle)
+    _directory_saved_at = saved_at
     logger.info("Directorio de Supercías cargado: %d compañías", len(rows))
     return bundle
 
@@ -351,7 +384,7 @@ async def _download_directory() -> tuple[
     raw = await _download_full(_EXCEL_URL)
 
     # Parsed before saving, so a broken export never replaces a good copy.
-    bundle = await _load_directory(raw)
+    bundle = await _load_directory(raw, time.time())
     path = _directory_path()
     path.parent.mkdir(parents=True, exist_ok=True)
     partial = path.with_name(path.name + ".part")
@@ -393,13 +426,14 @@ async def _fetch_companias() -> tuple[
 
         path = _directory_path()
         if path.is_file():
-            if time.time() - path.stat().st_mtime > _DISK_MAX_AGE_SECONDS:
+            saved_at = path.stat().st_mtime
+            if time.time() - saved_at > _DISK_MAX_AGE_SECONDS:
                 # The download task replaces this bundle in the cache once
                 # it finishes; until then the previous export is served.
                 _start_download()
             try:
                 raw = await asyncio.to_thread(path.read_bytes)
-                return await _load_directory(raw)
+                return await _load_directory(raw, saved_at)
             except (OSError, ValueError, zipfile.BadZipFile, ET.ParseError):
                 logger.exception("Copia guardada del directorio de Supercías ilegible; se descarta")
                 path.unlink(missing_ok=True)
@@ -419,8 +453,12 @@ async def _fetch_companias() -> tuple[
 
 def _ruc_index_for(
     fields: tuple[str, ...], rows: list[tuple[str, ...]]
-) -> dict[str, tuple[str, ...]]:
-    """Build (and cache, by identity of `rows`) the RUC -> row lookup.
+) -> dict[str, list[tuple[str, ...]]]:
+    """Build (and cache, by identity of `rows`) the RUC -> rows lookup.
+
+    A list per RUC: a few RUCs belong to more than one company in the export
+    (an active one and a liquidated one, for instance), and picking either
+    would attribute one company's record to the other.
 
     Built lazily instead of alongside the main table in `_fetch_companias`
     because only get_compania_by_ruc needs it; search_companias doesn't, so
@@ -431,21 +469,11 @@ def _ruc_index_for(
         return _ruc_index_state[1]
 
     ruc_pos = fields.index("ruc")
-    index: dict[str, tuple[str, ...]] = {}
-    duplicates = 0
+    index: dict[str, list[tuple[str, ...]]] = {}
     for row in rows:
         ruc = row[ruc_pos]
-        if not ruc:
-            continue
-        if ruc in index:
-            duplicates += 1
-        index[ruc] = row
-    if duplicates:
-        logger.warning(
-            "Directorio de Supercías: %d RUC(s) duplicados en el export; "
-            "se conserva la última fila vista de cada uno",
-            duplicates,
-        )
+        if ruc:
+            index.setdefault(ruc, []).append(row)
     _ruc_index_state = (rows, index)
     return index
 
@@ -491,7 +519,8 @@ async def search_companias(
     Args:
         query: Free text matched (accent-insensitive) against company name or RUC.
         provincia: Optional substring filter on province (accent-insensitive).
-        situacion_legal: Optional substring filter on legal status.
+        situacion_legal: Optional filter on legal status, matched from the
+            start of a word: "activa" must not return "INACTIVA" companies.
         limit: Max results returned.
         offset: Pagination offset over the matched set.
     """
@@ -506,7 +535,9 @@ async def search_companias(
 
     q = _strip(query)
     prov = _strip(provincia)
-    situ = _strip(situacion_legal)
+    situ = _strip(situacion_legal).strip()
+    # Few distinct statuses, so match those once instead of every row.
+    situaciones = {s for s in set(normalized_situaciones) if re.search(rf"\b{re.escape(situ)}", s)}
 
     matched: list[int] = []
     for i, row in enumerate(rows):
@@ -514,7 +545,7 @@ async def search_companias(
             continue
         if prov and prov not in normalized_provincias[i]:
             continue
-        if situ and situ not in normalized_situaciones[i]:
+        if situ and normalized_situaciones[i] not in situaciones:
             continue
         matched.append(i)
 
@@ -524,18 +555,30 @@ async def search_companias(
         "offset": offset,
         "source": "Superintendencia de Compañías, Valores y Seguros — Directorio de Companias",
         "url_fuente": _EXCEL_URL,
+        **directory_status(),
         "companias": [_row_to_dict(fields, rows[i]) for i in page],
     }
 
 
 async def get_compania_by_ruc(ruc: str) -> dict[str, str] | None:
-    """Look up a single company by exact RUC match."""
+    """Look up a single company by exact RUC match.
+
+    Raises RucAmbiguo, listing the candidates, when several companies share it.
+    """
     fields, rows, *_ = await _fetch_companias()
-    ruc_index = _ruc_index_for(fields, rows)
-    row = ruc_index.get((ruc or "").strip())
-    if row is None:
+    matches = _ruc_index_for(fields, rows).get((ruc or "").strip())
+    if not matches:
         return None
-    return _row_to_dict(fields, row)
+    if len(matches) > 1:
+        candidatos = "; ".join(
+            f"expediente {c['expediente']} ({c['nombre']}, {c['situacion_legal']})"
+            for c in (_row_to_dict(fields, row) for row in matches)
+        )
+        raise RucAmbiguo(
+            f"El RUC '{ruc}' corresponde a varias compañías en Supercías: {candidatos}. "
+            f"Usa search_companias(query='{ruc}') para ver el registro de cada una."
+        )
+    return _row_to_dict(fields, matches[0])
 
 
 async def get_compania_by_expediente(expediente: str) -> dict[str, str] | None:

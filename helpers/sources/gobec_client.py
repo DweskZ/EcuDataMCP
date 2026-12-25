@@ -2,6 +2,7 @@ import asyncio
 import json
 import logging
 import re
+from collections.abc import Awaitable, Callable
 from html import unescape
 from typing import Any
 from urllib.parse import quote
@@ -53,7 +54,8 @@ def _clean_html(text: str) -> str:
     # Add bullet for list items
     text = re.sub(r"<li[^>]*>", "- ", text, flags=re.IGNORECASE)
     # Strip all remaining HTML tags
-    text = re.sub(r"<[^>]+>", "", text)
+    # A tag starts with a letter, "/" or "!": "predios < 10 ha ... > 10 ha" is text.
+    text = re.sub(r"</?[a-zA-Z!][^>]*>", "", text)
     # Clean up whitespace per line, remove blank lines
     lines = [line.strip() for line in text.split("\n")]
     lines = [line for line in lines if line]
@@ -121,6 +123,47 @@ async def _fetch_json(
     finally:
         if own:
             await session.aclose()
+
+
+# Rows gob.ec puts on one page of each listing (checked 2026-12-24).
+TRAMITES_POR_PAGINA = 250
+REGULACIONES_POR_PAGINA = 250
+INSTITUCIONES_POR_PAGINA = 500
+
+
+async def fetch_window(
+    fetch_page: Callable[[int], Awaitable[list[dict[str, Any]]]],
+    api_page_size: int,
+    start: int,
+    count: int,
+) -> tuple[list[dict[str, Any]], bool]:
+    """Rows [start, start + count) of a gob.ec listing, and whether more follow.
+
+    gob.ec pages by hundreds of rows, too many to return at once, so a tool
+    page is a slice that may span two of its pages. Raises if a page does not
+    have the expected size, since the slices would then skip or repeat rows.
+    """
+    api_page, skip = divmod(start, api_page_size)
+    rows: list[dict[str, Any]] = []
+    while True:
+        batch = await fetch_page(api_page)
+        rows.extend(batch)
+        # One row past the window answers "is there more?".
+        if len(batch) <= api_page_size and len(rows) > skip + count:
+            break
+        if not batch:
+            break
+        if len(batch) > api_page_size or (
+            len(batch) < api_page_size and await fetch_page(api_page + 1)
+        ):
+            raise RuntimeError(
+                f"gob.ec cambió el tamaño de sus páginas (se esperaban {api_page_size} filas y "
+                f"llegaron {len(batch)}); la paginación no sería fiable. Usa `query`."
+            )
+        if len(batch) < api_page_size:
+            break
+        api_page += 1
+    return rows[skip : skip + count], len(rows) > skip + count
 
 
 def _gobec_url(path: str) -> str:

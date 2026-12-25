@@ -129,6 +129,20 @@ async def _page(url: str) -> str:
     return _decode_text(raw)
 
 
+def _require(items: list[dict[str, Any]], url: str) -> list[dict[str, Any]]:
+    """Raise on an empty listing instead of reporting "no files".
+
+    fedexpor.com sometimes answers 200 with a small page that only reloads
+    itself after 5 s (seen 2026-12-25), so no links means the page did not load.
+    """
+    if not items:
+        raise ValueError(
+            f"La página {url} no trajo la lista de archivos (respuesta temporal del sitio "
+            "o cambio de diseño). Reintenta en unos segundos."
+        )
+    return items
+
+
 async def _cached(key: str, build) -> list[dict[str, Any]]:
     cached = _cache.get(key)
     if cached is not None:
@@ -159,7 +173,7 @@ def _filter(items: list[dict[str, Any]], query: str) -> list[dict[str, Any]]:
 
 async def search_expordata(query: str = "") -> dict[str, Any]:
     async def build() -> list[dict[str, Any]]:
-        return parse_expordata(await _page(_EXPORDATA_URL))
+        return _require(parse_expordata(await _page(_EXPORDATA_URL)), _EXPORDATA_URL)
 
     return {
         "source": "FEDEXPOR — Reporte Estadístico Expordata",
@@ -174,8 +188,10 @@ async def search_expordata(query: str = "") -> dict[str, Any]:
 
 async def search_aeade(query: str = "") -> dict[str, Any]:
     async def build() -> list[dict[str, Any]]:
-        ventas = parse_aeade_ventas(await _page(_AEADE_VENTAS_URL))
-        anuarios = parse_aeade_anuarios(await _page(_AEADE_ANUARIO_URL))
+        ventas = _require(parse_aeade_ventas(await _page(_AEADE_VENTAS_URL)), _AEADE_VENTAS_URL)
+        anuarios = _require(
+            parse_aeade_anuarios(await _page(_AEADE_ANUARIO_URL)), _AEADE_ANUARIO_URL
+        )
         return ventas + anuarios
 
     return {

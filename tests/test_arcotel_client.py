@@ -166,3 +166,11 @@ async def test_mensuales_and_boletines_caches_are_independent(httpx_mock):
     assert mensuales["total_en_pagina"] == 3
     assert boletines["total_en_pagina"] == 3
     assert mensuales["url_fuente"] != boletines["url_fuente"]
+
+
+async def test_month_and_year_are_matched_across_fields(httpx_mock):
+    httpx_mock.add_response(text=_MENSUALES_HTML)
+
+    result = await arcotel_client.search_reportes_mensuales("junio 2026")
+
+    assert [(a["label"], a["anio"]) for a in result["archivos"]] == [("Junio", "2026")]

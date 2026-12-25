@@ -124,13 +124,27 @@ async def search_contracts(
 
     Required by API: year + search (>= 3 chars).
     If fallback_years > 0 and the chosen year returns empty data, try previous
-    years (useful early in a calendar year or when a topic is sparse).
+    years (useful early in a calendar year or when a topic is sparse). The
+    year is chosen by page 1; later pages stay in that same year.
     """
     search = (search or "").strip()
     if len(search) < 3:
         raise ValueError("search debe tener al menos 3 caracteres")
 
     start_year = year or datetime.now(_ECUADOR_TZ).year
+    if fallback_years > 0 and page > 1:
+        # An empty page 2 means the year ran out of pages, not that it has no
+        # contracts: falling back from it would jump into another year's page 2.
+        first = await search_contracts(
+            search,
+            year=start_year,
+            buyer=buyer,
+            supplier=supplier,
+            fallback_years=fallback_years,
+            session=session,
+        )
+        start_year = first.get("_resolved_year", start_year)
+        fallback_years = 0
     years = [start_year]
     if fallback_years > 0:
         years.extend(start_year - i for i in range(1, fallback_years + 1))
@@ -238,6 +252,21 @@ _SUMMARY_TOP_BUYERS = 10
 _SUMMARY_TOP_SUPPLIERS = 10
 
 
+def row_buyer(row: dict[str, Any]) -> str:
+    """Buyer of a search row; the source has used both field names."""
+    return str(row.get("buyer") or row.get("buyerName") or "").strip()
+
+
+def row_supplier(row: dict[str, Any]) -> str:
+    """Supplier of a search row; the source has used both field names."""
+    return str(row.get("suppliers") or row.get("single_provider") or "").strip()
+
+
+def row_amount(row: dict[str, Any]) -> float | None:
+    """`amount` of a search row (awarded value, else estimated), in USD."""
+    return _money(row.get("amount"))
+
+
 def _money(value: Any) -> float | None:
     try:
         return float(value)
@@ -275,7 +304,7 @@ def summarize_rows(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """
     buyers: dict[str, dict[str, Any]] = {}
     for row in rows:
-        name = str(row.get("buyer") or "").strip() or "(sin comprador)"
+        name = row_buyer(row) or "(sin comprador)"
         b = buyers.setdefault(
             name,
             {
@@ -301,7 +330,7 @@ def summarize_rows(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
         for key, value in (
             ("_tipos", row.get("internal_type") or row.get("method") or "(sin tipo)"),
             ("_meses", _month(row)),
-            ("_proveedores", row.get("suppliers")),
+            ("_proveedores", row_supplier(row)),
         ):
             if value in (None, ""):
                 continue
@@ -386,7 +415,12 @@ async def summarize_buyer(
                 if key:
                     by_key.setdefault(key, row)
 
-    session = new_client(_sercop_url("search_ocds"), headers={"Accept": "application/json"})
+    # Same read budget as _get_json: a search takes 24-45 s on a slow day.
+    session = new_client(
+        _sercop_url("search_ocds"),
+        headers={"Accept": "application/json"},
+        timeout=SLOW_HOST_TIMEOUT,
+    )
     try:
 
         async def fetch(page: int) -> dict[str, Any]:

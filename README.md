@@ -289,8 +289,8 @@ uv sync
 # Copiar variables de entorno
 cp .env.example .env
 
-# Iniciar el servidor
-uv run main.py
+# Iniciar el servidor (uv no lee .env si no se lo pides)
+uv run --env-file .env main.py
 ```
 
 **Variables de entorno** (las más usadas; la lista completa, con el perfil

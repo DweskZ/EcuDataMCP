@@ -422,3 +422,45 @@ async def test_tool_session_carries_user_agent_and_geo_proxy(monkeypatch):
     await _make_tool()(dataset_id="d1", format="json")
     assert seen["ua"] == USER_AGENT
     assert seen["proxy"]
+
+
+def test_find_period_columns_needs_whole_words():
+    # "ano" ends "Tamaño" and "urbano": counting them as periods put a sample
+    # size in the key, so no period ever overlapped.
+    headers = ["Tamaño_muestra", "Área urbano", "Mesa", "Ecuatoriano", "Corte"]
+    assert _find_period_columns(headers) == []
+    assert _find_period_columns(["fecha_corte", "AnioMes", "Año", "Mes 2"]) == [0, 1, 2, 3]
+
+
+@pytest.mark.parametrize(
+    ("header", "extra", "expected"),
+    [("Mes", None, "indeterminado"), ("Mes", "Año", "incremental")],
+)
+async def test_months_without_a_year_do_not_prove_overlap(monkeypatch, header, extra, expected):
+    # Ventas 2024 and Ventas 2025 share the twelve month names, not a period.
+    meses = ["Enero", "Febrero", "Marzo"]
+
+    async def fake_get_resource(resource_id, source="nacional", session=None):
+        return _resource(resource_id, f"https://x/{resource_id}")
+
+    async def fake_fetch_table(res):
+        year = res["name"][7:11]
+        headers = [header, "Monto"] + ([extra] if extra else [])
+        rows = [[m, "1"] + ([year] if extra else []) for m in meses]
+        return {"headers": headers, "rows": rows, "truncated": False}
+
+    monkeypatch.setattr(ckan_client, "get_resource", fake_get_resource)
+    monkeypatch.setattr(detect_series_pattern_module, "_fetch_table", fake_fetch_table)
+    args = {
+        "dataset_id": "d1",
+        "resource_id_new": "ventas_2025.csv",
+        "resource_id_old": "ventas_2024.csv",
+    }
+
+    payload = (await _make_tool()(**args, format="json")).structured_content
+
+    assert payload["classification"] == expected
+    if expected == "indeterminado":
+        assert payload["reason"] == "periodo_sin_anio"
+        text = (await _make_tool()(**args)).content[0].text
+        assert "INDETERMINADO" in text and "2024 y 2025" in text

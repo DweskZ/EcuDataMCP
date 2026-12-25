@@ -91,8 +91,9 @@ def period_sort_key(name: str) -> tuple[int, int, tuple[int, ...]]:
         year, month, day = date
         return (year, month, (year, month, day))
     digits = tuple(int(d) for d in _DIGIT_RE.findall(lowered))
-    month_match = _MONTH_RE.search(lowered)
-    month_num = _MONTH_NUMBERS[month_match.group()] if month_match else 0
+    # The last month named: "enero a junio" is newer than "enero a marzo".
+    months = _MONTH_RE.findall(lowered)
+    month_num = _MONTH_NUMBERS[months[-1]] if months else 0
     year = max(digits) if digits else 0
     return (year, month_num, digits)
 

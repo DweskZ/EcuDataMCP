@@ -67,10 +67,12 @@ def _text(data: dict[str, Any]) -> str:
         ]
     adv = data["advertencias"]
     if adv is not None:
+        if adv.get("aviso"):
+            lines.append(f"⚠ {adv['aviso']}")
         if adv["activas"]:
             lines.append(f"Advertencias activas ({len(adv['activas'])}):")
             lines += [f"- {a}" for a in adv["activas"]]
-        else:
+        elif not adv.get("aviso"):
             lectura = "; ".join(f"{x['fuente']}: {x['resultado']}" for x in adv["lectura"])
             lines.append(f"Sin advertencias en la lista (lectura del servidor: {lectura or 's/d'})")
         lines.append("")
@@ -112,8 +114,9 @@ def register_get_tiempo_inamhi_tool(mcp: MCPServer) -> None:
           its 30 localities (min/max temperature, sky by period of the day),
           with `distancia_km` to the point: it can be far.
         - `advertencias`: active INAMHI warnings. The server reads them from
-          a PDF and sometimes fails; `lectura` says what it found, so an
-          empty list is not proof there is no warning.
+          PDFs that are often images it can't read; `aviso` then says so
+          and links them, and an empty list is not proof there is no
+          warning. `lectura` has the result per PDF.
 
         No history: for past rain use get_clima_nasa_power (a satellite and
         model grid). The API is undocumented and the station data is not

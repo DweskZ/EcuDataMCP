@@ -4,7 +4,7 @@ source as helpers/sources/sgr_client.py, which talks to a *different* backend
 (sgrportal.gestionderiesgos.gob.ec's ArcGIS COE2/SAT MapServer, a live
 snapshot of current/in-progress emergency events and tsunami stations
 only, no history). This module is the historical/document archive: a
-flat, reverse-chronological index of ~54 adverse-event dossiers spanning
+flat, reverse-chronological index of ~57 adverse-event dossiers spanning
 2016-2026 (earthquakes, forest-fire seasons, rainy seasons, landslides,
 volcanic activity), each with its own page holding the actual SITREP PDF
 reports, plus a 19-category document library (Biblioteca) with
@@ -109,6 +109,8 @@ _BIBLIOTECA_URL = f"{_BASE}/biblioteca/"
 # helpers/sources/bce_remesas_client.py / helpers/sources/cnig_client.py's rationale.
 _sitrep_index_cache = TtlCache(ttl_seconds=21600.0, max_entries=1, persist="sgr_sitrep_index")
 _biblioteca_cache = TtlCache(ttl_seconds=21600.0, max_entries=1, persist="sgr_biblioteca")
+# Not "eventos": that key held an index read by a parser that skipped dossiers.
+_INDEX_KEY = "indice"
 # One active event's own page (e.g. "Época Lluviosa 2026") can gain a new
 # SITREP every few days while it's EN CURSO -- a much shorter TTL than the
 # index, keyed per event URL since many event pages can be requested.
@@ -154,66 +156,100 @@ def _is_gestionderiesgos_url(url: str) -> bool:
 
 # --- SITREP archive (event index) ---
 
-_EVENT_RE = re.compile(
-    r'<a\s+href="(?P<url>https?://[^"]*gestionderiesgos\.gob\.ec/[^"#]+/)">'
-    r"(?P<titulo>[^<]+)</a></strong></div>\s*"
-    r"<div[^>]*>\s*<strong>Fecha[^<:]*:</strong>\s*(?P<fecha>.*?)\|"
-    r"\s*(?:<strong>)?\s*<span[^>]*>\[(?P<estado>[^\]]+)\]",
+# Every dossier ends its "Fecha ...:" line with one [ESTADO] mark. Read
+# 2026-12-25: 57 dossiers, whose markup differs in where the <strong> and
+# <span> sit and whether an <hr> separates them, so the marks delimit the
+# blocks and no exact tag sequence is assumed.
+_ESTADO_RE = re.compile(r">\s*\[\s*(?P<estado>[A-ZÁÉÍÓÚÑ][A-ZÁÉÍÓÚÑ ]{3,30}?)\s*\]\s*<")
+_FECHA_RE = re.compile(r"<strong[^>]*>\s*Fecha[^<:]*:", re.IGNORECASE)
+_TITULO_RE = re.compile(
+    r'<a\s[^>]*?href="(?P<url>https?://[^"]*gestionderiesgos\.gob\.ec/[^"#]+)"[^>]*>'
+    r"(?P<titulo>.*?)</a>",
     re.IGNORECASE | re.DOTALL,
 )
 _DESCRIPCION_RE = re.compile(
-    r"Descripci[oó]n[^<:]*:</strong>\s*(?P<descripcion>.*?)</div>",
+    r"Descripci[oó]n[^<:]*:\s*</strong>\s*(?P<descripcion>.*?)</div>",
     re.IGNORECASE | re.DOTALL,
 )
 
 
-def _parse_sitrep_index(html: str) -> list[dict[str, Any]]:
+def _parse_sitrep_index(html: str) -> tuple[list[dict[str, Any]], int]:
+    """Dossiers of the index page, and how many [ESTADO] marks gave none.
+
+    A dossier is read only from its own block (from the previous mark to its
+    own), so one that can't be read never takes the next one's status.
+    """
     eventos: list[dict[str, Any]] = []
-    seen: set[str] = set()
-    for m in _EVENT_RE.finditer(html):
-        url = m.group("url")
-        if not _is_gestionderiesgos_url(url) or url in seen:
+    seen: set[tuple[str, str]] = set()
+    sin_interpretar = 0
+    marks = list(_ESTADO_RE.finditer(html))
+    for i, mark in enumerate(marks):
+        block_start = marks[i - 1].end() if i else 0
+        fechas = list(_FECHA_RE.finditer(html, block_start, mark.start()))
+        enlaces = (
+            [
+                (m.group("url"), m.group("titulo"))
+                for m in _TITULO_RE.finditer(html, block_start, fechas[-1].start())
+                if _clean(m.group("titulo")) and _is_gestionderiesgos_url(m.group("url"))
+            ]
+            if fechas
+            else []
+        )
+        if not enlaces:
+            sin_interpretar += 1
             continue
-        seen.add(url)
-        # Best-effort: look for a "Descripción:" line in the ~1500 chars
-        # following this match, i.e. within this event's own block, not
-        # globally (which could otherwise grab a later/unrelated event's
-        # description).
-        window = html[m.end() : m.end() + 1500]
-        desc_m = _DESCRIPCION_RE.search(window)
+        url = enlaces[-1][0]
+        # A title can be split over consecutive links to the same page.
+        partes: list[str] = []
+        for enlace_url, texto in reversed(enlaces):
+            if enlace_url != url:
+                break
+            partes.insert(0, texto)
+        # Tags and soft hyphens fall mid-word ("Volcá</strong><strong>nica"): drop
+        # them without leaving a space.
+        titulo = _clean(_TAG_RE.sub("", "".join(partes)).replace("\xad", ""))
+        if (url, titulo) in seen:
+            continue
+        seen.add((url, titulo))
+        # The description follows the mark and ends before the next "Fecha" line.
+        block_end = marks[i + 1].start() if i + 1 < len(marks) else len(html)
+        siguiente = _FECHA_RE.search(html, mark.end(), block_end)
+        desc_m = _DESCRIPCION_RE.search(
+            html, mark.end(), siguiente.start() if siguiente else block_end
+        )
         descripcion = _clean(desc_m.group("descripcion")) if desc_m else ""
         if len(descripcion) > _MAX_DESCRIPCION_LEN:
             descripcion = descripcion[:_MAX_DESCRIPCION_LEN].rstrip() + "…"
         eventos.append(
             {
-                "titulo": _clean(m.group("titulo")),
+                "titulo": titulo,
                 "url": url,
-                "fecha_texto": _clean(m.group("fecha")),
-                "estado": _clean(m.group("estado")),
+                "fecha_texto": _clean(html[fechas[-1].end() : mark.start() + 1]).rstrip("| "),
+                "estado": mark.group("estado"),
                 "descripcion": descripcion,
             }
         )
-    return eventos
+    return eventos, sin_interpretar
 
 
-async def _fetch_sitrep_index() -> list[dict[str, Any]]:
+async def _fetch_sitrep_index() -> dict[str, Any]:
     """Fresh fetch, or the last good copy when the source fails (see TtlCache.serve_stale)."""
     try:
         return await _fetch_sitrep_index_fresh()
     except Exception as exc:
-        stale = _sitrep_index_cache.serve_stale("eventos", exc)
+        stale = _sitrep_index_cache.serve_stale(_INDEX_KEY, exc)
         if stale is None:
             raise
         return stale
 
 
-async def _fetch_sitrep_index_fresh() -> list[dict[str, Any]]:
-    cached = _sitrep_index_cache.get("eventos")
+async def _fetch_sitrep_index_fresh() -> dict[str, Any]:
+    cached = _sitrep_index_cache.get(_INDEX_KEY)
     if cached is not None:
         return cached
 
     async with _index_lock:
-        cached = _sitrep_index_cache.get("eventos")
+        cached = _sitrep_index_cache.get(_INDEX_KEY)
         if cached is not None:
             return cached
 
@@ -223,12 +259,17 @@ async def _fetch_sitrep_index_fresh() -> list[dict[str, Any]]:
             raise ValueError(f"La página de {_SITREP_INDEX_URL} superó el límite de descarga.")
         html = content.decode("utf-8", errors="replace")
 
-        eventos = _parse_sitrep_index(html)
-        if eventos:
-            # Same "don't cache an apparently-broken/empty scrape" rationale
-            # as helpers/sources/bce_remesas_client.py / helpers/sources/cnig_client.py.
-            _sitrep_index_cache.set("eventos", eventos)
-        return eventos
+        eventos, sin_interpretar = _parse_sitrep_index(html)
+        if not eventos:
+            # The archive goes back to 2016, so none means the page is down or changed.
+            raise ValueError(
+                "La página de Informes de Situación del SGR no trae ningún evento reconocible; "
+                "puede estar en mantenimiento o haber cambiado. Esto no significa que no haya "
+                f"eventos: revisa {_SITREP_INDEX_URL}"
+            )
+        index = {"eventos": eventos, "sin_interpretar": sin_interpretar}
+        _sitrep_index_cache.set(_INDEX_KEY, index)
+        return index
 
 
 async def list_eventos_sitrep(query: str = "") -> dict[str, Any]:
@@ -240,7 +281,8 @@ async def list_eventos_sitrep(query: str = "") -> dict[str, Any]:
             titulo, estado, or descripcion, e.g. "terremoto", "en curso",
             "manabi". Empty returns all events.
     """
-    eventos = await _fetch_sitrep_index()
+    index = await _fetch_sitrep_index()
+    eventos = index["eventos"]
     q = _strip(query)
     matched = [
         e
@@ -256,6 +298,16 @@ async def list_eventos_sitrep(query: str = "") -> dict[str, Any]:
         "source": "SGR — Informes de Situación (SITREP), gestionderiesgos.gob.ec",
         "url_fuente": _SITREP_INDEX_URL,
         "eventos": matched,
+        **(
+            {
+                "aviso": (
+                    f"{index['sin_interpretar']} evento(s) de la página no se pudieron leer y "
+                    "faltan en esta lista; revisa la página de la fuente."
+                )
+            }
+            if index["sin_interpretar"]
+            else {}
+        ),
     }
 
 

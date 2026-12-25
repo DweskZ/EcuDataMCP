@@ -50,7 +50,7 @@ from typing import Any
 from helpers.cache import TtlCache
 from helpers.csv_reader import download_bytes
 from helpers.logging import MAIN_LOGGER_NAME
-from helpers.text_utils import strip_accents as _strip
+from helpers.text_match import matches_all_words
 
 logger = logging.getLogger(MAIN_LOGGER_NAME)
 
@@ -129,13 +129,12 @@ async def search_femicidios(query: str = "") -> dict[str, Any]:
     the femicide/intentional-homicide-of-women matrix.
 
     Args:
-        query: Free text matched (accent-insensitive) against the entry's
-            label, e.g. "femicidio", "lgbti", "provincia". Empty returns
+        query: Words (accent-insensitive), all of which must appear in the
+            entry's label, e.g. "femicidio", "lgbti", "provincia". Empty returns
             all 20 entries on the page.
     """
     entries = await _fetch_entries()
-    q = _strip(query)
-    matched = [e for e in entries if not q or q in _strip(e["label"])]
+    matched = [e for e in entries if matches_all_words(query, e["label"])]
     return {
         "total": len(matched),
         "total_en_pagina": len(entries),

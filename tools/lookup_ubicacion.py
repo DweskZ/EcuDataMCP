@@ -7,12 +7,14 @@ from mcp.types import CallToolResult
 from helpers.format_out import render_structured
 from helpers.geo_data import (
     CLASIFICADOR_ANIO,
+    POBLACION_NOTA,
     find_cantones,
     find_parroquias,
     find_parroquias_urbanas,
     find_provincias,
     list_cantones,
     list_provincias,
+    poblacion_etiqueta,
 )
 from helpers.logging import log_tool
 from helpers.result_types import ResultadoFicha
@@ -48,12 +50,14 @@ def register_lookup_ubicacion_tool(mcp: MCPServer) -> None:
           (e.g. Tarqui 090112) with codigo_parroquia_urbana, each mapped to its
           head parish in `codigo` (090150). Source: INEC classifier
           clasificador_anio (CODIFICACIÓN, sheet PARROQUIAS).
+        - region, provincia and canton apply at every level
+        - Canton `poblacion` is not an INEC census count: see `poblacion_nota`
 
         Args:
             query: Name or code (e.g. "Pichincha", "Cuenca", "Tumbaco", "170150")
-            region: Optional natural region for provinces/cantons
+            region: Optional natural region (Costa, Sierra, Amazonía, Insular)
             provincia: Optional province filter
-            canton: Optional canton filter (useful for parroquias)
+            canton: Optional canton filter; at nivel='provincia' it gives its province
             nivel: auto | provincia | canton | parroquia
             format: text | json
         """
@@ -68,17 +72,28 @@ def register_lookup_ubicacion_tool(mcp: MCPServer) -> None:
             urbanas: list[dict] = []
 
             if nivel_norm in {"auto", "provincia"}:
-                if query.strip() or region.strip():
-                    provs = find_provincias(query=query.strip(), region=region.strip())
+                if (
+                    query.strip()
+                    or region.strip()
+                    or provincia.strip()
+                    or (canton.strip() and nivel_norm == "provincia")
+                ):
+                    provs = find_provincias(
+                        query=query.strip(),
+                        region=region.strip(),
+                        provincia=provincia.strip(),
+                        canton=canton.strip(),
+                    )
                 elif nivel_norm == "provincia":
                     provs = list_provincias()
 
             if nivel_norm in {"auto", "canton"}:
-                if query.strip() or provincia.strip() or region.strip():
+                if query.strip() or provincia.strip() or region.strip() or canton.strip():
                     cants = find_cantones(
                         query=query.strip(),
                         provincia=provincia.strip(),
                         region=region.strip(),
+                        canton=canton.strip(),
                     )
                 elif nivel_norm == "canton":
                     cants = list_cantones()
@@ -105,6 +120,11 @@ def register_lookup_ubicacion_tool(mcp: MCPServer) -> None:
                     canton=canton.strip(),
                     provincia=provincia.strip(),
                 )
+                if region.strip():
+                    # Parish rows carry no region; it is their canton's.
+                    en_region = {c["codigo"] for c in find_cantones(region=region.strip())}
+                    parrs = [x for x in parrs if x["canton_codigo"] in en_region]
+                    urbanas = [x for x in urbanas if x["canton_codigo"] in en_region]
 
         if (
             nivel_norm == "auto"
@@ -128,6 +148,8 @@ def register_lookup_ubicacion_tool(mcp: MCPServer) -> None:
             "parroquias_urbanas_total": len(urbanas),
             "clasificador_anio": CLASIFICADOR_ANIO,
         }
+        if any(c.get("poblacion") for c in payload["cantones"]):
+            payload["poblacion_nota"] = POBLACION_NOTA
 
         if not provs and not cants and not parrs and not urbanas:
             empty = {
@@ -170,7 +192,11 @@ def register_lookup_ubicacion_tool(mcp: MCPServer) -> None:
                 )
                 for c in shown:
                     pop = c.get("poblacion")
-                    pop_txt = f", pob≈{int(pop):,}" if isinstance(pop, (int, float)) else ""
+                    pop_txt = (
+                        f", pob≈{int(pop):,} ({poblacion_etiqueta(c['codigo'])})"
+                        if isinstance(pop, (int, float))
+                        else ""
+                    )
                     parts.append(
                         f"- {c['codigo']} {c['nombre']} ({c['provincia']}"
                         f", {c.get('region', '')}{pop_txt})"
@@ -204,6 +230,8 @@ def register_lookup_ubicacion_tool(mcp: MCPServer) -> None:
                         f"(parroquia {u['codigo']} {u['parroquia']}, {u['canton']}, "
                         f"{u['provincia']})"
                     )
+            if data.get("poblacion_nota"):
+                parts += ["", f"Nota: {data['poblacion_nota']}"]
             parts.append("")
             parts.append(
                 "Tip: usa estos nombres/códigos en search_datasets, search_contratos "

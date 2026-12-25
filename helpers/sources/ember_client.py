@@ -231,7 +231,7 @@ async def get_serie(
         url = _url(metric, source, freq, iso3)
         _period, columns, rows = parse_csv(await _fetch(url))
     if desde:
-        rows = [r for r in rows if r["periodo"] >= desde]
+        rows = [r for r in rows if r["periodo"] >= desde[: len(r["periodo"])]]
     if hasta:
         rows = [r for r in rows if r["periodo"][: len(hasta)] <= hasta]
     _sources, unit, label = _VIEWS[metric]

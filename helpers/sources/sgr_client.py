@@ -58,6 +58,40 @@ async def _coe2_layer_url() -> str:
     return url
 
 
+_MAX_PAGES = 20
+
+
+async def _all_events(layer_url: str) -> tuple[list[dict[str, Any]], bool]:
+    """Every event of the layer, and whether some are missing.
+
+    ArcGIS cuts an answer at the layer's maxRecordCount and says so with
+    exceededTransferLimit; the rest is asked for by offset. A server that
+    can't page leaves the list flagged as incomplete.
+    """
+    params = {"where": "1=1", "outFields": "*", "returnGeometry": "false", "f": "json"}
+    data = await _get_json(f"{layer_url}/query", params=params)
+    features = list(data.get("features") or [])
+    seen = {_object_id(f.get("attributes") or {}) for f in features}
+    for _ in range(_MAX_PAGES):
+        if not data.get("exceededTransferLimit"):
+            return features, False
+        try:
+            data = await _get_json(
+                f"{layer_url}/query", params={**params, "resultOffset": len(features)}
+            )
+        except (httpx.HTTPError, RuntimeError) as exc:
+            logger.warning("SGR: no se pudo leer la página %d: %s", len(features), exc)
+            return features, True
+        page = data.get("features") or []
+        ids = {_object_id(f.get("attributes") or {}) for f in page}
+        if not page or ids & seen:
+            # The offset was ignored or the order moved: rows may be missing.
+            return features, True
+        seen |= ids
+        features.extend(page)
+    return features, bool(data.get("exceededTransferLimit"))
+
+
 async def list_risk_events(
     query: str = "",
     provincia: str = "",
@@ -72,20 +106,11 @@ async def list_risk_events(
     The SGR layer snapshot name changes over time; we resolve layer 0 dynamically.
     """
     cache_key = "coe2_all_events"
-    features = _events_cache.get(cache_key)
-    if features is None:
-        layer_url = await _coe2_layer_url()
-        data = await _get_json(
-            f"{layer_url}/query",
-            params={
-                "where": "1=1",
-                "outFields": "*",
-                "returnGeometry": "false",
-                "f": "json",
-            },
-        )
-        features = data.get("features") or []
-        _events_cache.set(cache_key, features)
+    cached = _events_cache.get(cache_key)
+    if cached is None:
+        cached = await _all_events(await _coe2_layer_url())
+        _events_cache.set(cache_key, cached)
+    features, incompleto = cached
 
     q = _strip(query)
     p = _strip(provincia)
@@ -136,6 +161,16 @@ async def list_risk_events(
         "total": len(matched),
         "source": "SGR COE2 MapServer",
         "events": matched[:limit],
+        **(
+            {
+                "aviso": (
+                    f"Lista incompleta: el servidor del SGR entregó {len(features)} eventos y "
+                    "tiene más. `total` cuenta solo los recibidos y pueden faltar eventos recientes."
+                )
+            }
+            if incompleto
+            else {}
+        ),
     }
 
 

@@ -216,6 +216,17 @@ async def test_ember_series_filters_by_period(httpx_mock):
     assert result["licencia"] == "CC BY 4.0"
 
 
+async def test_annual_series_keeps_the_year_of_a_monthly_desde(httpx_mock):
+    httpx_mock.add_response(
+        url=re.compile(r"https://ourworldindata\.org/grapher/electricity-mix\.csv\?.*"),
+        text="Entity,Code,Year,Carbon intensity\nEcuador,ECU,2023,195.42\nEcuador,ECU,2024,203.61\n",
+    )
+
+    result = await ember_client.get_serie("carbon_intensity", desde="2024-06")
+
+    assert [r["periodo"] for r in result["registros"]] == ["2024"]
+
+
 async def test_monthly_by_source_is_assembled_from_single_sources(httpx_mock):
     def respond(request):
         import httpx

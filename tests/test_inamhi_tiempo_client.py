@@ -85,7 +85,13 @@ _WARNINGS_BODY = {
     "alerts": [],
     "checked_at": "2026-11-29T22:50:22+00:00",
     "sources": [
-        {"source": "advertencia", "result": "no se encontraron la vigencia o el fenómeno"},
+        {
+            "source": "advertencia",
+            "attempts": [{"url": "https://www.inamhi.gob.ec/pronostico/advertencia.pdf"}],
+            "downloaded": True,
+            "text_chars": 3,
+            "result": "no se encontraron la vigencia o el fenómeno",
+        },
         {"source": "corto_plazo", "result": "no se encontraron la vigencia o el fenómeno"},
     ],
 }
@@ -197,4 +203,17 @@ async def test_tool_text_marks_borrowed_temperature_and_empty_area(httpx_mock):
     assert "temperatura 22.3 °C (aproximada, de una estación a 86.0 km)" in text
     assert "Ninguna estación del INAMHI a esa distancia." in text
     assert "Pronóstico oficial 2026-11-29 para Macas (Morona Santiago)" in text
-    assert "Sin advertencias en la lista (lectura del servidor: advertencia:" in text
+    # The server could not read either PDF, so "no warnings" would be a guess.
+    assert "Sin advertencias" not in text
+    assert "No se pudieron leer todas las advertencias" in text
+    assert "https://www.inamhi.gob.ec/pronostico/advertencia.pdf" in text
+
+
+def test_warnings_read_by_the_server_carry_no_alarm():
+    result = client.parse_warnings(
+        {"alerts": [], "sources": [{"source": "a", "text_chars": 900, "result": "sin vigencia"}]}
+    )
+
+    assert "aviso" not in result
+    assert result["lectura"][0]["leida"] is True
+    assert "aviso" in client.parse_warnings(None)

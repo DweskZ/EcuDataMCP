@@ -1,4 +1,6 @@
 import ast
+import shutil
+import subprocess
 
 import httpx
 import pytest
@@ -68,7 +70,7 @@ async def test_zip_picks_csv_over_readme_and_builds_r_script(monkeypatch):
     assert 'download.file(file_url, file_path, mode = "wb")' in script
     assert "unzip(file_path, files = member, exdir = extract_dir)" in script
     assert "file.remove(file_path)" in script
-    assert "balances_2014_2 <- read_delim(" in script
+    assert "balances_2014_2 <- text_data" in script
     assert "delim = file_delim," in script
     assert "options(timeout = 3600)" in script
 
@@ -124,7 +126,7 @@ async def test_resource_id_uses_ckan_url_and_direct_csv(monkeypatch):
     assert data["is_zip"] is False
     assert data["size_bytes"] == 9_000_000
     assert "unzip" not in data["script"]
-    assert "ventas <- read_delim(" in data["script"]
+    assert "ventas <- text_data" in data["script"]
 
 
 async def test_extensionless_url_uses_content_type(monkeypatch):
@@ -176,7 +178,7 @@ def test_spreadsheet_and_other_files():
 
     py_digit = build_python_script("https://x/2014.csv", "2014.csv", ".csv", None, 10)
     ast.parse(py_digit)
-    assert "datos_2014 = pl.read_csv(" in py_digit
+    assert "datos_2014 = text_data" in py_digit
 
 
 async def test_encoded_newline_in_url_cannot_inject_code(monkeypatch):
@@ -221,7 +223,7 @@ async def test_declared_csv_format_without_extension_is_read(monkeypatch):
     data = result.structured_content
 
     assert data["file_name"] == "download.csv"
-    assert "download <- read_delim(" in data["script"]
+    assert "download <- text_data" in data["script"]
 
 
 async def test_member_outside_extract_dir_is_refused_or_skipped(monkeypatch):
@@ -246,10 +248,10 @@ async def test_member_on_a_non_zip_is_refused(monkeypatch):
 def test_reserved_words_get_a_prefix():
     py_script = build_python_script("https://x/class.csv", "class.csv", ".csv", None, 10)
     ast.parse(py_script)
-    assert "datos_class = pl.read_csv(" in py_script
+    assert "datos_class = text_data" in py_script
 
     r_script = build_r_script("https://x/if.csv", "if.csv", ".csv", None, 10)
-    assert "datos_if <- read_delim(" in r_script
+    assert "datos_if <- text_data" in r_script
 
 
 def test_python_reads_text_without_sniffer():
@@ -257,3 +259,64 @@ def test_python_reads_text_without_sniffer():
     assert "Sniffer" not in script
     assert 'errors="replace"' in script
     assert "key=header_line.count" in script
+
+
+def test_csv_scripts_read_text_first_and_convert_only_clear_notations():
+    # Run in real R: readr's guess read "12,5" as 125 and "7.760,2" as 7.7602.
+    r_script = build_r_script("https://x/v.csv", "v.csv", ".csv", None, 10)
+    assert "col_types = cols(.default = col_character())" in r_script
+    assert '"ambigua"' in r_script and "warning(" in r_script
+    assert 'sub(",", ".", gsub(".", "", x, fixed = TRUE), fixed = TRUE)' in r_script
+
+    py_script = build_python_script("https://x/v.csv", "v.csv", ".csv", None, 10)
+    ast.parse(py_script)
+    assert "infer_schema=False" in py_script
+    assert "def number_notation(values):" in py_script
+
+
+_NOTATION_CSV = (
+    "Cod;Valor;Miles;Amb;Punto\n0101;12,5;7.760,2;1.250;12.5\n0102;3,75;980,5;980;-0.180\n"
+)
+
+
+@pytest.mark.skipif(
+    shutil.which("Rscript") is None
+    or subprocess.run(
+        ["Rscript", "-e", "library(readr)"], check=False, capture_output=True
+    ).returncode
+    != 0,
+    reason="needs R with readr",
+)
+def test_generated_r_keeps_decimal_commas(tmp_path):
+    source = tmp_path / "origen.csv"
+    source.write_text(_NOTATION_CSV, encoding="utf-8")
+    script = build_r_script(source.as_uri(), "v.csv", ".csv", None, 1)
+    script += (
+        "\ncat(v$Valor, v$Miles, v$Punto, sep = ' ')\ncat('|', class(v$Amb), v$Amb, v$Cod[1])\n"
+    )
+    (tmp_path / "s.R").write_text(script, encoding="utf-8")
+
+    run = subprocess.run(
+        ["Rscript", "s.R"], check=False, cwd=tmp_path, capture_output=True, text=True
+    )
+
+    assert run.returncode == 0, run.stderr
+    assert run.stdout.endswith("12.5 3.75 7760.2 980.5 12.5 -0.18| character 1.250 980 0101")
+    assert "Amb" in run.stderr
+
+
+@pytest.mark.parametrize(
+    ("headers", "declared"),
+    [({"content-type": "application/gzip", "content-length": "9"}, ""), ({}, "ZIP")],
+)
+async def test_tar_gz_is_not_unzipped(monkeypatch, headers, declared):
+    async def fake_get_resource(resource_id, source="nacional", session=None):
+        return {"url": "https://x.gob.ec/datos.tar.gz", "format": declared}
+
+    monkeypatch.setattr(ckan_client, "get_resource", fake_get_resource)
+    _mock_headers(monkeypatch, headers)
+
+    data = (await _make_tool()(resource_id="abc", format="json")).structured_content
+
+    assert data["file_name"] == "datos.tar.gz"
+    assert "unzip(" not in data["script"]
