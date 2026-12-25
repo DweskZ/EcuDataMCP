@@ -566,6 +566,29 @@ def test_download_to_resumes_after_a_dropped_connection(tmp_path):
     assert dest.read_bytes() == full
 
 
+def test_download_to_restarts_when_the_file_changed_after_the_cut(tmp_path):
+    # Supercías regenerates the export daily; its server honours If-Range.
+    old, new = b"viejo" * 500_000, b"nuevo" * 500_000
+    conditions = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        conditions.append(request.headers.get("if-range"))
+        if len(conditions) == 1:
+            return httpx.Response(200, stream=_CutStream(old[:2_000_000]), headers={"ETag": '"v1"'})
+        if conditions[-1] == '"v2"' or conditions[-1] is None:
+            start = int(request.headers["range"].removeprefix("bytes=").rstrip("-"))
+            return httpx.Response(206, content=new[start:], headers={"ETag": '"v2"'})
+        return httpx.Response(200, content=new, headers={"ETag": '"v2"'})
+
+    client = httpx.Client(transport=httpx.MockTransport(handler))
+    dest = tmp_path / "bi_ranking.csv"
+
+    build_script._download_to(client, "bi_ranking.csv", dest, deadline=1e12)
+
+    assert conditions == [None, '"v1"']
+    assert dest.read_bytes() == new
+
+
 def test_download_to_restarts_when_range_is_ignored(tmp_path):
     full = b"abcdefghij" * 50
     calls = []

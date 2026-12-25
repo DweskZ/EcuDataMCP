@@ -91,9 +91,16 @@ def register_aggregate_csv_tool(mcp: MCPServer) -> None:
         same). The delimiter (comma, pipe, semicolon or tab) is read from the
         header line, and the encoding (UTF-8, with or without BOM, or Windows
         1252) from the file. Numbers may use a decimal comma ("1234,56") or a
-        point; a lone comma is a decimal mark, so "1,234" reads as 1.234. Blank
-        cells and cells that are not numbers are left out of the totals and
-        counted in `celdas_vacias` and `celdas_no_numericas`. A filter value
+        point. A cell such as "950.000" or "1,234" can be thousands or a decimal:
+        the column's other cells decide when they agree ("1.234,56" makes it
+        950000); otherwise it is read as a decimal and `separador_ambiguo` gives
+        the total under both readings: do not quote one without checking which
+        applies. Blank cells and cells that are not numbers are left out of the
+        totals and counted in `celdas_vacias` and `celdas_no_numericas`. Rows with
+        more values than the header are left out and counted in
+        `filas_con_columnas_de_mas`; shorter ones count, with blanks
+        (`filas_con_columnas_de_menos`); `lineas_absorbidas_por_comillas` counts
+        records lost inside an unclosed quote. A filter value
         that reads as a number also matches cells equal to it as a number, so
         "1" matches "01" and a code "0101" also matches "101": filter codes
         with leading zeros on a text column next to them when both exist.
@@ -169,6 +176,29 @@ def register_aggregate_csv_tool(mcp: MCPServer) -> None:
             ):
                 if data.get(key):
                     parts.append(f"⚠ {label}: {json.dumps(data[key], ensure_ascii=False)}")
+            for name, doubt in data["separador_ambiguo"].items():
+                parts.append(
+                    f"⚠ '{name}': {doubt['celdas']:,} celdas como {doubt['ejemplo']!r} pueden ser "
+                    "miles o decimales y la columna no lo aclara. El total mostrado las lee como "
+                    f"decimales ({_number(doubt['total_como_decimal'])}); como miles sería "
+                    f"{_number(doubt['total_como_miles'])}."
+                )
+            if data["filas_con_columnas_de_mas"]:
+                parts.append(
+                    f"⚠ {data['filas_con_columnas_de_mas']:,} filas tienen más valores que el "
+                    "encabezado y quedaron fuera de los totales."
+                )
+            if data["filas_con_columnas_de_menos"]:
+                parts.append(
+                    f"⚠ {data['filas_con_columnas_de_menos']:,} filas tienen menos valores que "
+                    "el encabezado; lo que falta cuenta como vacío."
+                )
+            if data["lineas_absorbidas_por_comillas"]:
+                parts.append(
+                    f"⚠ {data['lineas_absorbidas_por_comillas']:,} líneas con forma de "
+                    "registro quedaron dentro de un texto entre comillas (posible comilla sin "
+                    "cerrar) y no se sumaron: los totales pueden estar incompletos."
+                )
             if data["truncated"]:
                 parts.append("⚠ Hay más grupos: sube limit o filtra con filters_json.")
             width = len(data["group_by"])

@@ -1,6 +1,7 @@
 import json
 
-from helpers.format_out import cap_rows, normalize_format, render_output
+from helpers.format_out import cap_rows, normalize_format, render_output, render_structured
+from helpers.response_contract import stale_responses
 
 
 def test_normalize_format():
@@ -43,3 +44,41 @@ def test_cap_rows_keeps_one_row_even_if_it_exceeds_the_cap():
     payload = {"results": [{"pad": "x" * 5_000}, {"pad": "y" * 5_000}]}
     capped = cap_rows(payload, "results", 100)
     assert len(capped["results"]) == 1
+
+
+def _payload():
+    return {"rows": [["x" * 100] for _ in range(50)]}
+
+
+def test_text_output_declares_a_response_cut_by_size(monkeypatch):
+    monkeypatch.setenv("ECUADOR_MCP_MAX_RESPONSE_BYTES", "2000")
+    result = render_structured(_payload(), "text", text_builder=lambda d: f"{len(d['rows'])} filas")
+
+    kept = len(result.structured_content["rows"])
+    text = result.content[0].text
+    assert text.startswith(f"{kept} filas")
+    assert f"trae {kept} filas y faltan {50 - kept}" in text
+
+
+def test_text_output_does_not_repeat_the_tools_own_notice(monkeypatch):
+    monkeypatch.setenv("ECUADOR_MCP_MAX_RESPONSE_BYTES", "2000")
+    result = render_structured(_payload(), "text", text_builder=lambda d: "Respuesta recortada: x")
+
+    assert result.content[0].text == "Respuesta recortada: x"
+
+
+def test_text_output_declares_a_stale_copy_and_json_stays_json():
+    notices = [{"catalogo": "demo", "datos_de": "2026-12-01T10:30:00+00:00", "motivo": "x"}]
+    token = stale_responses.set(notices)
+    try:
+        text = render_structured({"a": 1}, "text", text_builder=lambda d: "ok").content[0].text
+        as_json = render_structured({"a": 1}, "json", text_builder=lambda d: "ok").content[0].text
+    finally:
+        stale_responses.reset(token)
+
+    assert "última copia guardada, del 2026-12-01 10:30 UTC (demo)" in text
+    assert json.loads(as_json)["metadatos"]["frescura"] == "obsoleta"
+
+
+def test_text_output_is_unchanged_without_notices():
+    assert render_structured({"a": 1}, "text", text_builder=lambda d: "ok").content[0].text == "ok"

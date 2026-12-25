@@ -98,6 +98,11 @@ _FILL_VALUE = -999.0
 _cache = TtlCache(ttl_seconds=21600.0, max_entries=128, persist="nasa_power")
 
 
+def _en_ecuador(latitud: float, longitud: float) -> bool:
+    """Mainland and Galápagos; the same box as inamhi_tiempo_client."""
+    return -6.0 <= latitud <= 2.0 and -92.5 <= longitud <= -75.0
+
+
 def parse_date(value: str, *, end: bool) -> date:
     """AAAA, AAAA-MM or AAAA-MM-DD to a date; a year or month expands to its last day when `end`."""
     text = value.strip().replace("-", "")
@@ -352,6 +357,14 @@ async def get_clima(
     """Daily or monthly values of the chosen variables at a point, with a summary."""
     if not -90 <= latitud <= 90 or not -180 <= longitud <= 180:
         raise ValueError("Coordenadas fuera de rango: latitud -90 a 90, longitud -180 a 180.")
+    if not _en_ecuador(latitud, longitud):
+        # The grid is global, so swapped coordinates answer with Antarctica's climate.
+        pista = (
+            " Parece que latitud y longitud están intercambiadas."
+            if _en_ecuador(longitud, latitud)
+            else ""
+        )
+        raise ValueError(f"El punto ({latitud}, {longitud}) está fuera de Ecuador.{pista}")
     if frecuencia not in ("diaria", "mensual"):
         raise ValueError("`frecuencia` debe ser 'diaria' o 'mensual'.")
     claves = parse_variables(variables)

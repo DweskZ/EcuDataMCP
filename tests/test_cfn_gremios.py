@@ -114,3 +114,16 @@ async def test_search_aeade_combines_both_pages_and_filters(httpx_mock):
 
     assert len(everything["archivos"]) == 3
     assert [a["tipo"] for a in anuarios["archivos"]] == ["anuario"]
+
+
+async def test_reload_placeholder_page_is_an_error_not_an_empty_list(httpx_mock):
+    # fedexpor.com answered 200 with this self-reloading page on 2026-12-25.
+    httpx_mock.add_response(
+        url=re.compile(r".*reporte-expordata/"),
+        text="<html><script>setTimeout(function(){window.location.reload();}, 5000);</script></html>",
+    )
+    httpx_mock.add_response(url=re.compile(r".*reporte-expordata/"), text=_EXPORDATA)
+
+    with pytest.raises(ValueError, match="Reintenta"):
+        await gremios_client.search_expordata()
+    assert len((await gremios_client.search_expordata())["archivos"]) == 3

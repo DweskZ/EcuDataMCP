@@ -89,7 +89,7 @@ INDICADORES = {
     "short_awards_procedures": "Procedimientos con adjudicación muy rápida",
 }
 
-_cache = TtlCache(ttl_seconds=86400.0, max_entries=2, persist="banderas_rojas")
+_cache = TtlCache(ttl_seconds=86400.0, max_entries=2, persist="banderas_rojas_v2")
 
 
 def url_archivo(anio: int) -> str:
@@ -101,6 +101,11 @@ def _num(value: str) -> float | None:
         return float(value)
     except (TypeError, ValueError):
         return None
+
+
+def _texto(value: str | None) -> str | None:
+    """None for an empty cell or the file's "NA", which is missing data, not a name."""
+    return None if value in (None, "", "NA") else value
 
 
 def _fecha(value: str) -> str | None:
@@ -124,18 +129,16 @@ def parse_filas(text: str, complete: bool = True) -> list[dict[str, Any]]:
                 "ocid": row.get("ocid"),
                 "fecha": _fecha(row.get("date", "")),
                 "fecha_publicacion": _fecha(row.get("start_date", "")),
-                "modalidad": row.get("procurement_method")
-                if row.get("procurement_method") != "NA"
-                else None,
-                "tipo_procedimiento": row.get("procurement_method_details") or None,
-                "titulo": row.get("title") or None,
-                "descripcion": row.get("description") or None,
+                "modalidad": _texto(row.get("procurement_method")),
+                "tipo_procedimiento": _texto(row.get("procurement_method_details")),
+                "titulo": _texto(row.get("title")),
+                "descripcion": _texto(row.get("description")),
                 "monto": _num(row.get("amount", "")),
-                "entidad": row.get("buyer_names") or None,
-                "entidad_id": row.get("buyer_ids") or None,
-                "proveedor": row.get("awards_suppliers_name") or None,
-                "proveedor_id": row.get("supplier_ids") or None,
-                "cpc": row.get("awards_items_classification_id") or None,
+                "entidad": _texto(row.get("buyer_names")),
+                "entidad_id": _texto(row.get("buyer_ids")),
+                "proveedor": _texto(row.get("awards_suppliers_name")),
+                "proveedor_id": _texto(row.get("supplier_ids")),
+                "cpc": _texto(row.get("awards_items_classification_id")),
                 "puntajes": puntajes,
                 "puntaje_minimo": min(valid) if valid else None,
                 "banderas": {k: v for k, v in indicadores.items() if v is not None and v < 1},
@@ -199,9 +202,13 @@ def _notas() -> list[str]:
 def _match(fila: dict[str, Any], entidad: str, proveedor: str, ocid: str, bandera: str) -> bool:
     if ocid and ocid.lower() not in (fila["ocid"] or "").lower():
         return False
-    if entidad and entidad not in strip_accents(f"{fila['entidad']} {fila['entidad_id']}"):
+    if entidad and entidad not in strip_accents(
+        f"{fila['entidad'] or ''} {fila['entidad_id'] or ''}"
+    ):
         return False
-    if proveedor and proveedor not in strip_accents(f"{fila['proveedor']} {fila['proveedor_id']}"):
+    if proveedor and proveedor not in strip_accents(
+        f"{fila['proveedor'] or ''} {fila['proveedor_id'] or ''}"
+    ):
         return False
     return not bandera or bandera in fila["banderas"]
 

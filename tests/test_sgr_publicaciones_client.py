@@ -29,6 +29,26 @@ _SITREP_INDEX_HTML = """
 </div></section></body></html>
 """
 
+# The other layouts of the same page (read 2026-12-25), which the first parser
+# skipped: <strong> inside the link and split mid-word, <strong> inside the
+# status <span>, the date inside the label's <strong>, and no <hr> between two
+# blocks.
+_G = "https://www.gestionderiesgos.gob.ec"
+_SITREP_VARIANTS_HTML = f"""
+<div><a href="{_G}/actividad-volcanica-sangay/"><img src="i.png" /></a></div>
+<div><a href="{_G}/actividad-volcanica-sangay/"><strong>Actividad Volcá</strong><strong>nica Sangay </strong></a></div>
+<div><strong> Fecha de ocurrencia del evento peligroso:</strong> 10 de diciembre de 2019. | <strong><span style="color: #ff0000;">[EN CURSO]</span></strong></div>
+<div><strong>Descripción del evento peligroso: </strong>Emisión de ceniza.</div>
+<hr />
+<div><strong><a href="{_G}/hundimiento-tamban/">Hundimiento &#8211; Barrio Tamban, Chimbo</a></strong></div>
+<div><strong>Fecha de ocurrencia del evento peligroso:</strong> Desde marzo/2021. | <span style="color: #ff6600;"><strong>[EN OBSERVACIÓN]</strong></span></div>
+<div><strong><a href="{_G}/sismo-75-peru/">Sismo Magnitud 7.5 MLv &#8211; Amazonía / Perú (</a><a href="{_G}/sismo-75-peru/">Internacional)</a></strong></div>
+<div><strong>Fecha de ocurrencia del evento peligroso:</strong> 28 de noviembre de 2021. | <strong><span>[CERRADO]</span></strong></div>
+<hr />
+<div><strong data-wp-editing="1"><a href="{_G}/sismo-la-mana-cotopaxi/">Sismo Magnitud 5.2 MLv &#8211; La Maná</a><a href="{_G}/sismo-la-mana-cotopaxi/"><img src="i.png" /></a></strong></div>
+<div><strong>Fecha de ocurrencia del evento adverso: 07 de noviembre de 2023. | <span style="color: #008000;">[CERRADO]</span></strong></div>
+"""
+
 _EMPTY_SITREP_HTML = "<html><body><p>Sitio en mantenimiento.</p></body></html>"
 
 # Trimmed excerpt of one real event page's PDF list (confirmed live
@@ -159,11 +179,48 @@ async def test_empty_sitrep_index_scrape_is_not_cached(httpx_mock):
     httpx_mock.add_response(url=client._SITREP_INDEX_URL, html=_EMPTY_SITREP_HTML)
     httpx_mock.add_response(url=client._SITREP_INDEX_URL, html=_SITREP_INDEX_HTML)
 
-    first = await client.list_eventos_sitrep()
-    assert first["total_en_pagina"] == 0
+    with pytest.raises(ValueError, match="no trae ningún evento"):
+        await client.list_eventos_sitrep()
 
     second = await client.list_eventos_sitrep()
     assert second["total_en_pagina"] == 2
+
+
+async def test_every_dossier_layout_is_read_with_its_own_status(httpx_mock):
+    httpx_mock.add_response(url=client._SITREP_INDEX_URL, html=_SITREP_VARIANTS_HTML)
+
+    result = await client.list_eventos_sitrep()
+
+    assert [(e["titulo"], e["estado"], e["fecha_texto"]) for e in result["eventos"]] == [
+        ("Actividad Volcánica Sangay", "EN CURSO", "10 de diciembre de 2019."),
+        ("Hundimiento – Barrio Tamban, Chimbo", "EN OBSERVACIÓN", "Desde marzo/2021."),
+        (
+            "Sismo Magnitud 7.5 MLv – Amazonía / Perú (Internacional)",
+            "CERRADO",
+            "28 de noviembre de 2021.",
+        ),
+        ("Sismo Magnitud 5.2 MLv – La Maná", "CERRADO", "07 de noviembre de 2023."),
+    ]
+    assert result["eventos"][0]["descripcion"] == "Emisión de ceniza."
+    # A block without a description must not take the next one's.
+    assert result["eventos"][1]["descripcion"] == ""
+    assert "aviso" not in result
+
+
+async def test_a_status_without_a_readable_dossier_is_declared(httpx_mock):
+    from mcp.server.mcpserver import MCPServer
+
+    from tools.search_sgr_sitreps import register_search_sgr_sitreps_tool
+
+    html = _SITREP_VARIANTS_HTML + "<p>Evento sin enlace <span>[EN CURSO]</span></p>"
+    httpx_mock.add_response(url=client._SITREP_INDEX_URL, html=html)
+    server = MCPServer("test")
+    register_search_sgr_sitreps_tool(server)
+
+    text = (await server.call_tool("search_sgr_sitreps", {})).content[0].text
+
+    assert "4 resultado(s)" in text
+    assert "1 evento(s) de la página no se pudieron leer" in text
 
 
 # --- SITREP archive (one event's PDF list) ---

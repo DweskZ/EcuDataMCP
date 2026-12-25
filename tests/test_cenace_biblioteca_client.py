@@ -85,9 +85,10 @@ async def test_get_categoria_rejects_unknown_name(httpx_mock):
         await client.get_biblioteca_categoria_archivos("no existe")
 
 
-async def test_maintenance_page_is_not_cached(httpx_mock):
+async def test_maintenance_page_is_an_error_and_is_not_cached(httpx_mock):
     httpx_mock.add_response(url=client._BIBLIOTECA_URL, html="<p>mantenimiento</p>")
     httpx_mock.add_response(url=client._BIBLIOTECA_URL, html=_BIBLIOTECA_HTML)
 
-    assert (await client.list_biblioteca_categorias())["total"] == 0
+    with pytest.raises(ValueError, match="mantenimiento"):
+        await client.list_biblioteca_categorias()
     assert (await client.list_biblioteca_categorias())["total"] == 3

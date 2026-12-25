@@ -2,7 +2,7 @@ import json
 
 from mcp.server.mcpserver import MCPServer
 
-from helpers.geo_data import list_cantones, list_parroquias, list_provincias
+from helpers.geo_data import POBLACION_NOTA, list_cantones, list_parroquias, list_provincias
 from helpers.geo_proxy import hidden_tools
 from helpers.logging import TOOL_DOCS
 
@@ -210,7 +210,7 @@ def _all_fuentes() -> dict:
             },
             {
                 "id": "inec-biinec",
-                "nombre": "BIINEC / INEC (registros exclusivos curados)",
+                "nombre": "BIINEC / INEC (lista curada de registros)",
                 "base": "https://aplicaciones3.ecuadorencifras.gob.ec/BIINEC-war/",
                 "tools": ["search_biinec_extras"],
             },
@@ -678,7 +678,7 @@ def register_catalog_resources(mcp: MCPServer) -> None:
         "ecuador://cantones",
         name="cantones_ecuador",
         title="Cantones del Ecuador",
-        description="Cantones con código INEC, provincia, región y población estimada.",
+        description=f"Cantones con código INEC, provincia, región y población. {POBLACION_NOTA}",
         mime_type="application/json",
     )
     def cantones() -> str:

@@ -1,3 +1,4 @@
+import asyncio
 import gzip
 import ipaddress
 import socket
@@ -7,6 +8,7 @@ import httpcore
 import httpx
 import pytest
 
+from helpers import download
 from helpers.safe_download import (
     UnsafeUrlError,
     _is_public_ip,
@@ -303,3 +305,18 @@ async def test_iter_body_refuses_stacked_encodings_and_bad_data():
         [c async for c in iter_body(_response("gzip, gzip", b"x"))]
     with pytest.raises(httpx.DecodingError):
         [c async for c in iter_body(_response("gzip", b"no es gzip"))]
+
+
+async def test_a_dripping_download_has_a_total_deadline(monkeypatch, httpx_mock):
+    monkeypatch.setattr(socket, "getaddrinfo", _fake_getaddrinfo("93.184.216.34"))
+    monkeypatch.setattr(download, "_DEADLINE_BASE_SECONDS", 0.05)
+
+    class Drip(httpx.AsyncByteStream):
+        async def __aiter__(self):
+            while True:
+                yield b"x"
+                await asyncio.sleep(0.01)
+
+    httpx_mock.add_response(stream=Drip())
+    with pytest.raises(httpx.ReadTimeout):
+        await download.download_bytes("https://example.com/lento", max_bytes=1000)

@@ -8,7 +8,8 @@
   `tipo=doc`) — one PDF per year (the "Acuerdo de aprobación") setting out
   that year's planned control actions.
 
-Both pages list each document as a row with a "Descargar" button whose
+Both pages list each document as a row (the plan page wraps the title in a
+link and uses `col-md-*` classes) with a "Descargar" button whose
 onclick builds the download URL. No JS execution is needed — the id/tipo
 pair is present as plain text in the page's HTML (inside the button's
 onclick attribute), so it's scraped the same way as
@@ -55,14 +56,16 @@ _CSV_TIPO = "pesdoc"
 
 # The page is only refreshed when a new quarter is published (roughly every
 # 3 months), same rationale as helpers/sources/inec_client.py's topic-menu cache.
-_informes_cache = TtlCache(ttl_seconds=21600.0, max_entries=1)
+# One entry per page, so one page failing does not discard the other.
+_informes_cache = TtlCache(ttl_seconds=21600.0, max_entries=2)
 _fetch_lock = asyncio.Lock()
 
 _TAG_RE = re.compile(r"<[^>]+>")
 _ROW_RE = re.compile(
-    r'<div class="col-sm-11">(?P<label>[^<]*)</div>\s*'
-    r'<div class="col-sm-1">\s*<input\s+[^>]*onclick="javascript:\s*down\('
-    r"'(?P<tipo>[^']+)',\s*(?P<id>\d+)\);\""
+    r'<div class="col-(?:sm|md)-11">(?P<label>(?:(?!</div>).)*)</div>\s*'
+    r'<div class="col-(?:sm|md)-1">\s*<input\s+[^>]*onclick="(?:javascript:)?\s*down\('
+    r"'(?P<tipo>[^']+)',\s*(?P<id>\d+)\);\"",
+    re.DOTALL,
 )
 
 
@@ -70,51 +73,71 @@ def _clean(text: str) -> str:
     return unescape(_TAG_RE.sub("", text)).strip()
 
 
-async def _fetch_informes() -> list[dict[str, str]]:
-    cached = _informes_cache.get("informes")
+async def _fetch_seed(seed_url: str) -> list[dict[str, str]]:
+    cached = _informes_cache.get(seed_url)
     if cached is not None:
         return cached
 
     async with _fetch_lock:
-        cached = _informes_cache.get("informes")
+        cached = _informes_cache.get(seed_url)
         if cached is not None:
             return cached
 
-        informes = []
-        for seed_url in _SEED_URLS:
-            logger.info("Descargando página de la Contraloría: %s", seed_url)
-            content, truncated = await download_bytes(seed_url)
-            if truncated:
-                raise ValueError(f"La página de {seed_url} superó el límite de descarga.")
-            html = content.decode("utf-8", errors="replace")
+        logger.info("Descargando página de la Contraloría: %s", seed_url)
+        content, truncated = await download_bytes(seed_url)
+        if truncated:
+            raise ValueError(f"La página de {seed_url} superó el límite de descarga.")
+        html = content.decode("utf-8", errors="replace")
 
-            for m in _ROW_RE.finditer(html):
-                id_, tipo = m.group("id"), m.group("tipo")
-                informes.append(
-                    {
-                        "id": id_,
-                        "tipo": tipo,
-                        "label": _clean(m.group("label")),
-                        "url": f"{_BASE}/WFDescarga.aspx?id={id_}&tipo={tipo}&op=d",
-                    }
-                )
+        informes = []
+        for m in _ROW_RE.finditer(html):
+            id_, tipo = m.group("id"), m.group("tipo")
+            informes.append(
+                {
+                    "id": id_,
+                    "tipo": tipo,
+                    "label": _clean(m.group("label")),
+                    "url": f"{_BASE}/WFDescarga.aspx?id={id_}&tipo={tipo}&op=d",
+                }
+            )
         # An empty result here means the page structure changed or the
         # request was blocked, not that the list is genuinely empty: raise
         # (same as helpers/sources/censo_client.py) instead of returning a
-        # success-shaped empty list, and never pin it for 6 hours.
+        # success-shaped empty list, and never pin it for 6 hours. Checked
+        # per page: the plan page's rows once vanished behind the other's.
         if not informes:
             raise ValueError(
-                "La página de Datos Abiertos de la Contraloría no trae la lista "
-                "de informes (puede haber cambiado de estructura o estar bloqueada)."
+                f"La página {seed_url} de la Contraloría no trae la lista de "
+                "documentos (puede haber cambiado de estructura o estar bloqueada)."
             )
-        _informes_cache.set("informes", informes)
+        _informes_cache.set(seed_url, informes)
         return informes
 
 
+async def _fetch_informes() -> tuple[list[dict[str, str]], list[Exception]]:
+    """Documents of both pages, plus the error of each page that failed."""
+    results = await asyncio.gather(*(_fetch_seed(u) for u in _SEED_URLS), return_exceptions=True)
+    informes: list[dict[str, str]] = []
+    errors: list[Exception] = []
+    for result in results:
+        if isinstance(result, Exception):
+            errors.append(result)
+        elif isinstance(result, BaseException):
+            raise result
+        else:
+            informes.extend(result)
+    return informes, errors
+
+
 async def list_informes() -> list[dict[str, str]]:
-    """List available Contraloría "Datos Abiertos" documents (quarterly
-    audit-report CSVs plus the glossary)."""
-    return await _fetch_informes()
+    """List available Contraloría documents: "Datos Abiertos" (quarterly
+    audit-report CSVs plus the glossary) and "Plan Anual de Control" PDFs.
+
+    Raises when either page fails: a list missing one page looks complete."""
+    informes, errors = await _fetch_informes()
+    if errors:
+        raise errors[0]
+    return informes
 
 
 async def get_informe(informe_id: str, max_rows: int = 50) -> dict[str, Any]:
@@ -125,9 +148,12 @@ async def get_informe(informe_id: str, max_rows: int = 50) -> dict[str, Any]:
         informe_id: An "id" from list_informes().
         max_rows: Max data rows to return.
     """
-    informes = await _fetch_informes()
+    informes, errors = await _fetch_informes()
     match = next((i for i in informes if i["id"] == informe_id), None)
     if match is None:
+        if errors:
+            # The id may be on the page that failed: do not call it unknown.
+            raise errors[0]
         valid = ", ".join(i["id"] for i in informes) or "(ninguno disponible)"
         raise ValueError(f"informe_id '{informe_id}' no encontrado. Válidos: {valid}")
 

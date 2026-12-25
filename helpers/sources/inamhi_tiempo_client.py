@@ -47,6 +47,8 @@ _forecast_cache = TtlCache(ttl_seconds=3600.0, max_entries=1)
 _warnings_cache = TtlCache(ttl_seconds=1800.0, max_entries=1)
 
 _DEFAULT_MAX_AGE = 20
+# A warning PDF with text has hundreds of characters; fewer means a scanned image.
+_MIN_WARNING_CHARS = 50
 
 _NOTA = (
     "API sin documentar del sitio del INAMHI: las estaciones son automáticas y su dato "
@@ -159,15 +161,51 @@ def nearest_forecast(payload: Any, lat: float, lon: float) -> dict[str, Any] | N
     }
 
 
+def _warning_unread(source: dict[str, Any]) -> bool:
+    """Whether INAMHI's server failed to read this warning PDF.
+
+    Its PDFs are often images: on 2026-12-24 it extracted 3 and 1 characters
+    from them and answered an empty alert list.
+    """
+    chars = _number(source.get("text_chars"))
+    return (
+        source.get("downloaded") is False
+        or (chars is not None and chars < _MIN_WARNING_CHARS)
+        or str(source.get("result") or "").strip().lower().startswith("no se encontr")
+    )
+
+
 def parse_warnings(payload: Any) -> dict[str, Any]:
+    """Active warnings; `aviso` is set when a PDF could not be read, since an
+    empty list then says nothing about whether a warning is in force."""
     data = payload if isinstance(payload, dict) else {}
     alerts = [a for a in data.get("alerts") or [] if isinstance(a, dict)]
+    sources = [s for s in data.get("sources") or [] if isinstance(s, dict)]
     lectura = [
-        {"fuente": s.get("source"), "resultado": s.get("result")}
-        for s in data.get("sources") or []
-        if isinstance(s, dict)
+        {
+            "fuente": s.get("source"),
+            "resultado": s.get("result"),
+            "url": next(
+                (
+                    a["url"]
+                    for a in s.get("attempts") or []
+                    if isinstance(a, dict) and isinstance(a.get("url"), str)
+                ),
+                None,
+            ),
+            "leida": not _warning_unread(s),
+        }
+        for s in sources
     ]
-    return {"activas": alerts, "revisado": data.get("checked_at"), "lectura": lectura}
+    result = {"activas": alerts, "revisado": data.get("checked_at"), "lectura": lectura}
+    no_leidas = [x for x in lectura if not x["leida"]]
+    if no_leidas or not lectura:
+        enlaces = ", ".join(x["url"] for x in no_leidas if x["url"]) or _PORTAL
+        result["aviso"] = (
+            "No se pudieron leer todas las advertencias del INAMHI: puede haber alguna vigente "
+            f"que no aparece aquí. Revisa: {enlaces}"
+        )
+    return result
 
 
 async def _realtime(lat: float, lon: float) -> dict[str, Any]:

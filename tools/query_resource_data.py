@@ -7,7 +7,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import CallToolResult
 
 from helpers.csv_reader import format_table
-from helpers.format_out import render_structured
+from helpers.format_out import cap_table, render_structured
 from helpers.logging import log_tool
 from helpers.result_types import ResultadoTabla
 from helpers.sources import ckan_client
@@ -49,7 +49,8 @@ def register_query_resource_data_tool(mcp: MCPServer) -> None:
             filters_json: Optional JSON object of exact field filters,
                           e.g. '{"provincia":"Pichincha"}'
             rows: Number of records to return (default 20, max 100)
-            offset: Pagination offset (default 0)
+            offset: Pagination offset (default 0). A page too big to send whole is
+                    cut and says the offset to go on from.
             sort: Optional sort expression, e.g. "anio desc"
             source: "nacional" (default), "cuenca" (Cuenca municipal portal),
                     "latacunga" (Latacunga municipal portal), or "iadb" (IADB's
@@ -113,6 +114,10 @@ def register_query_resource_data_tool(mcp: MCPServer) -> None:
             "headers": headers,
             "records": [{h: rec.get(h) for h in headers} for rec in records],
         }
+
+        capped = cap_table(payload, "records", offset=offset)
+        if capped is not payload:
+            payload = {**capped, "rows": len(capped["records"])}
 
         if not records:
             # Legitimate empty result (query matched zero rows), not a failure.

@@ -1,5 +1,8 @@
+from io import BytesIO
+
 import pytest
 from fpdf import FPDF
+from pypdf import PdfReader
 
 from helpers.sources import centrosur_cortes_client, centrosur_cortes_pdf
 from helpers.sources.centrosur_cortes_pdf import _split_place, parse_pdf
@@ -96,11 +99,11 @@ def test_parse_table_2023():
     assert filas[0]["canton_inferido"] is False
     assert filas[0]["sectores"].endswith("UDA, ESCUELA FE Y ALEGRIA.")
 
-    # The merged "GUALACEO" cell covers both rows below it; the province
-    # comes from the canton, and the canton is flagged as inferred where
-    # the cell isn't level with the row.
-    assert {f["canton"] for f in filas[1:]} == {"Gualaceo"}
-    assert {f["provincia"] for f in filas[1:]} == {"Azuay"}
+    # The merged "GUALACEO" cell isn't level with either row: the canton is
+    # only a candidate, named in the note and never given as the row's own.
+    assert {(f["canton"], f["provincia"]) for f in filas[1:]} == {(None, None)}
+    assert all(f["canton_inferido"] and "Gualaceo" in f["nota"] for f in filas[1:])
+    assert "2 fila(s)" in result["nota"]
 
 
 def test_parse_infographic_2024_time_sections():
@@ -177,3 +180,63 @@ def test_pdf_over_page_cap_is_rejected(monkeypatch):
 def test_unreadable_pdf_is_a_value_error():
     with pytest.raises(ValueError, match="no se pudo leer"):
         parse_pdf(b"%PDF-1.4 garbage")
+
+
+def _pdf_with_joined_row() -> bytes:
+    # The April 2024 file draws some rows as consecutive strings of one text
+    # object; pypdf returns them as a single chunk at the row's left edge.
+    pdf = FPDF(unit="pt", format=(1080, 8096))
+    pdf.set_auto_page_break(False)
+    pdf.add_page()
+    for x, y, size, text in _INFOGRAPHIC_2024:
+        pdf.set_font("Helvetica", size=size)
+        pdf.text(x, 8096 - y, text)
+    pdf.set_font("Helvetica", size=11.4)
+    pdf._out(
+        "BT /F1 11.4 Tf 57 7590 Td (CUENCA MAYANCELA ) Tj "
+        "302 0 Td (VIA A PATAMARCA, LA COMPANIA, MAYANCELA, CIUDADELA EL ROSAL, TRIGALES) Tj ET"
+    )
+    return bytes(pdf.output())
+
+
+def test_row_joined_into_one_chunk_is_split_not_dropped():
+    raw = _pdf_with_joined_row()
+    page = PdfReader(BytesIO(raw)).pages[0]
+    assert any("MAYANCELA VIA A PATAMARCA" in c[3] for c in centrosur_cortes_pdf._chunks(page)), (
+        "the fixture no longer reproduces the joined chunk"
+    )
+
+    fila = parse_pdf(raw)["filas"][-1]
+
+    assert (fila["canton"], fila["zona"]) == ("Cuenca", "MAYANCELA")
+    assert (
+        fila["sectores"] == "VIA A PATAMARCA, LA COMPANIA, MAYANCELA, CIUDADELA EL ROSAL, TRIGALES"
+    )
+    assert fila["horario"] == ["02:00-06:00"]
+
+
+def test_joined_row_without_word_positions_is_returned_with_a_note(monkeypatch):
+    monkeypatch.setattr(centrosur_cortes_pdf, "_with_words", lambda chunks, _chars: chunks)
+
+    result = parse_pdf(_pdf_with_joined_row())
+
+    fila = result["filas"][-1]
+    assert fila["canton"] is None
+    assert "MAYANCELA VIA A PATAMARCA" in fila["sectores"]
+    assert "no se pudieron separar" in fila["nota"]
+    assert result["nota"]
+
+
+def test_label_mixing_two_provinces_gets_no_canton():
+    # Desconexion-de-15-a-18-horas.pdf sets La Troncal and Sucúa rows so close
+    # together that they come out as one.
+    table = [
+        *_TABLE_2023[:7],
+        (101, 700, 6.6, "LA TRONCAL BELLA UNION / VIA SUCUA MORONA SANTIAGO"),
+        (479, 700, 6.6, "PASO LATERAL, LA TRONCAL, HUAMBI, PATUCA, CHININBIMI"),
+    ]
+
+    fila = parse_pdf(_pdf([table]))["filas"][-1]
+
+    assert fila["canton"] is None
+    assert "La Troncal" in fila["nota"] and "Morona Santiago" in fila["nota"]

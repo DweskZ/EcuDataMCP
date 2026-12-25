@@ -202,9 +202,10 @@ def _download_to(client: httpx.Client, name: str, dest: Path, deadline: float) -
     total = 0
     attempt = 0
     reconnects = 0
+    validator: dict[str, str] = {}
     while True:
         try:
-            total = _stream_once(client, name, url, dest, deadline, total)
+            total = _stream_once(client, name, url, dest, deadline, total, validator)
             break
         except (httpx.ConnectError, httpx.ConnectTimeout) as exc:
             if attempt == 0:
@@ -259,18 +260,35 @@ _RECONNECT_PAUSES_SECONDS = (5, 15, 30)
 
 
 def _stream_once(
-    client: httpx.Client, name: str, url: str, dest: Path, deadline: float, offset: int
+    client: httpx.Client,
+    name: str,
+    url: str,
+    dest: Path,
+    deadline: float,
+    offset: int,
+    validator: dict[str, str],
 ) -> int:
     """Stream ``url`` into ``dest`` from byte ``offset``; return bytes written.
 
     A server that ignores the Range header answers 200 with the whole file,
-    so the file is then rewritten from the start instead of appended to.
+    so the file is then rewritten from the start instead of appended to. The
+    same happens when the file changed since the first bytes were written:
+    ``validator`` keeps its ETag (or Last-Modified) between attempts and goes
+    out as If-Range. Supercías regenerates the export daily, and a resume
+    across that would splice two versions into one file.
     """
-    headers = {"Range": f"bytes={offset}-"} if offset else {}
+    headers = {"Range": f"bytes={offset}-", **validator} if offset else {}
     with client.stream("GET", url, headers=headers) as resp:
         resp.raise_for_status()
         if offset and resp.status_code != 206:
             offset = 0
+        if not offset:
+            validator.clear()
+            etag = resp.headers.get("etag", "")
+            # If-Range takes only strong ETags.
+            version = etag if etag.startswith('"') else resp.headers.get("last-modified")
+            if version:
+                validator["If-Range"] = version
         total = offset
         with open(dest, "ab" if offset else "wb") as f:
             for chunk in resp.iter_bytes(chunk_size=1024 * 1024):

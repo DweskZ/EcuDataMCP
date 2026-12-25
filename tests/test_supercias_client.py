@@ -7,10 +7,14 @@ import time
 import httpx
 import openpyxl
 import pytest
+from mcp.server.mcpserver import MCPServer
+from mcp.server.mcpserver.exceptions import ToolError
 
 from helpers.cache import TtlCache
 from helpers.geo_proxy import proxy_for
 from helpers.sources import supercias_client
+from tools.get_compania_info import register_get_compania_info_tool
+from tools.search_companias import register_search_companias_tool
 
 _HEADER = (
     "No. FILA",
@@ -218,9 +222,17 @@ def _reset_cache(tmp_path, monkeypatch):
     supercias_client._companias_cache = TtlCache(ttl_seconds=60)
     supercias_client._ruc_index_state = None
     supercias_client._download_task = None
+    supercias_client._directory_saved_at = None
     supercias_client._auditores_cache = TtlCache(ttl_seconds=60)
     supercias_client._identificacion_index_state = None
     yield
+
+
+def _tool(name):
+    mcp = MCPServer("test")
+    register_get_compania_info_tool(mcp)
+    register_search_companias_tool(mcp)
+    return mcp._tool_manager.get_tool(name).fn
 
 
 def test_col_index():
@@ -329,17 +341,23 @@ def test_parse_xlsx_raises_when_data_row_exceeds_header_width():
         supercias_client._parse_xlsx(buf.getvalue())
 
 
-async def test_duplicate_ruc_keeps_last_row_and_logs_warning(httpx_mock, caplog):
+async def test_ruc_shared_by_several_companies_is_an_error_listing_them(httpx_mock):
     httpx_mock.add_response(
         url=supercias_client._EXCEL_URL, content=_build_xlsx_with_duplicate_ruc()
     )
 
-    with caplog.at_level("WARNING"):
-        found = await supercias_client.get_compania_by_ruc("1790013731001")
+    with pytest.raises(ToolError) as exc_info:
+        await _tool("get_compania_info")(ruc="1790013731001")
 
-    assert found is not None
-    assert found["nombre"] == "ACEITES TROPICALES (EXPEDIENTE DUPLICADO)"
-    assert any("duplicado" in rec.message for rec in caplog.records)
+    message = str(exc_info.value)
+    assert message.startswith("El RUC '1790013731001' corresponde a varias compañías")
+    assert "expediente 1 (ACEITES TROPICALES SOCIEDAD ANONIMA ATSA, ACTIVA)" in message
+    assert "expediente 3 (ACEITES TROPICALES (EXPEDIENTE DUPLICADO), ACTIVA)" in message
+
+    # The way out the message names shows both records.
+    both = await _tool("search_companias")(query="1790013731001")
+    assert "Expediente: 1\n" in both.content[0].text
+    assert "Expediente: 3\n" in both.content[0].text
 
 
 async def test_ruc_index_is_cached_across_lookups(httpx_mock):
@@ -565,3 +583,57 @@ async def test_auditores_and_companias_caches_are_independent(httpx_mock):
 
     assert companias["total"] == 1
     assert auditores["total"] == 1
+
+
+async def test_situacion_activa_does_not_match_inactiva(httpx_mock):
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.append(_HEADER)
+    estados = ("ACTIVA", "INACTIVA", "DISOLUCIÓN Y LIQUIDACIÓN OFICIO INSCRITA EN RM")
+    for i, estado in enumerate(estados, 1):
+        ws.append((i, str(i), f"179000000{i}001", f"EMPRESA {i}", estado, *_ROW_1[5:]))
+    buf = io.BytesIO()
+    wb.save(buf)
+    httpx_mock.add_response(url=supercias_client._EXCEL_URL, content=buf.getvalue())
+
+    async def matched(situacion):
+        result = await supercias_client.search_companias(situacion_legal=situacion)
+        return [c["situacion_legal"] for c in result["companias"]]
+
+    assert await matched("ACTIVA") == ["ACTIVA"]
+    assert await matched("inactiva") == ["INACTIVA"]
+    assert await matched("liquidacion") == [estados[2]]
+    assert await matched("DISOLUCIÓN") == [estados[2]]
+
+
+async def test_old_saved_copy_is_declared_with_its_date(monkeypatch):
+    path = supercias_client._directory_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(_build_xlsx())
+    old = time.time() - 30 * 86400
+    os.utime(path, (old, old))
+
+    async def failing_download(url: str) -> bytes:
+        raise RuntimeError("No se pudo conectar")
+
+    monkeypatch.setattr(supercias_client, "_download_full", failing_download)
+
+    result = await _tool("search_companias")(query="aceria")
+    await asyncio.wait({supercias_client._download_task})
+    ficha = await _tool("get_compania_info")(ruc="1790004724001")
+
+    fecha = time.strftime("%Y-%m-%d", time.gmtime(old))
+    for r in (result, ficha):
+        assert r.structured_content["directorio_descargado_en"].startswith(fecha)
+        assert f"Aviso: Copia guardada del directorio, descargada el {fecha}" in r.content[0].text
+        assert "hace 30 días" in r.content[0].text
+    assert "falló: No se pudo conectar" in ficha.content[0].text
+
+
+async def test_fresh_directory_has_a_date_and_no_warning(httpx_mock):
+    httpx_mock.add_response(url=supercias_client._EXCEL_URL, content=_build_xlsx())
+
+    result = await _tool("search_companias")(query="aceria")
+
+    assert "Directorio descargado: 20" in result.content[0].text
+    assert "aviso" not in result.structured_content

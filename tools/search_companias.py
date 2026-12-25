@@ -38,12 +38,15 @@ def register_search_companias_tool(mcp: MCPServer) -> None:
         address. Source is a daily-refreshed government export (~37 MB, 226k
         rows) saved server-side and refreshed every 12h. Downloading it takes
         1-2 minutes, so a call with no saved copy yet returns an error asking
-        to retry while the download continues in the background.
+        to retry while the download continues in the background. If Supercías
+        can't be reached, the last saved copy is served: `aviso` says so and
+        `directorio_descargado_en` always gives its date.
 
         Args:
             query: Free text matched against company name or RUC (accent-insensitive)
             provincia: Optional province filter, e.g. "PICHINCHA" (substring match)
             situacion_legal: Optional legal status filter, e.g. "ACTIVA", "DISOLUCIÓN"
+                (matched from the start of a word, so "ACTIVA" excludes "INACTIVA")
             limit: Max results (default 20, max 100)
             offset: Pagination offset over the matched set
             format: text | json
@@ -67,14 +70,16 @@ def register_search_companias_tool(mcp: MCPServer) -> None:
                     f"Directorio de Compañías — {data['total']} resultado(s) "
                     f"(mostrando {len(companias)}, offset={data['offset']})"
                 ),
-                "",
             ]
+            if data.get("aviso"):
+                parts.append(f"Aviso: {data['aviso']}")
+            parts.append("")
             if not companias:
                 parts.append("Sin resultados.")
                 return "\n".join(parts)
             for i, c in enumerate(companias, 1):
                 parts.append(f"{i}. {c.get('nombre')}")
-                parts.append(f"   RUC: {c.get('ruc')}")
+                parts.append(f"   RUC: {c.get('ruc')}  ·  Expediente: {c.get('expediente')}")
                 parts.append(f"   Situación legal: {c.get('situacion_legal')}")
                 tipo_provincia = [
                     f"Tipo: {c['tipo']}" if c.get("tipo") else "",
@@ -89,6 +94,8 @@ def register_search_companias_tool(mcp: MCPServer) -> None:
                     parts.append(f"   Capital suscrito: {c['capital_suscrito']}")
                 parts.append("")
             parts.append(f"Fuente: {data.get('url_fuente')}")
+            if data.get("directorio_descargado_en"):
+                parts.append(f"Directorio descargado: {data['directorio_descargado_en']}")
             return "\n".join(parts)
 
         return render_structured(result, format, text_builder=to_text)

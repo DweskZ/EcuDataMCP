@@ -110,7 +110,7 @@
 <p class="kick">What you can ask</p>
 <h2>In plain language, <i>without searching portal by portal.</i></h2>
 <p class="lead">Eight real questions, with the answer EcuDataMCP returned, the tools it used and the official source.</p>
-<div class="qs" id="qs">{% for a in home.answers %}<article class="qa-card" id="qa-{{ a.id }}"><p class="qtext">“{{ a.question }}”</p><p class="qans">{{ a.answer }}</p><footer class="qa-meta"><span class="mono">{% for t in a.tools %}{{ t }}(){% if not loop.last %} · {% endif %}{% endfor %}</span><a href="{{ a.url }}" target="_blank" rel="noopener">{{ a.source }} ↗</a></footer></article>
+<div class="qs" id="qs">{% for a in home.answers %}<article class="qa-card" id="qa-{{ a.id }}"><p class="qtext">“{{ a.question }}”</p><p class="qans">{{ a.answer }}</p><footer class="qa-meta"><span class="mono">{% for t in a.tools %}{{ t }}(){% if not loop.last %} · {% endif %}{% endfor %}{% if a.extracted_label is defined %} · Extracted on {{ a.extracted_label }}{% endif %}</span><a href="{{ a.url }}" target="_blank" rel="noopener">{{ a.source }} ↗</a></footer></article>
 {% endfor %}</div>
 <p class="qsnote">Answers extracted on {{ home.extracted_label }} with EcuDataMCP v{{ home.server_version }}. Each answer came from a real query to the official source listed; values may have changed since then.</p>
 </div></section>

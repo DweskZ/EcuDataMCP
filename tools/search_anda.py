@@ -69,7 +69,10 @@ def register_search_anda_tool(mcp: MCPServer) -> None:
         page (verificar_acceso), and tipo_acceso says how: directo (files
         in ANDA), enlace_externo (ANDA only links to another site, e.g. the
         2022 Census to censoecuador.gob.ec), registro (ANDA login), solicitud
-        or ninguno. The catalog flag alone is unreliable: it marks the 2022
+        or ninguno. ANDA shows that page only after its one-click usage-terms
+        form (statistical/research use, no re-identification, cite the source),
+        so the check submits the form for each study it verifies; no data is
+        downloaded, and verificar_acceso=false skips it. The catalog flag alone is unreliable: it marks the 2022
         Census "direct" although no file is attached. If a check fails the
         result falls back to the catalog flag with tipo_acceso "desconocido".
         verificar_acceso="auto" (default) checks only the first 10 results of the

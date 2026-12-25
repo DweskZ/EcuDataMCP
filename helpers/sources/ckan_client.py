@@ -1,3 +1,4 @@
+import asyncio
 import json
 import logging
 from typing import Any, Literal
@@ -204,8 +205,12 @@ async def search_datasets(
     source: str = "nacional",
     session: httpx.AsyncClient | None = None,
 ) -> dict[str, Any]:
+    url = _ckan_url("package_search", source)
+    # The expansions are names of Ecuadorian institutions: noise on the BID's
+    # regional portal.
+    expanded = query if source == "iadb" else expand_acronyms(query)
     params: dict[str, Any] = {
-        "q": expand_acronyms(query),
+        "q": expanded,
         "rows": min(rows, 100),
         "start": start,
     }
@@ -213,7 +218,15 @@ async def search_datasets(
         params["fq"] = f"groups:{_solr_quote(category)}"
     if sort:
         params["sort"] = sort
-    return await _fetch_json(_ckan_url("package_search", source), params=params, session=session)
+    if expanded == query:
+        return await _fetch_json(url, params=params, session=session)
+    # The count does not depend on `start`, so every page of one search makes
+    # the same choice.
+    con_siglas, literal = await asyncio.gather(
+        _fetch_json(url, params=params, session=session),
+        _fetch_json(url, params={**params, "q": query}, session=session),
+    )
+    return literal if literal.get("count", 0) > con_siglas.get("count", 0) else con_siglas
 
 
 async def search_datasets_by_filter(

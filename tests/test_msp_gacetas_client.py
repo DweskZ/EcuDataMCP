@@ -125,7 +125,10 @@ async def test_search_gacetas_parses_classifies_and_dedups(httpx_mock):
     vect = [a for a in result["archivos"] if a["serie"] == "vectoriales"]
     old = next(a for a in vect if a["titulo"] == "VECTORES-10_20")
     assert old["url"].startswith("https://www.salud.gob.ec/wp-content/uploads/downloads/2019/")
-    assert (old["anio"], old["mes"], old["semana"]) == ("2019", "03", "10")
+    # Uploaded in 2019 but listed on the 2026 page: neither is a safe year.
+    assert (old["anio"], old["anio_subida"], old["mes_subida"]) == (None, "2019", "03")
+    assert old["anio_nota"] == "su página es de 2026 y se subió en 2019"
+    assert old["semana"] == "10"
     assert next(a for a in vect if "FA" in a["titulo"])["tipo"] == "fiebre_amarilla"
     assert not any("instituciones.msp" in a["url"] for a in result["archivos"])
     inmuno = next(a for a in result["archivos"] if a["serie"] == "inmunoprevenibles")
@@ -190,3 +193,36 @@ async def test_unreachable_site_names_the_host(httpx_mock):
 
     with pytest.raises(ValueError, match=r"salud.gob.ec no respondió \(ConnectTimeout\)"):
         await client.search_gacetas("vih")
+
+
+@pytest.mark.parametrize(
+    ("stem", "slug", "subida", "anio", "nota"),
+    [
+        # Week 53 of 2025, uploaded in January 2026.
+        ("Gaceta-EPV-SE-53", "gacetas-inmunoprevenibles-2025", "2026", "2025", None),
+        # Every file of this page sits under 2017.
+        ("VECTORES-SE-10", "gacetas-vectoriales-2018", "2017", "2018", None),
+        # The template version is not a period.
+        ("Eventos_Zoo_DNVE-SE-28_2026_v2025.3", "gacetas-zoonosis-2026", "2026", "2026", None),
+        ("BOLETIN-IRAG-ANO-2022_2026_SE_10", "gacetas-irag-2026", "2026", "2026", None),
+        ("Eventos-SE-34_2022", "brotes", "2022", "2022", None),
+        ("5.-Gaceta-brotes_SE-34", "brotes", "2022", None, "ni el archivo ni su página"),
+        ("TOXI-SE-37_2017", "gacetas-toxicos-2019", "2019", None, "dice 2017 y su página 2019"),
+        ("SE-12", "sive-alerta-2018", "2013", None, "de 2018 y se subió en 2013"),
+    ],
+)
+def test_anio_is_the_epidemiological_year_or_unknown(stem, slug, subida, anio, nota):
+    result = client._anio(stem, f"https://www.salud.gob.ec/{slug}/", subida)
+
+    assert result[0] == anio
+    assert (nota in result[1]) if nota else result[1] is None
+
+
+async def test_unknown_year_is_still_found_by_upload_year(httpx_mock):
+    httpx_mock.add_response(url=_WP_URL, json=_POSTS[2:3], headers={"X-WP-TotalPages": "1"})
+    httpx_mock.add_response(url="https://www.salud.gob.ec/brotes/", text=_BROTES)
+
+    result = await client.search_gacetas("brotes 2022")
+
+    assert [a["anio"] for a in result["archivos"]] == [None]
+    assert "1 archivo(s) el año epidemiológico no es seguro" in result["nota"]

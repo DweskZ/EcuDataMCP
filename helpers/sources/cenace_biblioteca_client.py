@@ -89,10 +89,14 @@ async def _fetch_biblioteca_html() -> str:
             raise ValueError(f"La página de {_BIBLIOTECA_URL} superó el límite de descarga.")
         html = content.decode("utf-8", errors="replace")
 
-        # A page without the library root is a maintenance or error page:
-        # don't pin it for the TTL.
-        if download_monitor.ROOT_UL_RE.search(html):
-            _page_cache.set("html", html)
+        # A page without the library root is a maintenance or error page: an
+        # error, not an empty library.
+        if not download_monitor.ROOT_UL_RE.search(html):
+            raise ValueError(
+                "La página de la Biblioteca de CENACE no trae la lista de documentos "
+                "(¿mantenimiento o cambio de diseño?); reintenta más tarde."
+            )
+        _page_cache.set("html", html)
         return html
 
 

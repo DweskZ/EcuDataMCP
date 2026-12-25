@@ -12,8 +12,8 @@ _PAGE_HTML = """
 
 _PLAN_ANUAL_PAGE_HTML = """
 <html><body>
-<div class="row"><div class="col-sm-11">Acuerdo aprobación Plan anual de control 2025</div><div class="col-sm-1"><input type="button" class="icono_descargar_documento" title="Descargar documento seleccionado" onclick="javascript: down('doc', 2812);" /></div></div>
-<div class="row"><div class="col-sm-11">Acuerdo aprobación Plan anual de control 2024</div><div class="col-sm-1"><input type="button" class="icono_descargar_documento" title="Descargar documento seleccionado" onclick="javascript: down('doc', 2775);" /></div></div>
+<ul><li><div class="row"><div class="col-md-11"><a target="_blank" title="Visualizar documento" href="https://www.contraloria.gob.ec/WFDescarga.aspx?id=2812&tipo=doc">Acuerdo aprobación Plan anual de control 2025</a></div><div class="col-md-1"><input type="button" class="icono_documento_pdf" title="Descargar documento" onclick="down('doc', 2812);" /></div></div></li></ul>
+<ul><li><div class="row"><div class="col-md-11"><a target="_blank" title="Visualizar documento" href="https://www.contraloria.gob.ec/WFDescarga.aspx?id=2775&tipo=doc">Acuerdo aprobación Plan anual de control 2024</a></div><div class="col-md-1"><input type="button" class="icono_documento_pdf" title="Descargar documento" onclick="down('doc', 2775);" /></div></div></li></ul>
 </body></html>
 """
 
@@ -106,3 +106,23 @@ async def test_empty_scrape_result_is_not_cached(httpx_mock):
 
     second = await contraloria_client.list_informes()
     assert len(second) == 5
+
+
+@pytest.mark.asyncio
+async def test_one_empty_page_is_an_error_but_does_not_block_the_other(httpx_mock):
+    httpx_mock.add_response(url=contraloria_client._SEED_URL, html=_PAGE_HTML)
+    httpx_mock.add_response(
+        url=contraloria_client._PLAN_ANUAL_SEED_URL, html=_EMPTY_PAGE_HTML, is_reusable=True
+    )
+    httpx_mock.add_response(
+        url="https://www.contraloria.gob.ec/WFDescarga.aspx?id=67&tipo=pesdoc&op=d",
+        content=_CSV_BYTES,
+        headers={"content-type": "text/csv"},
+    )
+
+    with pytest.raises(ValueError, match="PlanAnualControl"):
+        await contraloria_client.list_informes()
+    # An id on the page that loaded still works; an unseen id is not "unknown".
+    assert (await contraloria_client.get_informe("67"))["rows"]
+    with pytest.raises(ValueError, match="PlanAnualControl"):
+        await contraloria_client.get_informe("2812")

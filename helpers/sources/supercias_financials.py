@@ -233,6 +233,21 @@ RATIO_COLUMNS = (
     "roa",
     "fortaleza_patrimonial",
 )
+# Amounts from the financial statement. A row without one
+# (id_estado_financiero is NULL, thousands a year in 2008-2018) carries 0 in
+# all of them, which is not a figure: they are read as NULL.
+_STATEMENT_COLUMNS = frozenset(_RANKING_COLUMNS) - {
+    "anio",
+    "expediente",
+    "posicion_general",
+    "cia_imvalores",
+    "id_estado_financiero",
+    "n_empleados",
+    "cod_segmento",
+    "ciiu_n1",
+    "ciiu_n6",
+    *RATIO_COLUMNS,
+}
 # Not on one scale even at the sector median (checked 2021-2025):
 # margen_operacional is a fraction in 2021 (median 0.07) but spans about
 # -25 to 90 from 2022, and the two "days" ratios have medians of ~1,000
@@ -782,7 +797,6 @@ def with_financials_metadata(payload: dict[str, Any]) -> dict[str, Any]:
         freshness="daily_bulk",
         schema_name="supercias.ranking",
         schema_fields=["anio", "expediente", "posicion_general", "ingresos_ventas"],
-        published_at=status["construida_en"],
     )
     result["metadatos"]["base_local"] = status
     return result
@@ -835,12 +849,16 @@ def _connect(path: Path | None = None) -> sqlite3.Connection:
     return conn
 
 
+# Today's have up to 6 digits; a cédula has 10 and a RUC 13.
+_MAX_EXPEDIENTE_DIGITS = 9
+
+
 def _resolve_expediente(value: str) -> int | None:
-    """expediente is a small integer; a 13-digit numeric string is a RUC instead."""
+    """expediente is a small integer; a longer numeric string is a RUC or cédula."""
     value = (value or "").strip()
     if not value:
         return None
-    if value.isdigit() and len(value) != 13:
+    if value.isdecimal() and len(value) <= _MAX_EXPEDIENTE_DIGITS:
         return int(value)
     return None
 
@@ -849,12 +867,28 @@ def _row_to_dict(row: sqlite3.Row) -> dict[str, Any]:
     return dict(row)
 
 
+def _ranking_row_to_dict(row: sqlite3.Row) -> dict[str, Any]:
+    data = dict(row)
+    if data.get("id_estado_financiero") is None:
+        for col in _STATEMENT_COLUMNS & data.keys():
+            if data[col] == 0:
+                data[col] = None
+    return data
+
+
 def _lookup_compania(conn: sqlite3.Connection, expediente: int) -> dict[str, Any] | None:
     row = conn.execute(
         "SELECT expediente, ruc, nombre FROM companias WHERE expediente = ?",
         (expediente,),
     ).fetchone()
     return _row_to_dict(row) if row else None
+
+
+def _in_ranking(conn: sqlite3.Connection, expediente: int) -> bool:
+    row = conn.execute(
+        "SELECT 1 FROM ranking WHERE expediente = ? LIMIT 1", (expediente,)
+    ).fetchone()
+    return row is not None
 
 
 def _companias_by_ruc(conn: sqlite3.Connection, ruc: str) -> list[dict[str, Any]]:
@@ -901,6 +935,9 @@ def _query_get_financials(
         if expediente is None:
             ruc = (expediente_or_ruc or "").strip()
             matches = _companias_by_ruc(conn, ruc)
+            if not matches and ruc.isdecimal() and len(ruc) == 12:
+                # Spreadsheets drop the leading zero of provinces 01-09.
+                matches = _companias_by_ruc(conn, "0" + ruc)
             if not matches:
                 return {
                     "error": "not_found",
@@ -921,13 +958,19 @@ def _query_get_financials(
         # if it's absent from `companias` (from bi_compania.csv) -- the two
         # source files aren't guaranteed to be in perfect lockstep.
         compania = _lookup_compania(conn, expediente)
+        if compania is None and not _in_ranking(conn, expediente):
+            return {
+                "error": "not_found",
+                "expediente_or_ruc": expediente_or_ruc,
+                "years": [],
+            }
 
         cur = conn.execute(
             "SELECT * FROM ranking WHERE expediente = ? AND anio BETWEEN ? AND ? "
             "ORDER BY anio DESC",
             (expediente, in_range[0], in_range[-1]),
         )
-        years = [_row_to_dict(r) for r in cur.fetchall()]
+        years = [_ranking_row_to_dict(r) for r in cur.fetchall()]
         # Quartiles of the company's own sector that year, so a ratio can be
         # read against peers rather than against Supercías' skewed means.
         if _has_quartiles(conn):
@@ -960,6 +1003,7 @@ def _query_search_ranking(
     if order_by not in _ORDERABLE_COLUMNS:
         disponibles = ", ".join(sorted(_ORDERABLE_COLUMNS))
         raise ValueError(f"order_by inválido '{order_by}'. Disponibles: {disponibles}")
+    ciiu_n1 = ciiu_n1.strip().upper()
 
     conn = _connect()
     try:
@@ -994,29 +1038,49 @@ def _query_search_ranking(
             params.append(anio)
         if ciiu_n1:
             clauses.append("r.ciiu_n1 = ?")
-            params.append(ciiu_n1.strip().upper())
+            params.append(ciiu_n1)
         where = f"WHERE {' AND '.join(clauses)}" if clauses else ""
 
         total = conn.execute(f"SELECT COUNT(*) FROM ranking r {where}", params).fetchone()[0]
+        if total == 0 and ciiu_n1:
+            letras = ", ".join(
+                row[0]
+                for row in conn.execute(
+                    "SELECT DISTINCT ciiu_n1 FROM ranking WHERE anio = ? "
+                    "AND ciiu_n1 IS NOT NULL ORDER BY ciiu_n1",
+                    (anio,),
+                )
+            )
+            raise ValueError(
+                f"ciiu_n1='{ciiu_n1}' no existe en {anio}: el filtro es la letra de la "
+                f"sección CIIU, no un código más detallado. Disponibles: {letras}."
+            )
 
         direction = "DESC" if descending else "ASC"
         # LEFT JOIN, not INNER: a ranking row missing from companias should
         # still come back (with ruc/nombre as None) rather than silently
         # vanish from results. NULLs sort last either way: SQLite puts them
         # first in ASC, and 2008-2018 have thousands of unranked rows (no
-        # financial statement that year) with a NULL posicion_general.
+        # financial statement that year) with a NULL posicion_general. Their
+        # 0 amounts are not figures either, so they sort last too.
+        sort_key = f"r.{order_by}"
+        if order_by in _STATEMENT_COLUMNS:
+            sort_key = (
+                f"CASE WHEN r.id_estado_financiero IS NULL AND r.{order_by} = 0 "
+                f"THEN NULL ELSE r.{order_by} END"
+            )
         cur = conn.execute(
             f"""
             SELECT r.*, c.ruc AS ruc, c.nombre AS nombre
             FROM ranking r
             LEFT JOIN companias c ON c.expediente = r.expediente
             {where}
-            ORDER BY r.{order_by} IS NULL, r.{order_by} {direction}
+            ORDER BY {sort_key} IS NULL, {sort_key} {direction}
             LIMIT ? OFFSET ?
             """,
             (*params, limit, offset),
         )
-        rows = [_row_to_dict(r) for r in cur.fetchall()]
+        rows = [_ranking_row_to_dict(r) for r in cur.fetchall()]
 
         notas: list[str] = []
         if anio is not None and not _year_has_data(conn, anio, "roe"):
@@ -1029,7 +1093,7 @@ def _query_search_ranking(
             notas.append(UNRELIABLE_RATIOS_NOTE)
         cuartiles = None
         if anio is not None and ciiu_n1 and _has_quartiles(conn):
-            cuartiles = _sector_quartiles(conn, anio, ciiu_n1.strip().upper()) or None
+            cuartiles = _sector_quartiles(conn, anio, ciiu_n1) or None
         return anio, total, rows, notas, cuartiles
     finally:
         conn.close()
@@ -1139,6 +1203,8 @@ async def search_ranking(
         "anio": anio,
         "total": total,
         "offset": offset,
+        "order_by": order_by,
+        "descending": descending,
         "companias": rows,
     }
     if cuartiles:

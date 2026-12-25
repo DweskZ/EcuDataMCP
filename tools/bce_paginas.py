@@ -131,8 +131,8 @@ def register_bce_paginas_tools(mcp: MCPServer) -> None:
         title="Ver archivos de una página de publicaciones del BCE",
         description=(
             "Files of one BCE publication page (pagina_id from search_bce_paginas): "
-            "title, URL and format, most recent first. anio filters the indices "
-            "catalog by year."
+            "title, URL and format; indices most recent first, cuentas_nacionales in "
+            "page order. anio filters the indices catalog by year."
         ),
         annotations=READ_ONLY,
     )
@@ -155,8 +155,9 @@ def register_bce_paginas_tools(mcp: MCPServer) -> None:
             catalogo: indices or cuentas_nacionales.
             pagina_id: The page's `pagina_id` from search_bce_paginas.
             anio: Only for catalogo="indices": restrict to one year (0 = all).
-            max_archivos: Cap on returned files, 1-200 (most recent first); use
-                anio to reach further back.
+            max_archivos: Cap on returned files, 1-200. indices keeps the most
+                recent (use anio to reach further back); cuentas_nacionales
+                keeps the BCE page's own order, which is not by date.
             format: text | json
         """
         with tool_errors(f"Error al leer la página '{pagina_id}' del BCE"):

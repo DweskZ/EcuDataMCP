@@ -16,6 +16,11 @@ BASE = (
 FIELDS = "DPA_PARROQ,DPA_DESPAR,DPA_CANTON,DPA_DESCAN,DPA_PROVIN,DPA_DESPRO"
 
 
+def _title(value: str | None) -> str:
+    # The layer spells Ñ as Ð in some names ("RUMIÐAHUI", "LOGROÐO").
+    return (value or "").replace("Ð", "Ñ").strip().title()
+
+
 def main() -> None:
     rows: list[dict] = []
     offset = 0
@@ -43,11 +48,11 @@ def main() -> None:
                 rows.append(
                     {
                         "codigo": (a.get("DPA_PARROQ") or "").strip(),
-                        "nombre": (a.get("DPA_DESPAR") or "").strip().title(),
+                        "nombre": _title(a.get("DPA_DESPAR")),
                         "canton_codigo": (a.get("DPA_CANTON") or "").strip(),
-                        "canton": (a.get("DPA_DESCAN") or "").strip().title(),
+                        "canton": _title(a.get("DPA_DESCAN")),
                         "provincia_codigo": (a.get("DPA_PROVIN") or "").strip(),
-                        "provincia": (a.get("DPA_DESPRO") or "").strip().title(),
+                        "provincia": _title(a.get("DPA_DESPRO")),
                     }
                 )
             print(f"batch={len(feats)} total={len(rows)}")

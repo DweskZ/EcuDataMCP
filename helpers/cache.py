@@ -96,9 +96,12 @@ class TtlCache:
             logger.warning("Disk cache %s unreadable, ignoring it: %s", path, exc)
             return
         now = time.time()
-        for raw_key, (expires_at, value) in entries.items():
-            if expires_at + self._stale > now:
-                self._store.setdefault(_as_key(json.loads(raw_key)), (expires_at, value))
+        try:
+            for raw_key, (expires_at, value) in entries.items():
+                if expires_at + self._stale > now:
+                    self._store.setdefault(_as_key(json.loads(raw_key)), (expires_at, value))
+        except (AttributeError, TypeError, ValueError) as exc:
+            logger.warning("Disk cache %s has an unexpected shape: %s", path, exc)
 
     def _save(self) -> None:
         path = self._path()
@@ -157,18 +160,17 @@ class TtlCache:
 
     def set(self, key: Hashable, value: Any) -> None:
         self._load()
+        # Refreshing a key takes no extra room, so nothing else has to go.
+        self._store.pop(key, None)
         if len(self._store) >= self._max:
-            # Drop entries past their stale window, then expired ones; if
-            # still full, drop an arbitrary oldest-ish entry.
+            # Drop what is past its stale window; if still full, only the entry
+            # that expires first. The other expired ones are the fallback for
+            # a source that goes down.
             now = time.time()
-            for cutoff in (self._stale, 0.0):
-                gone = [k for k, (exp, _) in self._store.items() if now >= exp + cutoff]
-                for k in gone:
-                    self._store.pop(k, None)
-                if len(self._store) < self._max:
-                    break
-            if len(self._store) >= self._max:
-                self._store.pop(next(iter(self._store)))
+            for k in [k for k, (exp, _) in self._store.items() if now >= exp + self._stale]:
+                del self._store[k]
+            while self._store and len(self._store) >= self._max:
+                del self._store[min(self._store, key=lambda k: self._store[k][0])]
         self._store[key] = (time.time() + self._ttl, value)
         if self._persist:
             self._save()

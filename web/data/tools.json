@@ -1115,7 +1115,7 @@
             "description": "text | json"
           }
         ],
-        "long_description": "Lista el archivo de dosieres de eventos adversos SITREP (\"Informes de Situación\") de la Secretaría de Gestión de Riesgos, 2016-2026. Es una fuente distinta de search_eventos_riesgo, que lee el snapshot en vivo de ArcGIS (solo eventos actuales, sin historia). Lista cerca de 54 dosieres multianuales — terremotos, temporadas de incendios forestales, temporadas de lluvia, deslizamientos, actividad volcánica —, cada uno con un estado y su propia página. Continúa con get_sgr_sitrep_archivos(url) sobre la \"url\" de un evento."
+        "long_description": "Lista el archivo de dosieres de eventos adversos SITREP (\"Informes de Situación\") de la Secretaría de Gestión de Riesgos, 2016-2026. Es una fuente distinta de search_eventos_riesgo, que lee el snapshot en vivo de ArcGIS (solo eventos actuales, sin historia). Lista cerca de 57 dosieres multianuales — terremotos, temporadas de incendios forestales, temporadas de lluvia, deslizamientos, actividad volcánica —, cada uno con un estado y su propia página. Continúa con get_sgr_sitrep_archivos(url) sobre la \"url\" de un evento."
       },
       {
         "name": "get_sgr_sitrep_archivos",

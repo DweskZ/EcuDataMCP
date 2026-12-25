@@ -189,3 +189,69 @@ async def test_unreachable_server_names_the_host(httpx_mock):
         ValueError, match=r"geoportal\.arconel\.gob\.ec:6443 no respondió \(ConnectTimeout\)"
     ):
         await client.get_layer_features("arconel", "produccion_centrales")
+
+
+def _groups(first: int, n: int) -> list[dict]:
+    return [
+        {"attributes": {"AnioProduccion": first + i, "suma_EnergiaNeta": 1.0, "filas": 1}}
+        for i in range(n)
+    ]
+
+
+_STATS = re.compile(rf"^{re.escape(_PRODUCCION)}/query\?.*outStatistics=(?!.*resultOffset)")
+_STATS_PAGE = re.compile(rf"^{re.escape(_PRODUCCION)}/query\?.*outStatistics=.*resultOffset=2000")
+
+
+async def test_groups_cut_by_the_server_are_declared_and_paged(httpx_mock):
+    meta = {
+        **_PRODUCCION_META,
+        "advancedQueryCapabilities": {"supportsPaginationOnAggregatedQueries": True},
+    }
+    httpx_mock.add_response(url=f"{_PRODUCCION}?f=json", json=meta)
+    httpx_mock.add_response(
+        url=_STATS,
+        json={"features": _groups(0, 2000), "exceededTransferLimit": True},
+        is_reusable=True,
+    )
+    httpx_mock.add_response(url=_STATS_PAGE, json={"features": _groups(2000, 3)})
+    args = {"fuente": "arconel", "capa": "produccion_centrales", "count": 500}
+    args |= {"sumar": "EnergiaNeta", "agrupar": "AnioProduccion"}
+
+    last_of_first = await client.get_layer_features(**args, offset=1500)
+    beyond = await client.get_layer_features(**args, offset=2000)
+
+    assert last_of_first["total_grupos"] is None
+    assert last_of_first["hay_mas"] is True
+    assert "2000 grupos por consulta y hay más" in last_of_first["aviso"]
+    assert [g["AnioProduccion"] for g in beyond["grupos"]] == [2000, 2001, 2002]
+    assert beyond["hay_mas"] is False
+
+    server = MCPServer("test")
+    register_geoportal_tools(server)
+    text = (await server.call_tool("get_capa_geo_datos", args)).content[0].text
+    assert "500 de un total desconocido de grupos" in text
+    assert "hay más: el total de grupos no se conoce" in text
+
+
+async def test_groups_past_the_limit_of_a_server_without_paging_raise(httpx_mock):
+    httpx_mock.add_response(url=f"{_PRODUCCION}?f=json", json=_PRODUCCION_META)
+    httpx_mock.add_response(
+        url=_STATS, json={"features": _groups(0, 2000), "exceededTransferLimit": True}
+    )
+
+    with pytest.raises(ValueError, match="más de 2000 grupos"):
+        await client.get_layer_features(
+            "arconel",
+            "produccion_centrales",
+            offset=2000,
+            sumar="EnergiaNeta",
+            agrupar="AnioProduccion",
+        )
+
+
+@pytest.mark.parametrize(
+    "raw,expected",
+    [(-411609600000, "1956-12-16"), (1713225600000, "2024-04-16"), (None, None)],
+)
+def test_dates_before_1970_are_converted(raw, expected):
+    assert client._fix_date(raw) == expected

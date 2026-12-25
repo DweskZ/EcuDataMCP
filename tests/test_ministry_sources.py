@@ -1,3 +1,5 @@
+import pytest
+
 from helpers.sources import (
     arcgis_client,
     arcotel_client,
@@ -99,6 +101,22 @@ def test_mit_home_links_the_daily_road_report():
 
     assert report["fecha"] == "2026-11-06"
     assert report["titulo"] == "Informe Red Vial Estatal 06 NOV 2026"
+
+
+@pytest.mark.parametrize(
+    ("folder", "name", "fecha", "titulo"),
+    [
+        ("2026/08", "RVE_MAR01SEP", "2026-09-01", "Informe Red Vial Estatal 01 SEP 2026"),
+        ("2026/12", "RVE_VIE01ENE", "2027-01-01", "Informe Red Vial Estatal 01 ENE 2027"),
+        ("2026/11", "RVE_VIE06MAR", None, "Informe Red Vial Estatal 06 MAR"),
+    ],
+)
+def test_mit_date_comes_from_the_file_name(folder, name, fecha, titulo):
+    base = "https://www.mit.gob.ec/wp-content/uploads/downloads"
+
+    [report] = mit_client.parse_home(f'<a href="{base}/{folder}/{name}.pdf">')
+
+    assert (report["fecha"], report["titulo"]) == (fecha, titulo)
 
 
 # -- MINEDEC base-de-datos --------------------------------------------------------

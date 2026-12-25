@@ -189,3 +189,9 @@ async def test_ant_org_filter_goes_through_the_public_ckan_wrapper(httpx_mock):
     request = httpx_mock.get_requests()[0]
     assert request.url.params["fq"] == "organization:antec"
     assert request.url.params["rows"] == "50"
+
+
+def test_title_match_ignores_accents():
+    assert ant_client._matches("Siniestros de Tránsito 2025", "transito")
+    assert ant_client._matches("Siniestros de transito 2025", "Tránsito")
+    assert not ant_client._matches("Censo Penitenciario 2022", "transito")

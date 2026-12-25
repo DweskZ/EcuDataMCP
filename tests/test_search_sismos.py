@@ -44,3 +44,17 @@ async def test_json_events_carry_no_url(mcp):
     assert payload["url_fuente"] == igepn_client._EVENTS_CSV_URL
     assert payload["events"][0]["id"] == "igepn2026wjlq"
     assert "url" not in payload["events"][0]
+
+
+async def test_text_declares_the_feed_window_even_without_matches(mcp):
+    found = (await mcp.call_tool("search_sismos", {"dias": 0})).content[0].text
+    none = (await mcp.call_tool("search_sismos", {"magnitud_minima": 9})).content[0].text
+
+    for text in (found, none):
+        assert "El feed cubre del 2026-11-15 al 2026-11-15 (UTC)." in text
+
+
+async def test_text_warns_when_the_period_is_longer_than_the_feed(mcp):
+    text = (await mcp.call_tool("search_sismos", {"dias": 36500})).content[0].text
+
+    assert "no cubre los 36500 días pedidos" in text

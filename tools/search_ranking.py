@@ -24,6 +24,19 @@ _QUARTILE_FIELDS = (
 )
 
 
+# Columns every entry of the text view already prints.
+_SHOWN_COLUMNS = {
+    "anio",
+    "expediente",
+    "posicion_general",
+    "ciiu_n1",
+    "ciiu_n6",
+    "ingresos_ventas",
+    "activos",
+    "roe",
+}
+
+
 def _quartile_lines(data: dict) -> list[str]:
     cuartiles = data.get("cuartiles_sector") or {}
     lines = []
@@ -70,7 +83,8 @@ def register_search_ranking_tool(mcp: MCPServer) -> None:
         ...) start in 2018 and CIIU in 2009, so ordering by a ratio or
         filtering by ciiu_n1 in a year without them returns an error that
         says so. Years 2008-2018 also include unranked companies (no
-        financial statement that year), listed after the ranked ones.
+        financial statement that year), listed after the ranked ones and with
+        null amounts.
         With ciiu_n1, the result also carries `cuartiles_sector`: p25,
         median and p75 of every ratio across that sector's filings that
         year. Ratios Supercías could not calculate are null (sorted last).
@@ -83,7 +97,9 @@ def register_search_ranking_tool(mcp: MCPServer) -> None:
                 available year (which may still be incomplete while filings
                 arrive). A year not in the local build returns an error
                 listing the available years.
-            ciiu_n1: Optional CIIU level-1 filter, e.g. "C", "G", "I".
+            ciiu_n1: Optional CIIU level-1 filter, e.g. "C", "G", "I". A
+                code that isn't one of the year's letters returns an error
+                listing them.
             order_by: Column to sort by (e.g. "posicion_general", "activos",
                 "roe"). Raises an error listing valid columns if unknown.
             descending: Set true for "top N" style queries (e.g. highest
@@ -122,6 +138,10 @@ def register_search_ranking_tool(mcp: MCPServer) -> None:
                     f"resultado(s) (mostrando {len(companias)}, "
                     f"offset={data['offset']})"
                 ),
+                (
+                    f"Orden: {data['order_by']} "
+                    + ("(mayor a menor)" if data["descending"] else "(menor a mayor)")
+                ),
                 *supercias_financials.stale_warning_lines(data),
                 *(f"Nota: {nota}" for nota in data.get("notas") or []),
                 *_quartile_lines(data),
@@ -130,7 +150,7 @@ def register_search_ranking_tool(mcp: MCPServer) -> None:
             if not companias:
                 parts.append("Sin resultados.")
                 return "\n".join(parts)
-            for i, c in enumerate(companias, 1):
+            for i, c in enumerate(companias, data["offset"] + 1):
                 nombre = c.get("nombre") or f"Expediente {c.get('expediente')}"
                 posicion = c.get("posicion_general")
                 parts.append(
@@ -142,6 +162,14 @@ def register_search_ranking_tool(mcp: MCPServer) -> None:
                 else:
                     parts.append(f"   Expediente: {c.get('expediente')}")
                 parts.append(f"   CIIU: {c.get('ciiu_n1')} / {c.get('ciiu_n6')}")
+                if c.get("id_estado_financiero") is None:
+                    parts.append("   Sin estado financiero presentado ese año.")
+                # The column the list is sorted by, unless already shown.
+                if data["order_by"] not in _SHOWN_COLUMNS:
+                    valor = c.get(data["order_by"])
+                    parts.append(
+                        f"   {data['order_by']}: {valor if valor is not None else 'sin dato'}"
+                    )
                 if c.get("ingresos_ventas") is not None:
                     parts.append(f"   Ingresos por ventas: {c['ingresos_ventas']}")
                 if c.get("activos") is not None:

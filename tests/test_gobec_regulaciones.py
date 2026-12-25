@@ -2,8 +2,11 @@ import asyncio
 
 import httpx
 import pytest
+from mcp.server.mcpserver import MCPServer
 
 from helpers.sources import gobec_client
+from tools.list_instituciones import register_list_instituciones_tool
+from tools.search_regulaciones import register_search_regulaciones_tool
 
 
 @pytest.mark.asyncio
@@ -275,3 +278,50 @@ async def test_get_institucion_accepts_single_matching_list_record(monkeypatch):
     monkeypatch.setattr(gobec_client, "_fetch_json", fake_fetch)
 
     assert (await gobec_client.get_institucion("8"))["institucion"] == "Ministerio X"
+
+
+@pytest.mark.parametrize(
+    ("register", "name", "client_fn", "id_key", "api_size", "size"),
+    [
+        (
+            register_search_regulaciones_tool,
+            "search_regulaciones",
+            "list_regulaciones",
+            "regulacion_id",
+            250,
+            20,
+        ),
+        (
+            register_list_instituciones_tool,
+            "list_instituciones",
+            "list_instituciones",
+            "institucion_id",
+            500,
+            30,
+        ),
+    ],
+)
+async def test_listing_pages_are_consecutive(
+    monkeypatch, register, name, client_fn, id_key, api_size, size
+):
+    listing = [{id_key: str(i)} for i in range(api_size + 5)]
+
+    async def fake_list(page=0, session=None):
+        return listing[page * api_size : (page + 1) * api_size]
+
+    monkeypatch.setattr(gobec_client, client_fn, fake_list)
+    mcp = MCPServer("test")
+    register(mcp)
+    fn = mcp._tool_manager.get_tool(name).fn
+
+    seen, page = [], 1
+    while True:
+        data = (await fn(page=page, format="json")).structured_content
+        seen += [r.get("id") or r.get(id_key) for r in data["results"]]
+        if not data["hay_mas"]:
+            break
+        page += 1
+
+    assert seen == [str(i) for i in range(api_size + 5)]
+    assert page == -(-(api_size + 5) // size)
+    assert "pide page=2" in (await fn()).content[0].text
