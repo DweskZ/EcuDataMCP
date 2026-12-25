@@ -1,5 +1,5 @@
 {
- "generado": "2026-12-25T06:54:35+00:00",
+ "generado": "2026-12-25T15:11:33+00:00",
  "cards": {
   "economia": {
    "riesgo_pais": {
@@ -377,7 +377,7 @@
      }
     },
     "url": "https://contenido.bce.fin.ec/wp-content/uploads/ESTADISTICAS-ECONOMICAS/indicadores/datos_formulario.json",
-    "consultado": "2026-12-25T06:54:35+00:00"
+    "consultado": "2026-12-25T15:11:33+00:00"
    },
    "reservas": {
     "indicador": "Reservas Internacionales",
@@ -490,7 +490,7 @@
      }
     },
     "url": "https://contenido.bce.fin.ec/wp-content/uploads/ESTADISTICAS-ECONOMICAS/indicadores/datos.json",
-    "consultado": "2026-12-25T06:54:35+00:00"
+    "consultado": "2026-12-25T15:11:33+00:00"
    },
    "desempleo": {
     "indicador": "Tasa de desempleo nacional",
@@ -603,7 +603,7 @@
      }
     },
     "url": "https://contenido.bce.fin.ec/wp-content/uploads/ESTADISTICAS-ECONOMICAS/indicadores/datos_tes.json",
-    "consultado": "2026-12-25T06:54:35+00:00"
+    "consultado": "2026-12-25T15:11:33+00:00"
    }
   },
   "petroleo": {
@@ -982,7 +982,7 @@
      }
     },
     "url": "https://contenido.bce.fin.ec/wp-content/uploads/ESTADISTICAS-ECONOMICAS/indicadores/datos_hid.json",
-    "consultado": "2026-12-25T06:54:35+00:00"
+    "consultado": "2026-12-25T15:11:33+00:00"
    },
    "wti": {
     "indicador": "Precio Petróleo (WTI)",
@@ -1359,7 +1359,7 @@
      }
     },
     "url": "https://contenido.bce.fin.ec/wp-content/uploads/ESTADISTICAS-ECONOMICAS/indicadores/datos_diarios.json",
-    "consultado": "2026-12-25T06:54:35+00:00"
+    "consultado": "2026-12-25T15:11:33+00:00"
    }
   },
   "electricidad": {
@@ -1378,7 +1378,7 @@
      }
     },
     "url": "https://www.cenace.gob.ec/info-operativa/InformacionOperativa.htm",
-    "consultado": "2026-12-25T06:54:35+00:00"
+    "consultado": "2026-12-25T15:11:33+00:00"
    },
    "anio": {
     "periodo": "2026 (hasta el día 22 de diciembre)",
@@ -1395,7 +1395,7 @@
      }
     },
     "url": "https://www.cenace.gob.ec/info-operativa/InformacionOperativa.htm",
-    "consultado": "2026-12-25T06:54:35+00:00"
+    "consultado": "2026-12-25T15:11:33+00:00"
    }
   },
   "cortes": {
@@ -1440,7 +1440,7 @@
      }
     },
     "url": "https://www.eeasa.com.ec/trabajos-programados/",
-    "consultado": "2026-12-25T06:54:35+00:00"
+    "consultado": "2026-12-25T15:11:33+00:00"
    },
    "emelnorte": {
     "avisos": [
@@ -1472,7 +1472,7 @@
      }
     },
     "url": "https://www.emelnorte.com/suspension-de-servicio-electrico-lunes-21-de-diciembre-de-2026-3/",
-    "consultado": "2026-12-25T06:54:35+00:00"
+    "consultado": "2026-12-25T15:11:33+00:00"
    },
    "elecgalapagos": {
     "avisos": [
@@ -1499,7 +1499,7 @@
      }
     },
     "url": "https://www.elecgalapagos.com.ec/2026/12/15/mantenimientos-programados-isabela-16-de-diciembre-de-2026/",
-    "consultado": "2026-12-25T06:54:35+00:00"
+    "consultado": "2026-12-25T15:11:33+00:00"
    }
   },
   "sismos": {
@@ -1705,7 +1705,7 @@
      }
     },
     "url": "https://www.igepn.edu.ec/portal/eventos/www/events.csv",
-    "consultado": "2026-12-25T06:54:35+00:00"
+    "consultado": "2026-12-25T15:11:33+00:00"
    }
   },
   "clima": {
@@ -1740,7 +1740,7 @@
      }
     },
     "url": "https://www.inamhi.gob.ec/",
-    "consultado": "2026-12-25T06:54:35+00:00"
+    "consultado": "2026-12-25T15:11:33+00:00"
    },
    "esmeraldas": {
     "localidad": "Esmeraldas",
@@ -1773,7 +1773,7 @@
      }
     },
     "url": "https://www.inamhi.gob.ec/",
-    "consultado": "2026-12-25T06:54:35+00:00"
+    "consultado": "2026-12-25T15:11:33+00:00"
    },
    "santa cruz": {
     "localidad": "Santa Cruz",
@@ -1806,7 +1806,7 @@
      }
     },
     "url": "https://www.inamhi.gob.ec/",
-    "consultado": "2026-12-25T06:54:35+00:00"
+    "consultado": "2026-12-25T15:11:33+00:00"
    }
   }
  }
