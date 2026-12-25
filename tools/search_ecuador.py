@@ -1,5 +1,4 @@
 import asyncio
-import re
 from collections.abc import Coroutine
 from typing import Annotated, Any, Literal
 
@@ -14,9 +13,8 @@ from helpers.logging import log_tool
 from helpers.result_types import ResultadoBusqueda
 from helpers.sources import ckan_client, gobec_client, sercop_client, sgr_client
 from helpers.sources.gobec_client import _clean_html
-from helpers.text_utils import strip_accents
 from helpers.tool_meta import READ_ONLY
-from tools.search_tramites import _matches_query
+from tools.search_tramites import _matches_query, _query_words
 
 # Per-source deadline for the fan-out below: gob.ec alone can take 3x60 s on
 # a bad day, and one slow source must not hold up the whole unified search.
@@ -56,6 +54,9 @@ def _sugerencia(tool: str, text: str) -> str:
     return "" if tool in hidden_tools() else f" {text}"
 
 
+# Statistics live outside the sources searched here.
+_CIFRAS = ("search_inec_publicaciones", "search_indicadores_bce")
+
 _SIGUIENTES = (
     "get_dataset_info",
     "query_resource_data",
@@ -69,7 +70,7 @@ _SIGUIENTES = (
 def register_search_ecuador_tool(mcp: MCPServer) -> None:
     @mcp.tool(
         title="Buscar en todas las fuentes de Ecuador",
-        description="Unified first-step search across CKAN datasets, organizations, gob.ec trámites and regulations, public contracts (where this server reaches them) and SGR risk events, a few hits per source. Drill down with the source-specific get_* tools; for CKAN datasets alone use search_datasets.",
+        description="Unified first-step search across CKAN datasets, organizations, gob.ec trámites and regulations, public contracts (where this server reaches them) and SGR risk events, a few hits per source. Not for INEC or BCE figures (inflation, jobs, GDP, exports): use search_inec_publicaciones or search_indicadores_bce.",
         annotations=READ_ONLY,
     )
     @log_tool
@@ -103,7 +104,7 @@ def register_search_ecuador_tool(mcp: MCPServer) -> None:
 
         limit = min(max(limit, 1), 10)
         # Same words as search_tramites; one-letter ones match nearly everything.
-        words = [w for w in re.findall(r"\w+", strip_accents(query)) if len(w) >= 2]
+        words = _query_words(query)
         ocultas = hidden_tools()
 
         async def _datasets() -> dict | Exception:
@@ -410,6 +411,12 @@ def register_search_ecuador_tool(mcp: MCPServer) -> None:
                             f"({ev.get('EstadoDelEvento', '?')})"
                         )
             parts.append("")
+            cifras = [t for t in _CIFRAS if t not in ocultas]
+            if cifras:
+                parts.append(
+                    "Esta búsqueda no lee las estadísticas del INEC ni del BCE. Para cifras "
+                    f"(inflación, empleo, PIB, exportaciones) usa {' / '.join(cifras)}."
+                )
             siguientes = [t for t in _SIGUIENTES if t not in ocultas]
             if siguientes:
                 parts.append(f"Siguiente paso: {' / '.join(siguientes)}.")

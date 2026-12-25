@@ -221,6 +221,11 @@ def _sdmx_obs(obs: dict) -> str:
     return f"{obs['periodo']}: {_v(obs['valor'])}" + (f" ({'; '.join(extra)})" if extra else "")
 
 
+def _socio(r: dict) -> str:
+    """Comtrade partner; code 0 is the whole world, not a country."""
+    return "Mundo (0)" if str(r["socio_codigo"]) == "0" else str(r["socio_codigo"])
+
+
 def _to_text(data: dict) -> str:
     src = data["fuente"]
     # WDI is database 2; any other base is named by its id.
@@ -281,7 +286,10 @@ def _to_text(data: dict) -> str:
             parts.append(f"... y {data['total_registros'] - 300} más (usa format=json)")
     elif src == "ember" and "indicadores" in data:
         parts = [
-            f"Ember — {data['total']} indicador(es) de {data['total_catalogo']} (indicador = métrica/fuente)",
+            (
+                f"Ember — {data['total']} indicador(es) de {data['total_catalogo']} "
+                f"(mostrando {len(data['indicadores'])}; indicador = métrica/fuente)"
+            ),
             "",
         ]
         parts += [f"- {i['indicador']}: {i['nombre']} ({i['unidad']})" for i in data["indicadores"]]
@@ -309,7 +317,7 @@ def _to_text(data: dict) -> str:
             parts.append("Aviso: la vista previa pública topa en 500 filas; acota socio/cmd.")
         parts.append("")
         parts += [
-            f"- {r['periodo']} | {r['flujo']} | socio {r['socio_codigo']} | HS {r['producto_hs']}: "
+            f"- {r['periodo']} | {r['flujo']} | socio {_socio(r)} | HS {r['producto_hs']}: "
             f"USD {_v(r['valor_usd'])}"
             for r in data["registros"][:_MAX_ROWS]
         ]
@@ -324,6 +332,11 @@ def _to_text(data: dict) -> str:
             "",
         ]
         parts += [f"- {f['flujo']}: {f['nombre']}" for f in data["flujos"]]
+        if not data["flujos"]:
+            parts.append(
+                "Ningún flujo coincide: los nombres están en inglés (p. ej. price, mortality); "
+                "prueba otra palabra o sin query."
+            )
     elif src in _SDMX_NAME:
         dims = ".".join(d["id"] for d in data["dimensiones"])
         parts = [

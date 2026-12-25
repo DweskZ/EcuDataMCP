@@ -784,3 +784,25 @@ def test_text_tolerates_null_values_from_xm_and_ember():
         "registros": [{"periodo": "2025", "valores": {"hydro": None}}],
     }
     assert "- 2025: s/d" in tool._to_text(ember)
+
+
+def test_series_text_names_the_world_partner_and_empty_flow_searches():
+    row = {
+        "periodo": "2024",
+        "flujo": "exportaciones",
+        "socio_codigo": 0,
+        "producto_hs": "TOTAL",
+        "valor_usd": 100.0,
+    }
+    data = {
+        "fuente": "comtrade",
+        "reportero": 218,
+        "total_registros": 1,
+        "truncado_500": False,
+        "registros": [row],
+        "url_fuente": "x",
+    }
+    assert "socio Mundo (0) | HS TOTAL: USD 100.0" in tool._to_text(data)
+
+    empty = {"fuente": "imf", "flujos": [], "total": 0, "total_catalogo": 201, "url_fuente": "x"}
+    assert "los nombres están en inglés" in tool._to_text(empty)

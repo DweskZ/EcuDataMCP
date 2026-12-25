@@ -135,7 +135,7 @@ async def list_risk_events(
         attrs = feat.get("attributes") or {}
         blob = _strip(
             " ".join(
-                str(attrs.get(k, ""))
+                str(attrs.get(k) or "")
                 for k in (
                     "Provincia",
                     "Canton",
@@ -163,8 +163,9 @@ async def list_risk_events(
         matched.append(attrs)
 
     # Newest first (OBJECTID numeric, not string-sorted), then stable-sort
-    # active/follow-up events to the front.
-    matched.sort(key=lambda a: (str(a.get("FechaDelEvento", "")), _object_id(a)), reverse=True)
+    # active/follow-up events to the front. A null date sorts last: str(None)
+    # would rank above every "20..." date.
+    matched.sort(key=lambda a: (str(a.get("FechaDelEvento") or ""), _object_id(a)), reverse=True)
     matched.sort(
         key=lambda a: 0 if "seguimiento" in _strip(str(a.get("EstadoDelEvento", ""))) else 1
     )

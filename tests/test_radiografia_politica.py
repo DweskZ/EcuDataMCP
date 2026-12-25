@@ -204,3 +204,9 @@ def test_contradictory_tax_rows_are_all_returned_and_flagged(monkeypatch):
     text = result.content[0].text
     assert "renta EN CONFLICTO en la fuente (USD 0.00 o USD 5,103.56)" in text
     assert "otros años con valores en conflicto: 2019" in text
+
+
+def test_a_count_the_declaration_lacks_is_not_printed_as_none():
+    from tools.search_funcionarios_patrimonio import _n
+
+    assert (_n(None), _n(0), _n(3)) == ("s/d", "0", "3")

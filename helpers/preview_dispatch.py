@@ -38,10 +38,25 @@ async def preview_by_kind(
     max_rows: int,
     session: httpx.AsyncClient | None = None,
 ) -> dict:
-    """Run the preview function for `kind`; ValueError if there is none."""
+    """Run the preview function for `kind`; ValueError if there is none or the
+    file can't be read as that format.
+
+    The parsers fail with their own types (BadZipFile, XLRDError, zlib.error,
+    KeyError...), e.g. on an error page served under an .xlsx name. A caller
+    that expects ValueError would let those escape, and the MCP library then
+    hides the message from the client.
+    """
     func = PREVIEW_DISPATCH.get(kind)
     if func is None:
         raise ValueError(f"formato '{kind}' no soportado")
-    if session is None:
-        return await func(url, max_rows=max_rows)
-    return await func(url, max_rows=max_rows, session=session)
+    try:
+        if session is None:
+            return await func(url, max_rows=max_rows)
+        return await func(url, max_rows=max_rows, session=session)
+    except (ValueError, httpx.HTTPError):
+        raise
+    except Exception as e:
+        raise ValueError(
+            f"no se pudo leer como {kind}: el archivo está dañado o su contenido no "
+            f"es de ese formato ({type(e).__name__}: {e})"
+        ) from e

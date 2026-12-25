@@ -835,3 +835,17 @@ async def test_search_topics_matches_words_aliases_and_flags_frozen_pages(monkey
     assert (
         "search_inec_publicaciones" in (await inec_client.search_topics("volcanes"))["sugerencia"]
     )
+
+
+@pytest.mark.parametrize(
+    ("name", "years"),
+    [
+        ("Proyecciones_1950-2050.xlsx", (1950, 2050)),
+        ("Proyeccion_cantonal_2022-2050.xlsx", (2022, 2050)),
+        ("formulario_2050.xlsx", (None, None)),
+        ("Series_2014-2025.xlsx", (2014, 2025)),
+    ],
+)
+def test_a_projection_covers_the_years_after_2039(name, years):
+    url = f"https://www.ecuadorencifras.gob.ec/documentos/{name}"
+    assert inec_client._period_from_url(url)[:2] == years

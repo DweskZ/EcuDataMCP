@@ -715,6 +715,12 @@ CHECKS: list[tuple[str, dict, list[str], Rows]] = [
         [],
         "features",
     ),
+    (
+        "get_capa_geo_datos",
+        {"fuente": "quito", "capa": "estaciones_metro", "count": 1, "format": "json"},
+        [],
+        "features",
+    ),
     ("search_cortes", {"distribuidora": "eeq", "format": "json"}, [], "archivos"),
     ("search_cortes", {"distribuidora": "centrosur", "format": "json"}, [], "archivos"),
     ("search_infomies_bases_mensuales", {"serie": "anc", "format": "json"}, [], "archivos"),

@@ -31,6 +31,8 @@ jobs:
         run: uv run ruff check .
       - name: Format
         run: uv run ruff format --check .
+      - name: Types
+        run: uv run mypy
 
   test:
     runs-on: ubuntu-latest
@@ -70,8 +72,13 @@ jobs:
 
   # Runs the image the way MCP clients and Glama's checks do (`docker run -i`,
   # JSON-RPC over stdio) and fails unless it answers tools/list.
+  # Once per architecture, on native runners: arm64 is what the Oracle VM is.
   docker:
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-latest, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Build image

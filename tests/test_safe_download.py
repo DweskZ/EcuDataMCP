@@ -320,3 +320,17 @@ async def test_a_dripping_download_has_a_total_deadline(monkeypatch, httpx_mock)
     httpx_mock.add_response(stream=Drip())
     with pytest.raises(httpx.ReadTimeout):
         await download.download_bytes("https://example.com/lento", max_bytes=1000)
+
+
+@pytest.mark.parametrize("header", ["UTF-8", "none", "binary"])
+async def test_a_charset_sent_as_content_encoding_is_ignored(header):
+    resp = httpx.Response(200, headers={"content-encoding": header}, stream=_Wire(b"a;b\n"))
+    assert b"".join([chunk async for chunk in iter_body(resp)]) == b"a;b\n"
+
+
+class _Wire(httpx.AsyncByteStream):
+    def __init__(self, body: bytes) -> None:
+        self.body = body
+
+    async def __aiter__(self):
+        yield self.body

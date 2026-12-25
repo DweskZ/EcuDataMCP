@@ -48,7 +48,9 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import math
 import re
+import struct
 from datetime import UTC, datetime
 from itertools import pairwise
 from typing import Any
@@ -325,6 +327,22 @@ def _decode_dimension_labels(
     return labels
 
 
+def _unwiden(value: Any) -> Any:
+    """63.70000076293945 -> 63.7: the API stores 32-bit floats and prints them as
+    64-bit, as text. Only the exact 32-bit form of a shorter number changes."""
+    if isinstance(value, str):
+        try:
+            number = float(value)
+        except ValueError:
+            return value
+        short = _unwiden(number)
+        return value if short == number else str(short)
+    if not isinstance(value, float) or not math.isfinite(value) or abs(value) > 3e38:
+        return value
+    short = float(f"{value:.7g}")
+    return short if struct.unpack("f", struct.pack("f", short))[0] == value else value
+
+
 def _decode_record(record: dict[str, Any], dim_labels: dict[str, dict[int, str]]) -> dict[str, Any]:
     decoded: dict[str, Any] = {}
     for key, value in record.items():
@@ -332,7 +350,7 @@ def _decode_record(record: dict[str, Any], dim_labels: dict[str, dict[int, str]]
             dim_name = dim_labels[key].get("__dim_name__", key)
             decoded[dim_name] = dim_labels[key].get(value, value)
         elif key == "value":
-            decoded["valor"] = value
+            decoded["valor"] = _unwiden(value)
         elif key == "notes_ids":
             # Footnotes such as "based on fewer than 30 observations" apply to
             # some rows only, so each row keeps the ids of its own.

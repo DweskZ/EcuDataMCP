@@ -15,6 +15,10 @@ def _usd(value: float | None) -> str:
     return "s/d" if value is None else f"USD {value:,.2f}"
 
 
+def _n(value: int | None) -> str:
+    return "s/d" if value is None else str(value)
+
+
 def _impuesto(value: float | dict | None) -> str:
     """An amount, or every contradictory amount the source has for that year."""
     if isinstance(value, dict):
@@ -94,8 +98,8 @@ def register_search_funcionarios_patrimonio_tool(mcp: MCPServer) -> None:
                     lines.append(
                         f"  declaración {d['fecha_declaracion'] or 's/f'}: patrimonio "
                         f"{_usd(d['patrimonio'])}, activos {_usd(d['activos'])}, pasivos "
-                        f"{_usd(d['pasivos'])}, casas {d['numero_casas']}, carros "
-                        f"{d['numero_carros']}, compañías {d['numero_companias']}"
+                        f"{_usd(d['pasivos'])}, casas {_n(d['numero_casas'])}, carros "
+                        f"{_n(d['numero_carros'])}, compañías {_n(d['numero_companias'])}"
                     )
                 if p["impuestos_sri"]:
                     anio, imp = next(iter(p["impuestos_sri"].items()))

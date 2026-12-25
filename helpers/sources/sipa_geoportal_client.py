@@ -71,8 +71,8 @@ Confirmed live (2026-09-03):
 Scope: same as helpers/sources/inamhi_client.py -- catalog discovery (name, title,
 abstract, CRS list, geographic bounding box, WFS availability) from
 GetCapabilities, plus one bounded GetFeature call per layer for callers
-that want to sample a vector layer's actual attributes. Not a spatial query
-engine: no bbox/CQL filtering, no reprojection, no raster pixel access.
+that want to sample a vector layer's actual attributes. A box can narrow it;
+no CQL filtering, no reprojection, no raster pixel access.
 """
 
 from __future__ import annotations
@@ -91,6 +91,7 @@ from helpers.csv_reader import download_bytes
 from helpers.http_client import base_client
 from helpers.logging import MAIN_LOGGER_NAME
 from helpers.text_utils import strip_accents as _strip
+from helpers.zona_geo import Zona
 
 logger = logging.getLogger(MAIN_LOGGER_NAME)
 
@@ -349,12 +350,13 @@ async def search_capas(
     }
 
 
-async def get_layer_features(layer_id: str, count: int = _DEFAULT_FEATURE_COUNT) -> dict[str, Any]:
+async def get_layer_features(
+    layer_id: str, count: int = _DEFAULT_FEATURE_COUNT, zona: Zona | None = None
+) -> dict[str, Any]:
     """
     Fetch a small, bounded sample of a layer's real feature attributes via WFS
     GetFeature (JSON output) -- confirms and previews what a vector layer
-    actually contains, not a general spatial query engine (no bbox/CQL
-    filtering).
+    actually contains, optionally within a box (no CQL filtering).
 
     Args:
         layer_id: Layer id as returned by search_capas, e.g.
@@ -362,6 +364,7 @@ async def get_layer_features(layer_id: str, count: int = _DEFAULT_FEATURE_COUNT)
             "categoria/store/name" triple, not the WFS-qualified name).
         count: Number of features to fetch (1-20, default 5). Capped to keep
             the response small -- this is a sample, not a bulk export.
+        zona: Only features in this box.
     """
     catalog, fallidos = await _fetch_catalog()
     entry = next((e for e in catalog if e["id"] == layer_id), None)
@@ -387,10 +390,11 @@ async def get_layer_features(layer_id: str, count: int = _DEFAULT_FEATURE_COUNT)
             "typeNames": entry["wfs_typename"],
             "count": capped_count,
             "outputFormat": "application/json",
+            **(zona.wfs_params() if zona else {}),
         }
     )
     logger.info(
         "Consultando GetFeature del geoportal MAG para %s (count=%d)", layer_id, capped_count
     )
     sample = await wfs_common.feature_attributes(wfs_url, layer_id)
-    return {"capa": layer_id, "titulo": entry["title"], **sample}
+    return {"capa": layer_id, "titulo": entry["title"], **wfs_common.zona_fields(zona), **sample}
