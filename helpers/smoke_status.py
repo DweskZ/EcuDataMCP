@@ -163,6 +163,13 @@ _DEGRADED_SOURCES = (
         "no se pudo conectar",
     ),
     (
+        # EPMMOP did not answer from Canada or the Bogotá VM (2026-11-30) and
+        # answers from a connection in Ecuador (2026-12-23).
+        "epmmop_geoblock",
+        "epmmop.quito.gob.ec",
+        "no se pudo conectar",
+    ),
+    (
         # Confirmed live 2026-09-18: search_anda 503'd on one run, then
         # 403'd on the next from a different network -- the same
         # GitHub-Actions-runner geo/bot block already seen on INEC's other
@@ -282,6 +289,7 @@ GEOBLOCKED_SOURCES = frozenset(
         "supercias_geoblock",
         "infomies_geoblock",
         "minedec_geoblock",
+        "epmmop_geoblock",
     }
 )
 
