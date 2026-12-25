@@ -40,6 +40,9 @@ from helpers.text_utils import strip_accents
 
 MAX_BYTES = 30 * 1024 * 1024
 MAX_GROUPS = 100_000
+# A zip member can be 2 GB on a single line, and a group key can be a long text.
+_MAX_LINE_CHARS = 1_000_000
+_MAX_KEY_CHARS = 20_000_000
 _DOWNLOAD_DEADLINE_SECONDS = 75.0
 # A member of a .zip is read as a stream, so it can be far bigger than a plain
 # file: SRI's RUC file for Pichincha is 156 MB zipped and 740 MB of text. The
@@ -208,6 +211,17 @@ def aggregate_bytes(
     )
 
 
+def _bounded_lines(stream: io.TextIOWrapper) -> Iterator[str]:
+    """The lines of `stream`, refusing one too long to hold in memory."""
+    while line := stream.readline(_MAX_LINE_CHARS):
+        if len(line) == _MAX_LINE_CHARS and not line.endswith(("\n", "\r")):
+            raise ValueError(
+                f"El archivo tiene una línea de más de {_MAX_LINE_CHARS:,} caracteres; "
+                "no parece una tabla delimitada."
+            )
+        yield line
+
+
 def aggregate_stream(
     binary: io.BufferedIOBase,
     *,
@@ -233,13 +247,17 @@ def aggregate_stream(
     """
     deadline = None if deadline_seconds is None else time.monotonic() + deadline_seconds
     stream = io.TextIOWrapper(binary, encoding=encoding, errors=errors, newline="")
-    for _ in range(max(skip_rows, 0)):
-        stream.readline()
-    header_line = stream.readline()
+    lines = _bounded_lines(stream)
+    for skipped in range(max(skip_rows, 0)):
+        if next(lines, None) is None:
+            break
+        if deadline is not None and not skipped & 0xFFFF and time.monotonic() > deadline:
+            raise ValueError("El archivo tardó demasiado en leerse al saltar skip_rows líneas.")
+    header_line = next(lines, "")
     if not header_line.strip():
         raise ValueError("El archivo está vacío o no tiene encabezado.")
     delimiter = _pick_delimiter(header_line)
-    reader = csv.reader(itertools.chain([header_line], stream), delimiter=delimiter)
+    reader = csv.reader(itertools.chain([header_line], lines), delimiter=delimiter)
     headers = [cell.strip() for cell in next(reader)]
 
     group_at = _resolve_columns(group_by, headers, "group_by")
@@ -255,7 +273,7 @@ def aggregate_stream(
     totals: dict[tuple[str, ...], list[Decimal]] = {}
     blank = [0] * len(sum_at)
     not_numeric = [0] * len(sum_at)
-    rows_read = rows_matched = 0
+    rows_read = rows_matched = key_chars = 0
     width = len(headers)
 
     for count, row in enumerate(_rows(reader)):
@@ -281,6 +299,12 @@ def aggregate_stream(
                 raise ValueError(
                     f"Hay más de {MAX_GROUPS:,} grupos distintos: agrupa por menos "
                     "columnas o filtra con filters_json."
+                )
+            key_chars += sum(map(len, key))
+            if key_chars > _MAX_KEY_CHARS:
+                raise ValueError(
+                    "Los textos de group_by ocupan demasiada memoria: agrupa por "
+                    "columnas más cortas o filtra con filters_json."
                 )
             totals[key] = [Decimal(0)] * len(sum_at)
         counts[key] += 1

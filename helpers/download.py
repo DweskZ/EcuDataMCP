@@ -16,7 +16,7 @@ from helpers.http_client import (
     with_tls_fallback,
 )
 from helpers.logging import MAIN_LOGGER_NAME
-from helpers.safe_download import UnsafeUrlError, safe_stream
+from helpers.safe_download import UnsafeUrlError, iter_body, safe_stream
 
 logger = logging.getLogger(MAIN_LOGGER_NAME)
 
@@ -60,7 +60,7 @@ async def _download(
         # the byte counter below is what decides `truncated`.
         chunks: list[bytes] = []
         total = held = 0
-        async for chunk in resp.aiter_bytes(chunk_size=64 * 1024):
+        async for chunk in iter_body(resp):
             chunks.append(chunk)
             total += len(chunk)
             held += len(chunk)
@@ -150,7 +150,7 @@ async def post_json_bytes(
         client.stream("POST", url, json=body) as resp,
     ):
         resp.raise_for_status()
-        async for chunk in resp.aiter_bytes(chunk_size=64 * 1024):
+        async for chunk in iter_body(resp):
             chunks.append(chunk)
             total += len(chunk)
             if total > max_bytes:

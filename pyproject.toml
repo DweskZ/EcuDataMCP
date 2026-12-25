@@ -25,6 +25,8 @@ dependencies = [
     "mcp>=2.1.1,<3",
     "odfpy>=1.4.1",
     "openpyxl>=3.1.0",
+    # Only through mcp; the floor keeps out CVE-2026-126360.
+    "opentelemetry-api>=1.45.2",
     "pypdf>=6.16.2",
     "pyxlsb>=1.0.10",
     "uvicorn>=0.30.0",
