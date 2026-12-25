@@ -62,6 +62,7 @@ dev = [
     "pytest-asyncio>=0.23.0",
     "ruff>=0.14.0",
     "fpdf2>=2.8.8",
+    "mypy>=2.5.0",
 ]
 
 [tool.ruff]
@@ -71,6 +72,55 @@ line-length = 100
 [tool.ruff.lint]
 extend-select = ["I"]
 ignore = ["BLE001"]
+
+[tool.mypy]
+files = ["helpers", "tools", "resources", "prompts", "main.py"]
+python_version = "3.11"
+# xlrd, odfpy, openpyxl and pyxlsb ship no types.
+ignore_missing_imports = true
+check_untyped_defs = true
+enable_error_code = ["possibly-undefined"]
+
+# Reviewed on 2026-12-25: what is left in these is annotations narrower than the
+# code, not wrong behaviour. Take a module out when it passes; add none.
+[[tool.mypy.overrides]]
+module = [
+    "helpers.csv_aggregate",
+    "helpers.format_out",
+    "helpers.mcp_server",
+    "helpers.remote_zip",
+    "helpers.sources.anda_materiales",
+    "helpers.sources.arconel_anda_client",
+    "helpers.sources.arconel_publicaciones_client",
+    "helpers.sources.arconel_reportes_client",
+    "helpers.sources.bce_iem.series",
+    "helpers.sources.bce_publicaciones_client",
+    "helpers.sources.cenace_boletin_client",
+    "helpers.sources.centrosur_cortes_client",
+    "helpers.sources.centrosur_cortes_pdf",
+    "helpers.sources.cepalstat_client",
+    "helpers.sources.eeq_cortes_pdf",
+    "helpers.sources.iess_certificado_patronal_client",
+    "helpers.sources.inamhi_tiempo_client",
+    "helpers.sources.mef_deuda_client",
+    "helpers.sources.minedec_client",
+    "helpers.sources.ministerio_energia_client",
+    "helpers.sources.nasa_power_client",
+    "helpers.sources.observatorio_legislativo_client",
+    "helpers.sources.ojo_al_concejo_client",
+    "helpers.sources.radiografia_politica_client",
+    "helpers.sources.sgr_publicaciones_client",
+    "helpers.sources.sni_client",
+    "helpers.sources.sri_ruc_client",
+    "helpers.sources.superbancos_client",
+    "helpers.sources.supercias_financials",
+    "helpers.sources.sut_powerbi_client",
+    "helpers.sources.uis_client",
+    "helpers.sources.unhcr_client",
+    "tools.get_download_script",
+    "tools.lookup_ubicacion",
+]
+ignore_errors = true
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"

@@ -365,6 +365,11 @@ def register_search_archivos_tool(mcp: MCPServer) -> None:
             parts.append("")
             if not data["archivos"]:
                 parts.append("No se encontraron archivos.")
+                if query.strip():
+                    parts.append(
+                        "`query` filtra los títulos de los archivos, no su contenido: prueba "
+                        "con otra palabra o sin query para ver todo el catálogo."
+                    )
             for a in data["archivos"]:
                 contexto = ", ".join(
                     f"semana {a[k]}" if k == "semana" else str(a[k])

@@ -1,5 +1,5 @@
-"""ArcGIS REST client for the electricity-sector layers of ARCONEL and CELEC,
-documented in docs/RESEARCH.md § ARCONEL — servicios ArcGIS REST públicos
+"""ArcGIS REST client: the electricity-sector layers of ARCONEL and CELEC, the
+Ministry of Health's and those of four municipalities. Documented in docs/RESEARCH.md § ARCONEL — servicios ArcGIS REST públicos
 and § CELEC EP — sin niveles de embalse, pero ArcGIS abierto (Trigésimo
 quinta pasada, re-checked 2026-10-26).
 
@@ -35,6 +35,7 @@ Both publish anonymous FeatureServer `/query` endpoints (maxRecordCount
   (`PARQUES_VIDEO_VIGILANCIA` and others), the Survey123 forms and their
   results, and `PUNTOS_WIFI`, whose `LOGIN` field looks like an editor's user
   name. Text is clean UTF-8 there.
+- Quito, Ambato and Riobamba: see helpers/sources/arcgis_municipios.py.
 
 Text attributes on the ARCONEL cloud layers are double-encoded in places
 ("CNEL-BolÃ­var"); they are repaired when the latin-1 round trip yields
@@ -54,7 +55,9 @@ import httpx
 from helpers.cache import TtlCache
 from helpers.csv_reader import download_bytes
 from helpers.logging import MAIN_LOGGER_NAME
+from helpers.sources import arcgis_municipios
 from helpers.text_utils import strip_accents as _strip
+from helpers.zona_geo import Zona
 
 logger = logging.getLogger(MAIN_LOGGER_NAME)
 
@@ -396,6 +399,7 @@ _CATALOGO: dict[str, list[dict[str, str]]] = {
             "url": f"{_GYE}/Estructura_vial_%C3%A1rea_urbana/FeatureServer/0",
         },
     ],
+    **arcgis_municipios.CATALOGO,
 }
 
 _SOURCES = {
@@ -405,10 +409,11 @@ _SOURCES = {
     "celec": "CELEC EP — portal ArcGIS (portalarcgis.celec.gob.ec)",
     "msp": "Ministerio de Salud Pública — ArcGIS Online (services7.arcgis.com)",
     "guayaquil": "Municipio de Guayaquil — ArcGIS Online (services7.arcgis.com)",
+    **arcgis_municipios.SOURCES,
 }
 
 # Layer metadata (fields, geometry type) only changes with a republish.
-_meta_cache = TtlCache(ttl_seconds=86400.0, max_entries=32)
+_meta_cache = TtlCache(ttl_seconds=86400.0, max_entries=128)
 
 
 def _fix_text(value: Any) -> Any:
@@ -516,6 +521,11 @@ def _field_list(value: str, campos: dict[str, dict[str, Any]], what: str) -> lis
     return names
 
 
+_NOTA_ZONA = (
+    "La suma cuenta completo cada elemento que toca la zona, sin recortarlo: una superficie "
+    "o longitud puede exceder la de la zona."
+)
+
 _NUMERIC_TYPES = {
     "esriFieldTypeInteger",
     "esriFieldTypeSmallInteger",
@@ -523,6 +533,10 @@ _NUMERIC_TYPES = {
     "esriFieldTypeDouble",
     "esriFieldTypeSingle",
 }
+
+
+# ArcGIS Online answers 404 to a URL over about 2,000 characters.
+_IDS_PER_URL = 200
 
 
 def _date_fields(meta: dict[str, Any]) -> set[str]:
@@ -537,6 +551,7 @@ async def _get_statistics(
     sumar: str,
     capped: int,
     offset: int,
+    zona: Zona | None,
 ) -> dict[str, Any]:
     """Server-side sums grouped by fields (outStatistics), so a total over
     220k rows is one request instead of hundreds of pages.
@@ -548,8 +563,8 @@ async def _get_statistics(
     campos = {f["name"]: f for f in meta.get("fields") or []}
     sumas = _field_list(sumar, campos, "sumar")
     grupos = _field_list(agrupar, campos, "agrupar")
-    if not sumas:
-        raise ValueError("`sumar` necesita al menos un campo numérico.")
+    if not sumas and not grupos:
+        raise ValueError("Indica al menos un campo en `sumar` o en `agrupar`.")
     no_numericos = [c for c in sumas if campos[c].get("type") not in _NUMERIC_TYPES]
     if no_numericos:
         raise ValueError(f"Campos no numéricos en sumar: {', '.join(no_numericos)}")
@@ -558,13 +573,20 @@ async def _get_statistics(
         {"statisticType": "sum", "onStatisticField": c, "outStatisticFieldName": f"suma_{c}"}
         for c in sumas
     ]
+    # COUNT skips nulls, so rows are counted on the object id, never null.
+    oid = next((c for c, f in campos.items() if f.get("type") == "esriFieldTypeOID"), None)
     estadisticas.append(
-        {"statisticType": "count", "onStatisticField": sumas[0], "outStatisticFieldName": "filas"}
+        {
+            "statisticType": "count",
+            "onStatisticField": oid or (sumas or grupos)[0],
+            "outStatisticFieldName": "filas",
+        }
     )
     params: dict[str, Any] = {
         "where": where,
         "f": "json",
         "outStatistics": json.dumps(estadisticas),
+        **(zona.arcgis_params() if zona else {}),
     }
     if grupos:
         params["groupByFieldsForStatistics"] = ",".join(grupos)
@@ -598,6 +620,7 @@ async def _get_statistics(
         "capa": entry["capa"],
         "titulo": entry["titulo"],
         "filtro": where,
+        **({"zona": zona.describe(), "nota_zona": _NOTA_ZONA} if zona else {}),
         "agrupar": grupos,
         "sumar": sumas,
         "offset": offset,
@@ -628,26 +651,32 @@ async def get_layer_features(
     offset: int = 0,
     agrupar: str = "",
     sumar: str = "",
+    zona: Zona | None = None,
 ) -> dict[str, Any]:
     """
     Query one curated layer's attributes.
 
     Args:
-        fuente: arconel or celec.
+        fuente: A key of the catalog (arconel, celec, msp or a municipality).
         capa: A `capa` id from search_capas.
         count: Rows to return (1-500).
         filtro: An ArcGIS SQL where clause (e.g. "Anio = 2024 AND Empresa LIKE
             'CNEL%'"); empty means all rows.
         offset: Rows to skip, for paging through a filtered result.
-        agrupar: Comma-separated fields to group by when `sumar` is given.
+        agrupar: Comma-separated fields to group by; without `sumar`, each
+            group is just counted (`filas`).
         sumar: Comma-separated numeric fields to sum server-side; the result
             then holds one row per group (`grupos`) instead of features.
+        zona: Only features that intersect this box or circle.
     """
     entry = _entry(fuente, capa)
     meta = await _layer_meta(entry["url"])
-    if agrupar and not sumar:
-        raise ValueError("`agrupar` solo aplica junto con `sumar`.")
-    if sumar:
+    # On a table the server ignores the geometry and returns every row.
+    if zona and not meta.get("geometryType"):
+        raise ValueError(
+            f"La capa '{capa}' es una tabla sin geometría: `zona` no aplica; usa `filtro`."
+        )
+    if sumar or agrupar:
         return await _get_statistics(
             entry,
             meta,
@@ -656,27 +685,51 @@ async def get_layer_features(
             sumar,
             max(1, min(count, MAX_FEATURE_COUNT)),
             max(0, offset),
+            zona,
         )
     fechas = _date_fields(meta)
     where = filtro.strip() or "1=1"
     capped = max(1, min(count, MAX_FEATURE_COUNT))
 
-    base = {"where": where, "f": "json"}
-    total = (
-        await _get_json(f"{entry['url']}/query?{urlencode({**base, 'returnCountOnly': 'true'})}")
-    )["count"]
-    params = {
-        **base,
-        "outFields": "*",
-        "returnGeometry": "false",
-        "resultOffset": max(0, offset),
-        "resultRecordCount": capped,
-    }
-    url = f"{entry['url']}/query?{urlencode(params)}"
-    payload = await _get_json(url)
+    base = {"where": where, "f": "json", **(zona.arcgis_params() if zona else {})}
+    params: dict[str, Any] = {"outFields": "*", "returnGeometry": "false"}
+    if zona:
+        # Quito's server pages before it applies the radius: one row at a time
+        # gave none of 8 stations, two at a time repeated one. The ids come
+        # whole, so the page is cut here and asked for by id.
+        found = await _get_json(
+            f"{entry['url']}/query?{urlencode({**base, 'returnIdsOnly': 'true'})}"
+        )
+        if found.get("exceededTransferLimit"):
+            raise ValueError("La zona tiene más objetos de los que el servidor lista; redúcela.")
+        ids = sorted(found.get("objectIds") or [])
+        total = len(ids)
+        page = ids[max(0, offset) : max(0, offset) + capped]
+        oid = found.get("objectIdFieldName") or meta.get("objectIdField") or "OBJECTID"
+        params |= {"f": "json", "orderByFields": oid}
+        # No URL for an empty page: an empty objectIds would return the whole layer.
+        urls = [
+            f"{entry['url']}/query?objectIds={','.join(map(str, page[i : i + _IDS_PER_URL]))}"
+            f"&{urlencode(params)}"
+            for i in range(0, len(page), _IDS_PER_URL)
+        ]
+    else:
+        total = (
+            await _get_json(
+                f"{entry['url']}/query?{urlencode({**base, 'returnCountOnly': 'true'})}"
+            )
+        )["count"]
+        params = {
+            **base,
+            **params,
+            "resultOffset": max(0, offset),
+            "resultRecordCount": capped,
+        }
+        urls = [f"{entry['url']}/query?{urlencode(params)}"]
+    payloads = [await _get_json(url) for url in urls]
 
     features = []
-    for feature in payload.get("features") or []:
+    for feature in (f for payload in payloads for f in payload.get("features") or []):
         propiedades = {}
         for key, value in (feature.get("attributes") or {}).items():
             if key in fechas:
@@ -694,12 +747,13 @@ async def get_layer_features(
         "capa": capa,
         "titulo": entry["titulo"],
         "filtro": where,
+        **({"zona": zona.describe()} if zona else {}),
         "offset": max(0, offset),
         "total_features_en_capa": total,
         "features_devueltas": len(features),
-        "hay_mas": bool(payload.get("exceededTransferLimit"))
+        "hay_mas": any(p.get("exceededTransferLimit") for p in payloads)
         or max(0, offset) + len(features) < total,
         "campos": [f["name"] for f in meta.get("fields") or []],
         "features": features,
-        "url_consulta": url,
+        "url_consulta": urls[0] if urls else f"{entry['url']}/query?{urlencode(base)}",
     }

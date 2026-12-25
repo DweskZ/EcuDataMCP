@@ -34,8 +34,7 @@ async def _arconel() -> dict[str, Any]:
 
 
 async def _bce_diarios() -> dict[str, Any]:
-    catalog = await bce_indicadores_diarios_client.list_indicadores()
-    return {"total": len(catalog), "catalogo": catalog}
+    return await bce_indicadores_diarios_client.list_indicadores()
 
 
 async def _contraloria() -> dict[str, Any]:
@@ -133,6 +132,15 @@ def _text_bce_diarios(data: dict) -> str:
             f"({c['periodicidad']}, {c['unidad']}): {c['fecha_desde']} → {c['fecha_hasta']} "
             f"({c['n_datos']} datos)"
         )
+    if data["archivos_no_leidos"]:
+        parts += [
+            "",
+            (
+                "⚠ Catálogo incompleto: no se pudo leer "
+                f"{', '.join(data['archivos_no_leidos'])}; sus series no aparecen aquí. "
+                "Reintenta en unos minutos."
+            ),
+        ]
     return "\n".join(parts)
 
 

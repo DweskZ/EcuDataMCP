@@ -3,7 +3,7 @@ sectors. See docs/RESEARCH.md § Trigésimo tercera pasada.
 
 The PDFs are designed slides, not tables: pypdf's plain text loses which
 substation goes with which sectors, so this works from positioned text
-chunks (pypdf's `visitor_text`). Layout, confirmed on all 26 PDFs in the
+chunks (pypdf's `visitor_text`). Layout, confirmed on all 38 PDFs in the
 archive (Oct 2023 - Dec 2024):
 
 - sectors: the middle column (x ≈ 440 on a 2000-wide page, font < 20pt),
@@ -33,7 +33,7 @@ from pypdf import PdfReader
 from pypdf.errors import PdfReadError
 
 _TIME_RE = re.compile(
-    r"(\d{1,2})\s*[:h]\s*(\d{2})\s*(?:[-\u2010\u2013\u2014]|a)\s*(\d{1,2})\s*[:h]\s*(\d{2})"
+    r"(\d{1,2})\s*[:h]\s*(\d{2})\s*(?:[-\u2010\u2013\u2014\u00b7]|a)\s*(\d{1,2})\s*[:h]\s*(\d{2})"
 )
 _TIME_TOKEN_RE = re.compile(r"^(\d{1,2}\s*[:h]\s*\d{2}|a|-)$")
 _HEADER_SKIP = (

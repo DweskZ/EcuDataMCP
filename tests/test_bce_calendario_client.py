@@ -173,3 +173,20 @@ async def test_invalid_dates_raise_clear_spanish_error(httpx_mock, campo, valor)
 
     with pytest.raises(ValueError, match=f"{campo} debe ser una fecha válida"):
         await bce_calendario_client.search_calendario(**{campo: valor})
+
+
+async def test_empty_upcoming_search_says_where_the_calendar_ends(httpx_mock):
+    from mcp.server.mcpserver import MCPServer
+
+    from tools.search_bce_calendario import register_search_bce_calendario_tool
+
+    httpx_mock.add_response(url=bce_calendario_client._CSV_URL, content=_CSV_BODY.encode())
+    mcp = MCPServer("test")
+    register_search_bce_calendario_tool(mcp)
+
+    result = await mcp._tool_manager.get_tool("search_bce_calendario").fn(
+        query="inflación", solo_proximas=True
+    )
+
+    assert result.structured_content["calendario_hasta"] == _LATER_ISO
+    assert f"llega hasta {_LATER_ISO}" in result.content[0].text

@@ -258,7 +258,6 @@ def test_a_deadline_stops_a_read_that_runs_too_long():
     with pytest.raises(ValueError, match="tardó más de"):
         csv_aggregate.aggregate_stream(
             io.BytesIO(_rows()),
-            encoding="utf-8",
             group_by=[],
             sum_columns=[],
             filters={},

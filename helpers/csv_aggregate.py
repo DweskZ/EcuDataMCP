@@ -23,7 +23,7 @@ import json
 import re
 import time
 from collections import defaultdict
-from collections.abc import Callable, Iterator
+from collections.abc import Iterator
 from decimal import Decimal
 from typing import Any
 from urllib.parse import urlsplit
@@ -154,46 +154,15 @@ def _resolve_columns(requested: list[str], headers: list[str], label: str) -> li
     return positions
 
 
-def _detect_encoding(raw: bytes) -> str:
-    # A head cut inside a multibyte character is not a reason to give up on UTF-8.
-    try:
-        codecs.getincrementaldecoder("utf-8")().decode(raw[:65536], final=False)
-    except UnicodeDecodeError:
-        return "cp1252"
-    return "utf-8-sig"
+def _windows_1252_bytes(exc: UnicodeError) -> tuple[str, int]:
+    """Decode only the bytes that are not UTF-8, as Windows-1252."""
+    assert isinstance(exc, UnicodeDecodeError)
+    return exc.object[exc.start : exc.end].decode("cp1252", errors="replace"), exc.end
 
 
-def _aggregate_decoded(
-    open_binary: Callable[[], io.BufferedIOBase],
-    encoding: str,
-    *,
-    deadline_seconds: float | None = None,
-    **options: Any,
-) -> dict[str, Any]:
-    """aggregate_stream, read again as Windows-1252 when the file is not UTF-8.
-
-    The head decides the first guess, but a Windows-1252 file can be plain
-    ASCII for its first 64 KB and name "CAÑAR" after that. Decoded as UTF-8
-    with replacement, that group came back as "CA�AR" and a filter on
-    "CAÑAR" matched nothing, so UTF-8 is read strictly and the first byte that
-    is not UTF-8 starts the read over. Both reads share one time limit.
-    """
-    if encoding == "cp1252":
-        return aggregate_stream(
-            open_binary(), encoding=encoding, deadline_seconds=deadline_seconds, **options
-        )
-    started = time.monotonic()
-    try:
-        return aggregate_stream(
-            open_binary(),
-            encoding=encoding,
-            errors="strict",
-            deadline_seconds=deadline_seconds,
-            **options,
-        )
-    except UnicodeDecodeError:
-        left = None if deadline_seconds is None else deadline_seconds - (time.monotonic() - started)
-        return aggregate_stream(open_binary(), encoding="cp1252", deadline_seconds=left, **options)
+# A Windows-1252 file reads right ("CA\xd1AR" is "CAÑAR") and so does a UTF-8
+# file with one broken row, which used to turn every "CAÑAR" into "CAÃ‘AR".
+codecs.register_error("windows_1252_bytes", _windows_1252_bytes)
 
 
 def _pick_delimiter(header_line: str) -> str:
@@ -227,9 +196,8 @@ def aggregate_bytes(
     skip_rows: int = 0,
 ) -> dict[str, Any]:
     """Group the rows of a delimited text file held in memory; see `aggregate_stream`."""
-    return _aggregate_decoded(
-        lambda: io.BytesIO(raw),
-        _detect_encoding(raw),
+    return aggregate_stream(
+        io.BytesIO(raw),
         group_by=group_by,
         sum_columns=sum_columns,
         filters=filters,
@@ -253,7 +221,6 @@ def _bounded_lines(stream: io.TextIOWrapper) -> Iterator[str]:
 def aggregate_stream(
     binary: io.BufferedIOBase,
     *,
-    encoding: str,
     group_by: list[str],
     sum_columns: list[str],
     filters: dict[str, list[str]],
@@ -261,7 +228,6 @@ def aggregate_stream(
     limit: int = 50,
     skip_rows: int = 0,
     deadline_seconds: float | None = None,
-    errors: str = "replace",
 ) -> dict[str, Any]:
     """Group the rows of a delimited text file and total its numeric columns.
 
@@ -275,11 +241,10 @@ def aggregate_stream(
     than the header have their values under the wrong columns, so they are left
     out and counted, as are the lines an unclosed quote swallowed.
     `deadline_seconds` stops a read that takes longer, for a file too big to
-    finish in a reasonable time. `errors="strict"` raises UnicodeDecodeError on
-    a byte that is not `encoding` instead of replacing it.
+    finish in a reasonable time.
     """
     deadline = None if deadline_seconds is None else time.monotonic() + deadline_seconds
-    stream = io.TextIOWrapper(binary, encoding=encoding, errors=errors, newline="")
+    stream = io.TextIOWrapper(binary, encoding="utf-8-sig", errors="windows_1252_bytes", newline="")
     lines = _bounded_lines(stream)
     for skipped in range(max(skip_rows, 0)):
         if next(lines, None) is None:
@@ -342,7 +307,9 @@ def aggregate_stream(
             row = row + [""] * (width - len(row))
         for slot, position in enumerate(sum_at):
             # Rows the filters drop still show how the column writes numbers.
-            if not marks[slot] and (read := _read_number(row[position])) and read[1]:
+            if marks[slot] or not ("," in row[position] or "." in row[position]):
+                continue
+            if (read := _read_number(row[position])) and read[1]:
                 marks[slot].add(read[1])
         if any(
             _norm_value(row[position]) not in texts and (parse_number(row[position]) not in numbers)
@@ -532,14 +499,8 @@ def aggregate_span(
     Blocking: run it in a thread. Nothing but the group totals is kept.
     """
 
-    def open_binary() -> io.BufferedReader:
-        return io.BufferedReader(
-            _ChunkStream(iter_zip_member(span)), buffer_size=_STREAM_BUFFER_BYTES
-        )
-
-    return _aggregate_decoded(
-        open_binary,
-        _detect_encoding(open_binary().peek(65536)[:65536]),
+    return aggregate_stream(
+        io.BufferedReader(_ChunkStream(iter_zip_member(span)), buffer_size=_STREAM_BUFFER_BYTES),
         group_by=group_by,
         sum_columns=sum_columns,
         filters=filters,

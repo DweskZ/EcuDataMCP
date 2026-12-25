@@ -76,6 +76,11 @@ def register_search_bce_calendario_tool(mcp: MCPServer) -> None:
             ]
             if not publicaciones:
                 parts.append("Sin resultados.")
+                if data.get("calendario_hasta"):
+                    parts.append(
+                        f"El calendario que publica el BCE llega hasta {data['calendario_hasta']}: "
+                        "una fecha posterior no está cargada, no significa que no haya publicación."
+                    )
                 return "\n".join(parts)
             for p in publicaciones:
                 parts.append(f"{p['fecha']} ({p['dia_semana']}) — {p['nombre']}")

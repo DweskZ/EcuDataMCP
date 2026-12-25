@@ -1,0 +1,21 @@
+[Unit]
+Description=Update EcuDataMCP to origin/main (docs/ORACLE_INSTANCE.md)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=ubuntu
+WorkingDirectory=/home/ubuntu/EcuDataMCP
+# uv lives in the user's home; system directories first.
+Environment=PATH=/usr/local/bin:/usr/bin:/bin:/home/ubuntu/.local/bin
+ExecStart=/home/ubuntu/EcuDataMCP/deploy/update.sh
+# Another run holds the lock.
+SuccessExitStatus=75
+TimeoutStartSec=20min
+Nice=10
+# sudo has to work for the restart, so NoNewPrivileges cannot be set, nor the
+# options that imply it for a User= service (SystemCallFilter, PrivateDevices,
+# RestrictNamespaces, ProtectKernel*...).
+ProtectSystem=full
+PrivateTmp=yes

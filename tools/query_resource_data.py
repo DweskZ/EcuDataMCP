@@ -132,7 +132,9 @@ def register_query_resource_data_tool(mcp: MCPServer) -> None:
 
         def to_text(data: dict) -> str:
             table_rows = [
-                [str(rec.get(h, ""))[:80] for h in data["headers"]] for rec in data["records"]
+                # A null is an empty cell, not the word "None".
+                ["" if rec.get(h) is None else str(rec[h])[:80] for h in data["headers"]]
+                for rec in data["records"]
             ]
             parts = [
                 f"DataStore query — resource_id: {data['resource_id']}",
