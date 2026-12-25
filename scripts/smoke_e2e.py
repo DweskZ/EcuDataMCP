@@ -10,6 +10,7 @@ from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from functools import partial
 from pathlib import Path
+from typing import NamedTuple
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
@@ -17,6 +18,7 @@ import httpx
 
 from helpers.smoke_status import (
     GEOBLOCKED_SOURCES,
+    SmokeAssessment,
     assess_response,
     degraded_source,
     is_transient_network_error,
@@ -123,8 +125,66 @@ async def initialize(client: httpx.AsyncClient) -> None:
     )
 
 
+class ToolReply(NamedTuple):
+    """One tools/call answer: its text, MCP ``isError`` flag and structured payload."""
+
+    text: str
+    is_error: bool
+    data: dict
+
+
+@dataclass(frozen=True)
+class MayBeEmpty:
+    """A list that must be in the payload but can legitimately have no rows today."""
+
+    path: str
+
+
+# The list a check needs rows in: a dotted path into the structured payload,
+# several of which any one is enough, a MayBeEmpty, or None for no list.
+Rows = str | tuple[str, ...] | MayBeEmpty | None
+
+
+def _list_at(data: dict, path: str) -> list | None:
+    value: object = data
+    for key in path.split("."):
+        value = value.get(key) if isinstance(value, dict) else None
+    return value if isinstance(value, list) else None
+
+
+def assess_reply(reply: ToolReply, required: list[str], rows: Rows = None) -> SmokeAssessment:
+    """assess_response, plus: a check that names a list needs rows in it.
+
+    The rows are counted in the structured payload, not looked for in the text:
+    "results" is in every search answer, and a no-results message repeats the
+    query, so neither proves the source returned anything. An empty answer that
+    names a known outage stays degraded.
+    """
+    assessment = assess_response(reply.text, required, is_error=reply.is_error)
+    if assessment.status != "ok" or rows is None:
+        return assessment
+    if isinstance(rows, MayBeEmpty):
+        problem = None if _list_at(reply.data, rows.path) is not None else "is missing"
+        name = rows.path
+    else:
+        paths = (rows,) if isinstance(rows, str) else rows
+        problem = None if any(_list_at(reply.data, p) for p in paths) else "has no rows"
+        name = " / ".join(paths)
+    if problem is None:
+        return assessment
+    detail = f"'{name}' {problem}: {reply.text[:240]}"
+    source = degraded_source(reply.text)
+    return SmokeAssessment("degraded" if source else "failed", detail, source)
+
+
 async def call_tool(client: httpx.AsyncClient, name: str, args: dict) -> tuple[str, bool]:
-    """Return (text, is_error) -- the tool result's own MCP ``isError`` flag.
+    """Return (text, is_error) of one tool call; see call_tool_reply."""
+    reply = await call_tool_reply(client, name, args)
+    return reply.text, reply.is_error
+
+
+async def call_tool_reply(client: httpx.AsyncClient, name: str, args: dict) -> ToolReply:
+    """Call a tool, retrying a network blip.
 
     A tool failure still comes back as a normal (non-protocol-error) MCP
     result with ``isError: true``, so it must be threaded through explicitly
@@ -132,19 +192,23 @@ async def call_tool(client: httpx.AsyncClient, name: str, args: dict) -> tuple[s
     """
     if name in HIDDEN_TOOLS:
         raise HiddenTool(name)
-    text, is_error = await _post_tool_call(client, name, args)
+    reply = await _post_tool_call(client, name, args)
     for pause in TRANSIENT_RETRY_PAUSES:
         # A source already named in smoke_status is retried by check_tool, not
         # here, so its known outage is not retried a second time over.
-        if not (is_error and is_transient_network_error(text) and degraded_source(text) is None):
+        if not (
+            reply.is_error
+            and is_transient_network_error(reply.text)
+            and degraded_source(reply.text) is None
+        ):
             break
         print(f"  RETRY    {name}: transient network error, trying again in {pause}s")
         await asyncio.sleep(pause)
-        text, is_error = await _post_tool_call(client, name, args)
-    return text, is_error
+        reply = await _post_tool_call(client, name, args)
+    return reply
 
 
-async def _post_tool_call(client: httpx.AsyncClient, name: str, args: dict) -> tuple[str, bool]:
+async def _post_tool_call(client: httpx.AsyncClient, name: str, args: dict) -> ToolReply:
     data = await mcp_post(
         client,
         {
@@ -159,17 +223,17 @@ async def _post_tool_call(client: httpx.AsyncClient, name: str, args: dict) -> t
     result = data.get("result", {})
     content = result.get("content", [])
     text = "\n".join(c.get("text", "") for c in content if c.get("type") == "text")
-    return text, bool(result.get("isError"))
+    return ToolReply(text, bool(result.get("isError")), result.get("structuredContent") or {})
 
 
 async def check_tool(
-    client: httpx.AsyncClient, name: str, args: dict, required: list[str]
+    client: httpx.AsyncClient, name: str, args: dict, required: list[str], rows: Rows = None
 ) -> tuple[str, str | None]:
     """Run a check twice when a known live source is temporarily degraded."""
     assessment = None
     for attempt in range(2):
-        text, is_error = await call_tool(client, name, args)
-        assessment = assess_response(text, required, is_error=is_error)
+        reply = await call_tool_reply(client, name, args)
+        assessment = assess_reply(reply, required, rows)
         if assessment.status != "degraded" or attempt:
             break
         await asyncio.sleep(1)
@@ -181,7 +245,7 @@ async def check_tool(
     elif assessment.status == "degraded":
         print(f"  DEGRADED {name} [{assessment.source}]: {assessment.detail[:160]}")
     else:
-        raise failure(text, is_error, assessment.detail)
+        raise failure(reply.text, reply.is_error, assessment.detail)
     return assessment.status, assessment.source
 
 
@@ -208,7 +272,13 @@ class DegradedChain(Exception):
         self.source = source
 
 
-def chain_step(text: str, required: list[str] | None = None, is_error: bool = False) -> str:
+def chain_step(
+    text: str,
+    required: list[str] | None = None,
+    is_error: bool = False,
+    rows: Rows = None,
+    data: dict | None = None,
+) -> str:
     """Assert one chain step through the same classifier the flat checks use.
 
     Each chain used to hand-roll a Traceback/`Error:` check, so a known
@@ -217,7 +287,7 @@ def chain_step(text: str, required: list[str] | None = None, is_error: bool = Fa
     as degraded. Routing both paths through `assess_response` keeps a real
     source change failing while a known outage only degrades.
     """
-    assessment = assess_response(text, required or [], is_error=is_error)
+    assessment = assess_reply(ToolReply(text, is_error, data or {}), required or [], rows)
     if assessment.status == "degraded":
         raise DegradedChain(assessment.source or "unknown", assessment.detail)
     if assessment.status == "failed":
@@ -226,11 +296,15 @@ def chain_step(text: str, required: list[str] | None = None, is_error: bool = Fa
 
 
 async def call_chain_step(
-    client: httpx.AsyncClient, name: str, args: dict, required: list[str] | None = None
+    client: httpx.AsyncClient,
+    name: str,
+    args: dict,
+    required: list[str] | None = None,
+    rows: Rows = None,
 ) -> str:
-    """call_tool + chain_step, threading the real isError flag between them."""
-    text, is_error = await call_tool(client, name, args)
-    return chain_step(text, required, is_error=is_error)
+    """call_tool_reply + chain_step, threading the real isError flag between them."""
+    reply = await call_tool_reply(client, name, args)
+    return chain_step(reply.text, required, reply.is_error, rows, reply.data)
 
 
 def is_geo_skipped(source: str | None) -> bool:
@@ -302,10 +376,11 @@ async def run_check(
     name: str,
     args: dict,
     required: list[str],
+    rows: Rows = None,
     second_pass: bool = False,
 ) -> None:
     try:
-        status, source = await check_tool(client, name, args, required)
+        status, source = await check_tool(client, name, args, required, rows)
         if status == "degraded" and source:
             (tally.skipped if is_geo_skipped(source) else tally.degraded).add(source)
         elif status == "ok" and second_pass:
@@ -314,7 +389,7 @@ async def run_check(
         tally.hidden.add(exc.name)
         print(f"  SKIPPED  {name}: tool hidden on this host")
     except TransientFailure as exc:
-        rerun = partial(run_check, client, tally, name, args, required, True)
+        rerun = partial(run_check, client, tally, name, args, required, rows, True)
         hold_back(tally, name, exc, rerun, second_pass)
     except Exception as exc:
         tally.failed += 1
@@ -351,6 +426,365 @@ async def run_chain(
         print(f"  FAIL {label}: {exc}")
 
 
+# The live checks: (tool, arguments, required, rows). Every string in
+# `required` must appear in the answer, and must be something only the source
+# can supply: never an argument the tool echoes back, nor a key name. `rows`
+# names the list the answer must fill (see assess_reply); None is for tools that
+# return a single record, which `required` identifies.
+CHECKS: list[tuple[str, dict, list[str], Rows]] = [
+    ("lookup_ubicacion", {"query": "Pichincha"}, ["capital: Quito"], "provincias"),
+    ("lookup_ubicacion", {"query": "Cuenca", "nivel": "canton"}, ["0101"], "cantones"),
+    (
+        "lookup_ubicacion",
+        {"query": "Tumbaco", "nivel": "parroquia", "format": "json"},
+        ["170184"],
+        "parroquias",
+    ),
+    (
+        "search_datasets",
+        {"sort": "recent", "page_size": 3, "format": "json"},
+        [],
+        "results",
+    ),
+    ("list_categories", {"format": "json"}, ["salud"], "categories"),
+    ("list_instituciones", {"query": "SRI", "format": "json"}, [], "results"),
+    ("search_datasets", {"query": "salud", "page_size": 2}, [], "results"),
+    (
+        "search_tramites",
+        {"query": "pasaporte", "format": "json"},
+        [],
+        "results",
+    ),
+    ("search_regulaciones", {"query": "datos", "format": "json"}, [], "results"),
+    (
+        "get_regulacion_info",
+        {"regulacion_id": "2990", "format": "json"},
+        ["PROTECCIÓN DE DATOS"],
+        None,
+    ),
+    (
+        "search_eventos_riesgo",
+        {"provincia": "Pichincha", "limit": 3},
+        [],
+        "events",
+    ),
+    ("list_sat_tsunami", {"limit": 3, "format": "json"}, [], "stations"),
+    (
+        "search_contratos",
+        {"query": "agua", "year": 2024, "format": "json"},
+        [],
+        "results",
+    ),
+    (
+        "search_ecuador",
+        {"query": "salud", "limit": 2, "format": "json"},
+        [],
+        ("datasets", "tramites", "regulaciones"),
+    ),
+    # -- queries broad enough that an empty list means the source or its
+    # parser broke, so rows are the evidence and `required` is mostly empty.
+    ("search_organizations", {"query": "sri", "page_size": 3}, [], "results"),
+    (
+        "search_archivos",
+        {"fuente": "sri_datasets", "query": "recaudacion", "limit": 3},
+        [],
+        "archivos",
+    ),
+    (
+        "search_archivos",
+        {"fuente": "sri_recaudacion", "query": "recaudacion", "limit": 3},
+        [],
+        "archivos",
+    ),
+    ("search_sri_ruc", {"razon_social": "BANCO", "max_resultados": 3}, [], "resultados"),
+    ("search_indicadores_bce", {"query": "inflacion", "limit": 5}, [], "indicadores"),
+    ("search_bce_iem", {"query": "inflacion", "limit": 5}, [], "tablas"),
+    ("search_archivos", {"fuente": "bce_publicaciones", "limit": 3}, [], "archivos"),
+    ("search_bce_paginas", {"catalogo": "indices", "query": "petrolero"}, [], "paginas"),
+    ("search_archivos", {"fuente": "bce_remesas", "limit": 3}, [], "archivos"),
+    ("list_catalogo", {"fuente": "bce_diarios"}, ["Riesgo"], "catalogo"),
+    (
+        "get_cenace_tablero",
+        {"tablero": "produccion_tiempo_real"},
+        ["PRODUCCIÓN TOTAL", "HIDRÁULICA"],
+        None,
+    ),
+    ("get_cenace_boletin", {"mes": "ultimo"}, [], "paginas"),
+    (
+        "get_capa_geo_datos",
+        {"fuente": "arconel", "capa": "balance_energia", "filtro": "Anio = 2024"},
+        [],
+        "features",
+    ),
+    (
+        "get_capa_geo_datos",
+        {
+            "fuente": "arconel",
+            "capa": "produccion_centrales",
+            "sumar": "EnergiaNeta",
+            "agrupar": "AnioProduccion",
+            "filtro": "AnioProduccion >= 2025",
+        },
+        [],
+        "grupos",
+    ),
+    ("search_capas_geo", {"fuente": "celec"}, ["snt_linea_transmision"], "capas"),
+    ("search_cortes", {"distribuidora": "elecgalapagos"}, [], "archivos"),
+    ("search_cortes", {"distribuidora": "emelnorte"}, [], "archivos"),
+    (
+        "get_cortes_horarios",
+        {"distribuidora": "eeasa", "archivo": "vigentes"},
+        [],
+        MayBeEmpty("filas"),
+    ),
+    ("get_archivo_seccion", {"fuente": "arconel", "seccion": "regulaciones"}, [], "archivos"),
+    ("list_archivo_secciones", {"fuente": "cenace"}, ["Informes de Gestión"], "secciones"),
+    ("search_sismos", {"limit": 3}, [], "events"),
+    ("search_informes_igepn", {"anio": 2022, "grupo": "sismico", "limit": 3}, [], "informes"),
+    ("search_companias", {"query": "BANCO", "limit": 3}, [], "companias"),
+    ("search_auditores", {"query": "AUDIT", "limit": 3}, [], "auditores"),
+    ("search_ranking", {"limit": 3}, [], "companias"),
+    ("list_archivo_secciones", {"fuente": "sipa"}, ["economico"], "secciones"),
+    ("list_archivo_secciones", {"fuente": "superbancos"}, ["boletines_financieros"], "secciones"),
+    (
+        "get_archivo_seccion",
+        {"fuente": "superbancos", "seccion": "indicadores_solidez"},
+        # Any year folder proves the OneDrive tree was crawled; a
+        # fixed year flakes while the site rebuilds that folder and
+        # rots every January.
+        ["Año 20"],
+        "archivos",
+    ),
+    ("search_archivos", {"fuente": "msp", "query": "vectoriales 2026", "limit": 3}, [], "archivos"),
+    (
+        "get_archivo_seccion",
+        {"fuente": "bvg", "seccion": "historicos"},
+        ["BVG_Acciones"],
+        "archivos",
+    ),
+    ("list_archivo_secciones", {"fuente": "bvq"}, ["cotizaciones_historicas"], "secciones"),
+    ("list_catalogo", {"fuente": "sut"}, [], "indicadores"),
+    ("list_catalogo", {"fuente": "contraloria"}, [], "informes"),
+    ("search_anda", {"query": "empleo", "limit": 3}, [], "results"),
+    ("get_estadistica_electrica", {"archivo": "perdidas", "empresa": "quito"}, [], "filas"),
+    ("get_observatorio_habitat", {"indicador": "SB_02", "anio_desde": 2025}, [], "filas"),
+    ("search_votaciones_asamblea", {"query": "presupuesto", "limit": 3}, [], "votaciones"),
+    ("list_asambleistas", {"circunscripcion": "azuay"}, [], "asambleistas"),
+    ("search_proyectos_concejo", {"ciudad": "quito", "limit": 3}, [], "proyectos"),
+    (
+        "get_banderas_rojas",
+        {"anio": 2024, "puntaje_max": 0.5, "limit": 3},
+        [],
+        "procedimientos",
+    ),
+    (
+        "search_funcionarios_patrimonio",
+        {"cargo": "asambleista", "limit": 3},
+        [],
+        "funcionarios",
+    ),
+    (
+        "get_observatorio_judicial",
+        {"dataset": "destituciones", "anio": 2012},
+        [],
+        "filas",
+    ),
+    ("search_biinec_extras", {"query": "ambiental"}, [], "resultados"),
+    ("search_siniestros_ant", {"anio": 2025, "con_archivos": 1}, [], "publicaciones_inec"),
+    ("search_archivos", {"fuente": "censo", "query": "poblacion", "limit": 3}, [], "archivos"),
+    ("search_inec_estadisticas", {"query": "empleo", "limit": 3}, [], "temas"),
+    ("search_inec_publicaciones", {"query": "empleo", "limit": 3}, [], "publicaciones"),
+    # -- tools with no ID to discover: closed enums or optional-only
+    # arguments, so they can be called flat.
+    ("list_aip_aerodromos", {"format": "json"}, [], "aerodromos"),
+    (
+        "get_aip_aerodromo",
+        {"designador": "SEQM", "format": "json"},
+        ["Mariscal Sucre"],
+        "secciones",
+    ),
+    ("get_aviso_aeronautico", {"tipo": "sigmet", "format": "json"}, [], MayBeEmpty("sigmets")),
+    ("search_bce_calendario", {"limit": 3}, [], "publicaciones"),
+    ("search_capas_geo", {"fuente": "inamhi", "format": "json"}, [], "capas"),
+    ("search_capas_geo", {"fuente": "mag", "format": "json"}, [], "capas"),
+    (
+        "search_capas_geo",
+        {"fuente": "igm", "query": "poblado"},
+        ["nacional_2024:poblado_p_2024"],
+        "capas",
+    ),
+    (
+        "get_capa_geo_datos",
+        {"fuente": "igm", "capa": "nacional_2024:poblado_p_2024", "count": 2},
+        [],
+        "features",
+    ),
+    ("search_archivos", {"fuente": "turismo", "limit": 3}, [], "archivos"),
+    ("search_archivos", {"fuente": "fedexpor", "limit": 3}, [], "archivos"),
+    (
+        "search_archivos",
+        {"fuente": "arcotel_series", "query": "1.1.1"},
+        ["Lineas activas"],
+        "archivos",
+    ),
+    ("search_archivos", {"fuente": "msp_precios", "limit": 2}, [], "archivos"),
+    ("search_archivos", {"fuente": "mit_vias"}, [], MayBeEmpty("archivos")),
+    ("search_archivos", {"fuente": "mef_deuda", "limit": 3}, [], "archivos"),
+    (
+        "search_archivos",
+        {"fuente": "iic_quito", "query": "mercado laboral", "limit": 3},
+        [],
+        "archivos",
+    ),
+    (
+        "search_archivos",
+        {"fuente": "sni_evaluaciones", "query": "agropecuaria", "limit": 3},
+        [],
+        "archivos",
+    ),
+    (
+        "search_archivos",
+        {"fuente": "minedec_bases", "query": "csv 2024-2025"},
+        [],
+        "archivos",
+    ),
+    ("search_capas_geo", {"fuente": "msp"}, ["indicadores_ssr"], "capas"),
+    (
+        "get_capa_geo_datos",
+        {
+            "fuente": "msp",
+            "capa": "egresos_hospitalarios",
+            "sumar": "EGRESOS",
+            "agrupar": "AÑO",
+        },
+        [],
+        "grupos",
+    ),
+    ("search_archivos", {"fuente": "aeade", "query": "ventas", "limit": 3}, [], "archivos"),
+    ("list_catalogo", {"fuente": "cfn"}, [], "indicadores"),
+    (
+        "query_sut_indicador",
+        {
+            "fuente": "cfn",
+            "indicador": "estadisticas",
+            "campos": [
+                "Garantias FNG.nombre_provincia",
+                "Medidas FNG.Monto Garantizado (USD) [medida]",
+            ],
+            "limite": 5,
+            "format": "json",
+        },
+        [],
+        "filas",
+    ),
+    (
+        "query_sut_indicador",
+        {
+            "fuente": "iess",
+            "indicador": "afiliados_activos",
+            "campos": ["CALENDARIO.Fecha", "Medidas.Número Afiliados [medida]"],
+            "format": "json",
+        },
+        [],
+        "filas",
+    ),
+    (
+        "get_serie_internacional",
+        {
+            "fuente": "ember",
+            "indicador": "by_source/total",
+            "frecuencia": "M",
+            "desde": "2024-09",
+            "hasta": "2024-12",
+            "format": "json",
+        },
+        ["Hydropower"],
+        "registros",
+    ),
+    ("search_cepalstat_indicadores", {"query": "poblacion"}, [], "indicadores"),
+    (
+        "get_clima_nasa_power",
+        {"canton": "Quito", "desde": "2024-01", "hasta": "2024-03", "format": "json"},
+        [],
+        "registros",
+    ),
+    ("get_tiempo_inamhi", {"canton": "Quito", "format": "json"}, [], "tiempo_real.estaciones"),
+    (
+        "get_capa_geo_datos",
+        {"fuente": "guayaquil", "capa": "cuarteles_bomberos", "count": 1, "format": "json"},
+        [],
+        "features",
+    ),
+    ("search_cortes", {"distribuidora": "eeq", "format": "json"}, [], "archivos"),
+    ("search_cortes", {"distribuidora": "centrosur", "format": "json"}, [], "archivos"),
+    ("search_infomies_bases_mensuales", {"serie": "anc", "format": "json"}, [], "archivos"),
+    ("search_infomies_boletines_zonales", {"format": "json"}, [], "zonas"),
+    ("search_sgr_sitreps", {"format": "json"}, [], "eventos"),
+    ("get_category_info", {"category": "sal", "format": "json"}, ["Salud"], None),
+    ("get_iess_archivos", {"coleccion": "boletines", "format": "json"}, [], "boletines"),
+    (
+        "get_serie_internacional",
+        {"fuente": "wdi", "indicador": "NY.GDP.MKTP.CD", "ultimos": 3, "format": "json"},
+        [],
+        "serie",
+    ),
+    (
+        "get_serie_internacional",
+        {
+            "fuente": "wdi",
+            "base": "3",
+            "indicador": "GOV_WGI_CC.EST",
+            "desde": "2022",
+            "format": "json",
+        },
+        ["Worldwide Governance Indicators"],
+        "serie",
+    ),
+    (
+        "get_serie_internacional",
+        {"fuente": "pip", "desde": "2020", "format": "json"},
+        ["ENEMDU"],
+        "serie",
+    ),
+    (
+        "get_serie_internacional",
+        {
+            "fuente": "unicef",
+            "indicador": "CME",
+            "clave": "ECU.CME_MRY0T4",
+            "ultimos": "1",
+            "format": "json",
+        },
+        ["Under-five mortality rate"],
+        "series",
+    ),
+    (
+        "get_serie_internacional",
+        {"fuente": "uis", "indicador": "CR.1", "desde": "2020", "format": "json"},
+        ["Completion rate"],
+        "serie",
+    ),
+    ("get_sipa_resumen_indicadores", {"anio": 2024, "format": "json"}, [], "meses"),
+    # -- fixed public RUC (Corporación Favorita, a large company that
+    # is in every registry these tools read), so the lookups never
+    # depend on a search ranking that shifts over time.
+    ("get_sri_ruc_info", {"ruc": FIXED_RUC, "format": "json"}, ["CORPORACION FAVORITA"], None),
+    (
+        "get_certificado_cumplimiento_patronal",
+        {"identificacion": FIXED_RUC, "format": "json"},
+        ['"encontrado": true'],
+        None,
+    ),
+    ("get_compania_info", {"ruc": FIXED_RUC, "format": "json"}, ["CORPORACION FAVORITA"], None),
+    (
+        "get_financials",
+        {"expediente_or_ruc": FIXED_RUC, "desde": 2023, "format": "json"},
+        [],
+        "years",
+    ),
+]
+
+
 async def main() -> int:
     async with httpx.AsyncClient() as client:
         print("== health ==")
@@ -369,307 +803,10 @@ async def main() -> int:
         await initialize(client)
         print("  session", getattr(client, "_session_id", "")[:16], "...")
 
-        checks = [
-            ("lookup_ubicacion", {"query": "Pichincha"}, ["17", "Pichincha"]),
-            ("lookup_ubicacion", {"query": "Cuenca", "nivel": "canton"}, ["0101", "Cuenca"]),
-            (
-                "lookup_ubicacion",
-                {"query": "Tumbaco", "nivel": "parroquia", "format": "json"},
-                ["170150", "Tumbaco", "parroquias"],
-            ),
-            (
-                "search_datasets",
-                {"sort": "recent", "page_size": 3, "format": "json"},
-                ['"results"'],
-            ),
-            ("list_categories", {"format": "json"}, ['"categories"', "salud"]),
-            ("list_instituciones", {"query": "SRI", "format": "json"}, ['"institucion_id"', "SRI"]),
-            ("search_datasets", {"query": "salud", "page_size": 2}, ["dataset"]),
-            (
-                "search_tramites",
-                {"query": "pasaporte", "format": "json"},
-                ["tramite_id", "pasaporte"],
-            ),
-            ("search_regulaciones", {"query": "datos", "format": "json"}, ["regulacion_id"]),
-            ("get_regulacion_info", {"regulacion_id": "2990", "format": "json"}, ["regulacion"]),
-            (
-                "search_eventos_riesgo",
-                {"provincia": "Pichincha", "limit": 3},
-                ["SGR", "Evento", "riesgo"],
-            ),
-            ("list_sat_tsunami", {"limit": 3, "format": "json"}, ["stations"]),
-            (
-                "search_contratos",
-                {"query": "agua", "year": 2024, "format": "json"},
-                ["ocid", "results", "rate_limited", "error"],
-            ),
-            (
-                "search_ecuador",
-                {"query": "salud", "limit": 2, "format": "json"},
-                ["datasets", "tramites"],
-            ),
-            # -- everything below has no fixed ID to assert against (a query
-            # legitimately returning zero results is not a failure -- only
-            # errors/tracebacks are), so `must` stays empty unless the tool
-            # returns a fixed, non-query-dependent shape.
-            ("search_organizations", {"query": "sri", "page_size": 3}, []),
-            (
-                "search_archivos",
-                {"fuente": "sri_datasets", "query": "recaudacion", "limit": 3},
-                [],
-            ),
-            (
-                "search_archivos",
-                {"fuente": "sri_recaudacion", "query": "recaudacion", "limit": 3},
-                [],
-            ),
-            ("search_sri_ruc", {"razon_social": "BANCO", "max_resultados": 3}, []),
-            ("search_indicadores_bce", {"query": "inflacion", "limit": 5}, []),
-            ("search_bce_iem", {"query": "inflacion", "limit": 5}, []),
-            ("search_archivos", {"fuente": "bce_publicaciones", "limit": 3}, []),
-            ("search_bce_paginas", {"catalogo": "indices", "query": "petrolero"}, []),
-            ("search_archivos", {"fuente": "bce_remesas", "limit": 3}, []),
-            ("list_catalogo", {"fuente": "bce_diarios"}, ["Riesgo", "serie"]),
-            (
-                "get_cenace_tablero",
-                {"tablero": "produccion_tiempo_real"},
-                ["PRODUCCIÓN", "HIDRÁULICA"],
-            ),
-            ("get_cenace_boletin", {"mes": "ultimo"}, ["TRANSACCIONES COMERCIALES"]),
-            (
-                "get_capa_geo_datos",
-                {"fuente": "arconel", "capa": "balance_energia", "filtro": "Anio = 2024"},
-                ["EnergiaDisponibleSistema"],
-            ),
-            (
-                "get_capa_geo_datos",
-                {
-                    "fuente": "arconel",
-                    "capa": "produccion_centrales",
-                    "sumar": "EnergiaNeta",
-                    "agrupar": "AnioProduccion",
-                    "filtro": "AnioProduccion >= 2025",
-                },
-                ["suma_EnergiaNeta"],
-            ),
-            ("search_capas_geo", {"fuente": "celec"}, ["snt_linea_transmision"]),
-            ("search_cortes", {"distribuidora": "elecgalapagos"}, ["Mantenimientos"]),
-            ("search_cortes", {"distribuidora": "emelnorte"}, ["Suspensión"]),
-            ("get_cortes_horarios", {"distribuidora": "eeasa", "archivo": "vigentes"}, []),
-            ("get_archivo_seccion", {"fuente": "arconel", "seccion": "regulaciones"}, ["ARCONEL"]),
-            ("list_archivo_secciones", {"fuente": "cenace"}, ["Informes de Gestión"]),
-            ("search_sismos", {"limit": 3}, []),
-            ("search_informes_igepn", {"anio": 2022, "grupo": "sismico", "limit": 3}, []),
-            ("search_companias", {"query": "BANCO", "limit": 3}, []),
-            ("search_auditores", {"query": "AUDIT", "limit": 3}, []),
-            ("search_ranking", {"limit": 3}, []),
-            ("list_archivo_secciones", {"fuente": "sipa"}, ["SIPA", "economico"]),
-            ("list_archivo_secciones", {"fuente": "superbancos"}, ["boletines_financieros"]),
-            (
-                "get_archivo_seccion",
-                {"fuente": "superbancos", "seccion": "indicadores_solidez"},
-                # Any year folder proves the OneDrive tree was crawled; a
-                # fixed year flakes while the site rebuilds that folder and
-                # rots every January.
-                ["Año 20"],
-            ),
-            ("search_archivos", {"fuente": "msp", "query": "vectoriales 2026", "limit": 3}, []),
-            ("get_archivo_seccion", {"fuente": "bvg", "seccion": "historicos"}, ["BVG_Acciones"]),
-            ("list_archivo_secciones", {"fuente": "bvq"}, ["cotizaciones_historicas"]),
-            ("list_catalogo", {"fuente": "sut"}, ["indicador"]),
-            ("list_catalogo", {"fuente": "contraloria"}, ["Contraloría"]),
-            ("search_anda", {"query": "empleo", "limit": 3}, []),
-            ("get_estadistica_electrica", {"archivo": "perdidas", "empresa": "quito"}, []),
-            ("get_observatorio_habitat", {"indicador": "SB_02", "anio_desde": 2025}, ["SB_02"]),
-            ("search_votaciones_asamblea", {"query": "presupuesto", "limit": 3}, ["FCD"]),
-            ("list_asambleistas", {"circunscripcion": "azuay"}, ["Asambleístas"]),
-            ("search_proyectos_concejo", {"ciudad": "quito", "limit": 3}, ["Ojo al Concejo"]),
-            (
-                "get_banderas_rojas",
-                {"anio": 2024, "puntaje_max": 0.5, "limit": 3},
-                ["Banderas rojas"],
-            ),
-            (
-                "search_funcionarios_patrimonio",
-                {"cargo": "asambleista", "limit": 3},
-                ["Radiografía"],
-            ),
-            (
-                "get_observatorio_judicial",
-                {"dataset": "destituciones", "anio": 2012},
-                ["Destituciones"],
-            ),
-            ("search_biinec_extras", {"query": "ambiental"}, []),
-            ("search_siniestros_ant", {"anio": 2025, "con_archivos": 1}, []),
-            ("search_archivos", {"fuente": "censo", "query": "poblacion", "limit": 3}, []),
-            ("search_inec_estadisticas", {"query": "empleo", "limit": 3}, []),
-            ("search_inec_publicaciones", {"query": "empleo", "limit": 3}, []),
-            # -- tools with no ID to discover: closed enums or optional-only
-            # arguments, so they can be called flat.
-            ("list_aip_aerodromos", {"format": "json"}, []),
-            ("get_aip_aerodromo", {"designador": "SEQM", "format": "json"}, ["SEQM"]),
-            ("get_aviso_aeronautico", {"tipo": "sigmet", "format": "json"}, []),
-            ("search_bce_calendario", {"limit": 3}, []),
-            ("search_capas_geo", {"fuente": "inamhi", "format": "json"}, []),
-            ("search_capas_geo", {"fuente": "mag", "format": "json"}, []),
-            (
-                "search_capas_geo",
-                {"fuente": "igm", "query": "poblado"},
-                ["nacional_2024:poblado_p_2024"],
-            ),
-            (
-                "get_capa_geo_datos",
-                {"fuente": "igm", "capa": "nacional_2024:poblado_p_2024", "count": 2},
-                ["poblado"],
-            ),
-            ("search_archivos", {"fuente": "turismo", "limit": 3}, ["Turismo"]),
-            ("search_archivos", {"fuente": "fedexpor", "limit": 3}, ["Expordata"]),
-            ("search_archivos", {"fuente": "arcotel_series", "query": "1.1.1"}, ["Lineas activas"]),
-            ("search_archivos", {"fuente": "msp_precios", "limit": 2}, ["precios"]),
-            ("search_archivos", {"fuente": "mit_vias"}, ["mit.gob.ec"]),
-            ("search_archivos", {"fuente": "mef_deuda", "limit": 3}, ["Deuda Pública"]),
-            (
-                "search_archivos",
-                {"fuente": "iic_quito", "query": "mercado laboral", "limit": 3},
-                ["Investigaciones de la Ciudad"],
-            ),
-            (
-                "search_archivos",
-                {"fuente": "sni_evaluaciones", "query": "agropecuaria", "limit": 3},
-                ["Banco de evaluaciones"],
-            ),
-            (
-                "search_archivos",
-                {"fuente": "minedec_bases", "query": "csv 2024-2025"},
-                ["2024-2025"],
-            ),
-            ("search_capas_geo", {"fuente": "msp"}, ["indicadores_ssr"]),
-            (
-                "get_capa_geo_datos",
-                {
-                    "fuente": "msp",
-                    "capa": "egresos_hospitalarios",
-                    "sumar": "EGRESOS",
-                    "agrupar": "AÑO",
-                },
-                ["suma_EGRESOS"],
-            ),
-            ("search_archivos", {"fuente": "aeade", "query": "ventas", "limit": 3}, ["ventas"]),
-            ("list_catalogo", {"fuente": "cfn"}, ["estadisticas"]),
-            (
-                "query_sut_indicador",
-                {
-                    "fuente": "cfn",
-                    "indicador": "estadisticas",
-                    "campos": [
-                        "Garantias FNG.nombre_provincia",
-                        "Medidas FNG.Monto Garantizado (USD) [medida]",
-                    ],
-                    "limite": 5,
-                    "format": "json",
-                },
-                ["nombre_provincia"],
-            ),
-            (
-                "query_sut_indicador",
-                {
-                    "fuente": "iess",
-                    "indicador": "afiliados_activos",
-                    "campos": ["CALENDARIO.Fecha", "Medidas.Número Afiliados [medida]"],
-                    "format": "json",
-                },
-                ["Número Afiliados"],
-            ),
-            (
-                "get_serie_internacional",
-                {
-                    "fuente": "ember",
-                    "indicador": "by_source/total",
-                    "frecuencia": "M",
-                    "desde": "2024-09",
-                    "hasta": "2024-12",
-                    "format": "json",
-                },
-                ["Hydropower"],
-            ),
-            ("search_cepalstat_indicadores", {"query": "poblacion"}, []),
-            (
-                "get_clima_nasa_power",
-                {"canton": "Quito", "desde": "2024-01", "hasta": "2024-03", "format": "json"},
-                ["lluvia"],
-            ),
-            ("get_tiempo_inamhi", {"canton": "Quito", "format": "json"}, ["tiempo_real"]),
-            (
-                "get_capa_geo_datos",
-                {"fuente": "guayaquil", "capa": "cuarteles_bomberos", "count": 1, "format": "json"},
-                ["CAPACIDAD"],
-            ),
-            ("search_cortes", {"distribuidora": "eeq", "format": "json"}, []),
-            ("search_cortes", {"distribuidora": "centrosur", "format": "json"}, []),
-            ("search_infomies_bases_mensuales", {"serie": "anc", "format": "json"}, []),
-            ("search_infomies_boletines_zonales", {"format": "json"}, []),
-            ("search_sgr_sitreps", {"format": "json"}, []),
-            ("get_category_info", {"category": "sal", "format": "json"}, []),
-            ("get_iess_archivos", {"coleccion": "boletines", "format": "json"}, []),
-            (
-                "get_serie_internacional",
-                {"fuente": "wdi", "indicador": "NY.GDP.MKTP.CD", "ultimos": 3, "format": "json"},
-                [],
-            ),
-            (
-                "get_serie_internacional",
-                {
-                    "fuente": "wdi",
-                    "base": "3",
-                    "indicador": "GOV_WGI_CC.EST",
-                    "desde": "2022",
-                    "format": "json",
-                },
-                ["Worldwide Governance Indicators"],
-            ),
-            (
-                "get_serie_internacional",
-                {"fuente": "pip", "desde": "2020", "format": "json"},
-                ["ENEMDU"],
-            ),
-            (
-                "get_serie_internacional",
-                {
-                    "fuente": "unicef",
-                    "indicador": "CME",
-                    "clave": "ECU.CME_MRY0T4",
-                    "ultimos": "1",
-                    "format": "json",
-                },
-                ["Under-five mortality rate"],
-            ),
-            (
-                "get_serie_internacional",
-                {"fuente": "uis", "indicador": "CR.1", "desde": "2020", "format": "json"},
-                ["Completion rate"],
-            ),
-            ("get_sipa_resumen_indicadores", {"anio": 2024, "format": "json"}, []),
-            # -- fixed public RUC (Corporación Favorita, a large company that
-            # is in every registry these tools read), so the lookups never
-            # depend on a search ranking that shifts over time.
-            ("get_sri_ruc_info", {"ruc": FIXED_RUC, "format": "json"}, [FIXED_RUC]),
-            (
-                "get_certificado_cumplimiento_patronal",
-                {"identificacion": FIXED_RUC, "format": "json"},
-                [],
-            ),
-            ("get_compania_info", {"ruc": FIXED_RUC, "format": "json"}, []),
-            (
-                "get_financials",
-                {"expediente_or_ruc": FIXED_RUC, "desde": 2023, "format": "json"},
-                [],
-            ),
-        ]
-
         print("== tools ==")
         tally = Tally()
-        for name, args, must in checks:
-            await run_check(client, tally, name, args, must)
+        for name, args, must, rows in CHECKS:
+            await run_check(client, tally, name, args, must, rows)
 
         # -- dynamic list -> get chains -----------------------------------
         # A handful of the trickiest integrations (undocumented internal
@@ -717,7 +854,7 @@ async def main() -> int:
                 await rerun()
 
         print("== done ==")
-        total = len(checks) + len(chain_checks)
+        total = len(CHECKS) + len(chain_checks)
         print(
             f"failed={tally.failed}/{total}; degraded={len(tally.degraded)}; "
             f"skipped={len(tally.skipped)}"
@@ -745,6 +882,7 @@ async def chain_sut(client: httpx.AsyncClient) -> None:
         client,
         "query_sut_indicador",
         {"indicador": indicador, "campos": campos[:1], "limite": 3, "format": "json"},
+        rows="filas",
     )
 
 
@@ -759,6 +897,7 @@ async def chain_superbancos(client: httpx.AsyncClient) -> None:
         client,
         "get_archivo_seccion",
         {"fuente": "superbancos", "seccion": seccion, "format": "json"},
+        rows="archivos",
     )
 
 
@@ -824,6 +963,7 @@ async def chain_ckan_preview(client: httpx.AsyncClient) -> None:
             client,
             "preview_resource_data",
             {"resource_id": resource["id"], "rows": 3, "format": "json"},
+            rows="rows",
         )
         return
 
@@ -878,7 +1018,10 @@ async def chain_tramites(client: httpx.AsyncClient) -> None:
     tramite_id = await first_result(client, "search_tramites", {"query": "pasaporte"}, "tramite_id")
     await call_chain_step(client, "get_tramite_info", {"tramite_id": tramite_id, "format": "json"})
     await call_chain_step(
-        client, "get_tramite_estadisticas", {"tramite_id": tramite_id, "format": "json"}
+        client,
+        "get_tramite_estadisticas",
+        {"tramite_id": tramite_id, "format": "json"},
+        rows="meses",
     )
 
 
@@ -945,6 +1088,7 @@ async def chain_bce_indicador(client: httpx.AsyncClient) -> None:
         client,
         "get_indicador_bce",
         {"id_grupo": int(indicador["id_grupo"]), "desde": "2025-01", "format": "json"},
+        rows="series",
     )
 
 
@@ -977,6 +1121,7 @@ async def chain_bce_paginas(client: httpx.AsyncClient) -> None:
             "max_archivos": 3,
             "format": "json",
         },
+        rows="archivos",
     )
 
 
@@ -988,6 +1133,7 @@ async def chain_cepalstat(client: httpx.AsyncClient) -> None:
         client,
         "get_cepalstat_indicador",
         {"indicator_id": int(indicador["indicator_id"]), "format": "json"},
+        rows="registros",
     )
 
 
@@ -1051,6 +1197,7 @@ async def chain_arconel(client: httpx.AsyncClient) -> None:
         client,
         "get_arconel_reporte",
         {"tipo": tipo["tipo"], "anio": 2023, "max_paginas": 1, "format": "json"},
+        rows="filas",
     )
 
 
@@ -1091,7 +1238,10 @@ async def chain_inec_publicacion(client: httpx.AsyncClient) -> None:
         client, "search_inec_publicaciones", {"query": "empleo", "limit": 1}, "publicaciones"
     )
     await call_chain_step(
-        client, "get_inec_publicacion_archivos", {"post": str(publicacion["id"]), "format": "json"}
+        client,
+        "get_inec_publicacion_archivos",
+        {"post": str(publicacion["id"]), "format": "json"},
+        rows="archivos",
     )
 
 

@@ -600,7 +600,7 @@ DATOS_TEXT = {
         "hidraulica": "Hidráulica",
         "termica": "Térmica",
         "no_convencional": "Renovable no convencional",
-        "ayer": "Producción de ayer",
+        "ayer": "Último día publicado",
         "anio": "En lo que va del año",
         "mwh": "MWh",
         "gwh": "GWh",
@@ -624,7 +624,7 @@ DATOS_TEXT = {
         "hidraulica": "Hydro",
         "termica": "Thermal",
         "no_convencional": "Non-conventional renewable",
-        "ayer": "Yesterday's production",
+        "ayer": "Latest day published",
         "anio": "Year to date",
         "mwh": "MWh",
         "gwh": "GWh",
@@ -775,6 +775,11 @@ def build_quakes(item: dict, lang: str, geo: dict) -> dict:
         "events": sorted(events, key=lambda e: e["magnitude_raw"]),
         "top": strongest[:5],
         "count": len(events),
+        # Snapshots written before `total` existed only have the event list.
+        "total": item.get("total", len(events)),
+        "since": format_long_date(item["cobertura_desde"], lang)
+        if item.get("cobertura_desde")
+        else None,
         "off_map": sum(1 for e in events if not e["on_map"]),
         "call": item["llamada"],
         "url": item["url"],

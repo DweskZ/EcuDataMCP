@@ -228,7 +228,7 @@ async def get_centrosur_cortes_horarios(url: str, query: str = "") -> dict[str, 
     if not _PDF_URL_RE.match(url):
         raise ValueError(
             "url debe ser un PDF de www.centrosur.gob.ec/wp-content/uploads/ "
-            "(usa search_centrosur_cortes para obtenerla)"
+            "(usa search_cortes con distribuidora='centrosur' para obtenerla)"
         )
 
     parsed = await _load_horarios(url)

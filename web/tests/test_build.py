@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import re
+import shutil
 import sys
 from html.parser import HTMLParser
 from pathlib import Path
@@ -181,3 +182,33 @@ def test_number_format_and_unshout():
     assert (
         build.unshout("PARROQUIA IZAMBA DEL CANTÓN AMBATO") == "Parroquia Izamba del Cantón Ambato"
     )
+
+
+@pytest.mark.parametrize("lang", ["es", "en"])
+def test_quake_text_gives_the_total_not_the_events_shown(lang, tmp_path, monkeypatch):
+    data = tmp_path / "data"
+    shutil.copytree(build.DATA, data)
+    snapshot = json.loads((data / "datos.json").read_text(encoding="utf-8"))
+    item = snapshot["cards"]["sismos"]["ultimos_30_dias"]
+    item["total"] = 250
+    (data / "datos.json").write_text(json.dumps(snapshot), encoding="utf-8")
+    monkeypatch.setattr(build, "DATA", data)
+    monkeypatch.setattr(build, "SITE", tmp_path / "site")
+    build.render_lang(build.build_env(), lang)
+
+    folder = tmp_path / "site" / ("" if lang == "es" else "en")
+    page = (folder / "datos.html").read_text(encoding="utf-8")
+    shown = len(item["eventos"])
+    assert ("250 sismos" if lang == "es" else "250 earthquakes") in page
+    assert (f"los {shown} más recientes" if lang == "es" else f"the latest {shown}") in page
+
+
+def test_search_panel_never_writes_index_text_as_html():
+    assert "innerHTML" not in (build.ASSETS / "site.js").read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize("lang", ["es", "en"])
+def test_cloud_clients_are_not_given_a_localhost_url(lang):
+    clients = {c["id"]: c for c in build.load_json(lang, "clients.json")}
+    for name in ("chatgpt", "le-chat", "huggingchat"):
+        assert "http://localhost" not in json.dumps(clients[name])

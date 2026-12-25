@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+from datetime import UTC, datetime
 from typing import Any
 
 import httpx
@@ -42,6 +43,13 @@ def _object_id(item: dict[str, Any]) -> int:
         return int(item.get("OBJECTID") or 0)
     except (TypeError, ValueError):
         return 0
+
+
+def _iso_date(value: Any) -> Any:
+    """ArcGIS date fields arrive as epoch milliseconds (UTC); text dates pass through."""
+    if isinstance(value, int | float) and not isinstance(value, bool):
+        return datetime.fromtimestamp(value / 1000, tz=UTC).date().isoformat()
+    return value
 
 
 async def _coe2_layer_url() -> str:
@@ -109,6 +117,10 @@ async def list_risk_events(
     cached = _events_cache.get(cache_key)
     if cached is None:
         cached = await _all_events(await _coe2_layer_url())
+        for feat in cached[0]:
+            attrs = feat.get("attributes") or {}
+            if "FechaDelEvento" in attrs:
+                attrs["FechaDelEvento"] = _iso_date(attrs["FechaDelEvento"])
         _events_cache.set(cache_key, cached)
     features, incompleto = cached
 

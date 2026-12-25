@@ -145,6 +145,8 @@ AVISO_BOLETIN_PARCIAL = (
 # hasta_anio): otherwise every bulletin the IEM index has ever listed would
 # be fetched in one call. ~5 years of monthly bulletins.
 _MAX_HISTORICAL_BULLETINS = 60
+# desde_anio=1 used to lift the cap and read every bulletin ever published.
+_MAX_RANGE_BULLETINS = 120
 
 
 def _bulletin_lock(key: int) -> asyncio.Lock:
@@ -396,23 +398,27 @@ def _within_years(bulletin: dict[str, Any], desde_anio: int, hasta_anio: int) ->
 
 
 async def _fetch_historical_tables(
-    bulletins: list[dict[str, Any]], desde_anio: int, hasta_anio: int
-) -> tuple[list[dict[str, Any]], list[dict[str, Any]], int]:
-    """Fetch tables for every bulletin in range, capped only when unbounded.
+    bulletins: list[dict[str, Any]],
+    desde_anio: int,
+    hasta_anio: int,
+    todos: bool = False,
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]], int, int]:
+    """Fetch tables for the newest bulletins in range.
 
-    Returns (tables, selected_bulletins, loaded_count). A caller who passes
-    an explicit desde_anio/hasta_anio is trusted to have bounded their own
-    request; only a bare historico=True (no bounds at all) is capped, since
-    that would otherwise fetch every bulletin ever published. ``bulletins``
-    is already newest-first, so capping keeps the most recent ones.
+    Returns (tables, selected_bulletins, loaded_count, omitted_count).
+    ``bulletins`` is newest-first, so the caps keep the most recent ones.
+    ``todos`` lifts them; only the operator's audit script asks for it.
     """
     selected_bulletins = [
         bulletin for bulletin in bulletins if _within_years(bulletin, desde_anio, hasta_anio)
     ]
     if not selected_bulletins:
         raise ValueError("No hay boletines IEM en el rango solicitado")
-    if not desde_anio and not hasta_anio:
-        selected_bulletins = selected_bulletins[:_MAX_HISTORICAL_BULLETINS]
+    in_range = len(selected_bulletins)
+    if not todos:
+        bounded = desde_anio or hasta_anio
+        cap = _MAX_RANGE_BULLETINS if bounded else _MAX_HISTORICAL_BULLETINS
+        selected_bulletins = selected_bulletins[:cap]
 
     semaphore = asyncio.Semaphore(_HISTORY_CONCURRENCY)
 
@@ -435,7 +441,7 @@ async def _fetch_historical_tables(
         tables.extend(batch)
     if not tables:
         raise ValueError("Ningún boletín IEM del rango expuso tablas XLSX")
-    return tables, selected_bulletins, loaded
+    return tables, selected_bulletins, loaded, in_range - len(selected_bulletins)
 
 
 def _merge_historical_tables(tables: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -472,16 +478,24 @@ async def search_tables(
     guardar_catalogo: bool = False,
     hash_archivos: bool = False,
     max_hash_archivos: int = _MAX_HASH_FILES,
+    todos_los_boletines: bool = False,
 ) -> dict[str, Any]:
-    """Search current tables, or versions across the IEM bulletin archive."""
+    """Search current tables, or versions across the IEM bulletin archive.
+
+    The last four arguments write files or read the whole archive: they serve
+    scripts/audit_bce_iem.py and no tool exposes them.
+    """
     if desde_anio and hasta_anio and desde_anio > hasta_anio:
         raise ValueError("desde_anio no puede ser mayor que hasta_anio")
     hash_targets: list[dict[str, Any]] | None = None
     if historico or desde_anio or hasta_anio:
         bulletins = await _fetch_bulletins()
-        all_tables, selected_bulletins, loaded_bulletins = await _fetch_historical_tables(
-            bulletins, desde_anio, hasta_anio
-        )
+        (
+            all_tables,
+            selected_bulletins,
+            loaded_bulletins,
+            omitted,
+        ) = await _fetch_historical_tables(bulletins, desde_anio, hasta_anio, todos_los_boletines)
         hash_targets = all_tables
         tables = _merge_historical_tables(all_tables)
         catalog = _build_catalog(
@@ -489,6 +503,7 @@ async def search_tables(
             tables,
             boletines_consultados=loaded_bulletins,
             boletines_sin_tablas=len(selected_bulletins) - loaded_bulletins,
+            boletines_omitidos=omitted,
             **_bulletin_diagnostics(bulletins),
         )
     else:

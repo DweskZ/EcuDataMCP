@@ -337,6 +337,8 @@ async def find_regulaciones(
     words = [_strip(w) for w in query.split() if len(w) >= 2]
     if not words:
         return {"resultados": [], "paginas_leidas": 0, "hay_mas": False}
+    # At the start of a word: "ruc" must not match "estructura".
+    patterns = [re.compile(r"(?<!\w)" + re.escape(w)) for w in words]
 
     own = session is None
     if own:
@@ -359,7 +361,7 @@ async def find_regulaciones(
                     f"{reg.get('tipo', '')} {reg.get('institucion_emisora', '')} "
                     f"{reg.get('registro_oficial_numero', '')}"
                 )
-                if all(w in blob for w in words):
+                if all(pattern.search(blob) for pattern in patterns):
                     matches.append(reg)
         else:
             # Never saw an empty page: the listing may continue past the cap.

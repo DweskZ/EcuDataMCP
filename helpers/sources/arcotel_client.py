@@ -297,7 +297,10 @@ async def _fetch_series_fresh() -> list[dict[str, Any]]:
             {"mime_type": mime, "per_page": 100, "page": n, "_fields": "date,source_url"}
         )
         raw, truncated = await download_bytes(
-            f"{_MEDIA_URL}?{query}", raise_for_status=frozenset({400})
+            # WordPress answers 400 past the last page; on page 1 it is an
+            # API error, not an empty catalog.
+            f"{_MEDIA_URL}?{query}",
+            raise_for_status=frozenset({400}) if n > 1 else True,
         )
         if truncated:
             raise ValueError("La API de medios de ARCOTEL superó el límite de descarga.")

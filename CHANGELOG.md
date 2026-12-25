@@ -2,6 +2,27 @@
 
 ## Unreleased
 
+- **`search_ecuador` and `search_regulaciones`** (2026-12-25) match at the start of a word
+  ("RUC" no longer returns "construcción" or "ESTRUCTURA"). `search_ecuador` adds
+  `cobertura` when pages are left unread, marks a source it does not query as `omitido`,
+  and fails when every source fails.
+- **The Supercías directory uses a third of the memory** (2026-12-25): it is read from a
+  SQLite file, with a peak of 204 MB on refresh instead of 624. A financials build that is
+  killed or times out now waits before the next try, and two containers sharing the volume
+  no longer build at once.
+- **The daily smoke run fails on empty results** (2026-12-25), not only on errors; before,
+  a search with no rows passed. `search_eventos_riesgo` shows dates instead of
+  milliseconds, and an error of the medicine price or ARCOTEL page is no longer an empty list.
+- **Setup guides and site** (2026-12-25): ChatGPT, Le Chat and HuggingChat need a public
+  HTTPS address, the Docker example shows the token it creates, and Compose passes the
+  documented variables. `pyjwt` is at 2.15.1.
+- **`search_bce_iem` no longer writes files or hashes the archive** (2026-12-25).
+  `guardar_catalogo`, `hash_archivos` and `max_hash_archivos` are gone from the public
+  tool; `scripts/audit_bce_iem.py` keeps them for the operator. A range of years reads at
+  most its 120 newest bulletins and `boletines_omitidos` says how many were left out.
+- **A source that is down answers from the saved copy for a minute** (2026-12-25)
+  instead of making every caller wait for it, and a catalog built from an old copy is no
+  longer stored as new. `--host` now also reaches the Host header check.
 - **Wrong figures corrected across sources** (2026-12-25). Compare anything already
   published from these tools with the official source.
   - BCE: monthly IEM tables whose years sit in merged cells over the months returned
