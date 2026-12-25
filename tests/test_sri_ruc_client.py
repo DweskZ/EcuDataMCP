@@ -9,8 +9,8 @@ _INFO_HTML = """
 <html><body>
 <table>
 <tr><th>Fecha :</th><td>31-08-2026</td></tr>
-<tr><th>Razón Social:</th><td>SANCHEZ PAZMIÑO DANIEL HERNAN</td></tr>
-<tr><th>RUC:</th><td>1718647215001</td></tr>
+<tr><th>Razón Social:</th><td>PERSONA DE PRUEBA</td></tr>
+<tr><th>RUC:</th><td>1700000000001</td></tr>
 <tr><th>Nombre Comercial:</th><td></td></tr>
 <tr><th>Estado del Contribuyente en el RUC</th><td>Activo</td></tr>
 <tr><th>Tipo de Contribuyente</th><td>Persona Natural</td></tr>
@@ -28,8 +28,8 @@ _ESTABLISHMENTS_HTML = """
 <table>
 <tr><th>No. de Establecimiento</th><th>Nombre Comercial</th>
 <th>Ubicación del Establecimiento</th><th>Estado del Establecimiento</th></tr>
-<tr><td>001</td><td>DANIEL SANCHEZ</td>
-<td>PICHINCHA / QUITO / VIA SAN JUAN</td><td>Abierto</td></tr>
+<tr><td>001</td><td>NEGOCIO DE PRUEBA</td>
+<td>PICHINCHA / QUITO / CALLE DE PRUEBA</td><td>Abierto</td></tr>
 </table>
 </body></html>
 """
@@ -38,24 +38,24 @@ _ESTABLISHMENTS_HTML = """
 @pytest.mark.asyncio
 async def test_get_ruc_info_parses_registry_and_establishments(httpx_mock):
     httpx_mock.add_response(
-        url=f"{sri_ruc_client.SRI_RUC_INFO_URL}?ruc=1718647215001",
+        url=f"{sri_ruc_client.SRI_RUC_INFO_URL}?ruc=1700000000001",
         html=_INFO_HTML,
     )
     httpx_mock.add_response(
-        url=f"{sri_ruc_client.SRI_RUC_ESTABLECIMIENTOS_URL}?ruc=1718647215001",
+        url=f"{sri_ruc_client.SRI_RUC_ESTABLECIMIENTOS_URL}?ruc=1700000000001",
         html=_ESTABLISHMENTS_HTML,
     )
 
-    result = await sri_ruc_client.get_ruc_info("1718647215001")
+    result = await sri_ruc_client.get_ruc_info("1700000000001")
 
-    assert result["razon_social"] == "SANCHEZ PAZMIÑO DANIEL HERNAN"
+    assert result["razon_social"] == "PERSONA DE PRUEBA"
     assert result["estado"] == "Activo"
     assert result["incluye_declaraciones_individuales"] is False
     assert result["establecimientos"] == [
         {
             "numero": "001",
-            "nombre_comercial": "DANIEL SANCHEZ",
-            "ubicacion": "PICHINCHA / QUITO / VIA SAN JUAN",
+            "nombre_comercial": "NEGOCIO DE PRUEBA",
+            "ubicacion": "PICHINCHA / QUITO / CALLE DE PRUEBA",
             "estado": "Abierto",
         }
     ]
@@ -64,11 +64,11 @@ async def test_get_ruc_info_parses_registry_and_establishments(httpx_mock):
 @pytest.mark.asyncio
 async def test_get_ruc_info_can_skip_establishments(httpx_mock):
     httpx_mock.add_response(
-        url=f"{sri_ruc_client.SRI_RUC_INFO_URL}?ruc=1718647215001",
+        url=f"{sri_ruc_client.SRI_RUC_INFO_URL}?ruc=1700000000001",
         html=_INFO_HTML,
     )
 
-    result = await sri_ruc_client.get_ruc_info("1718647215001", include_establecimientos=False)
+    result = await sri_ruc_client.get_ruc_info("1700000000001", include_establecimientos=False)
 
     assert "establecimientos" not in result
     assert len(httpx_mock.get_requests()) == 1
@@ -77,17 +77,17 @@ async def test_get_ruc_info_can_skip_establishments(httpx_mock):
 @pytest.mark.asyncio
 async def test_get_ruc_info_keeps_record_when_establishments_page_fails(httpx_mock):
     httpx_mock.add_response(
-        url=f"{sri_ruc_client.SRI_RUC_INFO_URL}?ruc=1718647215001",
+        url=f"{sri_ruc_client.SRI_RUC_INFO_URL}?ruc=1700000000001",
         html=_INFO_HTML,
     )
     httpx_mock.add_response(
-        url=f"{sri_ruc_client.SRI_RUC_ESTABLECIMIENTOS_URL}?ruc=1718647215001",
+        url=f"{sri_ruc_client.SRI_RUC_ESTABLECIMIENTOS_URL}?ruc=1700000000001",
         status_code=500,
     )
 
-    result = await sri_ruc_client.get_ruc_info("1718647215001")
+    result = await sri_ruc_client.get_ruc_info("1700000000001")
 
-    assert result["razon_social"] == "SANCHEZ PAZMIÑO DANIEL HERNAN"
+    assert result["razon_social"] == "PERSONA DE PRUEBA"
     assert "establecimientos" not in result
     assert "HTTPStatusError" in result["establecimientos_no_disponibles"]
     assert result["url_establecimientos"] == sri_ruc_client.SRI_RUC_ESTABLECIMIENTOS_URL
@@ -99,26 +99,26 @@ async def test_get_ruc_info_still_raises_on_a_client_error_from_establishments(
 ):
     # A 4xx means this client builds the request wrongly, not that the SRI is down.
     httpx_mock.add_response(
-        url=f"{sri_ruc_client.SRI_RUC_INFO_URL}?ruc=1718647215001",
+        url=f"{sri_ruc_client.SRI_RUC_INFO_URL}?ruc=1700000000001",
         html=_INFO_HTML,
     )
     httpx_mock.add_response(
-        url=f"{sri_ruc_client.SRI_RUC_ESTABLECIMIENTOS_URL}?ruc=1718647215001",
+        url=f"{sri_ruc_client.SRI_RUC_ESTABLECIMIENTOS_URL}?ruc=1700000000001",
         status_code=404,
     )
 
     with pytest.raises(httpx.HTTPStatusError):
-        await sri_ruc_client.get_ruc_info("1718647215001")
+        await sri_ruc_client.get_ruc_info("1700000000001")
 
 
 @pytest.mark.asyncio
 async def test_get_ruc_info_returns_none_when_registry_has_no_taxpayer(httpx_mock):
     httpx_mock.add_response(
-        url=f"{sri_ruc_client.SRI_RUC_INFO_URL}?ruc=1718647215001",
+        url=f"{sri_ruc_client.SRI_RUC_INFO_URL}?ruc=1700000000001",
         html="<html><body>No se encontró información</body></html>",
     )
 
-    assert await sri_ruc_client.get_ruc_info("1718647215001") is None
+    assert await sri_ruc_client.get_ruc_info("1700000000001") is None
 
 
 @pytest.mark.asyncio
@@ -146,7 +146,7 @@ _RAZON_SOCIAL_CONTRIBUYENTES = [
             "fechaActualizacion": "2026-08-18 08:20:03.0",
         },
         "representantesLegales": [
-            {"identificacion": "1701529958", "nombre": "WRIGHT DURAN BALLEN RONALD OWEN"}
+            {"identificacion": "1700000001", "nombre": "REPRESENTANTE DE PRUEBA UNO"}
         ],
         "motivoCancelacionSuspension": None,
         "contribuyenteFantasma": "NO",
@@ -170,7 +170,7 @@ _RAZON_SOCIAL_CONTRIBUYENTES = [
             "fechaActualizacion": "",
         },
         "representantesLegales": [
-            {"identificacion": "0705339471", "nombre": "RAMIREZ RIOS JOHANNA CAROLINA"}
+            {"identificacion": "0700000002", "nombre": "REPRESENTANTE DE PRUEBA DOS"}
         ],
         "motivoCancelacionSuspension": None,
         "contribuyenteFantasma": "NO",
@@ -216,7 +216,7 @@ async def test_search_by_razon_social_returns_mapped_results(httpx_mock):
     assert first["regimen"] == "GENERAL"
     assert first["fecha_inicio_actividades"] == "1957-11-30"
     assert first["representantes_legales"] == [
-        {"identificacion": "1701529958", "nombre": "WRIGHT DURAN BALLEN RONALD OWEN"}
+        {"identificacion": "1700000001", "nombre": "REPRESENTANTE DE PRUEBA UNO"}
     ]
 
 
