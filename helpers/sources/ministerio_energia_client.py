@@ -209,15 +209,16 @@ async def _term_items(
     return items
 
 
-async def _fetch_archivo() -> dict[str, list[dict[str, Any]]]:
+async def _fetch_archivo() -> tuple[dict[str, list[dict[str, Any]]], set[str]]:
+    """Files by section, and the ids of the sections with a failed search."""
     cached = _archivo_cache.get("archivo")
     if cached is not None:
-        return cached
+        return cached, set()
 
     async with _fetch_lock:
         cached = _archivo_cache.get("archivo")
         if cached is not None:
-            return cached
+            return cached, set()
 
         por_seccion: dict[str, list[dict[str, Any]]] = {s["id"]: [] for s in _SECCIONES}
         vistos: set[int] = set()
@@ -230,13 +231,13 @@ async def _fetch_archivo() -> dict[str, list[dict[str, Any]]]:
                 *(_term_items(session, sem, t) for t in terminos), return_exceptions=True
             )
 
-        completo = True
+        fallidos: set[str] = set()
         for term, items in zip(terminos, resultados, strict=True):
             if isinstance(items, asyncio.CancelledError):
                 raise items
             if isinstance(items, BaseException):
                 logger.warning("Energía: falló la búsqueda '%s': %s", term, items)
-                completo = False
+                fallidos.add(term)
                 continue
             for item in items:
                 item_id = item.get("id")
@@ -254,21 +255,27 @@ async def _fetch_archivo() -> dict[str, list[dict[str, Any]]]:
                 seccion_id = _seccion_of(source_url)
                 if seccion_id is not None:
                     por_seccion[seccion_id].append(_parse_item(item))
-        if not any(por_seccion.values()) and not completo:
+        if not any(por_seccion.values()) and fallidos:
             raise ValueError("No se pudo consultar la biblioteca de medios del Ministerio.")
 
         for archivos in por_seccion.values():
             archivos.sort(key=lambda a: a["fecha_subida"] or "", reverse=True)
-        # Don't cache a fully empty result (it looks like a transient failure)
-        # nor one where some search terms failed.
-        if completo and any(por_seccion.values()):
+        if not any(por_seccion.values()):
+            raise ValueError(
+                "La búsqueda del sitio del Ministerio no devolvió ningún archivo en ninguna "
+                "sección; la fuente está fallando o cambió. Reintenta más tarde."
+            )
+        # Don't cache a result where some search terms failed.
+        if not fallidos:
             _archivo_cache.set("archivo", por_seccion)
-        return por_seccion
+        incompletas = {s["id"] for s in _SECCIONES if fallidos.intersection(s["terminos"])}
+        return por_seccion, incompletas
 
 
 async def list_secciones() -> dict[str, Any]:
-    """The fixed sections with the live file count of each."""
-    por_seccion = await _fetch_archivo()
+    """The fixed sections with the live file count of each (left out for a
+    section whose searches failed: a partial count reads as the real one)."""
+    por_seccion, incompletas = await _fetch_archivo()
     return {
         "total": len(_SECCIONES),
         "url_fuente": _WP_MEDIA_URL,
@@ -276,8 +283,8 @@ async def list_secciones() -> dict[str, Any]:
             {
                 "id": s["id"],
                 "nombre": s["nombre"],
-                "total_archivos": len(por_seccion[s["id"]]),
             }
+            | ({} if s["id"] in incompletas else {"total_archivos": len(por_seccion[s["id"]])})
             for s in _SECCIONES
         ],
     }
@@ -299,11 +306,20 @@ async def get_seccion_archivos(seccion: str) -> dict[str, Any]:
         validas = ", ".join(_SECCIONES_BY_ID)
         raise ValueError(f"Sección '{seccion}' no reconocida. Válidas: {validas}")
 
-    por_seccion = await _fetch_archivo()
+    por_seccion, incompletas = await _fetch_archivo()
+    archivos = por_seccion[info["id"]]
+    descripcion = info["descripcion"]
+    if info["id"] in incompletas:
+        if not archivos:
+            raise ValueError(
+                f"Falló la búsqueda de la sección '{info['id']}' en el sitio del Ministerio; "
+                "no significa que no haya archivos. Reintenta en unos minutos."
+            )
+        descripcion += " Aviso: listado incompleto, una de las búsquedas en el sitio falló."
     return {
         "id": info["id"],
         "nombre": info["nombre"],
-        "descripcion": info["descripcion"],
+        "descripcion": descripcion,
         "url_fuente": _WP_MEDIA_URL,
-        "archivos": por_seccion[info["id"]],
+        "archivos": archivos,
     }

@@ -80,7 +80,9 @@ def _page_resp(rows, total, pages):
 
 
 @pytest.fixture(autouse=True)
-def _fresh_state(monkeypatch):
+def _fresh_state(monkeypatch, tmp_path):
+    # These cover the live search: a developer's own yearly database must not answer.
+    monkeypatch.setenv("ECUADOR_MCP_DATA_DIR", str(tmp_path))
     http_client.reset_cooldowns()
     monkeypatch.setattr(sercop_client, "_summary_rows_cache", TtlCache(ttl_seconds=60))
 
@@ -251,3 +253,26 @@ async def test_a_repeat_call_resumes_from_the_rows_already_collected(httpx_mock)
 
     assert second["parcial"] is False
     assert second["procesos_leidos"] == 6
+
+
+async def test_summary_uses_the_slow_host_timeout(monkeypatch):
+    seen = []
+
+    async def fake_get(session, url, **kwargs):
+        seen.append(session.timeout)
+        return httpx.Response(200, json=_page_resp([], 0, 0), request=httpx.Request("GET", url))
+
+    monkeypatch.setattr(sercop_client, "get_with_retry", fake_get)
+
+    await sercop_client.summarize_buyer("GAD QUITO", 2025)
+
+    assert seen == [sercop_client.SLOW_HOST_TIMEOUT]
+
+
+def test_summarize_rows_accepts_the_other_field_names():
+    row = {"ocid": "a", "buyerName": "GAD DEMO", "single_provider": "ACME", "amount": "5"}
+
+    result = summarize_rows([row])[0]
+
+    assert result["comprador"] == "GAD DEMO"
+    assert result["proveedores"][0]["proveedor"] == "ACME"

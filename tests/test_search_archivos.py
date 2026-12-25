@@ -100,3 +100,20 @@ async def test_a_source_note_wins_over_the_sri_hint(monkeypatch):
     monkeypatch.setitem(sa._PAGINATED, "sri_datasets", fake)
     result = await sa._search("sri_datasets", "", limit=50, offset=0)
     assert result["nota"] == "Nota propia."
+
+
+async def test_empty_text_says_the_query_filters_titles(monkeypatch):
+    from mcp.server.mcpserver import MCPServer
+
+    async def fake_search(*args):
+        return {"fuente": "msp_precios", "total": 0, "offset": 0, "archivos": []}
+
+    monkeypatch.setattr(sa, "_search", fake_search)
+    mcp = MCPServer("test")
+    sa.register_search_archivos_tool(mcp)
+    fn = mcp._tool_manager.get_tool("search_archivos").fn
+
+    assert (
+        "no su contenido" in (await fn(fuente="msp_precios", query="paracetamol")).content[0].text
+    )
+    assert "no su contenido" not in (await fn(fuente="msp_precios")).content[0].text

@@ -42,8 +42,10 @@ def register_get_anda_survey_info_tool(mcp: MCPServer) -> None:
 
         Returns scope/abstract, variable count, whether microdata is actually
         obtainable and how (tipo_acceso, checked on the real download page, with
-        any external links; see download_anda_microdata), confidentiality terms, and a contact email for requesting
-        restricted data when it isn't.
+        any external links; see download_anda_microdata), confidentiality terms,
+        and a contact email for requesting restricted data when it isn't. ANDA
+        shows that page only after its one-click usage-terms form, so the check
+        submits the form; no data is downloaded.
 
         Args:
             idno: Survey idno or numeric id from search_anda ("idno" or "id" field)

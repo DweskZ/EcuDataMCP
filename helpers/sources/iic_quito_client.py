@@ -29,6 +29,7 @@ from urllib.parse import quote, unquote, urlencode
 
 from helpers.cache import TtlCache
 from helpers.download import download_bytes
+from helpers.text_match import matches_all_words
 from helpers.text_utils import strip_accents
 
 _SITE = "https://investigaciones.quito.gob.ec"
@@ -143,10 +144,7 @@ async def _fetch() -> list[dict[str, Any]]:
 
 async def search_publicaciones(query: str = "") -> dict[str, Any]:
     """IIC studies and bulletins, filtered by free text (accent-insensitive)."""
-    archivos = await _fetch()
-    q = strip_accents(query)
-    if q:
-        archivos = [a for a in archivos if q in strip_accents(f"{a['titulo']} {a['tipo']}")]
+    archivos = [a for a in await _fetch() if matches_all_words(query, a["titulo"], a["tipo"])]
     return {
         "source": "Instituto de Investigaciones de la Ciudad (IIC), Municipio de Quito",
         "url_fuente": _SITE,

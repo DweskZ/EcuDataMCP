@@ -1,7 +1,7 @@
 """Institutional document archives behind one list/get pair.
 
 ARCSA, Superbancos, SEPS, INEVAL, the SGR, SENESCYT and CENACE libraries,
-SIPA, EP Petroecuador, the Energy Ministry, ARCONEL, the CNE and the
+SIPA, EP Petroecuador, the Energy Ministry, ARCONEL, EEASA, the CNE and the
 Guayaquil and Quito stock exchanges (BVG, BVQ) each publish a fixed set of sections (categories,
 families, modules) whose pages list downloadable files. They used to be 14
 tools, one list/get pair per institution, with the same two-step flow and the
@@ -24,6 +24,7 @@ from helpers.sources import (
     bvq_client,
     cenace_biblioteca_client,
     cne_client,
+    eeasa_estadisticas_client,
     ineval_client,
     ministerio_energia_client,
     petroecuador_client,
@@ -51,6 +52,7 @@ Fuente = Literal[
     "bvq",
     "cenace",
     "arconel",
+    "eeasa",
 ]
 
 _NOMBRES = {
@@ -68,6 +70,7 @@ _NOMBRES = {
     "bvq": "Bolsa de Valores de Quito — estadísticas",
     "cenace": "CENACE — Biblioteca",
     "arconel": "ARCONEL — estadística, balances, tarifas y regulaciones",
+    "eeasa": "EEASA (Empresa Eléctrica Ambato) — estadística anual",
 }
 
 # Sources whose list call scrapes a page and returns {"categorias": [...]}.
@@ -89,6 +92,7 @@ _STATIC_LISTS = {
     "bvg": (bvg_client.list_secciones, "seccion"),
     "bvq": (bvq_client.list_secciones, "seccion"),
     "arconel": (arconel_publicaciones_client.list_secciones, "seccion"),
+    "eeasa": (eeasa_estadisticas_client.list_secciones, "seccion"),
 }
 _GETTERS = {
     "arcsa": arcsa_client.get_categoria_archivos,
@@ -105,6 +109,7 @@ _GETTERS = {
     "bvq": bvq_client.get_seccion_archivos,
     "cenace": cenace_biblioteca_client.get_biblioteca_categoria_archivos,
     "arconel": arconel_publicaciones_client.get_seccion_archivos,
+    "eeasa": eeasa_estadisticas_client.get_seccion_archivos,
 }
 
 
@@ -156,7 +161,7 @@ def register_archivo_secciones_tools(mcp: MCPServer) -> None:
         description=(
             "List the sections of one institution's document archive (ARCSA, "
             "Superbancos, SEPS, INEVAL, SGR, Educación Superior, SIPA, "
-            "Petroecuador, Energy Ministry, CNE, BVG, BVQ, CENACE, ARCONEL). "
+            "Petroecuador, Energy Ministry, CNE, BVG, BVQ, CENACE, ARCONEL, EEASA). "
             "Next: get_archivo_seccion(fuente, seccion)."
         ),
         annotations=READ_ONLY,
@@ -250,13 +255,17 @@ def register_archivo_secciones_tools(mcp: MCPServer) -> None:
           resolutions in force by topic, PDF; search_regulaciones carries
           only 6). Statistical series are in get_arconel_reporte and
           search_capas_geo(fuente="arconel").
+        - eeasa: EEASA, the distributor of Tungurahua, Pastaza, Napo and part
+          of Morona Santiago: one yearly statistics report per file since
+          2008 (XLS to 2013, PDF after). Not on CKAN. Its power cuts are in
+          search_cortes.
 
         Returns each section's `id` (pass it to get_archivo_seccion),
         `nombre`, and either its page `url` or `total_archivos`.
 
         Args:
             fuente: One of arcsa, superbancos, seps, ineval, sgr, senescyt,
-                sipa, petroecuador, energia, cne, bvg, bvq, cenace, arconel.
+                sipa, petroecuador, energia, cne, bvg, bvq, cenace, arconel, eeasa.
             format: text | json
         """
         with tool_errors(f"Error al listar las secciones de {fuente}"):
@@ -309,6 +318,9 @@ def register_archivo_secciones_tools(mcp: MCPServer) -> None:
           mapas links go through download.php (PDF). The balances are
           presentation workbooks with merged cells: download them rather
           than previewing.
+        - eeasa: `descripcion` names the last year published; each file has
+          `anio`. The PDFs have text (read them with read_pdf); 2020 onward
+          are "Informe anual" reports, not workbooks.
         - superbancos: coverage is whatever the portal uploaded (static
           tables plus OneDrive folders), not a guaranteed monthly series.
         - seps: some links go through a download-monitor redirect
@@ -340,7 +352,7 @@ def register_archivo_secciones_tools(mcp: MCPServer) -> None:
 
         Args:
             fuente: One of arcsa, superbancos, seps, ineval, sgr, senescyt,
-                sipa, petroecuador, energia, cne, bvg, bvq, cenace, arconel.
+                sipa, petroecuador, energia, cne, bvg, bvq, cenace, arconel, eeasa.
             seccion: A section `id` from list_archivo_secciones.
             format: text | json
         """

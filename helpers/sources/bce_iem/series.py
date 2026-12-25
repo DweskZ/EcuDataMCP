@@ -143,6 +143,197 @@ def _selected_columns(header: tuple[Any, ...], desde: str, hasta: str) -> list[t
     return selected
 
 
+def _has_text(value: Any) -> bool:
+    return bool(_cell(value).strip())
+
+
+# "(1)", "(p)", "(2)(3)" or "*": a pointer to a footnote, never a figure.
+_NOTE_MARK_RE = re.compile(
+    r"\s*(?:(?:\(\s*(?:\d{1,2}|[a-z]{1,4})\s*\)\s*)+|\*+\s*)$", re.IGNORECASE
+)
+
+
+def _is_note_mark(value: Any) -> bool:
+    return isinstance(value, str) and _NOTE_MARK_RE.match(value) is not None
+
+
+def _period_columns(
+    all_rows: list[tuple[Any, ...]], header_index: int, first: int
+) -> tuple[list[tuple[int, str, tuple[int, int]]], int] | None:
+    """Period columns as (index, label, period), plus the first body row.
+
+    In the monthly tables (IEM-314-e, IEM-121-e...) the year is a merged cell
+    over a second row of months, so only the first month's column carries it.
+    Reading that column as the whole year would mislabel January as "2025" and
+    drop the other months: the year is carried right instead and joined with
+    the row below ("2025-01").  Returns None when a column holds data but its
+    period cannot be told.
+    """
+    header = all_rows[header_index]
+    columns = [
+        (index, str(value), period)
+        for index, value in enumerate(header)
+        if index >= first
+        and isinstance(value, (str, datetime, int))
+        and not isinstance(value, bool)
+        and (period := _period_key(value)) is not None
+    ]
+    body_start = header_index + 1
+    # The legacy HTML grid repeats a merged cell instead of leaving blanks.
+    repeated = len({label for _, label, _ in columns}) != len(columns)
+    if len(columns) < 2 or not all(_year_only(header[index]) for index, _, _ in columns):
+        # Two columns under one label would overwrite each other.
+        return None if repeated else (columns, body_start)
+
+    # Merged header: columns right of the first year with no header cell of
+    # their own, but with something below.
+    width = max(len(row) for row in all_rows[header_index:])
+    unlabeled = [
+        index
+        for index in range(columns[0][0], width)
+        if (index >= len(header) or not _has_text(header[index]))
+        # A column of footnote marks alone has no period and needs none.
+        and any(
+            index < len(row) and _has_text(row[index]) and not _is_note_mark(row[index])
+            for row in all_rows[body_start:]
+        )
+    ]
+    if not unlabeled and not repeated:
+        return columns, body_start
+
+    sub_index = next(
+        (i for i in range(body_start, len(all_rows)) if any(_has_text(v) for v in all_rows[i])),
+        None,
+    )
+    if sub_index is None:
+        return None
+    subheader = all_rows[sub_index]
+    if any(_is_number(value) or isinstance(value, datetime) for value in subheader):
+        return None
+
+    years = {index: _year_only(header[index]) for index, _, _ in columns}
+    merged: list[tuple[int, str, tuple[int, int]]] = []
+    year: int | None = None
+    last_month = 0
+    for index in range(columns[0][0], width):
+        if index < len(header) and _has_text(header[index]) and index not in years:
+            return None  # a non-period column among the years
+        if index in years and years[index] != year:
+            year, last_month = years[index], 0
+        text = _clean_header_part(subheader[index]) if index < len(subheader) else ""
+        if not text or _is_note_mark(text):
+            if index in unlabeled:
+                return None
+            if index in years:
+                merged.append((index, str(year), (year or 0, 0)))
+            continue
+        month = _month_name(text)
+        if month is None:
+            if any(char.isdigit() for char in text):
+                return None  # already a data row (the HTML grid is all text)
+            merged.append((index, f"{year} {text}", (year or 0, 0)))
+            continue
+        if month <= last_month:
+            return None  # the year changed without saying so
+        last_month = month
+        merged.append((index, f"{year}-{month:02d}", (year or 0, month)))
+    if len({label for _, label, _ in merged}) != len(merged):
+        return None
+    return merged, sub_index + 1
+
+
+_UNIT_RE = re.compile(
+    r"\b(?:usd|dolares|porcentajes?|porcentual(?:es)?|indices?|base|miles|millones|unidades"
+    r"|tasas?|variacion(?:es)?|barriles|toneladas|puntos|habitantes|relacion con el pib)\b|%"
+)
+# A label that can only be a unit. Narrower than _UNIT_RE on purpose: "Variación
+# de existencias" or "Índice de confianza" are also names of series.
+_UNIT_LABEL_RE = re.compile(
+    r"\s*(?:en\s+)?(?:"
+    r"(?:miles|millones)(?:\s+de)?\s+(?:usd|us\$|dolares|barriles|toneladas|habitantes)\b"
+    r"|porcentajes?(?:\s+(?:del?|respecto)\b.*)?\s*(?:\(|$)"
+    r"|(?:usd|dolares|%|indices?)\s*(?:[(,]|$)"
+    r"|relacion con el pib\b|variacion porcentual\b|tasas? de variacion\b)"
+)
+
+
+def _sheet_heading(all_rows: list[tuple[Any, ...]], header_index: int) -> dict[str, Any]:
+    """The lines printed above the header, and which of them state the unit.
+
+    BCE writes the unit once, under the table title ("Miles de USD"), and it
+    differs between sibling tables: without it a value can be read 1,000 times
+    off.  ``unidad_tabla`` is None when no line states it; it is never guessed.
+    """
+    lines = []
+    for row in all_rows[:header_index]:
+        cells = [_WS_RE.sub(" ", _cell(value)).strip() for value in row if _has_text(value)]
+        # More than two cells is an upper header level, not a title line.
+        if 1 <= len(cells) <= 2:
+            lines.append(" ".join(cells))
+    # The first line is the title, where words like "índice" name the topic.
+    units = [line for line in lines[1:] if _UNIT_RE.search(_strip(line))]
+    return {"encabezado_hoja": lines, "unidad_tabla": "; ".join(units) or None}
+
+
+def _collect_blocks(
+    body: list[tuple[Any, ...]],
+    descriptor_columns: list[int],
+    selected: list[tuple[int, str]],
+    max_rows: int,
+) -> list[dict[str, Any]]:
+    """Group series under the banner ("Millones de USD") they sit below.
+
+    A row with a label and no values is a banner when it opens the body or
+    follows a blank row or another banner.  Directly below a data row it is one
+    only if the label is itself a unit ("Porcentaje del PIB"); otherwise it is
+    a series the BCE left empty ("Derivados financieros" in IEM-321-e), and
+    taking it for a banner would relabel every series after it.
+    """
+    blocks: list[dict[str, Any]] = []
+    current: dict[str, Any] | None = None
+    after_data = False
+    for row in body:
+        descriptors = [
+            _cell(row[position]).strip()
+            for position in descriptor_columns
+            if position < len(row) and _has_text(row[position])
+        ]
+        # Check the whole row, not just the desde/hasta-selected columns: a
+        # series with no data in the requested range is still a series.
+        rest = row[descriptor_columns[-1] + 1 :]
+        has_values = any(value is not None and not _is_note_mark(value) for value in rest)
+        if not descriptors:
+            if not has_values:
+                after_data = False
+            continue
+        label = " | ".join(descriptors)
+        if not has_values and (not after_data or _UNIT_LABEL_RE.match(_strip(label))):
+            after_data = False
+            # "Variable" is the caption of the label column, not a unit.
+            unit = "" if _strip(label) in {"variable", "indicador", "serie"} else label
+            current = {"unidad": unit, "series": [], "truncada": False}
+            blocks.append(current)
+            continue
+        if current is None:
+            current = {"unidad": "", "series": [], "truncada": False}
+            blocks.append(current)
+            if _strip(label) in {"variable", "indicador", "serie"}:
+                continue
+        after_data = True
+        if len(current["series"]) >= max_rows:
+            current["truncada"] = True
+            continue
+        current["series"].append(
+            {
+                "nombre": label,
+                "valores": {
+                    period: row[index] if index < len(row) else None for index, period in selected
+                },
+            }
+        )
+    return [block for block in blocks if block["series"]]
+
+
 def _extract_wide_series(
     worksheet: Any, desde: str, hasta: str, max_rows: int
 ) -> dict[str, Any] | None:
@@ -167,55 +358,26 @@ def _extract_wide_series(
     if header_index is None:
         return None
 
-    selected = _selected_columns(all_rows[header_index], desde, hasta)
+    start, end = _period_bounds(desde, hasta)
+    located = _period_columns(all_rows, header_index, 1)
+    if located is None:
+        return None
+    columns, body_start = located
+    selected = [
+        (index, label) for index, label, period in columns if _period_in_bounds(period, start, end)
+    ]
     if not selected:
         # The table has periods, just not any within desde/hasta -- let the
         # caller fall back to _extract_long_table / the raw preview instead
         # of failing outright.
         return None
 
-    blocks: list[dict[str, Any]] = []
-    current: dict[str, Any] | None = None
-    for row in all_rows[header_index + 1 :]:
-        label = str(row[0]).strip() if row and row[0] is not None else ""
-        if not label:
-            continue
-        # Check the whole row, not just the desde/hasta-selected columns --
-        # a series with no data in the requested range would otherwise look
-        # like a unit-block header and swallow every row after it.
-        row_values = row[1:] if row else ()
-        if not any(value is not None for value in row_values):
-            # A one-cell row names a unit block, such as "Millones de USD".
-            current = {"unidad": label, "series": [], "truncada": False}
-            blocks.append(current)
-            continue
-        if current is None:
-            # Some monthly tables omit the unit block and start with a
-            # Variable/Indicador row. Create an explicit unitless block so
-            # the following series are still normalized.
-            if _strip(label) in {"variable", "indicador", "serie"}:
-                current = {"unidad": "", "series": [], "truncada": False}
-                blocks.append(current)
-                continue
-            current = {"unidad": "", "series": [], "truncada": False}
-            blocks.append(current)
-        if len(current["series"]) >= max_rows:
-            current["truncada"] = True
-            continue
-        current["series"].append(
-            {
-                "nombre": label,
-                "valores": {
-                    period: row[index] if index < len(row) else None for index, period in selected
-                },
-            }
-        )
-
-    blocks = [block for block in blocks if block["series"]]
+    blocks = _collect_blocks(all_rows[body_start:], [0], selected, max_rows)
     if not blocks:
         return None
     return {
         "formato": "series_ancho",
+        **_sheet_heading(all_rows, header_index),
         "periodos": [period for _, period in selected],
         "bloques": blocks,
     }
@@ -327,6 +489,37 @@ def _flatten_headers(levels: list[tuple[Any, ...]], width: int) -> list[str]:
     return names
 
 
+def _continues(
+    previous: list[tuple[tuple[int, int], bool]], period: tuple[int, int], annual: bool
+) -> bool:
+    """Whether a period follows on from a block's rows (same frequency and order).
+
+    ``annual`` comes from the label, not the period: "2009 Enero-mayo" (old
+    IEM-25) reads as 2009 but is part of the monthly rows, back in dollars.
+    """
+    if not previous:
+        return True
+    last, last_annual = previous[-1]
+    if last_annual != annual:
+        return False
+    descending = len(previous) > 1 and last < previous[-2][0]
+    return period < last if descending else period > last
+
+
+def _section_after_blank(section: str, opens_bare: bool, own_columns: bool) -> str:
+    """Block of the rows below a blank row whose periods start over.
+
+    In IEM-24-e the annual rows open the table under no banner, a block in
+    "Porcentaje del PIB" follows, and the monthly rows after it are back in the
+    sheet's own unit: no block.  A caption that is not a unit ("A diciembre",
+    IEM-421-e) just ends.  Otherwise nothing says whether the unit still
+    applies, and an empty block would hide that.
+    """
+    if not own_columns and (opens_bare or not _UNIT_RE.search(_strip(section))):
+        return ""
+    return f"Sin confirmar: filas tras una línea en blanco, después de «{section}»"
+
+
 def _extract_long_table(
     worksheet: Any, desde: str, hasta: str, max_rows: int
 ) -> dict[str, Any] | None:
@@ -338,8 +531,9 @@ def _extract_long_table(
     the first month row is carried down the month rows, and blank-header
     month columns are merged into a normalized ``Período`` ("2024-01", or
     "2024" for annual rows).  Footnotes end the table; one-cell banner rows
-    ("Porcentaje del PIB") become a ``Bloque`` column.  Cell values are never
-    altered.
+    ("Porcentaje del PIB") become a ``Bloque`` column.  After a blank row the
+    block goes on only if the periods do; see ``_section_after_blank``.  Cell
+    values are never altered.
     """
     all_rows = list(worksheet.iter_rows(values_only=True))
     header_index = None
@@ -367,6 +561,7 @@ def _extract_long_table(
     start, end = _period_bounds(desde, hasta)
 
     levels = [header]
+    heading_end = header_index
     if period_index > 0 and not any(
         _cell(header[i]).strip() for i in range(min(period_index, len(header)))
     ):
@@ -382,6 +577,7 @@ def _extract_long_table(
             while top > 0 and _is_subheader_row(all_rows[top - 1], 0):
                 top -= 1
                 levels.insert(0, all_rows[top])
+            heading_end = top
     body_start = header_index + 1
     while (
         len(levels) < _MAX_HEADER_ROWS
@@ -441,7 +637,13 @@ def _extract_long_table(
     section = ""
     saw_section = False
     banner_run = False
+    own_columns = False
+    after_blank = False
+    # The table opens with rows under no banner: they carry the sheet's unit.
+    opens_bare = False
+    block_periods: list[tuple[tuple[int, int], bool]] = []
     seen_data = False
+    header_label = _cell(header[period_index]).strip()
     parsed: list[tuple[str, list[str]]] = []
     for raw_row in body:
         first = _cell(raw_row[period_index]).strip() if period_index < len(raw_row) else ""
@@ -457,10 +659,39 @@ def _extract_long_table(
         ]
         if not any(others):
             # Banner row ("Porcentaje del PIB"), not data and not a footnote.
-            if first and _period_key(first) is None and not _FOOTNOTE_RE.match(first):
+            # A unit banner may name a base year ("USD encadenados ... 2018").
+            empty_period = _period_key(first)
+            is_month = _month_name(first) is not None or _month_range(first) is not None
+            is_banner = not is_month and (
+                empty_period is None or _UNIT_RE.search(_strip(first)) is not None
+            )
+            if first and is_banner and not _FOOTNOTE_RE.match(first):
                 section = f"{section} — {first}" if banner_run and section else first
                 banner_run = True
                 saw_section = True
+                own_columns = after_blank = False
+                block_periods = []
+            elif not any(_has_text(value) for value in raw_row):
+                after_blank = not banner_run
+            elif empty_period is not None:
+                # "2025 | Enero" with no figures yet: skipped, but the month
+                # rows below it belong to its year, not to the previous one.
+                year, month, month_text = empty_period[0], None, ""
+            continue
+        if seen_data and first and first == header_label:
+            # IEM-441-e repeats the header lower down with other variables;
+            # say so in the Bloque, or GDP per capita would read as GDP.
+            own = [
+                f"{names[position]} = {_cell(value).strip()}"
+                for position, value in enumerate(raw_row[: len(names)])
+                if position != period_index and _has_text(value)
+            ]
+            section = " — ".join(
+                [*([section] if section else []), "otras columnas: " + "; ".join(own)]
+            )
+            banner_run = saw_section = own_columns = True
+            after_blank = False
+            block_periods = []
             continue
         if composite:
             new_year = _year_only(raw_row[period_index] if period_index < len(raw_row) else None)
@@ -501,6 +732,16 @@ def _extract_long_table(
             label = ""
         seen_data = True
         banner_run = False
+        opens_bare = opens_bare or not saw_section
+        if period is not None:
+            has_month = composite and any(_has_text(v) for v in raw_row[month_col : month_col + 1])
+            annual = _year_only(first) is not None and not has_month
+            if after_blank and section and not _continues(block_periods, period, annual):
+                section = _section_after_blank(section, opens_bare, own_columns)
+                own_columns = False
+                block_periods = []
+            after_blank = False
+            block_periods.append((period, annual))
         if period is None or not _period_in_bounds(period, start, end):
             continue
         parsed.append((section, [label, *cells] if composite else cells))
@@ -519,6 +760,7 @@ def _extract_long_table(
         rows.append(_trim_trailing_blanks(cells))
     result: dict[str, Any] = {
         "formato": "tabla_larga",
+        **_sheet_heading(all_rows, heading_end),
         "encabezados": out_headers,
         "filas": rows,
         "filas_totales": len(parsed),
@@ -549,65 +791,37 @@ def _extract_matrix_series(
     this parser handles that family while preserving the source descriptors.
     """
     all_rows = list(worksheet.iter_rows(values_only=True))
-    header_index = None
-    period_columns: list[tuple[int, str]] = []
-    for index, row in enumerate(all_rows[:50]):
-        periods = [
-            (position, str(value))
-            for position, value in enumerate(row)
-            if _period_key(value) is not None
-        ]
-        if len(periods) >= 2:
-            header_index = index
-            period_columns = periods
-            break
+    header_index = next(
+        (
+            index
+            for index, row in enumerate(all_rows[:50])
+            if sum(_period_key(value) is not None for value in row) >= 2
+        ),
+        None,
+    )
     if header_index is None:
         return None
 
     start, end = _period_bounds(desde, hasta)
+    located = _period_columns(all_rows, header_index, 0)
+    if located is None or not located[0]:
+        return None
+    columns, body_start = located
     selected = [
-        (position, label)
-        for position, label in period_columns
-        if _period_in_bounds(_period_key(label) or (0, 0), start, end)
+        (index, label) for index, label, period in columns if _period_in_bounds(period, start, end)
     ]
     if not selected:
         return None
 
-    first_period_column = min(position for position, _ in period_columns)
-    descriptor_columns = list(range(first_period_column))
+    descriptor_columns = list(range(min(index for index, _, _ in columns)))
     if not descriptor_columns:
         return None
-    blocks: list[dict[str, Any]] = []
-    current: dict[str, Any] | None = None
-    for row in all_rows[header_index + 1 :]:
-        descriptors = [
-            _cell(row[position]).strip()
-            for position in descriptor_columns
-            if position < len(row) and _cell(row[position]).strip()
-        ]
-        if not descriptors:
-            continue
-        label = " | ".join(descriptors)
-        values = {
-            period: row[position] if position < len(row) else None for position, period in selected
-        }
-        if not any(value is not None for value in values.values()):
-            current = {"unidad": label, "series": [], "truncada": False}
-            blocks.append(current)
-            continue
-        if current is None:
-            current = {"unidad": "", "series": [], "truncada": False}
-            blocks.append(current)
-        if len(current["series"]) >= max_rows:
-            current["truncada"] = True
-            continue
-        current["series"].append({"nombre": label, "valores": values})
-
-    blocks = [block for block in blocks if block["series"]]
+    blocks = _collect_blocks(all_rows[body_start:], descriptor_columns, selected, max_rows)
     if not blocks:
         return None
     return {
         "formato": "series_matriz",
+        **_sheet_heading(all_rows, header_index),
         "periodos": [period for _, period in selected],
         "columnas_descriptivas": [
             _cell(all_rows[header_index][position]) for position in descriptor_columns

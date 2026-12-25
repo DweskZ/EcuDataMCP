@@ -38,7 +38,7 @@ Confirmed live (2026-09-02):
   exposed via WFS is a polygon-aggregated product (zonal anomaly/
   climate-normal statistics, watershed/administrative boundaries) -- useful
   for spatial analysis, not a substitute for a raw station time series. If
-  INAMHI adds a stations layer later, `search_inamhi_capas` surfaces it via
+  INAMHI adds a stations layer later, `search_capas_geo` surfaces it via
   name/title match without any code change here.
 - TLS: plain httpx (via helpers.csv_reader.download_bytes) verifies cleanly
   against this host with certifi's default CA bundle -- confirmed live, no
@@ -54,9 +54,9 @@ Confirmed live (2026-09-02):
 Scope: catalog layers (name, title, abstract, CRS list, geographic bounding
 box, WFS availability) from GetCapabilities, plus one bounded GetFeature
 call per layer for callers that want to sample a vector layer's actual
-attributes. This is deliberately not a spatial query engine: no bbox/CQL
-filtering, no reprojection, no raster pixel access -- just discovery plus a
-capped sample, matching the "easy" scope this integration was picked for.
+attributes, optionally inside a box. This is deliberately not a spatial
+query engine: no CQL filtering, no reprojection, no raster pixel access --
+just discovery plus a capped sample, matching the "easy" scope this integration was picked for.
 """
 
 from __future__ import annotations
@@ -72,6 +72,7 @@ from helpers.cache import TtlCache
 from helpers.csv_reader import download_bytes
 from helpers.logging import MAIN_LOGGER_NAME
 from helpers.text_utils import strip_accents as _strip
+from helpers.zona_geo import Zona
 
 logger = logging.getLogger(MAIN_LOGGER_NAME)
 
@@ -204,13 +205,12 @@ async def search_capas(query: str = "", solo_wfs: bool = False) -> dict[str, Any
 
 
 async def get_layer_features(
-    layer_name: str, count: int = _DEFAULT_FEATURE_COUNT
+    layer_name: str, count: int = _DEFAULT_FEATURE_COUNT, zona: Zona | None = None
 ) -> dict[str, Any]:
     """
     Fetch a small, bounded sample of a layer's real feature attributes via WFS
     GetFeature (JSON output) -- confirms and previews what a vector layer
-    actually contains, not a general spatial query engine (no bbox/CQL
-    filtering).
+    actually contains, optionally within a box (no CQL filtering).
 
     Args:
         layer_name: Layer name as returned by search_capas, e.g.
@@ -218,13 +218,14 @@ async def get_layer_features(
             required by GeoServer's WFS -- pass it as returned, don't strip it).
         count: Number of features to fetch (1-20, default 5). Capped to keep
             the response small -- this is a sample, not a bulk export.
+        zona: Only features in this box.
     """
     catalog = await _fetch_catalog()
     entry = next((e for e in catalog if e["name"] == layer_name), None)
     if entry is None:
         raise ValueError(
             f"Capa '{layer_name}' no encontrada en el catálogo de INAMHI. "
-            "Usa search_inamhi_capas para ver los nombres disponibles."
+            "Usa search_capas_geo(fuente='inamhi') para ver los nombres disponibles."
         )
     if not entry["wfs_disponible"]:
         raise ValueError(
@@ -242,10 +243,11 @@ async def get_layer_features(
             "typeNames": layer_name,
             "count": capped_count,
             "outputFormat": "application/json",
+            **(zona.wfs_params() if zona else {}),
         }
     )
     logger.info(
         "Consultando GetFeature de INAMHI para la capa %s (count=%d)", layer_name, capped_count
     )
     sample = await wfs_common.feature_attributes(url, layer_name)
-    return {"capa": layer_name, "titulo": entry["title"], **sample}
+    return {"capa": layer_name, "titulo": entry["title"], **wfs_common.zona_fields(zona), **sample}

@@ -81,6 +81,9 @@ _HORA_PUNTO_RE = re.compile(r"(\d{1,2})\s*[:hH]\s*(\d{2})")
 _DIA_RE = re.compile(r"^(lunes|martes|miercoles|jueves|viernes|sabado|domingo)\b")
 _IMG_RE = re.compile(r'<a href="(https?://[^"]+\.(?:png|jpe?g|webp))"', re.IGNORECASE)
 _EEASA_CARD_RE = re.compile(r'<div class="card-body">(.*?)</div>', re.DOTALL)
+# The page heading: with it and no cards there are no notices; without it the
+# answer is a 404 or maintenance page served as 200.
+_EEASA_PAGE_RE = re.compile(r"eeasa-page-title[^>]*>\s*Trabajos Programados", re.IGNORECASE)
 _EEASA_FIELD_RE = re.compile(r"<strong>\s*([^<:]+):\s*</strong>(.*?)</(?:h5|p)>", re.DOTALL)
 
 
@@ -123,6 +126,7 @@ def _parse_emelnorte(post: dict[str, Any]) -> dict[str, Any]:
     lines = _lines(html)
     motivo: list[str] = []
     campos: dict[str, list[str]] = {}
+    trabajos: list[dict[str, list[str]]] = []
     actual: str | None = None
     for line in lines:
         for clave, etiquetas in (
@@ -132,6 +136,12 @@ def _parse_emelnorte(post: dict[str, Any]) -> dict[str, Any]:
         ):
             value = _label(line, *etiquetas)
             if value is not None:
+                # One notice can list several jobs, each with its own HORA and
+                # sectors (11318, 2026-12-18); a repeated label starts the next
+                # one, which keeps the date until it prints another.
+                if clave in campos and clave != "sectores" and "hora" in campos:
+                    trabajos.append(campos)
+                    campos = {"fecha": campos.get("fecha", [])}
                 actual = clave
                 campos[actual] = [value] if value else []
                 break
@@ -145,16 +155,19 @@ def _parse_emelnorte(post: dict[str, Any]) -> dict[str, Any]:
         imagenes = sorted(set(_IMG_RE.findall(html)))
         return {"filas": [], "imagenes": imagenes, "motivo": " ".join(motivo) or None}
 
-    sectores = [s for s in campos.get("sectores", []) if not s.startswith("Pedimos disculpas")]
+    trabajos.append(campos)
     return {
         "filas": [
             {
                 "pagina": 1,
-                "fecha_texto": " ".join(campos.get("fecha", [])),
-                "horario": _horarios(" ".join(campos["hora"])),
-                "sectores": " ".join(sectores),
+                "fecha_texto": " ".join(t.get("fecha", [])),
+                "horario": _horarios(" ".join(t.get("hora", []))),
+                "sectores": " ".join(
+                    s for s in t.get("sectores", []) if not s.startswith("Pedimos disculpas")
+                ),
                 "motivo": " ".join(motivo).strip('“”" ') or None,
             }
+            for t in trabajos
         ],
         "imagenes": [],
     }
@@ -291,6 +304,11 @@ async def _fetch(distribuidora: str) -> Any:
         text = content.decode("utf-8", errors="replace")
         if distribuidora == "eeasa":
             data = _parse_eeasa(text)
+            if not data and (_EEASA_CARD_RE.search(text) or not _EEASA_PAGE_RE.search(text)):
+                raise ValueError(
+                    "La página de Trabajos Programados de EEASA no trae la lista de avisos "
+                    "(¿mantenimiento o cambio de diseño?). No significa que no haya cortes."
+                )
         else:
             try:
                 data = json.loads(text)
@@ -354,6 +372,8 @@ async def get_horarios(distribuidora: str, archivo: str, query: str = "") -> dic
     nota = None
     if distribuidora == "eeasa":
         filas, url, imagenes = data, fuente["url"], []
+        if not filas:
+            nota = "La página de EEASA no lista avisos vigentes en este momento."
     else:
         post = next((p for p in data if str(p["id"]) == archivo.strip()), None)
         if post is None:

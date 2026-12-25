@@ -1,4 +1,4 @@
-"""The geoportals (INAMHI, MAG, IGM, ARCONEL, CELEC, MSP) behind one search/query pair.
+"""The geoportals (INAMHI, MAG, IGM, ARCONEL, CELEC, MSP, municipalities) behind one search/query pair.
 
 INAMHI's hydrometeorology geoportal and the Ministry of Agriculture's
 "Geoportal del Agro" each had a layer-catalog search and a WFS feature
@@ -8,7 +8,8 @@ workspace-qualified name, MAG's categoria/store/name triple, a short curated
 id for the ArcGIS sources). ARCONEL and CELEC are ArcGIS REST services
 (helpers/sources/arcgis_client.py) whose layers are mostly tables, so for them
 get_capa_geo_datos also takes a `filtro` and an `offset` and returns up to
-500 rows, or server-side sums with `sumar`/`agrupar`.
+500 rows, or server-side sums with `sumar`/`agrupar`. `zona` filters by place in all
+of them (helpers/zona_geo.py).
 """
 
 from typing import Annotated, Any, Literal
@@ -27,8 +28,20 @@ from helpers.sources import (
 )
 from helpers.tool_errors import tool_errors
 from helpers.tool_meta import READ_ONLY
+from helpers.zona_geo import parse_zona
 
-Fuente = Literal["inamhi", "mag", "igm", "arconel", "celec", "msp", "guayaquil"]
+Fuente = Literal[
+    "inamhi",
+    "mag",
+    "igm",
+    "arconel",
+    "celec",
+    "msp",
+    "guayaquil",
+    "quito",
+    "ambato",
+    "riobamba",
+]
 
 _NOMBRES = {
     "inamhi": "Geoportal INAMHI",
@@ -38,8 +51,11 @@ _NOMBRES = {
     "celec": "CELEC EP (ArcGIS)",
     "msp": "Ministerio de Salud Pública (ArcGIS)",
     "guayaquil": "Municipio de Guayaquil (ArcGIS)",
+    "quito": "Municipio de Quito (ArcGIS)",
+    "ambato": "Municipalidad de Ambato (ArcGIS)",
+    "riobamba": "Municipio de Riobamba (ArcGIS)",
 }
-_ARCGIS = ("arconel", "celec", "msp", "guayaquil")
+_ARCGIS = ("arconel", "celec", "msp", "guayaquil", "quito", "ambato", "riobamba")
 
 
 async def _search(fuente: str, query: str, solo_wfs: bool, categoria: str) -> dict[str, Any]:
@@ -69,30 +85,40 @@ async def _sample(
     offset: int,
     agrupar: str = "",
     sumar: str = "",
+    zona: str = "",
 ) -> dict[str, Any]:
+    area = parse_zona(zona)
     if fuente in _ARCGIS:
         result = await arcgis_client.get_layer_features(
-            fuente, capa, count=count, filtro=filtro, offset=offset, agrupar=agrupar, sumar=sumar
+            fuente,
+            capa,
+            count=count,
+            filtro=filtro,
+            offset=offset,
+            agrupar=agrupar,
+            sumar=sumar,
+            zona=area,
         )
         return {**result, "fuente": fuente}
     if filtro or offset or agrupar or sumar:
         raise ValueError(
             "filtro, offset, agrupar y sumar solo aplican a las fuentes ArcGIS "
-            "(arconel, celec, msp, guayaquil)."
+            f"({', '.join(_ARCGIS)})."
         )
     client = {"inamhi": inamhi_client, "igm": igm_client}.get(fuente, sipa_geoportal_client)
-    result = await client.get_layer_features(capa, count=count)
+    result = await client.get_layer_features(capa, count=count, zona=area)
     return {**result, "fuente": fuente}
 
 
 def register_geoportal_tools(mcp: MCPServer) -> None:
     @mcp.tool(
-        title="Buscar capas de un geoportal (INAMHI, MAG, IGM, ARCONEL, CELEC, MSP o Guayaquil)",
+        title="Buscar capas de un geoportal (INAMHI, MAG, IGM, ARCONEL, CELEC, MSP o municipios)",
         description=(
             "Search layers of a geoportal: inamhi (rainfall, watersheds), mag (agro "
             "zoning, rural cadastre), igm (base cartography 1:1M to 1:25k), arconel (energy "
             "balance, billing, plants, grid), celec (plants, transmission), msp "
-            "(health facilities, indicators) or guayaquil (land use, hazards)."
+            "(health facilities, indicators), or a city: guayaquil, quito, ambato, riobamba "
+            "(land use, hazards)."
         ),
         annotations=READ_ONLY,
     )
@@ -155,17 +181,37 @@ def register_geoportal_tools(mcp: MCPServer) -> None:
           mercados_municipales, estructura_vial_urbana. Layers with personal
           data (plot owners and debts, cameras, Survey123 forms) are not
           reachable. Same filtro/sumar/agrupar as arconel.
+        - quito: the municipal ArcGIS server behind "Tu Ciudad en Línea" (16
+          curated): the 2024 land-use plan (uso_suelo, subclasificacion_suelo,
+          susceptibilidad_movimientos_masa, susceptibilidad_inundaciones,
+          amenaza_flujos_volcanicos, amenaza_caida_ceniza, quebradas,
+          estaciones_metro), administraciones_zonales, parroquias_rurales,
+          ciclovias, incendios_forestales (Jul-Sep 2024), cobertura_suelo
+          (2025), indicadores_censales_parroquia and
+          densidad_poblacion_sector (2022 census),
+          unidades_educativas_municipales.
+        - ambato: the Municipality of Ambato's ArcGIS Online layers (8
+          curated): uso_suelo_urbano, vias, lineas_buses, paradas_buses,
+          obras_publicas (works with budget and progress), monumentos,
+          proteccion_patrimonial, contenedores_especiales.
+        - riobamba: the Municipality of Riobamba's ArcGIS Online layers (11
+          curated): parroquias and barrios (with population),
+          parroquias_urbanas, usos_suelo, equipamientos,
+          tratamientos_urbanisticos, valor_suelo_urbano, vialidad_urbana,
+          riesgo_volcanico, riesgo_sismico, estaciones_aire.
+          In these three cities too, cadastre, forms and any layer with
+          people's names, ID numbers or personal phones are not reachable.
 
         Each layer carries `capa`, the id to pass to get_capa_geo_datos.
         GeoServer layers carry `wfs_disponible` (raster/WMS-only layers have
         no attribute data); every ArcGIS layer is queryable.
 
         Args:
-            fuente: inamhi, mag, igm, arconel, celec, msp or guayaquil.
+            fuente: inamhi, mag, igm, arconel, celec, msp, guayaquil, quito, ambato or riobamba.
             query: Free text matched (accent-insensitive) against the layer's
                 id, name, title or abstract. Empty returns all layers.
             solo_wfs: Only return layers with WFS (attribute data). Ignored
-                for the ArcGIS sources (arconel, celec, msp, guayaquil).
+                for the ArcGIS sources.
             categoria: mag: one of its 8 categories. igm: scale (nacional, 50k
                 or 25k). Ignored for the other sources.
             format: text | json
@@ -184,6 +230,8 @@ def register_geoportal_tools(mcp: MCPServer) -> None:
             parts = [resumen]
             if data.get("categorias"):
                 parts.append(f"Categorías: {', '.join(data['categorias'])}")
+            if data.get("aviso"):
+                parts.append(f"⚠ {data['aviso']}")
             parts.append("")
             if not capas:
                 parts.append("Sin resultados.")
@@ -207,9 +255,9 @@ def register_geoportal_tools(mcp: MCPServer) -> None:
         title="Ver datos de una capa de geoportal",
         description=(
             "Attributes of a layer from search_capas_geo, geometry dropped. "
-            "GeoServer (inamhi, mag, igm): a sample of up to 20 features. ArcGIS "
-            "(arconel, celec, msp, guayaquil): up to 500 rows with a SQL filtro and offset, or "
-            "server-side sums by group (sumar, agrupar)."
+            "GeoServer (inamhi, mag, igm): a sample of up to 20 features. ArcGIS (the "
+            "rest): up to 500 rows with a SQL filtro and offset, or server-side sums by "
+            "group (sumar, agrupar). zona keeps only a box or a radius around a point."
         ),
         annotations=READ_ONLY,
     )
@@ -222,17 +270,18 @@ def register_geoportal_tools(mcp: MCPServer) -> None:
         offset: int = 0,
         agrupar: str = "",
         sumar: str = "",
+        zona: str = "",
         format: Literal["text", "json"] = "text",
     ) -> Annotated[CallToolResult, ResultadoTabla]:
         """
         Fetch one geoportal layer's feature attributes.
 
         inamhi, mag, igm: WFS GetFeature (JSON), a small sample to confirm what a
-        vector layer contains; no filters. Layers without WFS (rasters such
+        vector layer contains; only `zona` filters it. Layers without WFS (rasters such
         as INAMHI's wrf_tiempo_* grids, or MAG stores with WFS disabled)
         raise an error.
 
-        arconel, celec, msp, guayaquil: an ArcGIS REST query. `filtro` is a SQL where clause
+        The other sources: an ArcGIS REST query. `filtro` is a SQL where clause
         on the layer's fields (listed in `campos`), e.g. "Anio = 2024 AND
         IdMes = 4" or "Empresa LIKE 'CNEL%'"; `total_features_en_capa` is
         the count matching it and `hay_mas` says whether to page on with
@@ -241,39 +290,62 @@ def register_geoportal_tools(mcp: MCPServer) -> None:
         returning rows, e.g. capa="produccion_centrales",
         sumar="EnergiaNeta", agrupar="AnioProduccion,TipoCentral" gives
         yearly net MWh by plant type in one call; `filas` is the rows per
-        group and `grupos` is paged with count/offset.
+        group (all you get with `agrupar` alone, e.g. facilities per
+        province) and `grupos` is paged with count/offset. The server hands
+        out 2,000 groups per query: past that `total_grupos` is null, `aviso`
+        says so, and `hay_mas` is the only sign of whether groups remain.
+
+        `zona` keeps the features that touch a place, in WGS84 degrees with
+        longitude first: a box "lon_min,lat_min,lon_max,lat_max" (e.g.
+        "-78.6,-0.35,-78.4,0.0") or, for ArcGIS sources, a point and radius
+        "lon,lat,radio_km" (e.g. "-78.5,-0.2,5", up to 200 km). It combines
+        with filtro, sumar and agrupar; sums are over whole features, not
+        clipped to the zone. Swapped, inverted or out-of-Ecuador
+        coordinates, and tables without geometry, raise an error. In WFS a
+        box may also return shapes whose bounding rectangle touches it.
 
         Geometry coordinates are dropped from the output; only the geometry
         type is kept.
 
         Args:
-            fuente: inamhi, mag, igm, arconel, celec, msp or guayaquil.
+            fuente: inamhi, mag, igm, arconel, celec, msp, guayaquil, quito, ambato or riobamba.
             capa: The layer's `capa` from search_capas_geo (INAMHI:
                 "geonode:..." name; IGM: "workspace:name", e.g.
                 nacional_2024:poblado_p_2024; MAG: "categoria/store/name"; ArcGIS: the
                 short id, e.g. balance_energia).
             count: Features to fetch: 1-20 for inamhi/mag/igm, 1-500 for
-                arconel/celec/msp/guayaquil (default 5).
+                the ArcGIS sources (default 5).
             filtro: ArcGIS sources only: SQL where clause; empty for all rows.
             offset: ArcGIS sources only: rows (or groups) to skip when paging.
             agrupar: ArcGIS sources only: comma-separated fields to group by;
-                needs `sumar`.
+                without `sumar` each group is only counted.
             sumar: ArcGIS sources only: comma-separated numeric fields to sum.
+            zona: "lon_min,lat_min,lon_max,lat_max", or "lon,lat,radio_km" (ArcGIS sources only).
             format: text | json
         """
         with tool_errors(f"Error al consultar la capa '{capa}' de {fuente}"):
-            result = await _sample(fuente, capa, count, filtro, offset, agrupar, sumar)
+            result = await _sample(fuente, capa, count, filtro, offset, agrupar, sumar, zona)
 
         def to_text(data: dict) -> str:
             if "grupos" in data:
                 parts = [
-                    f"{data['capa']} ({data.get('titulo')}) — suma de "
-                    f"{', '.join(data['sumar'])}"
+                    f"{data['capa']} ({data.get('titulo')}) — "
+                    + (f"suma de {', '.join(data['sumar'])}" if data["sumar"] else "filas")
                     + (f" por {', '.join(data['agrupar'])}" if data["agrupar"] else "")
-                    + f": {data['grupos_devueltos']} de {data['total_grupos']} grupo(s)"
+                    + f": {data['grupos_devueltos']} de "
+                    + (
+                        "un total desconocido de grupos"
+                        if data["total_grupos"] is None
+                        else f"{data['total_grupos']} grupo(s)"
+                    )
                 ]
+                if data.get("aviso"):
+                    parts.append(f"⚠ {data['aviso']}")
                 if data.get("filtro") and data["filtro"] != "1=1":
                     parts.append(f"Filtro: {data['filtro']}")
+                if data.get("zona"):
+                    parts.append(f"Zona: {data['zona']}")
+                    parts.append(f"⚠ {data['nota_zona']}")
                 if data.get("hay_mas"):
                     siguiente = data["offset"] + data["grupos_devueltos"]
                     parts.append(f"Hay más grupos: repite con offset={siguiente}.")
@@ -286,11 +358,16 @@ def register_geoportal_tools(mcp: MCPServer) -> None:
             parts = [
                 (
                     f"{data['capa']} ({data.get('titulo')}) — {data['features_devueltas']} "
-                    f"feature(s) de cerca de {data.get('total_features_en_capa')} en la capa"
+                    f"feature(s) de {data.get('total_features_en_capa')} en "
+                    + ("la zona" if data.get("zona") else "la capa")
                 ),
             ]
             if data.get("filtro") and data["filtro"] != "1=1":
                 parts.append(f"Filtro: {data['filtro']}")
+            if data.get("zona"):
+                parts.append(f"Zona: {data['zona']}")
+            if data.get("aviso"):
+                parts.append(f"⚠ {data['aviso']}")
             if data.get("hay_mas"):
                 siguiente = data["offset"] + data["features_devueltas"]
                 parts.append(f"Hay más filas: repite con offset={siguiente}.")

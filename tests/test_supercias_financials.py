@@ -86,6 +86,7 @@ def db_path(tmp_path, monkeypatch):
 def test_resolve_expediente_distinguishes_ruc_from_expediente():
     assert supercias_financials._resolve_expediente("123") == 123
     assert supercias_financials._resolve_expediente("1790013731001") is None
+    assert supercias_financials._resolve_expediente("990004196001") is None
     assert supercias_financials._resolve_expediente("") is None
     assert supercias_financials._resolve_expediente("abc") is None
 
@@ -174,8 +175,9 @@ def test_trigger_background_build_skips_while_lock_held(monkeypatch):
     supercias_financials._trigger_background_build()
     assert popen_calls == []
 
-    # An abandoned lock (older than the build timeout) no longer blocks.
-    old = time.time() - supercias_financials.BUILD_TIMEOUT_SECONDS - 60
+    # An abandoned lock (older than the build timeout) no longer blocks, once
+    # the wait after the failure it stands for has passed too.
+    old = time.time() - supercias_financials._RETRY_BACKOFF_SECONDS[0] - 60
     os.utime(lock, (old, old))
     supercias_financials._trigger_background_build()
     assert len(popen_calls) == 1
@@ -212,6 +214,8 @@ def test_build_in_progress_kills_hung_build(monkeypatch):
     assert killed == [True]
     assert waited == [5]
     assert supercias_financials._build_process is None
+    assert "tiempo máximo" in supercias_financials.read_build_state()["ultimo_error"]
+    assert supercias_financials._in_backoff(supercias_financials.read_build_state())
 
 
 class _FakeBuild:
@@ -745,7 +749,64 @@ async def test_search_ranking_tool_text_marks_unranked_rows_and_notes(db_path):
 
 async def test_get_financials_tool_flags_year_without_statement(db_path):
     result = await _tool("get_financials")(expediente_or_ruc="6")
-    assert "Sin estado financiero presentado ese año." in result.content[0].text
+    text = result.content[0].text
+    assert "Sin estado financiero presentado ese año." in text
+    # The source fills those rows with 0; they are not figures.
+    assert "Ingresos por ventas" not in text
+    assert result.structured_content["years"][0]["activos"] is None
+
+
+async def test_ranking_keeps_rows_without_statement_last_and_null(db_path):
+    result = await supercias_financials.search_ranking(anio=2010, order_by="ingresos_ventas")
+
+    assert [(c["expediente"], c["ingresos_ventas"]) for c in result["companias"]] == [
+        (5, 700.0),
+        (7, 800.0),
+        (6, None),
+    ]
+
+
+@pytest.mark.parametrize("value", ["99999", "990004196001", "1790013731", "9" * 30])
+async def test_unknown_id_is_not_found_instead_of_a_company_without_data(db_path, value):
+    from mcp.server.mcpserver.exceptions import ToolError
+
+    with pytest.raises(ToolError, match=f"no se encontró ninguna compañía con '{value}'"):
+        await _tool("get_financials")(expediente_or_ruc=value)
+
+
+async def test_ruc_without_its_leading_zero_is_resolved(db_path):
+    conn = sqlite3.connect(db_path)
+    conn.execute("INSERT INTO companias VALUES (3, '0990004196001', 'FAVORITA')")
+    conn.commit()
+    conn.close()
+
+    result = await supercias_financials.get_financials("990004196001")
+
+    assert (result["expediente"], result["ruc"]) == (3, "0990004196001")
+
+
+async def test_ranking_text_numbers_from_offset_and_shows_the_sorted_column(db_path):
+    result = await _tool("search_ranking")(
+        anio=2025, order_by="id_estado_financiero", descending=True, offset=1, limit=1
+    )
+    text = result.content[0].text
+
+    assert "Orden: id_estado_financiero (mayor a menor)" in text
+    assert "\n2. OTRA S.A." in text
+    assert "   id_estado_financiero: 103" in text
+
+
+@pytest.mark.parametrize("ciiu", ["C10", "W", "Manufactura"])
+async def test_ranking_rejects_a_ciiu_that_is_not_a_section_letter(db_path, ciiu):
+    with pytest.raises(ValueError, match="Disponibles: C, G"):
+        await supercias_financials.search_ranking(anio=2025, ciiu_n1=ciiu)
+
+
+def test_metadata_does_not_present_the_build_time_as_publication_date(db_path):
+    metadatos = supercias_financials.with_financials_metadata({})["metadatos"]
+
+    assert metadatos["fecha_publicacion"] is None
+    assert metadatos["base_local"]["construida_en"]
 
 
 async def test_year_errors_become_tool_errors(db_path):
@@ -758,8 +819,9 @@ async def test_year_errors_become_tool_errors(db_path):
 
 
 def test_lock_with_dead_pid_is_not_held(monkeypatch):
-    # A build killed along with its stdio session leaves its lock behind;
-    # once its PID is gone the lock must stop blocking retries.
+    # A killed build leaves its lock behind; once its PID is gone the lock
+    # no longer counts as a running build, but as a failed one: retrying at
+    # once would loop forever where the build runs out of memory.
     popen_calls: list[list[str]] = []
     monkeypatch.setattr(supercias_financials, "_build_process", None)
     monkeypatch.setattr(
@@ -770,12 +832,92 @@ def test_lock_with_dead_pid_is_not_held(monkeypatch):
     lock = supercias_financials.lock_path()
     lock.parent.mkdir(parents=True, exist_ok=True)
     lock.write_text("999999")
+    started = time.time() - 300
+    os.utime(lock, (started, started))
     monkeypatch.setattr(supercias_financials, "_pid_alive", lambda pid: pid != 999999)
 
     assert supercias_financials.lock_is_stale() is True
     assert supercias_financials.financials_status()["construccion_en_curso"] is False
     supercias_financials._trigger_background_build()
+    supercias_financials._trigger_background_build()
+    assert popen_calls == []
+    state = supercias_financials.read_build_state()
+    assert state["fallos_consecutivos"] == 1  # counted once
+    assert "se detuvo sin terminar" in state["ultimo_error"]
+
+    old = time.time() - 3700
+    os.utime(lock, (old, old))
+    supercias_financials.write_build_state({**state, "ultimo_intento_ts": old})
+    supercias_financials._trigger_background_build()
     assert len(popen_calls) == 1
+
+
+def test_lock_of_another_host_is_held_until_it_expires(monkeypatch):
+    # Containers sharing the volume can't see each other's processes.
+    monkeypatch.setattr(supercias_financials, "_pid_alive", lambda pid: False)
+    lock = supercias_financials.lock_path()
+    lock.parent.mkdir(parents=True, exist_ok=True)
+
+    lock.write_text("31 otro-contenedor")
+    assert supercias_financials._lock_is_held() is True
+    old = time.time() - supercias_financials.BUILD_TIMEOUT_SECONDS - 60
+    os.utime(lock, (old, old))
+    assert supercias_financials._lock_is_held() is False
+
+    lock.write_text(supercias_financials.lock_owner_id())
+    assert supercias_financials._lock_is_held() is False  # same host, dead PID
+
+
+def test_killed_build_is_recorded_and_backs_off(monkeypatch):
+    launches: list[subprocess.Popen] = []
+
+    def spawn(log_file):
+        launches.append(subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"]))
+        return launches[-1]
+
+    monkeypatch.setattr(supercias_financials, "_build_process", None)
+    monkeypatch.setattr(supercias_financials, "_spawn_build", spawn)
+
+    supercias_financials._trigger_background_build()
+    launches[0].kill()  # as the kernel does when memory runs out
+    launches[0].wait()
+    for _ in range(3):
+        supercias_financials._trigger_background_build()
+
+    assert len(launches) == 1
+    state = supercias_financials.read_build_state()
+    assert state["fallos_consecutivos"] == 1
+    assert "falta de memoria" in state["ultimo_error"]
+
+
+def test_failure_the_build_recorded_itself_is_not_counted_twice(monkeypatch):
+    class _Failed(_RunningProcess):
+        def poll(self):
+            return 1
+
+    monkeypatch.setattr(supercias_financials, "_build_process", _Failed())
+    monkeypatch.setattr(supercias_financials, "_build_started_at", time.time() - 100)
+    supercias_financials.write_build_state(
+        {
+            "fallos_consecutivos": 1,
+            "ultimo_intento_ts": time.time() - 99,
+            "ultimo_error": "ConnectError: boom",
+        }
+    )
+
+    assert supercias_financials._build_in_progress() is False
+    state = supercias_financials.read_build_state()
+    assert (state["fallos_consecutivos"], state["ultimo_error"]) == (1, "ConnectError: boom")
+
+
+def test_maintenance_profile_does_not_build(tmp_path, monkeypatch, no_real_build):
+    monkeypatch.setenv("MCP_PROFILE", "maintenance")
+    supercias_financials.ensure_financials_db_fresh()
+    assert no_real_build == []
+
+    monkeypatch.setenv("MCP_PROFILE", "public")
+    supercias_financials.ensure_financials_db_fresh()
+    assert no_real_build == [None]
 
 
 def test_lock_without_pid_yet_is_held():

@@ -152,15 +152,40 @@ def _codigo(row: dict[str, Any]) -> str:
 
 
 def _datapoint(row: dict[str, Any]) -> dict[str, Any]:
-    valores = {k: v for k, v in row.items() if k not in _METADATA_FIELDS}
+    # datos_tes.json pads its figures with spaces ("        2.77").
+    valores = {
+        k: v.strip() if isinstance(v, str) else v
+        for k, v in row.items()
+        if k not in _METADATA_FIELDS
+    }
     if list(valores.keys()) == ["Valor"]:
         return {"fecha": row["Fecha"], "valor": valores["Valor"]}
     return {"fecha": row["Fecha"], "valores": valores}
 
 
+def _fechas_en_conflicto(
+    matching: list[dict[str, Any]], ventana: list[dict[str, Any]]
+) -> list[dict[str, Any]]:
+    """Dates of the window for which the BCE publishes different values.
+
+    Seen live in datos.json/9999 (2024-11-30: 10950.01 and 55523.44).  Nothing
+    in the file says which is right, so every value is listed, none dropped.
+    """
+    por_fecha: dict[str, list[Any]] = {}
+    for row in matching:
+        punto = _datapoint(row)
+        valor = punto.get("valor", punto.get("valores"))
+        valores = por_fecha.setdefault(row["Fecha"], [])
+        if valor not in valores:
+            valores.append(valor)
+    en_ventana = dict.fromkeys(row["Fecha"] for row in ventana)
+    return [{"fecha": f, "valores": por_fecha[f]} for f in en_ventana if len(por_fecha[f]) > 1]
+
+
 # Files change at most once a day (some less often); cache accordingly.
 _files_cache = TtlCache(ttl_seconds=21600.0, max_entries=len(_ARCHIVOS))
-_fetch_lock = asyncio.Lock()
+# One lock per file, so a file that times out does not hold up the others.
+_fetch_locks = {archivo: asyncio.Lock() for archivo in _ARCHIVOS}
 
 
 async def _get_archivo(archivo: str) -> list[dict[str, Any]]:
@@ -171,7 +196,7 @@ async def _get_archivo(archivo: str) -> list[dict[str, Any]]:
     if cached is not None:
         return cached
 
-    async with _fetch_lock:
+    async with _fetch_locks[archivo]:
         cached = _files_cache.get(archivo)
         if cached is not None:
             return cached
@@ -195,17 +220,26 @@ def list_archivos() -> list[str]:
     return list(_ARCHIVOS)
 
 
-async def list_indicadores() -> list[dict[str, Any]]:
+async def list_indicadores() -> dict[str, Any]:
     """Every indicator found across all known files, discovered from the
     data itself (name, periodicity, unit, full date range, row count) --
     not a hardcoded catalog, since a code's meaning depends on which file
-    it came from."""
-    results = await asyncio.gather(*(_get_archivo(a) for a in _ARCHIVOS), return_exceptions=True)
+    it came from. `archivos_no_leidos` names the files that failed, whose
+    indicators are missing from `catalogo`; if every file fails, it raises."""
+    en_paralelo = asyncio.Semaphore(4)  # gentle with the BCE's server
+
+    async def leer(archivo: str) -> list[dict[str, Any]]:
+        async with en_paralelo:
+            return await _get_archivo(archivo)
+
+    results = await asyncio.gather(*(leer(a) for a in _ARCHIVOS), return_exceptions=True)
 
     catalog: list[dict[str, Any]] = []
+    no_leidos: list[str] = []
     for archivo, rows_or_exc in zip(_ARCHIVOS, results):
         if isinstance(rows_or_exc, BaseException):
             logger.warning("No se pudo leer %s: %s", archivo, rows_or_exc)
+            no_leidos.append(archivo)
             continue
         by_codigo: dict[str, dict[str, Any]] = {}
         for r in rows_or_exc:
@@ -233,7 +267,12 @@ async def list_indicadores() -> list[dict[str, Any]]:
                     entry["fecha_hasta"] = fecha if hasta is None else max(hasta, fecha)
                 entry["n_datos"] += 1
         catalog.extend(by_codigo.values())
-    return catalog
+    if len(no_leidos) == len(_ARCHIVOS):
+        raise ValueError(
+            "contenido.bce.fin.ec no entregó ninguno de sus archivos de indicadores; "
+            "reintenta en unos minutos."
+        )
+    return {"total": len(catalog), "catalogo": catalog, "archivos_no_leidos": no_leidos}
 
 
 async def get_indicador_diario(
@@ -255,6 +294,9 @@ async def get_indicador_diario(
             are not given. Capped at 366 (a year of daily data).
         desde: Optional start date (YYYY-MM-DD, inclusive).
         hasta: Optional end date (YYYY-MM-DD, inclusive).
+
+    Rows the BCE publishes without "Fecha" cannot be placed in time: they are
+    left out of the series and counted in filas_sin_fecha.
     """
     rows = await _get_archivo(archivo)
     matching = [r for r in rows if _codigo(r) == codigo]
@@ -262,6 +304,13 @@ async def get_indicador_diario(
         raise ValueError(
             f"Código '{codigo}' no encontrado en '{archivo}'. "
             "Usa list_catalogo(fuente='bce_diarios') para ver los códigos válidos."
+        )
+    total = len(matching)
+    matching = [r for r in matching if r.get("Fecha")]
+    if not matching:
+        raise ValueError(
+            f"El BCE publica '{codigo}' en '{archivo}' sin fecha en ninguna de sus {total} "
+            "fila(s); no se puede armar la serie."
         )
     matching.sort(key=lambda r: r["Fecha"])
 
@@ -297,5 +346,7 @@ async def get_indicador_diario(
         },
         "observaciones_en_rango": observaciones_en_rango,
         "truncado": truncado,
+        "filas_sin_fecha": total - len(matching),
+        "fechas_en_conflicto": _fechas_en_conflicto(matching, ventana),
         "datos": [_datapoint(r) for r in ventana],
     }

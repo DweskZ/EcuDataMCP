@@ -6,12 +6,13 @@ import struct
 import tarfile
 import zipfile
 import zlib
+from pathlib import Path
 
 import httpx
 import pytest
 
 import helpers.csv_reader as csv_reader_module
-from helpers import http_client
+from helpers import http_client, tabular
 from helpers.csv_reader import (
     _MAX_DECOMPRESSED_BYTES,
     MAX_DOWNLOAD_BYTES,
@@ -31,6 +32,7 @@ from helpers.csv_reader import (
     sniff_content_type,
     strip_geometry_columns,
 )
+from tests.xlsb_fixture import CUSTOM_DATE, DATE, make_xlsb
 
 
 def test_strip_geometry_columns_by_name():
@@ -1036,3 +1038,123 @@ def test_zip_container_size_guard_rejects_expanding_archives():
 
     with pytest.raises(ValueError, match="se expande"):
         csv_reader_module._check_zip_container_size(buf.getvalue(), ".xlsx")
+
+
+# -- cells that came back as the wrong figure -------------------------------------
+
+
+def test_xls_dates_and_errors_are_not_numbers():
+    # Saved by LibreOffice: xlrd gives 45322 for the first date, 7 for #DIV/0!
+    # and 42 for #N/A.
+    raw = (Path(__file__).parent / "fixtures" / "fechas_y_errores.xls").read_bytes()
+    result = tabular._parse_xls_bytes(raw, 20, False)
+
+    assert result["headers"] == ["Fecha", "Valor", "Tasa"]
+    assert result["rows"] == [
+        ["2024-01-31 00:00:00", "10", "#DIV/0!"],
+        ["2024-02-29 00:00:00", "20", "#N/A"],
+        ["2024-03-31 00:00:00", "30", "1"],
+        ["2024-04-30 00:00:00", "", "2"],
+    ]
+
+
+def test_xlsb_dates_and_errors_are_not_numbers():
+    rows = [
+        ["Fecha", "Otra", "Valor", "Tasa"],
+        [(45322, DATE), (45351.5, CUSTOM_DATE), 45322, b"*"],
+    ]
+    result = tabular._parse_xlsb_bytes(make_xlsb({"H": rows}), 20, False)
+
+    assert result["rows"] == [["2024-01-31 00:00:00", "2024-02-29 12:00:00", "45322", "#N/A"]]
+
+
+@pytest.mark.parametrize(
+    ("serial", "date1904", "text"),
+    [
+        (45322.0, False, "2024-01-31 00:00:00"),
+        (43860.0, True, "2024-01-31 00:00:00"),
+        (0.5, False, "12:00:00"),
+        (1.5, False, "1.5"),
+        (-3.0, False, "-3"),
+        (1e9, False, "1000000000"),
+    ],
+)
+def test_excel_date_text_keeps_the_number_when_it_is_no_date(serial, date1904, text):
+    assert tabular._excel_date_text(serial, date1904) == text
+
+
+def _ods_bytes(rows: list[list]) -> bytes:
+    """Rows of text cells; None is a cell covered by a merge, (text, n) a repeat."""
+    from odf.opendocument import OpenDocumentSpreadsheet
+    from odf.table import CoveredTableCell, Table, TableCell, TableRow
+    from odf.text import P
+
+    doc = OpenDocumentSpreadsheet()
+    table = Table(name="Hoja1")
+    for values in rows:
+        row = TableRow()
+        for value in values:
+            if value is None:
+                row.addElement(CoveredTableCell())
+                continue
+            text, repeat = value if isinstance(value, tuple) else (value, 1)
+            cell = TableCell(valuetype="string", numbercolumnsrepeated=repeat)
+            if text:
+                cell.addElement(P(text=text))
+            row.addElement(cell)
+        table.addElement(row)
+    doc.spreadsheet.addElement(table)
+    buf = io.BytesIO()
+    doc.write(buf)
+    return buf.getvalue()
+
+
+def test_ods_covered_cells_keep_the_columns_in_place():
+    raw = _ods_bytes([["Fecha", "Valor", "Tasa"], ["enero", "30", "1"], ["febrero", None, "2"]])
+
+    assert tabular._parse_ods_bytes(raw, 20, False)["rows"][1] == ["febrero", "", "2"]
+
+
+def test_ods_long_repeats_keep_the_columns_in_place():
+    result = tabular._parse_ods_bytes(_ods_bytes([["a", ("", 80), "b", ("0", 60), "c"]]), 20, False)
+
+    assert result["headers"] == ["a", *[""] * 80, "b", *["0"] * 60, "c"]
+
+
+def test_xlsx_with_a_wrong_dimension_is_read_whole():
+    from openpyxl import Workbook
+
+    book = Workbook()
+    for row in (["Año", "Total"], [2023, 5, "nota"], [2024, 6]):
+        book.active.append(row)
+    saved, raw = io.BytesIO(), io.BytesIO()
+    book.save(saved)
+    with zipfile.ZipFile(saved) as source, zipfile.ZipFile(raw, "w") as target:
+        for name in source.namelist():
+            part = source.read(name)
+            if name.endswith("sheet1.xml"):
+                assert b'<dimension ref="A1:C3"' in part
+                part = part.replace(b'<dimension ref="A1:C3"', b'<dimension ref="A1"')
+            target.writestr(name, part)
+    result = tabular._parse_xlsx_bytes(raw.getvalue(), 20, False)
+
+    assert result["headers"] == ["Año", "Total", ""]
+    assert result["rows"] == [["2023", "5", "nota"], ["2024", "6", ""]]
+
+
+def test_the_row_cut_by_the_size_cap_is_left_out():
+    raw = b"id,v\n1,1234567\n2,1234567\n"
+
+    assert _parse_csv_bytes(raw[:-4], 20, truncated=True)["rows"] == [["1", "1234567"]]
+    assert len(_parse_csv_bytes(raw, 20)["rows"]) == 2
+
+
+async def test_preview_zip_names_the_files_it_does_not_show(httpx_mock, _allow_test_hosts):
+    url = "https://example.com/anios.zip"
+    members = {"2023.csv": b"a\n1\n", "2024.csv": b"a\n2\n", "logo.png": b"x"}
+    httpx_mock.add_response(url=url, content=_make_zip(members))
+
+    result = await preview_zip(url)
+
+    assert result["member_name"] == "2023.csv"
+    assert result["other_members"] == ["2024.csv"]

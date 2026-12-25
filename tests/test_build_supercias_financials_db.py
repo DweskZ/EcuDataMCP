@@ -1,5 +1,6 @@
 import os
 import sqlite3
+import threading
 from pathlib import Path
 
 import httpx
@@ -396,6 +397,40 @@ def test_acquire_lock_records_own_pid(isolated_state):
     assert build_script._acquire_lock() is False  # held by a live process
 
 
+def test_release_leaves_a_lock_another_host_took_over(isolated_state):
+    lock = isolated_state.lock_path()
+    lock.parent.mkdir(parents=True)
+    lock.write_text(f"{os.getpid()} otro-contenedor")
+
+    build_script._release_lock()
+
+    assert lock.exists()
+
+
+def test_hung_build_records_its_failure_and_stops(isolated_state, monkeypatch):
+    exits: list[int] = []
+    stopped = threading.Event()
+
+    def fake_exit(code):
+        exits.append(code)
+        stopped.set()
+
+    monkeypatch.setattr(build_script.os, "_exit", fake_exit)
+    monkeypatch.setattr(build_script, "_SELF_STOP_SECONDS", 0.05)
+    seen: list[dict] = []
+
+    def hang():
+        assert stopped.wait(5)
+        seen.append(isolated_state.read_build_state())
+
+    monkeypatch.setattr(build_script, "_build", hang)
+    build_script.main()
+
+    assert exits == [1]
+    assert seen[0]["fallos_consecutivos"] == 1
+    assert "TimeoutError" in seen[0]["ultimo_error"]
+
+
 def test_reclaiming_the_lock_of_a_dead_build_says_so_in_the_log(
     isolated_state, monkeypatch, capsys
 ):
@@ -564,6 +599,29 @@ def test_download_to_resumes_after_a_dropped_connection(tmp_path):
 
     assert ranges == [None, f"bytes={1024 * 1024}-"]
     assert dest.read_bytes() == full
+
+
+def test_download_to_restarts_when_the_file_changed_after_the_cut(tmp_path):
+    # Supercías regenerates the export daily; its server honours If-Range.
+    old, new = b"viejo" * 500_000, b"nuevo" * 500_000
+    conditions = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        conditions.append(request.headers.get("if-range"))
+        if len(conditions) == 1:
+            return httpx.Response(200, stream=_CutStream(old[:2_000_000]), headers={"ETag": '"v1"'})
+        if conditions[-1] == '"v2"' or conditions[-1] is None:
+            start = int(request.headers["range"].removeprefix("bytes=").rstrip("-"))
+            return httpx.Response(206, content=new[start:], headers={"ETag": '"v2"'})
+        return httpx.Response(200, content=new, headers={"ETag": '"v2"'})
+
+    client = httpx.Client(transport=httpx.MockTransport(handler))
+    dest = tmp_path / "bi_ranking.csv"
+
+    build_script._download_to(client, "bi_ranking.csv", dest, deadline=1e12)
+
+    assert conditions == [None, '"v1"']
+    assert dest.read_bytes() == new
 
 
 def test_download_to_restarts_when_range_is_ignored(tmp_path):

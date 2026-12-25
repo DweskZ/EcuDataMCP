@@ -54,6 +54,48 @@
             "status": "live"
           }
         ]
+      },
+      {
+        "name": "Municipio de Quito",
+        "sources": [
+          {
+            "id": "quito-arcgis",
+            "name": "Capas ArcGIS del Municipio de Quito",
+            "tag": "ArcGIS",
+            "description": "16 capas curadas, sin catastro ni datos personales; search_capas_geo y get_capa_geo_datos con fuente=\"quito\"",
+            "coverage": "geoquito.quito.gob.ec",
+            "url": "https://www.quito.gob.ec/",
+            "status": "live"
+          }
+        ]
+      },
+      {
+        "name": "Municipio de Ambato",
+        "sources": [
+          {
+            "id": "ambato-arcgis",
+            "name": "Capas ArcGIS del Municipio de Ambato",
+            "tag": "ArcGIS",
+            "description": "8 capas curadas, sin catastro ni datos personales; search_capas_geo y get_capa_geo_datos con fuente=\"ambato\"",
+            "coverage": "services9.arcgis.com",
+            "url": "https://services9.arcgis.com/KATPZHwySt7LDkzQ/arcgis/rest/services",
+            "status": "live"
+          }
+        ]
+      },
+      {
+        "name": "Municipio de Riobamba",
+        "sources": [
+          {
+            "id": "riobamba-arcgis",
+            "name": "Capas ArcGIS del Municipio de Riobamba",
+            "tag": "ArcGIS",
+            "description": "11 capas curadas, sin catastro ni datos personales; search_capas_geo y get_capa_geo_datos con fuente=\"riobamba\"",
+            "coverage": "services9.arcgis.com",
+            "url": "https://services9.arcgis.com/WR0heBS35BiLFAuA/arcgis/rest/services",
+            "status": "live"
+          }
+        ]
       }
     ],
     "color": "#334155"
@@ -740,7 +782,7 @@
             "id": "eeasa-cortes",
             "name": "EEASA",
             "tag": "Energía",
-            "description": "Trabajos programados de los próximos días en Tungurahua y Pastaza, sin archivo histórico; search_cortes con distribuidora=\"eeasa\"",
+            "description": "Trabajos programados de los próximos días en Tungurahua y Pastaza, y 21 PDFs de cortes de 2024; search_cortes con distribuidora=\"eeasa\"",
             "coverage": "eeasa.com.ec",
             "url": "https://www.eeasa.com.ec/trabajos-programados/",
             "status": "live"
@@ -880,6 +922,15 @@
             "description": "Boletines estadísticos, estudios actuariales e informes de auditoría",
             "coverage": "iess.gob.ec",
             "url": "https://www.iess.gob.ec",
+            "status": "live"
+          },
+          {
+            "id": "iess-visores",
+            "name": "Afiliados activos del IESS",
+            "tag": "IESS",
+            "description": "Afiliados activos por mes, provincia, cantón, sexo, edad y tipo de empleador (Power BI)",
+            "coverage": "iess.gob.ec/visor-afiliados-activos",
+            "url": "https://www.iess.gob.ec/visor-afiliados-activos/",
             "status": "live"
           },
           {

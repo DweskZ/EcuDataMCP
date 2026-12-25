@@ -100,3 +100,56 @@ def test_numeric_canton_and_province_filters_for_parroquias():
     assert {r["provincia_codigo"] for r in find_parroquias(provincia="9")} == {"09"}
     urbanas = find_parroquias_urbanas(canton="901")
     assert urbanas and all(r["canton_codigo"] == "0901" for r in urbanas)
+
+
+def test_no_name_keeps_the_layers_misread_enye():
+    # The ArcGIS layer spells RUMIÑAHUI and LOGROÑO with Ð.
+    for row in [*list_cantones(), *list_parroquias(), *list_parroquias_urbanas()]:
+        assert not {"ð", "Ð"} & set("".join(str(v) for v in row.values())), row
+    assert [c["codigo"] for c in find_cantones("Rumiñahui")] == ["1705"]
+    assert [c["codigo"] for c in find_cantones("Logroño")] == ["1410"]
+    assert len(find_parroquias(canton="Rumiñahui")) == 3
+
+
+async def _lookup(**args) -> tuple[dict, str]:
+    import json
+
+    from mcp.server.mcpserver import MCPServer
+
+    from tools.lookup_ubicacion import register_lookup_ubicacion_tool
+
+    server = MCPServer("test")
+    register_lookup_ubicacion_tool(server)
+    as_json = await server.call_tool("lookup_ubicacion", {**args, "format": "json"})
+    as_text = await server.call_tool("lookup_ubicacion", args)
+    return json.loads(as_json.content[0].text), as_text.content[0].text
+
+
+async def test_lookup_applies_the_filter_of_its_own_level():
+    canton, _ = await _lookup(nivel="canton", canton="Cuenca")
+    provincia, _ = await _lookup(nivel="provincia", provincia="Azuay")
+    por_canton, _ = await _lookup(nivel="provincia", canton="Cuenca")
+
+    assert [c["codigo"] for c in canton["cantones"]] == ["0101"]
+    assert canton["cantones_total"] == 1
+    assert [p["codigo"] for p in provincia["provincias"]] == ["01"]
+    assert [p["codigo"] for p in por_canton["provincias"]] == ["01"]
+
+
+async def test_lookup_applies_region_to_parishes():
+    data, _ = await _lookup(nivel="parroquia", query="Bolívar", region="Costa")
+
+    region = {c["codigo"]: c["region"] for c in list_cantones()}
+    rows = data["parroquias"] + data["parroquias_urbanas"]
+    assert rows
+    assert {region[r["canton_codigo"]] for r in rows} == {"Costa"}
+
+
+async def test_lookup_says_where_the_population_comes_from():
+    data, text = await _lookup(nivel="canton", canton="Cuenca")
+    _, sevilla = await _lookup(nivel="canton", canton="1413")
+
+    assert "no es un censo del INEC" in data["poblacion_nota"]
+    assert "(Esri, hasta 2021)" in text
+    assert "no es un censo del INEC" in text
+    assert "(año y fuente desconocidos)" in sevilla

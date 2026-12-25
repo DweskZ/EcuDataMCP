@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% from "datos_macros.html" import series_card, power_block, notice_list, quake_map, weather_card %}
+{% block content %}
+<section class="landing hero">
+<div class="container-page">
+<h1>Ecuador in numbers</h1>
+<p class="hero-sub">Figures from official sources, refreshed every morning with the same tools your AI assistant uses. There is no AI in between here: every number links to its source and shows the call that fetched it, so you can repeat it.</p>
+<nav class="datos-menu" aria-label="Topics">
+<a href="#economia">Economy</a>
+<a href="#petroleo">Oil</a>
+<a href="#electricidad">Electricity</a>
+<a href="#cortes">Power cuts</a>
+<a href="#sismos">Earthquakes</a>
+<a href="#clima">Weather</a>
+<a href="../datos.json" download>Download the data (JSON)</a>
+</nav>
+</div>
+</section>
+
+{% if datos %}
+{% set t = datos.text %}
+<section class="landing datos-section" id="economia">
+<div class="container-page">
+<h2>Economy</h2>
+<p class="section-lede">From the Banco Central del Ecuador. Country risk is daily; reserves and unemployment are monthly.</p>
+<div class="card-grid">
+{% for s in datos.economia %}{{ series_card(s, t) }}{% endfor %}
+</div>
+</div>
+</section>
+
+<section class="landing datos-section" id="petroleo">
+<div class="container-page">
+<h2>Oil</h2>
+<p class="section-lede">The country's daily production and the WTI reference price, both published by the Banco Central.</p>
+<div class="card-grid two">
+{% for s in datos.petroleo %}{{ series_card(s, t) }}{% endfor %}
+</div>
+</div>
+</section>
+
+<section class="landing datos-section" id="electricidad">
+<div class="container-page">
+<h2>Electricity</h2>
+<p class="section-lede">Where the national grid's energy came from, according to CENACE's operations board.</p>
+<div class="card-grid two">
+{% if datos.electricidad.ayer %}{{ power_block(t.ayer, datos.electricidad.ayer, t.mwh, t) }}{% endif %}
+{% if datos.electricidad.anio %}{{ power_block(t.anio, datos.electricidad.anio, t.gwh, t) }}{% endif %}
+</div>
+</div>
+</section>
+
+<section class="landing datos-section" id="cortes">
+<div class="container-page">
+<h2>Scheduled power cuts</h2>
+<p class="section-lede">Maintenance notices from three distributors that publish their scheduled work online, quoted in Spanish as published. This does not cover the whole country: CNEL, for one, has no archive of notices that can be read.</p>
+<div class="card-grid">
+{{ notice_list("EEASA", "Tungurahua and Pastaza, coming days", datos.cortes.eeasa, t) }}
+{{ notice_list("Emelnorte", "Imbabura, Carchi and northern Pichincha, latest notices", datos.cortes.emelnorte, t) }}
+{{ notice_list("ElecGalápagos", "San Cristóbal, Santa Cruz and Isabela, latest notices", datos.cortes.elecgalapagos, t) }}
+</div>
+</div>
+</section>
+
+<section class="landing datos-section" id="sismos">
+<div class="container-page">
+<h2>Earthquakes in the last 30 days</h2>
+{% if datos.sismos %}
+<p class="section-lede">{{ datos.sismos.total }} earthquakes in the Instituto Geofísico (IG-EPN) catalog{% if datos.sismos.since %} since {{ datos.sismos.since }}, as far back as its public file goes today{% endif %}.{% if datos.sismos.total > datos.sismos.count %} The map and the list show only the latest {{ datos.sismos.count }}.{% endif %}{% if datos.sismos.off_map %} Outside the mainland map: {{ datos.sismos.off_map }}.{% endif %} The larger the dot, the stronger the quake.</p>
+{{ quake_map(datos.sismos, datos.geo, t) }}
+{% else %}
+<p class="dato-missing">{{ t.sin_dato }}</p>
+{% endif %}
+</div>
+</section>
+
+<section class="landing datos-section" id="clima">
+<div class="container-page">
+<h2>Today's weather</h2>
+<p class="section-lede">INAMHI's official forecast for three of the places it covers, in Spanish as published. INAMHI does not forecast every city: today it covers mostly the Coast and Galápagos.</p>
+<div class="card-grid">
+{% for w in datos.clima %}{{ weather_card(w, t) }}{% endfor %}
+</div>
+</div>
+</section>
+{% else %}
+<section class="landing">
+<div class="container-page"><p>No data has been saved yet.</p></div>
+</section>
+{% endif %}
+
+<section class="closing-cta">
+<div class="container-page">
+<p>Want to go beyond these figures? Ask your assistant: it uses the same tools.</p>
+<a class="btn-cta primary" href="index.html#connect">Connect EcuDataMCP</a>
+</div>
+</section>
+{% endblock %}

@@ -60,7 +60,7 @@ Los tools CKAN genéricos aceptan `source="nacional"` (default), `source="cuenca
 |------|-------------|
 | `search_companias` | Buscar en el directorio de compañías de la Superintendencia de Compañías (226k+, por nombre/RUC, provincia, situación legal). |
 | `get_compania_info` | Ficha completa de una compañía por RUC: representante legal, capital suscrito, CIIU, dirección. |
-| `search_ranking` | Rankear/filtrar compañías por indicadores financieros (año, CIIU, cualquier columna); requiere el build local de la base financiera. |
+| `search_ranking` | Rankear/filtrar compañías por indicadores financieros (año, CIIU, provincia, tamaño, cualquier columna), o totales y medianas con `agrupar`; requiere el build local de la base financiera. |
 | `get_financials` | Historial financiero de una compañía por expediente o RUC: ingresos, activos, patrimonio, ~38 ratios (liquidez, endeudamiento, rentabilidad). |
 | `search_auditores` | Buscar en el registro de auditores externos autorizados (1,447 firmas/personas, por nombre o identificación, provincia). |
 | `get_auditor_info` | Ficha completa de un auditor externo por identificación: resolución de autorización, nacionalidad, dirección, contacto. |
@@ -73,7 +73,7 @@ Los tools CKAN genéricos aceptan `source="nacional"` (default), `source="cuenca
 | `get_regulacion_info` | Detalle de una regulación + enlace al PDF. |
 | `search_contratos` | Buscar procedimientos de contratación pública (SERCOP/OCDS). |
 | `get_contrato_info` | Expediente OCDS: comprador, licitación, adjudicaciones, contratos. |
-| `get_resumen_compras` | Resumen de las compras de un comprador en un año: procesos, monto total, por tipo de procedimiento, por mes y principales proveedores (hasta 300 procesos; marca `parcial` si hay más). |
+| `get_resumen_compras` | Resumen de las compras de un comprador en un año: procesos, monto total, por tipo de procedimiento, por mes y principales proveedores (hasta 300 procesos, o el año completo del archivo de Open Contracting si se armó con `scripts/build_sercop_db.py`; marca `parcial` lo que falte). |
 
 ## Riesgos y sismos
 
@@ -162,14 +162,15 @@ Los tools CKAN genéricos aceptan `source="nacional"` (default), `source="cuenca
 | `get_cenace_boletin` | Boletín y Estadística Mensual de Transacciones Comerciales de CENACE (2019 en adelante): producción por recurso, demanda por distribuidora, precios medios e intercambios con Colombia y Perú. Sin `mes` lista los números; con `mes=YYYY-MM` devuelve el texto de cada página. |
 | `list_archivo_secciones` (`fuente="cenace"`) | Las 11 categorías de la Biblioteca de CENACE (~2.480 PDF): informes ejecutivos mensuales, informes anuales y operativos, factores de emisión de CO₂, indisponibilidad del SNT. |
 | `search_capas_geo` / `get_capa_geo_datos` (`fuente="arconel"`\|`"celec"`) | Capas ArcGIS del sector eléctrico: balance de energía y pérdidas por distribuidora y mes (1999-abr 2024), facturación, recaudación, subsidios y clientes (1999-2025), centrales, líneas, subestaciones y áreas de servicio (ARCONEL); centrales y red de transmisión de CELEC. `get_capa_geo_datos` acepta un `filtro` SQL y `offset`, hasta 500 filas. |
+| `search_capas_geo` / `get_capa_geo_datos` (`fuente="quito"`\|`"ambato"`\|`"riobamba"`) | Capas ArcGIS municipales, sin catastro ni datos personales. En todas las fuentes, `zona` filtra por caja (`lon_min,lat_min,lon_max,lat_max`); en ArcGIS también por radio (`lon,lat,radio_km`). |
 | `list_archivo_secciones` (`fuente="arconel"`) | Archivos publicados por ARCONEL: estadística anual y multianual 1990-2025 y Atlas, mapas, balance nacional vigente y multianual, cobertura, tarifas 2023-2026 y las 51 regulaciones vigentes por tema. |
 | `get_arconel_reporte` | Ejecuta un reporte de ARCONEL (p. ej. "Balance Energía" de un año) y devuelve sus filas. |
 | `search_cortes` (`distribuidora="eeq"`\|`"centrosur"`) | Archivo de PDFs de cortes de luz programados de EEQ (Quito, crisis 2023-2024) o Centrosur (Azuay, Cañar, Morona Santiago, 2023 en adelante). |
-| `search_cortes` (`distribuidora="emelnorte"`\|`"elecgalapagos"`\|`"eeasa"`) | Avisos vigentes de cortes por mantenimiento: los 100 más recientes de Emelnorte (Imbabura, Carchi, norte de Pichincha) y ElecGalápagos (por isla), y los trabajos programados de los próximos días de EEASA (Tungurahua, Pastaza). |
+| `search_cortes` (`distribuidora="emelnorte"`\|`"elecgalapagos"`\|`"eeasa"`) | Avisos vigentes de cortes por mantenimiento: los 100 más recientes de Emelnorte (Imbabura, Carchi, norte de Pichincha) y ElecGalápagos (por isla), y los trabajos programados de los próximos días de EEASA (Tungurahua, Pastaza), más sus 21 PDFs de cortes de abril y sep-nov 2024. |
 | `get_cortes_horarios` | Convierte un PDF o aviso de cortes en filas: fecha, bloques horarios sin luz, ubicación (subestación, provincia/cantón/zona o isla), sectores y, en los avisos de mantenimiento, el motivo. |
 | `get_informe_igepn` | Descarga y extrae el texto de un informe del IG-EPN encontrado vía search_informes_igepn. |
-| `get_sut_indicador_schema` | Lista las columnas/medidas/niveles de fecha consultables de un tablero Power BI del SUT o de la Judicatura (`fuente`), descubiertos desde la definición propia del reporte (la consulta subyacente de cada visual), no por adivinanza. |
-| `query_sut_indicador` | Ejecuta una consulta en vivo contra el modelo de datos subyacente de un tablero Power BI del SUT o de la Judicatura (`fuente`) — cualquier combinación de sus campos, ej. mes y provincia juntos. `fuente="cfn"`: tablero de estadísticas de la Corporación Financiera Nacional (crédito por provincia, estados financieros mensuales, garantías del FNG). |
+| `get_sut_indicador_schema` | Lista las columnas/medidas/niveles de fecha consultables de un tablero Power BI del SUT, la Judicatura, la CFN o el IESS (`fuente`), descubiertos desde la definición propia del reporte (la consulta subyacente de cada visual), no por adivinanza. |
+| `query_sut_indicador` | Ejecuta una consulta en vivo contra el modelo de datos subyacente de un tablero Power BI del SUT, la Judicatura, la CFN o el IESS (`fuente`) — cualquier combinación de sus campos, ej. mes y provincia juntos. `fuente="cfn"`: tablero de estadísticas de la Corporación Financiera Nacional (crédito por provincia, estados financieros mensuales, garantías del FNG). `fuente="iess"`: afiliados activos por mes, hasta el mes anterior (`afiliados_activos`, y `afiliados_activos_cantonal` desde 2018); incluye siempre el mes en `campos`. |
 | `search_informes_igepn` | Busca en el archivo de informes PDF del IG-EPN (Instituto Geofísico): boletines sísmicos diarios/semanales/mensuales/especiales, alertas volcánicas "IG Al Instante", informes de campo/anuales, etc. |
 | `get_estadistica_electrica` | Estadística del Sector Eléctrico Ecuatoriano 2024 de ARCONEL en el ANDA del INEC (catálogo 1269): 14 archivos mensuales por distribuidora (21): clientes por parroquia y área (`cobertura`, la única bajo el nivel de empresa), redes, luminarias, acometidas, medidores, energía producida, vendida y comprada, facturación, pérdidas y balance de energía. Filtros `empresa`, `provincia`, `canton`, `parroquia` y `mes` (sin tildes ni mayúsculas); el área de concesión de la EEQ no es el DMQ (usa `canton`). Luminarias llega al tope del .xls (65.535 filas) y se avisa. Listar los archivos pasa por los términos de uso de ANDA. |
 
@@ -195,7 +196,7 @@ Los tools CKAN genéricos aceptan `source="nacional"` (default), `source="cuenca
 
 | Tool | Descripción |
 |------|-------------|
-| `get_iess_archivos` | Documentos de una colección del IESS. |
+| `get_iess_archivos` | Documentos de una colección del IESS. Los boletines y estudios actuariales llegan a 2024: para afiliados recientes, `query_sut_indicador(fuente="iess")`. |
 | `get_certificado_cumplimiento_patronal` | Verifica si un empleador (RUC) o una persona (cédula) está al día en sus aportes al IESS (certificado de cumplimiento de obligaciones patronales). No es un conteo de empleados. |
 
 ## INEVAL: evaluación educativa
@@ -276,7 +277,7 @@ Datos de sociedad civil: los mantiene la Fundación Ciudadanía y Desarrollo, no
 |------|-------------|
 | `search_cepalstat_indicadores` | Busca un indicador en el catálogo regional de CEPALSTAT (CEPAL). |
 | `get_cepalstat_indicador` | Observaciones de un indicador de CEPALSTAT, filtradas a un país (Ecuador por defecto). |
-| `get_clima_nasa_power` | Clima diario o mensual desde 1981 de un cantón (en el centroide de su polígono) o de unas coordenadas: lluvia, temperatura, humedad, viento y radiación solar de NASA POWER. Es una rejilla de satélite y modelo, no una estación. |
+| `get_clima_nasa_power` | Clima diario o mensual desde 1981 de un cantón (en el centroide de su polígono) o de unas coordenadas: lluvia, temperatura, humedad, viento y radiación solar de NASA POWER. Es una rejilla de satélite y modelo, no una estación. En la serie diaria, los días de lluvia que NASA aún no cierra salen marcados como provisionales y sumados aparte. |
 | `get_tiempo_inamhi` | Tiempo actual en un cantón (su centroide) o unas coordenadas, de la API del sitio del INAMHI: lluvia en las estaciones automáticas a menos de 15 km (últimos 15 minutos, intensidad, hora de la lectura; las estaciones sin dato reciente aparte), el pronóstico oficial del día para la localidad más cercana de las 30 que publica y las advertencias activas. Solo el momento actual, sin historia. |
 
 ## Flujo de trabajo típico

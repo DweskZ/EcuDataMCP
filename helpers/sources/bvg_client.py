@@ -95,9 +95,12 @@ _SECCIONES_BY_KEY = {s["seccion"]: s for s in _SECCIONES}
 _ARCHIVOS_CONOCIDOS: dict[str, list[tuple[str, str]]] = {
     "historicos": [
         ("/boletines/historicos/BVG_Acciones.xlsx", "Acciones"),
+        ("/boletines/historicos/BVG_Obligaciones.xlsx", "Obligaciones"),
+        ("/boletines/historicos/BVG_PapelComercial.xlsx", "Papel Comercial"),
         ("/boletines/historicos/BVG_Titularizaciones.xlsx", "Titularizaciones"),
         ("/boletines/historicos/BVG_NotasDeCredito.xlsx", "Notas de Crédito"),
         ("/boletines/historicos/BVG_BonosDelEstado.xlsx", "Bonos del Estado"),
+        ("/boletines/historicos/BVG_Cetes.xlsx", "Cetes"),
     ],
     "dividendos": [
         ("/boletines/historicos/dividendos-totales.xlsx", "Dividendos Entregados"),
@@ -214,9 +217,12 @@ async def get_seccion_archivos(seccion: str) -> dict[str, Any]:
         else:
             archivos = _archivos_conocidos(seccion)
             answered = await probe_archivos(archivos)
+            sin_respuesta = [a["titulo"] for a in archivos if a["url"] not in answered]
             archivos = [a for a in archivos if a["url"] in answered]
             if archivos:
                 nota = _NOTA_RUTAS_CONOCIDAS
+                if sin_respuesta:
+                    nota += f" No respondieron: {', '.join(sin_respuesta)}."
         result = {
             "seccion": seccion,
             "nombre": info["nombre"],

@@ -9,13 +9,16 @@ filtered to one country (`SpatialDim eq 'ECU'`, default Ecuador).
   like the WDI client).
 - `GET /api/{IndicatorCode}?$filter=SpatialDim eq 'ECU'` returns one row per
   year and breakdown (sex, age group...), with the numeric value and, when
-  published, the confidence bounds.
+  published, the confidence bounds. `Comments` is where the WHO says that a
+  value is a projection; it is kept per row, and a projected or future year
+  is marked `proyeccion`.
 """
 
 from __future__ import annotations
 
 import asyncio
 import re
+from datetime import UTC, datetime
 from typing import Any
 
 from helpers.cache import TtlCache
@@ -66,6 +69,17 @@ async def search_indicadores(query: str = "", limit: int = 30) -> dict[str, Any]
     }
 
 
+def _notes(row: dict[str, Any]) -> dict[str, Any]:
+    out: dict[str, Any] = {}
+    comment = (row.get("Comments") or "").strip()
+    if comment:
+        out["comentario"] = comment
+    year = row.get("TimeDim")
+    if "projection" in comment.lower() or (isinstance(year, int) and year > datetime.now(UTC).year):
+        out["proyeccion"] = True
+    return out
+
+
 async def get_indicador(
     indicador: str, pais: str = "ECU", desde: int | None = None, hasta: int | None = None
 ) -> dict[str, Any]:
@@ -101,6 +115,7 @@ async def get_indicador(
             "valor": r.get("NumericValue") if r.get("NumericValue") is not None else r.get("Value"),
             "bajo": r.get("Low"),
             "alto": r.get("High"),
+            **_notes(r),
         }
         for r in rows
     ]

@@ -3,7 +3,7 @@ import logging
 import re
 from html import unescape
 from typing import Any
-from urllib.parse import quote
+from urllib.parse import quote, urljoin, urlsplit
 
 import httpx
 
@@ -17,10 +17,6 @@ logger = logging.getLogger(MAIN_LOGGER_NAME)
 _TIMEOUT = 20.0
 
 _CSRF_RE = re.compile(r'name="ncsrf"\s+value="([a-f0-9]+)"')
-_DOWNLOAD_LINK_RE = re.compile(
-    r'href="(https://anda\.inec\.gob\.ec/anda5/index\.php/catalog/\d+/download/\d+)"'
-    r'[^>]*title="([^"]+)"'
-)
 
 # NADA marks surveys with no microdata attached (aggregate-only publications,
 # e.g. price indices) as "data_na" — in the catalog list endpoint that's the
@@ -29,6 +25,13 @@ _DOWNLOAD_LINK_RE = re.compile(
 # microdata behind it. data_class_id looks like the obvious field to check
 # but it comes back null on every survey regardless of access — don't use it.
 NO_MICRODATA_VALUE = "data_na"
+
+# What accepting ANDA's one-click form (get_microdata_access) commits the user to.
+TERMS_OF_USE = (
+    "Uso sujeto a los términos de ANDA: solo fines estadísticos o de investigación, no "
+    "reidentificar a los encuestados y citar la fuente (INEC). Esta consulta aceptó el "
+    "formulario de términos en ANDA; al usar los datos quedas sujeto a ellos."
+)
 
 
 def _anda_url(path: str) -> str:
@@ -179,8 +182,7 @@ async def search_catalog_all(
 _RESOURCE_SPLIT_RE = re.compile(r'<div class="resource"')
 _RESOURCE_NAME_RE = re.compile(r'<span class="resource-info"[^>]*>(.*?)</span>', re.DOTALL)
 _ANCHOR_RE = re.compile(r"<a\s([^>]*)>(.*?)</a>", re.DOTALL)
-_HREF_RE = re.compile(r'href="([^"]+)"')
-_TITLE_RE = re.compile(r'title="([^"]*)"')
+_ATTR_RE = re.compile(r"""([\w-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')""")
 _CATALOG_DOWNLOAD_RE = re.compile(r"/catalog/\d+/download/\d+")
 _TAG_RE = re.compile(r"<[^>]+>")
 
@@ -231,6 +233,11 @@ def _squash(text: str) -> str:
     return re.sub(r"\s+", " ", unescape(_TAG_RE.sub(" ", text))).strip()
 
 
+def _attrs(tag: str) -> dict[str, str]:
+    """Attributes of one tag, whatever their order."""
+    return {k.lower(): unescape(v1 or v2).strip() for k, v1, v2 in _ATTR_RE.findall(tag)}
+
+
 def parse_microdata_page(html: str) -> dict[str, Any]:
     """Classify a get-microdata page (after the terms step) by how data is served.
 
@@ -241,22 +248,28 @@ def parse_microdata_page(html: str) -> dict[str, Any]:
     evidence that there is nothing to download).
     """
     files: dict[str, str] = {}
-    for link, filename in _DOWNLOAD_LINK_RE.findall(html):
-        files[link] = filename
+    site = env_config.get_base_url("anda_site")
+    for tag, inner in _ANCHOR_RE.findall(html):
+        attrs = _attrs(tag)
+        url = urljoin(site, attrs.get("href", ""))
+        if urlsplit(url).hostname != urlsplit(site).hostname:
+            continue
+        if _CATALOG_DOWNLOAD_RE.search(url):
+            name = attrs.get("title") or attrs.get("data-filename") or _squash(inner)
+            files.setdefault(url, name or url.rsplit("/", 1)[-1])
 
     external: dict[str, str] = {}
     for block in _RESOURCE_SPLIT_RE.split(html)[1:]:
         name_match = _RESOURCE_NAME_RE.search(block)
         name = _squash(name_match.group(1)) if name_match else ""
-        for attrs, _inner in _ANCHOR_RE.findall(block):
-            href_match = _HREF_RE.search(attrs)
-            if not href_match or 'class="download' not in attrs:
+        for tag, _inner in _ANCHOR_RE.findall(block):
+            attrs = _attrs(tag)
+            href = attrs.get("href")
+            if not href or "download" not in attrs.get("class", "").split():
                 continue
-            href = unescape(href_match.group(1))
-            if _CATALOG_DOWNLOAD_RE.search(href):
+            if urljoin(site, href) in files:
                 continue
-            title_match = _TITLE_RE.search(attrs)
-            external.setdefault(href, name or (title_match.group(1) if title_match else href))
+            external.setdefault(href, name or attrs.get("title") or href)
 
     external_links = [{"nombre": n, "url": u} for u, n in external.items()]
     direct_files = [{"filename": n, "url": u} for u, n in files.items()]
@@ -304,6 +317,12 @@ def parse_microdata_page(html: str) -> dict[str, Any]:
             "enlaces_externos": [],
             "nota": "El acceso a los microdatos requiere enviar una solicitud al INEC.",
         }
+    if _CATALOG_DOWNLOAD_RE.search(html):
+        # A download link the parser did not understand is not "no files".
+        raise ValueError(
+            "La página get-microdata de ANDA tiene enlaces de descarga que no se pudieron leer; "
+            "puede haber cambiado"
+        )
     if "data-files" in html or 'class="resources' in html:
         return {
             "tipo_acceso": ACCESS_NONE,

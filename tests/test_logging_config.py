@@ -2,7 +2,7 @@ import logging
 
 import pytest
 
-from helpers.logging import log_level, uvicorn_log_level, uvicorn_logging_config
+from helpers.logging import log_level, setup_logging, uvicorn_log_level, uvicorn_logging_config
 
 
 def test_uvicorn_loggers_follow_log_level(monkeypatch):
@@ -36,3 +36,17 @@ def test_log_level_aliases_map_to_uvicorn_names(monkeypatch):
     assert uvicorn_log_level() == "warning"
     monkeypatch.setenv("LOG_LEVEL", "FATAL")
     assert uvicorn_log_level() == "critical"
+
+
+@pytest.mark.parametrize(("value", "expected"), [("INFO", logging.WARNING), ("DEBUG", 0)])
+def test_request_urls_are_only_logged_in_debug(monkeypatch, value, expected):
+    # The SRI lookup sends the RUC in the query string.
+    monkeypatch.setenv("LOG_LEVEL", value)
+    client_logger = logging.getLogger("httpx")
+    before = client_logger.level
+    client_logger.setLevel(logging.NOTSET)
+    try:
+        setup_logging()
+        assert client_logger.level == expected
+    finally:
+        client_logger.setLevel(before)

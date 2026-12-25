@@ -71,8 +71,8 @@ Confirmed live (2026-09-03):
 Scope: same as helpers/sources/inamhi_client.py -- catalog discovery (name, title,
 abstract, CRS list, geographic bounding box, WFS availability) from
 GetCapabilities, plus one bounded GetFeature call per layer for callers
-that want to sample a vector layer's actual attributes. Not a spatial query
-engine: no bbox/CQL filtering, no reprojection, no raster pixel access.
+that want to sample a vector layer's actual attributes. A box can narrow it;
+no CQL filtering, no reprojection, no raster pixel access.
 """
 
 from __future__ import annotations
@@ -91,6 +91,7 @@ from helpers.csv_reader import download_bytes
 from helpers.http_client import base_client
 from helpers.logging import MAIN_LOGGER_NAME
 from helpers.text_utils import strip_accents as _strip
+from helpers.zona_geo import Zona
 
 logger = logging.getLogger(MAIN_LOGGER_NAME)
 
@@ -247,15 +248,20 @@ async def _fetch_endpoint(
     return entries, not wfs_truncated
 
 
-async def _fetch_catalog() -> list[dict[str, Any]]:
+async def _fetch_catalog() -> tuple[list[dict[str, Any]], list[str]]:
+    """The merged catalog and the endpoints ("categoria/store") that failed.
+
+    Raises when every endpoint failed: an empty catalog would read as "the
+    geoportal has no layers".
+    """
     cached = _catalog_cache.get("catalog")
     if cached is not None:
-        return cached
+        return cached, []
 
     async with _fetch_lock:
         cached = _catalog_cache.get("catalog")
         if cached is not None:
-            return cached
+            return cached, []
 
         logger.info(
             "Descargando GetCapabilities de WMS/WFS del geoportal del MAG (%d endpoints)",
@@ -274,13 +280,29 @@ async def _fetch_catalog() -> list[dict[str, Any]]:
             (entry for endpoint_entries, _ in results for entry in endpoint_entries),
             key=lambda entry: entry["id"],
         )
-        completo = all(ok for _, ok in results)
-        if catalog and completo:
+        fallidos = [
+            f"{categoria}/{store}"
+            for (categoria, store), (_, ok) in zip(_ENDPOINTS, results, strict=True)
+            if not ok
+        ]
+        if fallidos and not catalog:
+            raise ValueError(
+                f"El geoportal del MAG no respondió ({len(fallidos)} de {len(_ENDPOINTS)} "
+                "servicios fallaron); esto no significa que no haya capas. Reintenta luego."
+            )
+        if catalog and not fallidos:
             # Same "don't cache an apparently-broken/empty scrape" rationale
             # as helpers/sources/inamhi_client.py / helpers/sources/bce_remesas_client.py; a
             # partial scrape (some endpoint failed) is returned but not cached.
             _catalog_cache.set("catalog", catalog)
-        return catalog
+        return catalog, fallidos
+
+
+def _aviso_fallidos(fallidos: list[str]) -> str:
+    return (
+        f"Catálogo incompleto: no se pudo leer {', '.join(fallidos)}. Sus capas faltan o "
+        "aparecen sin WFS; reintenta luego."
+    )
 
 
 async def search_capas(
@@ -301,7 +323,7 @@ async def search_capas(
             infraestructura, tematicas, cobertura, fisiografia, sigtierras,
             agroestadistica. Empty returns all categories.
     """
-    catalog = await _fetch_catalog()
+    catalog, fallidos = await _fetch_catalog()
     q = _strip(query)
     cat_filter = _strip(categoria)
     matched = [
@@ -324,15 +346,17 @@ async def search_capas(
         "categorias": sorted({entry["categoria"] for entry in catalog}),
         "source": "Ministerio de Agricultura y Ganadería — Geoportal del Agro Ecuatoriano (GeoServer WMS/WFS)",
         "capas": matched,
+        **({"aviso": _aviso_fallidos(fallidos)} if fallidos else {}),
     }
 
 
-async def get_layer_features(layer_id: str, count: int = _DEFAULT_FEATURE_COUNT) -> dict[str, Any]:
+async def get_layer_features(
+    layer_id: str, count: int = _DEFAULT_FEATURE_COUNT, zona: Zona | None = None
+) -> dict[str, Any]:
     """
     Fetch a small, bounded sample of a layer's real feature attributes via WFS
     GetFeature (JSON output) -- confirms and previews what a vector layer
-    actually contains, not a general spatial query engine (no bbox/CQL
-    filtering).
+    actually contains, optionally within a box (no CQL filtering).
 
     Args:
         layer_id: Layer id as returned by search_capas, e.g.
@@ -340,13 +364,15 @@ async def get_layer_features(layer_id: str, count: int = _DEFAULT_FEATURE_COUNT)
             "categoria/store/name" triple, not the WFS-qualified name).
         count: Number of features to fetch (1-20, default 5). Capped to keep
             the response small -- this is a sample, not a bulk export.
+        zona: Only features in this box.
     """
-    catalog = await _fetch_catalog()
+    catalog, fallidos = await _fetch_catalog()
     entry = next((e for e in catalog if e["id"] == layer_id), None)
     if entry is None:
         raise ValueError(
             f"Capa '{layer_id}' no encontrada en el catálogo del geoportal del MAG. "
-            "Usa search_sipa_geoportal_capas para ver los ids disponibles."
+            "Usa search_capas_geo(fuente='mag') para ver los ids disponibles."
+            + (f" {_aviso_fallidos(fallidos)}" if fallidos else "")
         )
     if not entry["wfs_disponible"]:
         raise ValueError(
@@ -364,10 +390,11 @@ async def get_layer_features(layer_id: str, count: int = _DEFAULT_FEATURE_COUNT)
             "typeNames": entry["wfs_typename"],
             "count": capped_count,
             "outputFormat": "application/json",
+            **(zona.wfs_params() if zona else {}),
         }
     )
     logger.info(
         "Consultando GetFeature del geoportal MAG para %s (count=%d)", layer_id, capped_count
     )
     sample = await wfs_common.feature_attributes(wfs_url, layer_id)
-    return {"capa": layer_id, "titulo": entry["title"], **sample}
+    return {"capa": layer_id, "titulo": entry["title"], **wfs_common.zona_fields(zona), **sample}

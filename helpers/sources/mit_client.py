@@ -14,15 +14,39 @@ DNS/TLS or answer 503), and the housing portal API needs a login.
 from __future__ import annotations
 
 import re
+from datetime import date
 from typing import Any
 
 from helpers.csv_reader import _decode_text, download_bytes
+from helpers.text_utils import month_number
 
 _HOME_URL = "https://www.mit.gob.ec/"
 _RVE_RE = re.compile(
     r'href="(https?://www\.mit\.gob\.ec/wp-content/uploads/downloads/(\d{4})/(\d{2})/RVE_([A-Z]{3})(\d{1,2})([A-Z]{3})[^"]*\.pdf)"',
     re.IGNORECASE,
 )
+
+
+def _report_date(folder_year: str, folder_month: str, day: str, month: str) -> str | None:
+    """ISO date of a report from the day and month in its file name.
+
+    The folder is the upload date, so a report for 1 September posted the
+    evening before sits in 2026/08; it only supplies the year. None when the
+    two are more than a month apart or the date does not exist.
+    """
+    number = month_number(month)
+    if number is None:
+        return None
+    year = int(folder_year)
+    gap = number - int(folder_month)
+    if gap in (-11, 11):  # posted across New Year
+        year += 1 if gap < 0 else -1
+    elif abs(gap) > 1:
+        return None
+    try:
+        return date(year, number, int(day)).isoformat()
+    except ValueError:
+        return None
 
 
 def parse_home(page: str) -> list[dict[str, Any]]:
@@ -33,12 +57,14 @@ def parse_home(page: str) -> list[dict[str, Any]]:
         if url in seen:
             continue
         seen.add(url)
+        fecha = _report_date(year, month, day, mon)
         out.append(
             {
-                "titulo": f"Informe Red Vial Estatal {int(day):02d} {mon.upper()} {year}",
+                "titulo": f"Informe Red Vial Estatal {int(day):02d} {mon.upper()}"
+                + (f" {fecha[:4]}" if fecha else ""),
                 "url": url.replace("http://", "https://", 1),
                 "formato": "PDF",
-                "fecha": f"{year}-{month}-{int(day):02d}",
+                "fecha": fecha,
             }
         )
     return out

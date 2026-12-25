@@ -7,7 +7,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import CallToolResult
 
 from helpers.csv_reader import format_table
-from helpers.format_out import render_structured
+from helpers.format_out import cap_table, render_structured
 from helpers.logging import log_tool
 from helpers.result_types import ResultadoTabla
 from helpers.sources import ckan_client
@@ -49,7 +49,8 @@ def register_query_resource_data_tool(mcp: MCPServer) -> None:
             filters_json: Optional JSON object of exact field filters,
                           e.g. '{"provincia":"Pichincha"}'
             rows: Number of records to return (default 20, max 100)
-            offset: Pagination offset (default 0)
+            offset: Pagination offset (default 0). A page too big to send whole is
+                    cut and says the offset to go on from.
             sort: Optional sort expression, e.g. "anio desc"
             source: "nacional" (default), "cuenca" (Cuenca municipal portal),
                     "latacunga" (Latacunga municipal portal), or "iadb" (IADB's
@@ -114,6 +115,10 @@ def register_query_resource_data_tool(mcp: MCPServer) -> None:
             "records": [{h: rec.get(h) for h in headers} for rec in records],
         }
 
+        capped = cap_table(payload, "records", offset=offset)
+        if capped is not payload:
+            payload = {**capped, "rows": len(capped["records"])}
+
         if not records:
             # Legitimate empty result (query matched zero rows), not a failure.
             return render_structured(
@@ -127,7 +132,9 @@ def register_query_resource_data_tool(mcp: MCPServer) -> None:
 
         def to_text(data: dict) -> str:
             table_rows = [
-                [str(rec.get(h, ""))[:80] for h in data["headers"]] for rec in data["records"]
+                # A null is an empty cell, not the word "None".
+                ["" if rec.get(h) is None else str(rec[h])[:80] for h in data["headers"]]
+                for rec in data["records"]
             ]
             parts = [
                 f"DataStore query — resource_id: {data['resource_id']}",

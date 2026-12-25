@@ -6,10 +6,11 @@ import csv
 import io
 import json
 import re
+import struct
 import tarfile
 import zipfile
 import zlib
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from typing import Any, TypeVar
 
 import httpx
@@ -214,6 +215,7 @@ def _sniff_delimiter(sample: str) -> str:
 
 
 def _parse_csv_bytes(raw: bytes, max_rows: int, truncated: bool = False) -> dict[str, Any]:
+    cut = truncated
     text = _decode_text(raw, truncated)
 
     sample = text[:2000]
@@ -227,6 +229,11 @@ def _parse_csv_bytes(raw: bytes, max_rows: int, truncated: bool = False) -> dict
             if len(rows_read) > max_rows + 1:
                 truncated = True
                 break
+        else:
+            # The bytes were cut at the size cap, so the last row can end in
+            # the middle of a number (1234567 read as 1234): leave it out.
+            if cut and len(rows_read) > 1:
+                rows_read.pop()
     except csv.Error as e:
         # Found for real: a .zip's picked "first tabular-looking member" can
         # still turn out to be a binary file misidentified by its extension,
@@ -276,6 +283,11 @@ async def preview_csv(
     return result
 
 
+def _json_cell(value: Any) -> str:
+    """Cell text of a JSON value; null is an empty cell, not the word "None"."""
+    return "" if value is None else str(value)
+
+
 async def preview_json(
     url: str, max_rows: int = 20, session: httpx.AsyncClient | None = None
 ) -> dict[str, Any]:
@@ -299,8 +311,8 @@ async def preview_json(
             geom = feat.get("geometry") or {}
             rows.append(
                 [
-                    str(feat.get("id", "")),
-                    str(geom.get("type", "")),
+                    _json_cell(feat.get("id")),
+                    _json_cell(geom.get("type")),
                     json.dumps(props, ensure_ascii=False)[:200],
                 ]
             )
@@ -328,7 +340,7 @@ async def preview_json(
                 for key in item:
                     if key not in keys:
                         keys.append(key)
-            rows = [[str(item.get(k, ""))[:120] for k in keys] for item in data[:max_rows]]
+            rows = [[_json_cell(item.get(k))[:120] for k in keys] for item in data[:max_rows]]
             keys, rows, dropped_geom = strip_geometry_columns(keys, rows)
             result: dict[str, Any] = {
                 "headers": keys,
@@ -354,7 +366,7 @@ async def preview_json(
     if isinstance(data, dict):
         headers = ["key", "value"]
         items = list(data.items())
-        rows = [[str(k), str(v)[:200]] for k, v in items[:max_rows]]
+        rows = [[str(k), _json_cell(v)[:200]] for k, v in items[:max_rows]]
         return {
             "headers": headers,
             "rows": rows,
@@ -384,6 +396,40 @@ def _cell_text(value: Any) -> str:
     if isinstance(value, float) and value.is_integer() and abs(value) < 1e15:
         return str(int(value))
     return str(value)
+
+
+_MAX_EXCEL_SERIAL = 2958465  # 9999-12-31, the last date Excel can show
+_EXCEL_ERRORS = {
+    0x00: "#NULL!",
+    0x07: "#DIV/0!",
+    0x0F: "#VALUE!",
+    0x17: "#REF!",
+    0x1D: "#NAME?",
+    0x24: "#NUM!",
+    0x2A: "#N/A",
+    0x2B: "#GETTING_DATA",
+}
+
+
+def _excel_date_text(serial: float, date1904: bool) -> str:
+    """A date cell's serial number written as the .xlsx parser writes dates.
+
+    Serials 1 to 60 (January and February 1900) are durations over a day far
+    more often than dates, so they stay as the number, as does anything
+    outside Excel's calendar.
+    """
+    from openpyxl.utils.datetime import CALENDAR_MAC_1904, CALENDAR_WINDOWS_1900, from_excel
+
+    if not 0 <= serial <= _MAX_EXCEL_SERIAL or 1 <= serial < 61:
+        return _cell_text(serial)
+    return str(from_excel(serial, CALENDAR_MAC_1904 if date1904 else CALENDAR_WINDOWS_1900))
+
+
+def _pad_rows(headers: list[str], rows: list[list[str]]) -> None:
+    """Give every row, header included, the width of the widest one, in place."""
+    width = max(map(len, (headers, *rows)))
+    for row in (headers, *rows):
+        row.extend([""] * (width - len(row)))
 
 
 def _select_sheet(names: list[str], sheet: str) -> int:
@@ -427,6 +473,9 @@ def _parse_xlsx_bytes(
                 "truncated": truncated,
                 "format": "xlsx",
             }
+        # Read-only mode trusts the sheet's <dimension> tag, and some exporters
+        # write "A1" there for a full sheet, which came back as one cell.
+        ws.reset_dimensions()
         rows_iter = ws.iter_rows(values_only=True)
         try:
             header_row = next(rows_iter)
@@ -445,6 +494,7 @@ def _parse_xlsx_bytes(
                 truncated = True
                 break
             data_rows.append([str(c) if c is not None else "" for c in row])
+        _pad_rows(headers, data_rows)
         return {
             "headers": headers,
             "rows": data_rows,
@@ -456,6 +506,23 @@ def _parse_xlsx_bytes(
         }
     finally:
         wb.close()
+
+
+def _xls_cell_text(cell: Any, date1904: bool) -> str:
+    """Text of an xlrd cell, by its type.
+
+    xlrd gives an error cell as its code (#N/A is 42) and a date as its serial
+    (2024-01-31 is 45322): both would read as figures.
+    """
+    import xlrd
+
+    if cell.ctype == xlrd.XL_CELL_ERROR:
+        return _EXCEL_ERRORS.get(cell.value, "#ERROR")
+    if cell.ctype == xlrd.XL_CELL_DATE:
+        return _excel_date_text(cell.value, date1904)
+    if cell.ctype == xlrd.XL_CELL_BOOLEAN:
+        return str(bool(cell.value))
+    return _cell_text(cell.value)
 
 
 def _parse_xls_bytes(raw: bytes, max_rows: int, truncated: bool, sheet: str = "") -> dict[str, Any]:
@@ -474,13 +541,16 @@ def _parse_xls_bytes(raw: bytes, max_rows: int, truncated: bool, sheet: str = ""
             "format": "xls",
         }
 
-    headers = [_cell_text(v) for v in ws.row_values(0)]
+    def row_text(index: int) -> list[str]:
+        return [_xls_cell_text(cell, bool(wb.datemode)) for cell in ws.row(index)]
+
+    headers = row_text(0)
     data_rows: list[list[str]] = []
     for i in range(1, ws.nrows):
         if len(data_rows) >= max_rows:
             truncated = True
             break
-        data_rows.append([_cell_text(v) for v in ws.row_values(i)])
+        data_rows.append(row_text(i))
 
     return {
         "headers": headers,
@@ -491,6 +561,86 @@ def _parse_xls_bytes(raw: bytes, max_rows: int, truncated: bool, sheet: str = ""
         "sheet": ws.name,
         "sheets": names,
     }
+
+
+# BIFF12 record ids that pyxlsb does not name.
+_XLSB_WORKBOOK_PROPS, _XLSB_FORMAT, _XLSB_XF = 0x0199, 0x002C, 0x002F
+_XLSB_CELL_XFS, _XLSB_CELL_XFS_END = 0x04E9, 0x04EA
+
+
+def _xlsb_records(raw: bytes) -> Iterator[tuple[int, bytes]]:
+    from pyxlsb.reader import BIFF12Reader
+
+    stream = io.BytesIO(raw)
+    reader = BIFF12Reader(fp=stream)
+    while True:
+        record_id, length = reader.read_id(), reader.read_len()
+        if record_id is None or length is None:
+            return
+        yield record_id, stream.read(length)
+
+
+def _xlsb_date_styles(raw: bytes) -> tuple[set[int], bool]:
+    """(cell style indexes with a date format, workbook counts from 1904).
+
+    pyxlsb reads neither, so every date came back as its serial number.
+    """
+    from openpyxl.styles.numbers import builtin_format_code, is_date_format, is_timedelta_format
+
+    date1904 = False
+    formats: dict[int, str] = {}
+    dates: set[int] = set()
+    with zipfile.ZipFile(io.BytesIO(raw)) as zf:
+        for record_id, data in _xlsb_records(zf.read("xl/workbook.bin")):
+            if record_id == _XLSB_WORKBOOK_PROPS and data:
+                date1904 = bool(data[0] & 1)
+                break
+        if "xl/styles.bin" not in zf.namelist():
+            return dates, date1904
+        styles = zf.read("xl/styles.bin")
+    index = -1  # -1 outside the cell formats block
+    for record_id, data in _xlsb_records(styles):
+        if record_id == _XLSB_FORMAT and len(data) >= 6:
+            format_id, length = struct.unpack_from("<HI", data)
+            formats[format_id] = data[6 : 6 + 2 * length].decode("utf-16-le", errors="replace")
+        elif record_id == _XLSB_CELL_XFS:
+            index = 0
+        elif record_id == _XLSB_CELL_XFS_END:
+            break
+        elif record_id == _XLSB_XF and index >= 0 and len(data) >= 4:
+            (format_id,) = struct.unpack_from("<H", data, 2)
+            code = formats.get(format_id) or builtin_format_code(format_id)
+            if is_date_format(code) and not is_timedelta_format(code):
+                dates.add(index)
+            index += 1
+    return dates, date1904
+
+
+class _XlsbCells:
+    """pyxlsb's record reader with date and error cells turned into text.
+
+    Worksheet.rows() keeps a cell's value and drops its style, so the
+    conversion has to happen on the records it reads.
+    """
+
+    def __init__(self, reader: Any, date_styles: set[int], date1904: bool) -> None:
+        self._reader = reader
+        self._date_styles = date_styles
+        self._date1904 = date1904
+        self.seek, self.close = reader.seek, reader.close
+
+    def __iter__(self) -> Iterator[tuple[int, Any]]:
+        from pyxlsb import biff12
+
+        numbers = {biff12.NUM, biff12.FLOAT, biff12.FORMULA_FLOAT}
+        errors = {biff12.BOOLERR, biff12.FORMULA_BOOLERR}
+        for record_id, item in self._reader:
+            if record_id in errors:
+                item = item._replace(v=_EXCEL_ERRORS.get(int(item.v, 16), "#ERROR"))
+            # The style index is the low 24 bits; the rest are flags.
+            elif record_id in numbers and item.style & 0xFFFFFF in self._date_styles:
+                item = item._replace(v=_excel_date_text(item.v, self._date1904))
+            yield record_id, item
 
 
 def _parse_xlsb_bytes(
@@ -512,6 +662,7 @@ def _parse_xlsb_bytes(
         names = list(wb.sheets)
         index = _select_sheet(names, sheet)
         ws = wb.get_sheet(index + 1)
+        ws._reader = _XlsbCells(ws._reader, *_xlsb_date_styles(raw))
         try:
             rows_iter = ws.rows()
 
@@ -547,9 +698,12 @@ def _parse_xlsb_bytes(
         wb.close()
 
 
+_ODS_MAX_COLUMNS = 1024
+
+
 def _parse_ods_bytes(raw: bytes, max_rows: int, truncated: bool, sheet: str = "") -> dict[str, Any]:
     from odf.opendocument import load
-    from odf.table import Table, TableCell, TableRow
+    from odf.table import CoveredTableCell, Table, TableCell, TableRow
     from odf.teletype import extractText
 
     _check_zip_container_size(raw, ".ods")
@@ -567,16 +721,31 @@ def _parse_ods_bytes(raw: bytes, max_rows: int, truncated: bool, sheet: str = ""
     names = [str(t.getAttribute("name")) for t in tables]
     table = tables[_select_sheet(names, sheet)]
 
+    cell_types = {TableCell(check_grammar=False).qname, CoveredTableCell(check_grammar=False).qname}
+    covered = CoveredTableCell(check_grammar=False).qname
+
     def row_values(row: TableRow) -> list[str]:
         values: list[str] = []
-        for cell in row.getElementsByType(TableCell):
-            # ODS pads trailing empty columns with huge repeat counts (e.g.
-            # 1024) to fill the sheet's fixed grid -- cap it, real header/data
-            # rows never need more than a handful of repeated cells.
-            repeat = min(int(cell.getAttribute("numbercolumnsrepeated") or 1), 50)
-            values.extend([extractText(cell).strip()] * repeat)
-        while values and values[-1] == "":
-            values.pop()
+        blanks = 0
+        for cell in row.childNodes:
+            if getattr(cell, "qname", None) not in cell_types:
+                continue
+            repeat = int(cell.getAttribute("numbercolumnsrepeated") or 1)
+            # A cell hidden under a merged one is its own element: skipping it
+            # moved the rest of the row one column to the left.
+            text = "" if cell.qname == covered else extractText(cell).strip()
+            if not text:
+                # Only written if a value follows: ODS pads the end of a row
+                # with one blank cell repeated up to the sheet's full width.
+                blanks += repeat
+                continue
+            if len(values) + blanks + repeat > _ODS_MAX_COLUMNS:
+                raise ValueError(
+                    f"La hoja .ods tiene más de {_ODS_MAX_COLUMNS:,} columnas; el preview "
+                    "no la lee. Descarga el enlace directo del recurso."
+                )
+            values.extend([""] * blanks + [text] * repeat)
+            blanks = 0
         return values
 
     all_rows: list[list[str]] = []
@@ -746,6 +915,19 @@ def _inflate_capped(raw: bytes, wbits: int, cap: int) -> tuple[bytes, bool]:
     return bytes(out[:cap]), len(out) > cap
 
 
+def _other_files(names: list[str], chosen: str) -> list[str]:
+    """The archive's other data files, so a preview of one does not pass for all."""
+    extensions = (".csv", ".tsv", ".txt", ".xlsx", ".xls", ".xlsb", ".ods", ".zip")
+    return [
+        n
+        for n in names
+        if n != chosen
+        and n.lower().endswith(extensions)
+        and not n.startswith("__MACOSX/")
+        and not n.rsplit("/", 1)[-1].startswith("._")
+    ]
+
+
 def _pick_member(names: list[str]) -> str | None:
     """Pick the best-priority member name: .csv > .tsv > .txt, or None if no
     member looks tabular.
@@ -820,6 +1002,7 @@ async def preview_targz(
     result = _parse_csv_bytes(inner_raw, max_rows, truncated=truncated)
     result["format"] = "tar_gz"
     result["member_name"] = member_name
+    result["other_members"] = _other_files(list(members), member_name)
     return result
 
 
@@ -884,4 +1067,5 @@ async def preview_zip(
     result = _parse_csv_bytes(inner_raw, max_rows, truncated=truncated)
     result["format"] = "zip"
     result["member_name"] = member_name
+    result["other_members"] = _other_files(names, member_name)
     return result

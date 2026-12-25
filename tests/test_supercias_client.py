@@ -1,16 +1,21 @@
 import asyncio
 import io
 import os
+import sqlite3
 import ssl
 import time
 
 import httpx
 import openpyxl
 import pytest
+from mcp.server.mcpserver import MCPServer
+from mcp.server.mcpserver.exceptions import ToolError
 
 from helpers.cache import TtlCache
 from helpers.geo_proxy import proxy_for
 from helpers.sources import supercias_client
+from tools.get_compania_info import register_get_compania_info_tool
+from tools.search_companias import register_search_companias_tool
 
 _HEADER = (
     "No. FILA",
@@ -215,12 +220,30 @@ def _build_auditores_xlsx() -> bytes:
 def _reset_cache(tmp_path, monkeypatch):
     monkeypatch.setenv("ECUADOR_MCP_DATA_DIR", str(tmp_path))
     monkeypatch.delenv("ECUADOR_MCP_GEO_PROXY", raising=False)
-    supercias_client._companias_cache = TtlCache(ttl_seconds=60)
-    supercias_client._ruc_index_state = None
+    supercias_client._last_refresh_at = 0.0
     supercias_client._download_task = None
+    supercias_client._directory_saved_at = None
     supercias_client._auditores_cache = TtlCache(ttl_seconds=60)
     supercias_client._identificacion_index_state = None
     yield
+
+
+def _save_copy(age_seconds: float) -> bytes:
+    """Save a directory downloaded `age_seconds` ago; returns the file's bytes."""
+    supercias_client._save_directory(_build_xlsx())
+    path = supercias_client._directory_path()
+    conn = sqlite3.connect(path)
+    conn.execute("UPDATE meta SET descargado = ?", (time.time() - age_seconds,))
+    conn.commit()
+    conn.close()
+    return path.read_bytes()
+
+
+def _tool(name):
+    mcp = MCPServer("test")
+    register_get_compania_info_tool(mcp)
+    register_search_companias_tool(mcp)
+    return mcp._tool_manager.get_tool(name).fn
 
 
 def test_col_index():
@@ -329,32 +352,23 @@ def test_parse_xlsx_raises_when_data_row_exceeds_header_width():
         supercias_client._parse_xlsx(buf.getvalue())
 
 
-async def test_duplicate_ruc_keeps_last_row_and_logs_warning(httpx_mock, caplog):
+async def test_ruc_shared_by_several_companies_is_an_error_listing_them(httpx_mock):
     httpx_mock.add_response(
         url=supercias_client._EXCEL_URL, content=_build_xlsx_with_duplicate_ruc()
     )
 
-    with caplog.at_level("WARNING"):
-        found = await supercias_client.get_compania_by_ruc("1790013731001")
+    with pytest.raises(ToolError) as exc_info:
+        await _tool("get_compania_info")(ruc="1790013731001")
 
-    assert found is not None
-    assert found["nombre"] == "ACEITES TROPICALES (EXPEDIENTE DUPLICADO)"
-    assert any("duplicado" in rec.message for rec in caplog.records)
+    message = str(exc_info.value)
+    assert message.startswith("El RUC '1790013731001' corresponde a varias compañías")
+    assert "expediente 1 (ACEITES TROPICALES SOCIEDAD ANONIMA ATSA, ACTIVA)" in message
+    assert "expediente 3 (ACEITES TROPICALES (EXPEDIENTE DUPLICADO), ACTIVA)" in message
 
-
-async def test_ruc_index_is_cached_across_lookups(httpx_mock):
-    httpx_mock.add_response(url=supercias_client._EXCEL_URL, content=_build_xlsx())
-
-    await supercias_client.get_compania_by_ruc("1790013731001")
-    state_after_first = supercias_client._ruc_index_state
-    assert state_after_first is not None
-
-    # A second lookup (and an unrelated search) must reuse the same index
-    # object rather than rebuilding it, since the underlying rows haven't
-    # changed.
-    await supercias_client.get_compania_by_ruc("1790004724001")
-    await supercias_client.search_companias(query="aceria")
-    assert supercias_client._ruc_index_state is state_after_first
+    # The way out the message names shows both records.
+    both = await _tool("search_companias")(query="1790013731001")
+    assert "Expediente: 1\n" in both.content[0].text
+    assert "Expediente: 3\n" in both.content[0].text
 
 
 async def test_download_full_retries_insecurely_on_cert_failure(monkeypatch):
@@ -433,17 +447,15 @@ def test_directory_download_goes_through_geo_proxy(monkeypatch):
 
 
 async def test_download_is_saved_and_reused_after_restart(httpx_mock):
-    # Built once: openpyxl stamps the current time into each file, so two
-    # builds differ whenever a second boundary falls between them.
-    export = _build_xlsx()
-    httpx_mock.add_response(url=supercias_client._EXCEL_URL, content=export)
+    httpx_mock.add_response(url=supercias_client._EXCEL_URL, content=_build_xlsx())
 
     await supercias_client.search_companias(query="aceria")
-    assert supercias_client._directory_path().read_bytes() == export
+    # Only the finished directory is left behind.
+    assert os.listdir(supercias_client._directory_path().parent) == ["supercias_directorio.sqlite3"]
 
-    # A new process starts with an empty memory cache; the saved copy must
-    # be parsed without another download (pytest-httpx fails on extra calls).
-    supercias_client._companias_cache = TtlCache(ttl_seconds=60)
+    # A new process has no download task; the saved copy must be queried
+    # without another download (pytest-httpx fails on extra calls).
+    supercias_client._download_task = None
     result = await supercias_client.search_companias(query="aceria")
 
     assert result["total"] == 1
@@ -470,12 +482,7 @@ async def test_cold_call_returns_quickly_while_download_continues(monkeypatch):
 
 
 async def test_stale_copy_is_served_while_refreshing(monkeypatch):
-    export = _build_xlsx()
-    path = supercias_client._directory_path()
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_bytes(export)
-    old = time.time() - supercias_client._DISK_MAX_AGE_SECONDS - 60
-    os.utime(path, (old, old))
+    saved = _save_copy(supercias_client._DISK_MAX_AGE_SECONDS + 60)
     downloads: list[str] = []
 
     async def failing_download(url: str) -> bytes:
@@ -489,21 +496,70 @@ async def test_stale_copy_is_served_while_refreshing(monkeypatch):
         await supercias_client._download_task
 
     assert result["total"] == 1
+    # The failure is not retried on every query, and the copy is untouched.
+    assert (await supercias_client.search_companias(query="aceria"))["total"] == 1
     assert downloads == [supercias_client._EXCEL_URL]
-    assert path.read_bytes() == export
+    assert supercias_client._directory_path().read_bytes() == saved
+
+
+async def test_broken_refresh_keeps_the_old_copy_and_a_good_one_replaces_it(monkeypatch):
+    saved = _save_copy(2 * 86400)
+    export = b"<html>mantenimiento</html>"
+
+    async def download(url: str) -> bytes:
+        return export
+
+    monkeypatch.setattr(supercias_client, "_download_full", download)
+    path = supercias_client._directory_path()
+
+    assert (await supercias_client.search_companias())["total"] == 2
+    await asyncio.wait({supercias_client._download_task})
+    assert path.read_bytes() == saved
+    assert os.listdir(path.parent) == [path.name]
+
+    export = _build_xlsx_with_duplicate_ruc()
+    supercias_client._last_refresh_at = 0.0
+    await supercias_client.search_companias()
+    await supercias_client._download_task
+    result = await supercias_client.search_companias()
+    assert result["total"] == 3
+    assert "aviso" not in result
+
+
+async def test_xlsx_saved_by_an_earlier_version_is_converted_without_downloading():
+    legacy = supercias_client._legacy_directory_path()
+    legacy.parent.mkdir(parents=True, exist_ok=True)
+    legacy.write_bytes(_build_xlsx())
+    saved_at = time.time() - 3600
+    os.utime(legacy, (saved_at, saved_at))
+
+    result = await supercias_client.search_companias(query="aceria")
+
+    assert result["total"] == 1
+    assert supercias_client._directory_saved_at == pytest.approx(saved_at, abs=1)
+    assert not legacy.exists()
+
+
+async def test_pages_follow_the_export_order(httpx_mock):
+    httpx_mock.add_response(
+        url=supercias_client._EXCEL_URL, content=_build_xlsx_with_duplicate_ruc()
+    )
+
+    pages = [await supercias_client.search_companias(limit=1, offset=i) for i in range(4)]
+
+    assert [[c["expediente"] for c in p["companias"]] for p in pages] == [["1"], ["2"], ["3"], []]
+    assert {p["total"] for p in pages} == {3}
 
 
 async def test_unreadable_saved_copy_is_replaced(httpx_mock):
     path = supercias_client._directory_path()
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes(b"not a zip")
-    export = _build_xlsx()
-    httpx_mock.add_response(url=supercias_client._EXCEL_URL, content=export)
+    httpx_mock.add_response(url=supercias_client._EXCEL_URL, content=_build_xlsx())
 
     result = await supercias_client.search_companias(query="aceria")
 
     assert result["total"] == 1
-    assert path.read_bytes() == export
 
 
 def test_parse_xlsx_uses_identificacion_header_marker_for_auditores():
@@ -565,3 +621,54 @@ async def test_auditores_and_companias_caches_are_independent(httpx_mock):
 
     assert companias["total"] == 1
     assert auditores["total"] == 1
+
+
+async def test_situacion_activa_does_not_match_inactiva(httpx_mock):
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.append(_HEADER)
+    estados = ("ACTIVA", "INACTIVA", "DISOLUCIÓN Y LIQUIDACIÓN OFICIO INSCRITA EN RM")
+    for i, estado in enumerate(estados, 1):
+        ws.append((i, str(i), f"179000000{i}001", f"EMPRESA {i}", estado, *_ROW_1[5:]))
+    buf = io.BytesIO()
+    wb.save(buf)
+    httpx_mock.add_response(url=supercias_client._EXCEL_URL, content=buf.getvalue())
+
+    async def matched(situacion):
+        result = await supercias_client.search_companias(situacion_legal=situacion)
+        return [c["situacion_legal"] for c in result["companias"]]
+
+    assert await matched("ACTIVA") == ["ACTIVA"]
+    assert await matched("inactiva") == ["INACTIVA"]
+    assert await matched("liquidacion") == [estados[2]]
+    assert await matched("DISOLUCIÓN") == [estados[2]]
+
+
+async def test_old_saved_copy_is_declared_with_its_date(monkeypatch):
+    old = time.time() - 30 * 86400
+    _save_copy(30 * 86400)
+
+    async def failing_download(url: str) -> bytes:
+        raise RuntimeError("No se pudo conectar")
+
+    monkeypatch.setattr(supercias_client, "_download_full", failing_download)
+
+    result = await _tool("search_companias")(query="aceria")
+    await asyncio.wait({supercias_client._download_task})
+    ficha = await _tool("get_compania_info")(ruc="1790004724001")
+
+    fecha = time.strftime("%Y-%m-%d", time.gmtime(old))
+    for r in (result, ficha):
+        assert r.structured_content["directorio_descargado_en"].startswith(fecha)
+        assert f"Aviso: Copia guardada del directorio, descargada el {fecha}" in r.content[0].text
+        assert "hace 30 días" in r.content[0].text
+    assert "falló: No se pudo conectar" in ficha.content[0].text
+
+
+async def test_fresh_directory_has_a_date_and_no_warning(httpx_mock):
+    httpx_mock.add_response(url=supercias_client._EXCEL_URL, content=_build_xlsx())
+
+    result = await _tool("search_companias")(query="aceria")
+
+    assert "Directorio descargado: 20" in result.content[0].text
+    assert "aviso" not in result.structured_content

@@ -40,7 +40,7 @@ def _asset_version() -> str:
 ASSET_VERSION = _asset_version()
 SITE = WEB / "_site"
 
-PAGES = ["index", "atlas", "examples", "releases", "about", "colaborar"]
+PAGES = ["index", "datos", "atlas", "examples", "releases", "about", "colaborar"]
 
 # Pages that only exist in one language so far. Rendered in addition to
 # PAGES for that language only; excluded from the other language's sitemap
@@ -121,6 +121,7 @@ FOOTER = {
         "language": "Idioma",
         "product_links": [
             ("Cómo funciona", "index.html#como-funciona"),
+            ("Ecuador en datos", "datos.html"),
             ("Fuentes", "fuentes.html"),
             ("Referencia de tools", "atlas.html"),
             ("Ejemplos", "examples.html"),
@@ -142,6 +143,7 @@ FOOTER = {
         "language": "Language",
         "product_links": [
             ("How it works", "index.html#how-it-works"),
+            ("Ecuador in numbers", "datos.html"),
             ("Sources", "fuentes.html"),
             ("Tool reference", "atlas.html"),
             ("Examples", "examples.html"),
@@ -190,6 +192,7 @@ NAV = {
     "es": {
         "left": [
             ("Cómo funciona", "index.html#como-funciona"),
+            ("Datos", "datos.html"),
             ("Fuentes", "fuentes.html"),
             ("Referencia", "atlas.html"),
             ("Ejemplos", "examples.html"),
@@ -205,6 +208,7 @@ NAV = {
     "en": {
         "left": [
             ("How it works", "index.html#how-it-works"),
+            ("Data", "datos.html"),
             ("Sources", "fuentes.html"),
             ("Reference", "atlas.html"),
             ("Examples", "examples.html"),
@@ -222,6 +226,7 @@ NAV = {
 PAGE_TITLES = {
     "es": {
         "index": "Datos abiertos de Ecuador para tu asistente de IA",
+        "datos": "Ecuador en datos",
         "atlas": "Referencia",
         "examples": "Ejemplos",
         "releases": "Releases",
@@ -231,6 +236,7 @@ PAGE_TITLES = {
     },
     "en": {
         "index": "Ecuador open data for your AI assistant",
+        "datos": "Ecuador in numbers",
         "atlas": "Reference",
         "examples": "Examples",
         "releases": "Releases",
@@ -243,6 +249,7 @@ PAGE_TITLES = {
 PAGE_DESCRIPTIONS = {
     "es": {
         "index": "Servidor MCP de código abierto: {n_sources} fuentes oficiales y {n} tools para consultar los datos abiertos de Ecuador desde tu asistente de IA, con la fuente citada.",
+        "datos": "Riesgo país, petróleo, electricidad, cortes de luz, sismos y clima de Ecuador, actualizados cada día desde las fuentes oficiales con EcuDataMCP.",
         "atlas": "Los {n} tools de EcuDataMCP, con descripción completa y enlace directo a cada uno.",
         "examples": "Once preguntas reales, respondidas con EcuDataMCP: sin inventar datos de Ecuador.",
         "releases": "Historial de versiones de EcuDataMCP y el ritmo real de los releases.",
@@ -252,6 +259,7 @@ PAGE_DESCRIPTIONS = {
     },
     "en": {
         "index": "Open-source MCP server: {n_sources} official sources and {n} tools to query Ecuador's open data from your AI assistant, with the source cited.",
+        "datos": "Ecuador's country risk, oil, electricity, power cuts, earthquakes and weather, refreshed daily from official sources with EcuDataMCP.",
         "atlas": "EcuDataMCP's {n} tools, with a full description and a direct link to each one.",
         "examples": "Eleven real questions, answered with EcuDataMCP: no invented data about Ecuador.",
         "releases": "EcuDataMCP's version history and the real pace of its releases.",
@@ -545,12 +553,283 @@ def build_home(lang: str, source_themes: list[dict], tool_count: int) -> dict:
         "online_count": online,
         "source_count": len(flat),
         "tool_count": tool_count,
-        "answers": answers,
+        # An answer whose last refresh failed keeps its own, older date.
+        "answers": [
+            {**a, "extracted_label": format_long_date(a["extracted_at"], lang)}
+            if a.get("extracted_at")
+            else a
+            for a in answers
+        ],
         "extracted_label": format_long_date(answers_raw["extracted_at"], lang),
         "server_version": answers_raw["server_version"],
         "transcripts": transcripts,
         "data": data,
     }
+
+
+# "Ecuador en datos" page (datos.html). The figures come from data/datos.json,
+# written by scripts/snapshot_datos.py; labels and units live here, per language.
+
+DATOS_SERIES = {
+    "es": {
+        "riesgo_pais": ("Riesgo país", "puntos básicos", 0),
+        "reservas": ("Reservas internacionales", "millones de US$", 0),
+        "desempleo": ("Desempleo nacional", "%", 2),
+        "produccion": ("Producción de petróleo", "barriles por día", 0),
+        "wti": ("Precio del petróleo WTI", "US$ por barril", 2),
+    },
+    "en": {
+        "riesgo_pais": ("Country risk (EMBI)", "basis points", 0),
+        "reservas": ("International reserves", "US$ million", 0),
+        "desempleo": ("National unemployment", "%", 2),
+        "produccion": ("Oil production", "barrels per day", 0),
+        "wti": ("WTI oil price", "US$ per barrel", 2),
+    },
+}
+
+DATOS_TEXT = {
+    "es": {
+        "fuente": "Fuente",
+        "consultado": "Consultado el",
+        "tool": "Tool",
+        "sin_dato": "Este dato no se pudo obtener todavía.",
+        "desde": "desde",
+        "ultimos_dias": "Últimos {n} días con dato",
+        "ultimos_meses": "Últimos {n} meses",
+        "ultimos_trimestres": "Últimos {n} trimestres",
+        "hidraulica": "Hidráulica",
+        "termica": "Térmica",
+        "no_convencional": "Renovable no convencional",
+        "ayer": "Último día publicado",
+        "anio": "En lo que va del año",
+        "mwh": "MWh",
+        "gwh": "GWh",
+        "importacion": "importación",
+        "exportacion": "exportación",
+        "magnitud": "Magnitud",
+        "profundidad": "profundidad",
+        "fuera_mapa": "fuera del mapa",
+        "minima": "mín.",
+        "maxima": "máx.",
+    },
+    "en": {
+        "fuente": "Source",
+        "consultado": "Fetched on",
+        "tool": "Tool",
+        "sin_dato": "This figure could not be fetched yet.",
+        "desde": "since",
+        "ultimos_dias": "Last {n} days with data",
+        "ultimos_meses": "Last {n} months",
+        "ultimos_trimestres": "Last {n} quarters",
+        "hidraulica": "Hydro",
+        "termica": "Thermal",
+        "no_convencional": "Non-conventional renewable",
+        "ayer": "Latest day published",
+        "anio": "Year to date",
+        "mwh": "MWh",
+        "gwh": "GWh",
+        "importacion": "imports",
+        "exportacion": "exports",
+        "magnitud": "Magnitude",
+        "profundidad": "depth",
+        "fuera_mapa": "outside the map",
+        "minima": "min",
+        "maxima": "max",
+    },
+}
+
+# ecuador_provinces.json is an equirectangular projection of this bounding box
+# onto a 400-unit-wide viewBox (checked against ten cities in their provinces).
+MAP_LON_WEST, MAP_LON_EAST, MAP_LAT_NORTH = -81.08, -75.19, 1.45
+
+
+def format_number(value: float, decimals: int, lang: str) -> str:
+    """1234.5 -> '1.234,5' (es) / '1,234.5' (en)."""
+    text = f"{value:,.{decimals}f}"
+    if lang == "es":
+        text = text.replace(",", "_").replace(".", ",").replace("_", ".")
+    return text
+
+
+def format_fetched(iso: str, lang: str) -> str:
+    """UTC timestamp -> date and time in Ecuador (UTC-5), e.g. '19 de diciembre de 2026, 06:02'."""
+    from datetime import datetime, timedelta, timezone
+
+    local = datetime.fromisoformat(iso).astimezone(timezone(timedelta(hours=-5)))
+    return f"{format_long_date(local.date().isoformat(), lang)}, {local:%H:%M}"
+
+
+_SMALL_WORDS = {"a", "al", "de", "del", "e", "el", "en", "la", "las", "los", "por", "y"}
+
+
+def unshout(text: str) -> str:
+    """'PARROQUIA IZAMBA DEL CANTÓN AMBATO' -> 'Parroquia Izamba del Cantón Ambato'.
+
+    Notices arrive in capitals; this keeps place names readable without
+    inventing which words are proper nouns."""
+    words = text.lower().split(" ")
+    return " ".join(
+        w if i and w in _SMALL_WORDS else w[:1].upper() + w[1:] for i, w in enumerate(words)
+    )
+
+
+def sparkline(points: list[list], width: int = 300, height: int = 70) -> dict:
+    """SVG path of a small line chart, plus the last point to mark it."""
+    values = [p[1] for p in points]
+    low, high = min(values), max(values)
+    span = (high - low) or 1.0
+    step = width / max(len(values) - 1, 1)
+    coords = [
+        (round(i * step, 1), round(4 + (height - 8) * (1 - (v - low) / span), 1))
+        for i, v in enumerate(values)
+    ]
+    line = "M" + "L".join(f"{x},{y}" for x, y in coords)
+    area = f"{line}L{coords[-1][0]},{height}L0,{height}Z"
+    return {
+        "line": line,
+        "area": area,
+        "last_x": coords[-1][0],
+        "last_y": coords[-1][1],
+        "width": width,
+        "height": height,
+    }
+
+
+def build_series(item_id: str, item: dict, lang: str) -> dict:
+    label, unit, decimals = DATOS_SERIES[lang][item_id]
+    text = DATOS_TEXT[lang]
+    points = item["puntos"]
+    last_date, last_value = points[-1]
+    first_value = points[0][1]
+    window = {"D": "ultimos_dias", "M": "ultimos_meses", "T": "ultimos_trimestres"}
+    return {
+        "id": item_id,
+        "label": label,
+        "unit": unit,
+        "value": format_number(last_value, decimals, lang),
+        "date": format_long_date(last_date[:10], lang),
+        "window": text[window.get(item["periodicidad"], "ultimos_meses")].format(n=len(points)),
+        "low": format_number(min(p[1] for p in points), decimals, lang),
+        "high": format_number(max(p[1] for p in points), decimals, lang),
+        "change": format_number(last_value - first_value, decimals, lang),
+        "up": last_value >= first_value,
+        "chart": sparkline(points),
+        "call": item["llamada"],
+        "url": item["url"],
+        "fetched": format_fetched(item["consultado"], lang),
+    }
+
+
+def build_power(item: dict, lang: str) -> dict:
+    """Shares of hydro, thermal and non-conventional renewables in production."""
+    text = DATOS_TEXT[lang]
+    parts = ["hidraulica", "termica", "no_convencional"]
+    generated = sum(item[p] for p in parts) or 1
+    shares = [
+        {
+            "key": p,
+            "label": text[p],
+            "pct": round(100 * item[p] / generated, 1),
+            "pct_text": format_number(100 * item[p] / generated, 1, lang),
+            "value": format_number(item[p], 0, lang),
+        }
+        for p in parts
+    ]
+    return {
+        "period": item["periodo"],
+        "total": format_number(item["total"], 0, lang),
+        "importacion": format_number(item["importacion"], 0, lang),
+        "exportacion": format_number(item["exportacion"], 0, lang),
+        "shares": shares,
+        "call": item["llamada"],
+        "url": item["url"],
+        "fetched": format_fetched(item["consultado"], lang),
+    }
+
+
+def build_quakes(item: dict, lang: str, geo: dict) -> dict:
+    """Earthquakes on the province map, strongest first in the list."""
+    scale = geo["width"] / (MAP_LON_EAST - MAP_LON_WEST)
+    events = []
+    for e in item["eventos"]:
+        x = (e["longitud"] - MAP_LON_WEST) * scale
+        y = (MAP_LAT_NORTH - e["latitud"]) * scale
+        on_map = -10 <= x <= geo["width"] + 10 and -10 <= y <= geo["height"] + 10
+        events.append(
+            {
+                "x": round(x, 1),
+                "y": round(y, 1),
+                "r": round(2 + 1.6 * max(e["magnitud"] - 2, 0) ** 1.5, 1),
+                "on_map": on_map,
+                "magnitude": format_number(e["magnitud"], 1, lang),
+                "magnitude_raw": e["magnitud"],
+                "depth": format_number(e["profundidad_km"], 0, lang),
+                "place": e["lugar"],
+                "when": format_long_date(e["hora_local"][:10], lang)
+                + ", "
+                + e["hora_local"][11:16],
+            }
+        )
+    strongest = sorted(events, key=lambda e: -e["magnitude_raw"])
+    return {
+        "events": sorted(events, key=lambda e: e["magnitude_raw"]),
+        "top": strongest[:5],
+        "count": len(events),
+        # Snapshots written before `total` existed only have the event list.
+        "total": item.get("total", len(events)),
+        "since": format_long_date(item["cobertura_desde"], lang)
+        if item.get("cobertura_desde")
+        else None,
+        "off_map": sum(1 for e in events if not e["on_map"]),
+        "call": item["llamada"],
+        "url": item["url"],
+        "fetched": format_fetched(item["consultado"], lang),
+    }
+
+
+def build_weather(item: dict, lang: str) -> dict:
+    return {
+        "place": item["localidad"],
+        "date": format_long_date(item["fecha"], lang),
+        "low": format_number(item["temp_min_c"], 0, lang),
+        "high": format_number(item["temp_max_c"], 0, lang),
+        "periods": item["periodos"],
+        "call": item["llamada"],
+        "url": item["url"],
+        "fetched": format_fetched(item["consultado"], lang),
+    }
+
+
+def build_datos(lang: str) -> dict | None:
+    """View model of datos.html; None when no snapshot exists yet."""
+    path = DATA / "datos.json"
+    if not path.exists():
+        return None
+    cards = json.loads(path.read_text(encoding="utf-8"))["cards"]
+    view = {"text": DATOS_TEXT[lang]}
+    for card in ("economia", "petroleo"):
+        view[card] = [
+            build_series(item_id, item, lang) for item_id, item in cards.get(card, {}).items()
+        ]
+    power = cards.get("electricidad", {})
+    view["electricidad"] = {k: build_power(v, lang) for k, v in power.items()}
+    view["cortes"] = {
+        name: {
+            "avisos": [
+                {**a, "lugar": unshout(a["lugar"])} if "lugar" in a else a
+                for a in notices["avisos"]
+            ],
+            "call": notices["llamada"],
+            "url": notices["url"],
+            "fetched": format_fetched(notices["consultado"], lang),
+        }
+        for name, notices in cards.get("cortes", {}).items()
+    }
+    quakes = cards.get("sismos", {}).get("ultimos_30_dias")
+    view["sismos"] = build_quakes(quakes, lang, load_provinces()) if quakes else None
+    view["geo"] = load_provinces()
+    view["clima"] = [build_weather(item, lang) for item in cards.get("clima", {}).values()]
+    return view
 
 
 def build_env() -> jinja2.Environment:
@@ -563,6 +842,8 @@ def build_env() -> jinja2.Environment:
         undefined=jinja2.StrictUndefined,
     )
     env.filters["mdlite"] = mdlite
+    # Tool-call arguments as written in Python/JSON, keeping accents readable.
+    env.filters["argval"] = lambda v: json.dumps(v, ensure_ascii=False)
     env.filters["codeescape"] = codeescape
     env.filters["clean_default"] = clean_default
     env.filters["atlas_search_key"] = atlas_search_key
@@ -598,6 +879,7 @@ def render_lang(env: jinja2.Environment, lang: str) -> list[dict]:
     source_count = len(sources)
 
     home = build_home(lang, source_themes, tool_count)
+    datos = build_datos(lang)
 
     search_entries = []
 
@@ -644,6 +926,7 @@ def render_lang(env: jinja2.Environment, lang: str) -> list[dict]:
             clients=clients,
             tools=tools,
             home=home,
+            datos=datos,
             status_labels=STATUS_LABELS[lang],
             footer=FOOTER[lang],
             releases=releases,
@@ -694,6 +977,12 @@ def write_404(env: jinja2.Environment):
     (SITE / "404.html").write_text(page, encoding="utf-8")
 
 
+def copy_datos():
+    """Publish the raw snapshot behind datos.html, for anyone who wants the numbers."""
+    if (DATA / "datos.json").exists():
+        shutil.copy(DATA / "datos.json", SITE / "datos.json")
+
+
 def copy_assets():
     dest = SITE / "assets"
     if dest.exists():
@@ -737,6 +1026,7 @@ def main():
     write_404(env)
     copy_assets()
     write_seo_files()
+    copy_datos()
     # GitHub Pages runs Jekyll by default; this disables it so files like
     # search.json and any future underscore-prefixed paths are served as-is.
     (SITE / ".nojekyll").write_text("", encoding="utf-8")

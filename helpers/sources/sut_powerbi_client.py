@@ -6,7 +6,7 @@ These are NOT static files -- each dashboard is a live semantic model
 unauthenticated JSON API. Reverse-engineered 2026-08-30/31 after an earlier
 pass wrongly concluded these dashboards "just visualize the same data
 already exported to CKAN" (refuted live: the "Contratos MDT v1" dashboard
-has a monthly 2015-present series by industry/province/gender/contract
+has a daily series since 2016 by industry/province/gender/contract
 status that has no CKAN equivalent -- the only CKAN resource for contratos
 is a single current-month stock snapshot with no time dimension at all).
 
@@ -62,6 +62,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import re
 from typing import Any
 
 import httpx
@@ -93,7 +94,11 @@ _JUDICATURA_BASE = "https://wabi-paas-1-scus-api.analysis.windows.net"
 # routing (/public/routing/cluster/{tenant}) answers wabi-south-central-us
 # (checked 2026-11-07); the other two bases return 401 for its key.
 _CFN_BASE = "https://wabi-south-central-us-api.analysis.windows.net"
-_FUENTES = ("sut", "judicatura", "cfn")
+# The IESS "visores" (iess.gob.ec/visor-afiliados-activos/ and
+# /visor-cantonal-afiliados-activos/) sit on the same cluster as the Judicatura
+# reports (checked 2026-12-23).
+_IESS_BASE = _JUDICATURA_BASE
+_FUENTES = ("sut", "judicatura", "cfn", "iess")
 
 # Power BI AggregateFunction codes seen live on the Judicatura dashboards and
 # worth exposing as fields; other codes (min/max/count) are skipped.
@@ -104,6 +109,12 @@ _INDICADORES: list[dict[str, str]] = [
         "indicador": "contratos",
         "nombre": "Contratos MDT v1 — contratos registrados en el SUT",
         "resource_key": "19718e1d-8f2d-4aa5-9528-80af28eaacfa",
+        "nota": (
+            "'public contratos.fecha_inicio_new' es diaria y empieza el 2015-12-31, fecha que "
+            "acumula 3,45 millones de contratos (parece reunir los anteriores): no la leas como "
+            "un solo día. 'Calendario_.Mes' junta el mismo mes de todos los años. Las actas de "
+            "finiquito solo se desagregan por campos de 'public acta_finiquito'."
+        ),
     },
     {
         "indicador": "denuncias_publico",
@@ -207,6 +218,46 @@ _CFN_INDICADORES: list[dict[str, str]] = [
         "resource_key": "bd2e40e9-243f-4d44-94b9-720388d3a408",
     },
 ]
+# The IESS measures add up every month in the model when the query names no
+# month (81 million "afiliados" for 23 months), so each entry carries a `nota`
+# that travels with the catalog, the schema and every query result.
+_IESS_INDICADORES: list[dict[str, str]] = [
+    {
+        "indicador": "afiliados_activos",
+        "nombre": (
+            "IESS — afiliados activos por mes: relación de trabajo, tipo de empleador, "
+            "sexo, edad, provincia y cantón"
+        ),
+        "resource_key": "7c11d7c3-8329-480b-87c8-6e4cd95ac7f7",
+        "url_fuente": "https://www.iess.gob.ec/visor-afiliados-activos/",
+        "nota": (
+            "Incluye siempre 'CALENDARIO.Fecha' (mes, en milisegundos epoch; serie desde "
+            "enero de 2025) en campos: sin él, 'Medidas.Número Afiliados [medida]' suma "
+            "todos los meses. Cubre el Seguro General Obligatorio y el Régimen Especial del "
+            "Seguro Voluntario, sin afiliaciones simultáneas. El Seguro Social Campesino va "
+            "aparte: 'Medidas.Número Afiliados SSC [medida]' con 'FiltroFecha.Fecha [Año]' y "
+            "'FiltroFecha.Mes' (p. ej. 'Noviembre'); 'Medidas.Número Afiliados [medida]' no "
+            "responde a FiltroFecha. Provincia y cantón son los de la sucursal del empleador. "
+            "Para filtrar por 'CALENDARIO.Fecha' usa el primer día del mes como texto "
+            "(p. ej. '2025-11-01'), no los milisegundos que devuelven las filas."
+        ),
+    },
+    {
+        "indicador": "afiliados_activos_cantonal",
+        "nombre": (
+            "IESS — afiliados activos por cantón y mes desde 2018: régimen, sexo, edad y provincia"
+        ),
+        "resource_key": "ce99e27c-02ce-4594-83d3-934c17da585f",
+        "url_fuente": "https://www.iess.gob.ec/visor-cantonal-afiliados-activos/",
+        "nota": (
+            "Incluye siempre 'CALENDARIO.Fecha [Año]' en campos y 'CALENDARIO.Mes' en campos "
+            "o filtros (en mayúsculas, p. ej. 'NOVIEMBRE'): sin ellos, "
+            "'Medidas.Número Afiiados [medida]' (así se llama en la fuente) suma todos los "
+            "meses. No incluye el Seguro Social Campesino. Provincia y cantón son los de la "
+            "sucursal del empleador."
+        ),
+    },
+]
 for _entry in _INDICADORES:
     _entry["fuente"] = "sut"
 for _entry in _JUDICATURA_INDICADORES:
@@ -215,8 +266,93 @@ for _entry in _JUDICATURA_INDICADORES:
 for _entry in _CFN_INDICADORES:
     _entry["fuente"] = "cfn"
     _entry["base"] = _CFN_BASE
+for _entry in _IESS_INDICADORES:
+    _entry["fuente"] = "iess"
+    _entry["base"] = _IESS_BASE
 _INDICADORES.extend(_JUDICATURA_INDICADORES)
 _INDICADORES.extend(_CFN_INDICADORES)
+_INDICADORES.extend(_IESS_INDICADORES)
+# Measures whose figure is wrong unless the query names these fields:
+# (fuente, indicador, medida) -> (what goes wrong, fields that must be in campos
+# or filtros). The result reads like a normal figure: 81 million affiliates
+# instead of 3.6, 95% unemployment instead of 3.9% (checked 2026-12-24/25).
+_SUMA_MESES = "suma todos los meses"
+_SUMA_BALANCES = "suma los saldos de todos los meses"
+_CANTONAL_FECHA = ("CALENDARIO.Fecha [Año]", "CALENDARIO.Mes")
+# Every row is one indicator x period x breakdown, and the breakdowns
+# (national, area, sex, province) overlap.
+_PLAN_FILA = ("Hoja1.indicador", "Hoja1.Periodo", "Hoja1.Desagregación")
+_CFN_EEFF = "Estados Financieros BI"
+_CAMPOS_OBLIGATORIOS: dict[tuple[str, str, str], tuple[str, tuple[str, ...]]] = {
+    ("iess", "afiliados_activos", "Medidas.Número Afiliados [medida]"): (
+        _SUMA_MESES,
+        ("CALENDARIO.Fecha",),
+    ),
+    ("iess", "afiliados_activos", "Medidas.TOTAL_AFILIADOS [medida]"): (
+        "devuelve un solo mes fijo, aunque se pida otro con FiltroFecha,",
+        ("CALENDARIO.Fecha",),
+    ),
+    ("iess", "afiliados_activos_cantonal", "Medidas.Número Afiiados [medida]"): (
+        _SUMA_MESES,
+        _CANTONAL_FECHA,
+    ),
+    ("iess", "afiliados_activos_cantonal", "Medidas.TOTAL_AFILIADOS [medida]"): (
+        _SUMA_MESES,
+        _CANTONAL_FECHA,
+    ),
+    **{
+        ("sut", "plan_nacional_desarrollo", f"Hoja1.{medida}"): (
+            "suma indicadores, periodos y desagregaciones (nacional, área, sexo, provincia)",
+            _PLAN_FILA,
+        )
+        for medida in ("Porcentaje [medida]", "Porcentaje1 [medida]", "Valor [suma]")
+    },
+    # Monthly statements: balances, and results accumulated within the year.
+    **{
+        ("cfn", "estadisticas", f"{_CFN_EEFF}.{medida} [medida]"): (
+            _SUMA_BALANCES,
+            (f"{_CFN_EEFF}.Periodo",),
+        )
+        for medida in (
+            "Activo Total (USD)",
+            "Aportes Patrimoniales",
+            "Comisiones Causadas",
+            "Cuentas por Pagar",
+            "Cuentas por cobrar",
+            "Fondos Disponibles",
+            "Gastos de operación",
+            "Ingresos por Servicios",
+            "Intereses y Descuentos Ganados",
+            "Inversiones",
+            "Otros Activos",
+            "Otros Ingresos",
+            "Otros Ingresos Operacionales",
+            "Otros Pasivos",
+            "Pasivo (USD)",
+            "Patrimonio Neto (USD)",
+            "Provisiones",
+            "Resultados Acumulados",
+            "Total Saldo",
+            "Utilidad",
+        )
+    },
+    # Without the month these came back as 0.17 for a liquidity of 0.11.
+    **{
+        ("cfn", "estadisticas", f"Medidas EF.{medida} [medida]"): (
+            "mezcla los balances de todos los meses",
+            (f"{_CFN_EEFF}.Periodo",),
+        )
+        for medida in ("Liquidez", "Morosidad", "ROA", "ROE", "Siniestralidad SB2", "Solvencia")
+    },
+    # The investment portfolio is also one snapshot per month.
+    **{
+        ("cfn", "estadisticas", f"Inversiones.{medida}"): (_SUMA_BALANCES, ("Inversiones.Mes-Año",))
+        for medida in (
+            "CAPITAL INICIAL Y RENOV. [suma]",
+            "N° Certificados de deposito a plazo [medida]",
+        )
+    },
+}
 _INDICADORES_BY_KEY = {i["indicador"]: i for i in _INDICADORES if i["fuente"] == "sut"}
 _INDICADORES_BY_FUENTE_KEY = {(i["fuente"], i["indicador"]): i for i in _INDICADORES}
 
@@ -683,17 +819,20 @@ async def get_indicador_schema(indicador: str, fuente: str = "sut") -> dict[str,
 
     Args:
         indicador: A key from list_indicadores(fuente).
-        fuente: "sut" (default) or "judicatura".
+        fuente: "sut" (default), "judicatura", "cfn" or "iess".
     """
     info = _lookup(indicador, fuente)
 
     bootstrap = await _get_bootstrap(info["resource_key"], indicador, info.get("base", _BASE))
-    return {
+    out: dict[str, Any] = {
         "indicador": indicador,
         "fuente": fuente,
         "nombre": info["nombre"],
         "campos": sorted(bootstrap["campos"]),
     }
+    if "nota" in info:
+        out["nota"] = info["nota"]
+    return out
 
 
 def _build_select_item(spec: dict[str, Any], alias: str) -> dict[str, Any]:
@@ -865,6 +1004,45 @@ async def _post_querydata_with_retry(
     )
 
 
+def _require_campos(
+    fuente: str, indicador: str, campos: list[str], filtros: dict[str, str]
+) -> None:
+    """Reject a query whose measure would mix periods or categories."""
+    for medida in campos:
+        motivo, requeridos = _CAMPOS_OBLIGATORIOS.get((fuente, indicador, medida), ("", ()))
+        faltan = [f"'{c}'" for c in requeridos if c not in campos and c not in filtros]
+        if faltan:
+            raise ValueError(
+                f"'{medida}' {motivo} si la consulta no lleva esos campos: "
+                f"agrega {' y '.join(faltan)} a 'campos'."
+            )
+
+
+def _repeated_totals(specs: list[dict[str, Any]], filas: list[dict[str, Any]]) -> list[str]:
+    """Properties of the measures that carry one same value on every row.
+
+    Power BI repeats the grand total when a measure's table is not related to
+    the fields it is broken down by (12.9 million severance records for men and
+    the same 12.9 million for women)."""
+    if len(filas) < 2:
+        return []
+    repetidas = []
+    for spec in specs:
+        if spec["kind"] not in ("measure", "aggregation", "aggregated_sum"):
+            continue
+        valores = {fila.get(spec["query_name"]) for fila in filas}
+        if len(valores) != 1 or None in valores:
+            continue
+        try:
+            numero = float(valores.pop())
+        except (TypeError, ValueError):
+            continue
+        # Two provinces can both have 1 or 12 cases; equal large counts or ratios can't.
+        if not (numero.is_integer() and abs(numero) < 100):
+            repetidas.append(spec["property"])
+    return repetidas
+
+
 async def query_indicador(
     indicador: str,
     campos: list[str],
@@ -888,12 +1066,13 @@ async def query_indicador(
             campo, not a measure/hierarchy). Values are matched as text.
         limite: Row cap (server-side, via the query's own DataReduction
             window) -- keep well under the platform's context budget.
-        fuente: "sut" (default) or "judicatura".
+        fuente: "sut" (default), "judicatura", "cfn" or "iess".
     """
     info = _lookup(indicador, fuente)
     base = info.get("base", _BASE)
     if not campos:
         raise ValueError("Se requiere al menos un campo en 'campos'.")
+    _require_campos(fuente, indicador, campos, filtros or {})
     limite = max(1, min(int(limite), _MAX_ROW_LIMIT))
 
     bootstrap = await _get_bootstrap(info["resource_key"], indicador, base)
@@ -1032,6 +1211,16 @@ async def query_indicador(
         # so hitting the cap exactly is the only hint the result is partial.
         "truncado": len(filas) >= limite,
     }
+    if "nota" in info:
+        out["nota"] = info["nota"]
+    repetidas = _repeated_totals(select_specs, filas)
+    if repetidas:
+        out["aviso"] = (
+            ", ".join(f"'{p}'" for p in repetidas)
+            + f" trae el mismo valor en las {len(filas)} filas: probablemente es el total "
+            "general repetido, porque esa medida no se desagrega por los campos pedidos. No lo "
+            "uses como cifra de cada fila; prueba con campos de la misma tabla que la medida."
+        )
     if not filas and untyped_numeric:
         out["aviso"] = (
             "Sin filas: el filtro numérico sobre "
@@ -1040,6 +1229,22 @@ async def query_indicador(
             "si la columna es numérica (p. ej. un año) no coincidirá con ningún valor."
         )
     return out
+
+
+def _data_shape_error(result: dict[str, Any]) -> str | None:
+    """The error of a query the model accepted but could not run. It comes in
+    dsr.DataShapes[]["odata.error"], in place of the usual dsr.DS."""
+    for shape in ((result.get("data") or {}).get("dsr") or {}).get("DataShapes") or []:
+        error = shape.get("odata.error")
+        if not error:
+            continue
+        message = error.get("message")
+        texto = message.get("value") if isinstance(message, dict) else message
+        # "Failed to execute the DAX query." says nothing; the cause is here.
+        detalles = [v["details"] for v in error.get("azure:values") or [] if v.get("details")]
+        partes = [p for p in (texto, *detalles) if p]
+        return re.sub(r"</?oii>", "", " ".join(partes)) or error.get("code") or "error sin detalle"
+    return None
 
 
 def _raise_on_query_error(payload: Any) -> None:
@@ -1051,7 +1256,8 @@ def _raise_on_query_error(payload: Any) -> None:
     results = payload.get("results") if isinstance(payload, dict) else None
     if error is None and isinstance(results, list) and results:
         first = results[0] if isinstance(results[0], dict) else {}
-        error = first.get("error") or (first.get("result") or {}).get("error")
+        result = first.get("result") or {}
+        error = first.get("error") or result.get("error") or _data_shape_error(result)
     if error is not None:
         if isinstance(error, dict):
             detail = (

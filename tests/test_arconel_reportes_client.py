@@ -249,3 +249,17 @@ async def test_nontransient_arconel_error_is_not_retried(httpx_mock):
         await client.get_arconel_reporte("Balance Energía", 2023)
 
     assert len(httpx_mock.get_requests(method="GET")) == 2
+
+
+async def test_repeated_headers_keep_every_column(httpx_mock):
+    # "Unidades" 2023 prints "Nombre Unidad" twice with different values.
+    header = ["", "Central", "Nombre Unidad", "Nombre Unidad", "Potencia MW"]
+    page = [[""] * 5, header, ["", "Paute", "U1", "Unidad 1", "100"]]
+    _mock_report(httpx_mock, [_page(page, 1, 1, False)])
+
+    result = await client.get_arconel_reporte("Subestaciones", 2023)
+
+    assert result["columnas"] == ["Central", "Nombre Unidad", "Nombre Unidad (2)", "Potencia MW"]
+    assert list(result["filas"][0]) == result["columnas"]
+    assert result["filas"][0]["Nombre Unidad"] == "U1"
+    assert result["filas"][0]["Nombre Unidad (2)"] == "Unidad 1"

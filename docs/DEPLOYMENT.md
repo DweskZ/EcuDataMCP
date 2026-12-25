@@ -56,6 +56,34 @@ uv run python main.py --host 127.0.0.1
 Este repositorio deja preparado el proceso y su configuración, pero no crea
 una instancia pública ni administra DNS, certificados, secretos o facturación.
 
+## Actualización, respaldo y arquitecturas
+
+- **Servidor con systemd y un clon de git:** `deploy/` trae un temporizador que
+  sigue `origin/main` y vuelve atrás si el commit nuevo no arranca. Es opcional; los
+  pasos, escritos para una VM con usuario `ubuntu`, están en
+  [ORACLE_INSTANCE.md](ORACLE_INSTANCE.md#actualización-automática-opcional).
+- **Respaldo:** `scripts/backup_data.py` respalda y restaura el directorio de datos,
+  también con el servidor en marcha, y conserva los últimos N. Con Docker Compose
+  (el usuario del contenedor, uid 1000, debe poder escribir en `respaldos/`):
+
+```bash
+mkdir -p respaldos
+docker compose run --rm --no-deps -v "$PWD/respaldos:/respaldos" mcp \
+  /app/.venv/bin/python scripts/backup_data.py backup --dest /respaldos --keep 7
+
+docker compose stop mcp
+docker compose run --rm --no-deps -v "$PWD/respaldos:/respaldos" mcp \
+  /app/.venv/bin/python scripts/backup_data.py restore /respaldos/<archivo>.tar.gz --overwrite
+docker compose start mcp
+```
+
+  No incluye `BCE_CATALOG_SNAPSHOT_DIR`, `BCE_EQUIVALENCE_REVIEW_DIR` ni
+  `IEM_CATALOG_DIR` si apuntan fuera del directorio de datos.
+- **amd64 y arm64:** el `Dockerfile` sirve para las dos sin cambios, y CI construye y
+  prueba ambas. `docker compose build` usa la arquitectura de la máquina. Para una
+  sola etiqueta con las dos, en un registro propio (el proyecto no publica imagen):
+  `docker buildx build --platform linux/amd64,linux/arm64 -t <registro>/ecuador-mcp --push .`
+
 ## Variables de entorno
 
 Lista completa de lo que lee el código (`helpers/env_config.py`,
@@ -84,6 +112,12 @@ es obligatoria salvo `MCP_AUTH_TOKEN` cuando `MCP_REQUIRE_AUTH=1`.
 `docker-compose.yml` añade `MCP_MAINTENANCE_PORT` (`8001`) y
 `MCP_MAINTENANCE_AUTH_TOKEN` para el servicio `mcp-maintenance`; se traducen a
 `MCP_PORT` y `MCP_AUTH_TOKEN` dentro de ese contenedor, el código no las lee.
+
+Con Docker Compose, las variables de esta página se definen en el entorno o en
+`.env` y el servicio `mcp` las recibe. Hay excepciones: `MCP_HOST` y
+`MCP_TRANSPORT` quedan fijas, y `ECUADOR_MCP_DATA_DIR` no se pasa, porque el
+volumen está montado en la ruta por defecto (`/app/data`). `mcp-maintenance`
+recibe solo las que usan sus dos tools.
 
 ### Datos en disco
 

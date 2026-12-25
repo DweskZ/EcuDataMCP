@@ -7,7 +7,11 @@ from mcp.types import CallToolResult
 from helpers.format_out import render_structured
 from helpers.logging import MAIN_LOGGER_NAME, log_tool
 from helpers.result_types import ResultadoBusqueda
-from helpers.sources import supercias_financials
+from helpers.sources import (
+    supercias_financials,
+    supercias_financials_calidad,
+    supercias_financials_resumen,
+)
 from helpers.tool_errors import tool_errors
 from helpers.tool_meta import READ_ONLY
 
@@ -22,6 +26,19 @@ _QUARTILE_FIELDS = (
     ("roe", "ROE"),
     ("roa", "ROA"),
 )
+
+
+# Columns every entry of the text view already prints.
+_SHOWN_COLUMNS = {
+    "anio",
+    "expediente",
+    "posicion_general",
+    "ciiu_n1",
+    "ciiu_n6",
+    "ingresos_ventas",
+    "activos",
+    "roe",
+}
 
 
 def _quartile_lines(data: dict) -> list[str]:
@@ -42,8 +59,9 @@ def register_search_ranking_tool(mcp: MCPServer) -> None:
         title="Rankear compañías por indicadores financieros",
         description=(
             "Rank Supercías companies by financial indicators for one fiscal year "
-            "(2008 to the latest year), optionally by CIIU letter. descending=true "
-            "for top-N by a column."
+            "(2008 to the latest year); descending=true for top-N by a column. With "
+            "agrupar, totals and medians of a metric by year, CIIU, province or size "
+            "instead of a company list."
         ),
         annotations=READ_ONLY,
     )
@@ -55,6 +73,9 @@ def register_search_ranking_tool(mcp: MCPServer) -> None:
         descending: bool = False,
         limit: int = 20,
         offset: int = 0,
+        agrupar: Literal["", "anio", "ciiu_seccion", "ciiu_division", "provincia", "tamano"] = "",
+        provincia: str = "",
+        tamano: str = "",
         format: Literal["text", "json"] = "text",
     ) -> Annotated[CallToolResult, ResultadoBusqueda]:
         """
@@ -70,10 +91,26 @@ def register_search_ranking_tool(mcp: MCPServer) -> None:
         ...) start in 2018 and CIIU in 2009, so ordering by a ratio or
         filtering by ciiu_n1 in a year without them returns an error that
         says so. Years 2008-2018 also include unranked companies (no
-        financial statement that year), listed after the ranked ones.
+        financial statement that year), listed after the ranked ones and with
+        null amounts.
         With ciiu_n1, the result also carries `cuartiles_sector`: p25,
         median and p75 of every ratio across that sector's filings that
         year. Ratios Supercías could not calculate are null (sorted last).
+        A 0 in a year/field Supercías never loaded (amounts of 2010 and 2011,
+        profits and total income of 2014) is null and sorted last, listed in
+        `valores_desconocidos`; impossible or wrong-signed values are kept and
+        explained in `valores_dudosos`.
+        With agrupar the result is one row per group instead of companies:
+        sum and median of the metric in order_by (ingresos_ventas if left at
+        its default), with how many companies are listed, have the value, lack
+        it (not counted as 0) or report 0. agrupar="anio" gives the whole
+        history, or a single overall figure if anio is set; the others cover
+        one year. All groups are returned: limit, offset and descending do not
+        apply. Ratios only get a median. Sums and medians are null in years
+        whose column the source never loaded (2010 and 2011 amounts, 2014
+        profits), and impossible values are left out and counted.
+        The data is a bulk copy of an export Supercías regenerates daily, not
+        a real-time lookup.
         Use get_financials for one company's full detail, or
         get_compania_info for legal/registry data (address, legal
         representative, etc.).
@@ -83,15 +120,21 @@ def register_search_ranking_tool(mcp: MCPServer) -> None:
                 available year (which may still be incomplete while filings
                 arrive). A year not in the local build returns an error
                 listing the available years.
-            ciiu_n1: Optional CIIU level-1 filter, e.g. "C", "G", "I".
+            ciiu_n1: Optional CIIU level-1 filter, e.g. "C", "G", "I". A
+                code that isn't one of the year's letters returns an error
+                listing them. With agrupar, a division such as "C10" works too.
             order_by: Column to sort by (e.g. "posicion_general", "activos",
-                "roe"). Raises an error listing valid columns if unknown.
+                "roe"); with agrupar, the metric to summarise. Raises an error
+                listing valid columns if unknown.
             descending: Set true for "top N" style queries (e.g. highest
                 ingresos_ventas/roe first). posicion_general is already
                 rank-ordered ascending (1 = best), so leave this false when
                 sorting by it.
             limit: Max results (default 20, max 100).
             offset: Pagination offset.
+            agrupar: Summarise by this group instead of listing companies.
+            provincia: Province in the company's current registry record.
+            tamano: Company size that year: micro, pequeña, mediana, grande.
             format: text | json
         """
         limit = min(max(limit, 1), 100)
@@ -103,6 +146,22 @@ def register_search_ranking_tool(mcp: MCPServer) -> None:
             logger=logger,
             log=("search_ranking failed (anio=%r, ciiu_n1=%r)", anio, ciiu_n1),
         ):
+            if agrupar:
+                summary = await supercias_financials_resumen.summarize_ranking(
+                    agrupar,
+                    supercias_financials_resumen.DEFAULT_METRIC
+                    if order_by == "posicion_general"
+                    else order_by,
+                    anio,
+                    ciiu_n1,
+                    provincia,
+                    tamano,
+                )
+                return render_structured(
+                    supercias_financials.with_financials_metadata(summary),
+                    format,
+                    text_builder=supercias_financials_resumen.summary_text,
+                )
             result = await supercias_financials.search_ranking(
                 anio=anio,
                 ciiu_n1=ciiu_n1,
@@ -110,6 +169,8 @@ def register_search_ranking_tool(mcp: MCPServer) -> None:
                 descending=descending,
                 limit=limit,
                 offset=offset,
+                provincia=provincia,
+                tamano=tamano,
             )
 
         result = supercias_financials.with_financials_metadata(result)
@@ -122,6 +183,12 @@ def register_search_ranking_tool(mcp: MCPServer) -> None:
                     f"resultado(s) (mostrando {len(companias)}, "
                     f"offset={data['offset']})"
                 ),
+                (
+                    f"Orden: {data['order_by']} "
+                    + ("(mayor a menor)" if data["descending"] else "(menor a mayor)")
+                ),
+                *(f"Filtro: {k}={v}" for k, v in (data.get("filtros") or {}).items()),
+                *supercias_financials.bulk_copy_lines(data),
                 *supercias_financials.stale_warning_lines(data),
                 *(f"Nota: {nota}" for nota in data.get("notas") or []),
                 *_quartile_lines(data),
@@ -130,7 +197,7 @@ def register_search_ranking_tool(mcp: MCPServer) -> None:
             if not companias:
                 parts.append("Sin resultados.")
                 return "\n".join(parts)
-            for i, c in enumerate(companias, 1):
+            for i, c in enumerate(companias, data["offset"] + 1):
                 nombre = c.get("nombre") or f"Expediente {c.get('expediente')}"
                 posicion = c.get("posicion_general")
                 parts.append(
@@ -142,12 +209,21 @@ def register_search_ranking_tool(mcp: MCPServer) -> None:
                 else:
                     parts.append(f"   Expediente: {c.get('expediente')}")
                 parts.append(f"   CIIU: {c.get('ciiu_n1')} / {c.get('ciiu_n6')}")
+                if c.get("id_estado_financiero") is None:
+                    parts.append("   Sin estado financiero presentado ese año.")
+                # The column the list is sorted by, unless already shown.
+                if data["order_by"] not in _SHOWN_COLUMNS:
+                    valor = c.get(data["order_by"])
+                    parts.append(
+                        f"   {data['order_by']}: {valor if valor is not None else 'sin dato'}"
+                    )
                 if c.get("ingresos_ventas") is not None:
                     parts.append(f"   Ingresos por ventas: {c['ingresos_ventas']}")
                 if c.get("activos") is not None:
                     parts.append(f"   Activos: {c['activos']}")
                 if c.get("roe") is not None:
                     parts.append(f"   ROE: {c['roe']}")
+                parts.extend(supercias_financials_calidad.row_lines(c, "   "))
                 parts.append("")
             parts.append(
                 "Tip: usa get_financials(expediente_or_ruc=...) para el detalle "

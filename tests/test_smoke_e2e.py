@@ -253,14 +253,10 @@ def _timing_out_server(timeouts: int):
     seen: list[int] = []
 
     def reply(text: str, is_error: bool) -> httpx.Response:
-        return httpx.Response(
-            200,
-            json={
-                "jsonrpc": "2.0",
-                "id": 1,
-                "result": {"content": [{"type": "text", "text": text}], "isError": is_error},
-            },
-        )
+        result = {"content": [{"type": "text", "text": text}], "isError": is_error}
+        if not is_error:
+            result["structuredContent"] = {"filas": []}  # EEASA has no cuts today
+        return httpx.Response(200, json={"jsonrpc": "2.0", "id": 1, "result": result})
 
     def handler(request: httpx.Request) -> httpx.Response:
         if request.url.path == "/health":
@@ -427,6 +423,95 @@ async def test_main_still_calls_every_tool_when_the_host_hides_nothing(monkeypat
     assert "search_contratos" in out  # called, so it is reported as an OK or a FAIL, never skipped
 
 
+# -- a check needs data, not just an answer ----------------------------
+# "results" is a key of every search answer and a no-results message repeats
+# the query, so a source whose parser returned nothing used to pass.
+
+
+def _reply(data: dict, text: str | None = None) -> smoke.ToolReply:
+    return smoke.ToolReply(text or json.dumps(data, ensure_ascii=False), False, data)
+
+
+def test_a_broad_query_with_no_rows_fails():
+    empty = _reply({"query": "agua", "total": 0, "results": []})
+
+    assert smoke.assess_reply(empty, [], "results").status == "failed"
+    assert smoke.assess_reply(_reply({"results": [{"ocid": "x"}]}), [], "results").status == "ok"
+
+
+def test_a_renamed_or_missing_list_fails():
+    assert smoke.assess_reply(_reply({"filas": [1]}), [], "results").status == "failed"
+    assert smoke.assess_reply(_reply({"filas": [1]}), [], smoke.MayBeEmpty("x")).status == "failed"
+
+
+def test_a_list_that_may_be_empty_passes_empty():
+    assert smoke.assess_reply(_reply({"sigmets": []}), [], smoke.MayBeEmpty("sigmets")).status == (
+        "ok"
+    )
+
+
+def test_rows_are_found_in_nested_and_alternative_lists():
+    nested = _reply({"tiempo_real": {"estaciones": [{"id": 1}]}})
+    assert smoke.assess_reply(nested, [], "tiempo_real.estaciones").status == "ok"
+    either = _reply({"datasets": {"error": "x"}, "tramites": [{"id": 1}]}, text="salud")
+    assert smoke.assess_reply(either, [], ("datasets", "tramites")).status == "ok"
+
+
+def test_no_rows_because_of_a_known_outage_stays_degraded():
+    blocked = _reply(
+        {"results": []}, "El portal datosabiertos.gob.ec rechazó la conexión (403). Sin resultados."
+    )
+
+    assessment = smoke.assess_reply(blocked, [], "results")
+
+    assert (assessment.status, assessment.source) == ("degraded", "datos_abiertos_ckan")
+
+
+def test_every_required_text_must_be_present():
+    reply = _reply({}, "PRODUCCIÓN TOTAL: 102829")
+
+    assert smoke.assess_reply(reply, ["PRODUCCIÓN TOTAL"]).status == "ok"
+    assert smoke.assess_reply(reply, ["PRODUCCIÓN TOTAL", "HIDRÁULICA"]).status == "failed"
+
+
+def test_every_check_asks_for_evidence_the_call_does_not_supply():
+    for name, args, required, rows in smoke.CHECKS:
+        assert required or rows, f"{name} {args} would pass on any answer"
+        sent = json.dumps(args, ensure_ascii=False).casefold()
+        echoed = [token for token in required if token.casefold() in sent]
+        assert not echoed, f"{name} {args}: {echoed} is the caller's own input"
+
+
+async def test_a_chain_step_with_no_rows_fails(monkeypatch):
+    async def fake_post(client, payload):
+        text = '{"series": []}'
+        return {
+            "result": {
+                "content": [{"type": "text", "text": text}],
+                "structuredContent": {"series": []},
+            }
+        }
+
+    monkeypatch.setattr(smoke, "mcp_post", fake_post)
+
+    with pytest.raises(AssertionError, match="has no rows"):
+        await smoke.call_chain_step(None, "get_indicador_bce", {}, rows="series")
+
+
+@pytest.mark.usefixtures("_clean_env")
+async def test_main_goes_red_when_every_source_answers_without_data(monkeypatch, capsys):
+    real_client = httpx.AsyncClient
+    monkeypatch.setattr(
+        smoke.httpx,
+        "AsyncClient",
+        lambda *a, **k: real_client(transport=httpx.MockTransport(_hiding_server([]))),
+    )
+
+    assert await smoke.main() == 1
+    flat = capsys.readouterr().out.split("== chains ==")[0]
+    assert flat.count("  FAIL ") == len(smoke.CHECKS)
+
+
 # -- chain arguments --------------------------------------------------
 
 
@@ -435,7 +520,7 @@ async def test_chain_arconel_prefers_known_sample_over_catalog_first(monkeypatch
 
     calls = []
 
-    async def fake_call_chain_step(client, name, args, required=None):
+    async def fake_call_chain_step(client, name, args, required=None, rows=None):
         calls.append((name, args))
         if name == "list_catalogo":
             return '{"tipos": [{"tipo": "Medidores Catastro"}, {"tipo": "Balance Energía"}]}'

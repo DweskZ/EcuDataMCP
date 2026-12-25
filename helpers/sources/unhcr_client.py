@@ -18,6 +18,7 @@ normalised to int or None.
 from __future__ import annotations
 
 import re
+from datetime import UTC, datetime
 from typing import Any
 
 from helpers.cache import TtlCache
@@ -26,6 +27,7 @@ from helpers.intl_http import get_json
 _URL = "https://api.unhcr.org/population/v1/population/"
 _PAGE_SIZE = 1000
 _MAX_PAGES = 10
+_FIRST_YEAR = 1951  # UNHCR's statistics start in 1951
 
 _data_cache = TtlCache(ttl_seconds=3600.0, max_entries=64)
 _COUNTRY = re.compile(r"^[A-Za-z]{3}$")
@@ -64,11 +66,11 @@ async def get_poblacion(
         raise ValueError("`desde` no puede ser mayor que `hasta`.")
     params: dict[str, Any] = {"coa": pais.upper(), "limit": _PAGE_SIZE}
     # `year=2023,2024` silently returns only the first year; yearFrom/yearTo
-    # is the working range filter (verified live).
-    if desde is not None:
-        params["yearFrom"] = desde
-    if hasta is not None:
-        params["yearTo"] = hasta
+    # is the working range filter (verified live), but only when both are
+    # sent: with one alone the API ignores it and returns every year.
+    if desde is not None or hasta is not None:
+        params["yearFrom"] = desde if desde is not None else min(_FIRST_YEAR, hasta)
+        params["yearTo"] = hasta if hasta is not None else max(datetime.now(UTC).year, desde)
     if origen.lower() == "todos":
         params["coo_all"] = "true"
     elif origen:
@@ -97,6 +99,9 @@ async def get_poblacion(
             **{es: _count(r.get(en)) for en, es in _FIELDS.items()},
         }
         for r in items
+        # Checked here too, so a filter the API ignores cannot pass as applied.
+        if "yearFrom" not in params
+        or params["yearFrom"] <= int(r.get("year") or 0) <= params["yearTo"]
     ]
     rows.sort(key=lambda r: (r["anio"] or 0, r["origen"]))
     result = {

@@ -82,29 +82,38 @@ function copyCode(btn) {
     return indexPromise;
   }
 
+  // The index holds unescaped page text, so it only ever goes in as text nodes.
+  function block(tag, cls, text) {
+    var el = document.createElement(tag);
+    el.className = cls;
+    el.textContent = text;
+    return el;
+  }
+
+  function showEmpty() {
+    results.textContent = "";
+    results.appendChild(block("p", "site-search-empty", window.SITE_SEARCH_EMPTY_LABEL || "No results."));
+  }
+
   function render(query) {
     if (!query) {
-      results.innerHTML = "";
+      results.textContent = "";
       return;
     }
     var hits = fuse.search(query, { limit: 8 });
     if (hits.length === 0) {
-      results.innerHTML = '<p class="site-search-empty">' + (window.SITE_SEARCH_EMPTY_LABEL || "No results.") + "</p>";
+      showEmpty();
       return;
     }
-    results.innerHTML = hits
-      .map(function (h) {
-        var item = h.item;
-        var excerpt = item.text.slice(0, 140);
-        var href = (window.SITE_ROOT || "") + item.href;
-        return (
-          '<a class="site-search-result" href="' + href + '">' +
-          '<div class="site-search-result-title">' + item.title + "</div>" +
-          '<div class="site-search-result-excerpt">' + excerpt + "…</div>" +
-          "</a>"
-        );
-      })
-      .join("");
+    results.textContent = "";
+    hits.forEach(function (h) {
+      var link = document.createElement("a");
+      link.className = "site-search-result";
+      link.href = (window.SITE_ROOT || "") + h.item.href;
+      link.appendChild(block("div", "site-search-result-title", h.item.title));
+      link.appendChild(block("div", "site-search-result-excerpt", h.item.text.slice(0, 140) + "…"));
+      results.appendChild(link);
+    });
   }
 
   function open() {
@@ -114,7 +123,7 @@ function copyCode(btn) {
       function () { input.focus(); },
       function () {
         input.focus();
-        results.innerHTML = '<p class="site-search-empty">' + (window.SITE_SEARCH_EMPTY_LABEL || "No results.") + "</p>";
+        showEmpty();
       }
     );
   }
@@ -123,7 +132,7 @@ function copyCode(btn) {
     panel.hidden = true;
     toggle.setAttribute("aria-expanded", "false");
     input.value = "";
-    results.innerHTML = "";
+    results.textContent = "";
   }
 
   toggle.addEventListener("click", open);

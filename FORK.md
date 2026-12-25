@@ -28,14 +28,20 @@ like this:
 ```
 
 The VM runs this fork's `main` as the systemd service `ecuador-mcp`, so it only
-changes when someone updates it. To update it, on the VM:
+changes when someone updates it. To update it by hand, on the VM:
 
 ```bash
 cd ~/EcuDataMCP && git pull && uv sync --no-dev && sudo systemctl restart ecuador-mcp
 ```
 
-Render redeploys on every push to this fork's `main`; the VM does not, so the
-two can drift. Since 0.16.0, `/health` on both returns `version` and `commit`, the
+`deploy/` has an opt-in systemd timer that does this every hour, fast-forward
+only, and rolls back when the new commit does not come up, plus a daily backup
+of the data directory. Neither is active until someone installs it on the VM:
+see "Actualización automática" and "Respaldo y restauración" in
+`docs/ORACLE_INSTANCE.md`.
+
+Render redeploys on every push to this fork's `main`; without that timer the VM
+does not, so the two can drift. Since 0.16.0, `/health` on both returns `version` and `commit`, the
 SHA the server started from. Compare it with this branch:
 
 ```bash

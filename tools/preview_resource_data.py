@@ -11,7 +11,7 @@ from helpers.csv_reader import (
     format_table,
     sniff_content_type,
 )
-from helpers.format_out import render_structured
+from helpers.format_out import cap_table, render_structured
 from helpers.logging import log_tool
 from helpers.preview_dispatch import PREVIEW_DISPATCH, preview_by_kind
 from helpers.result_types import ResultadoTabla
@@ -21,6 +21,7 @@ from helpers.tool_meta import READ_ONLY
 
 logger = logging.getLogger(__name__)
 
+_MAX_LISTED = 30  # sheets or files named in the text; the JSON lists them all
 _CSV_FORMATS = {"CSV", "TSV", "TXT", ""}
 _JSON_FORMATS = {"JSON", "GEOJSON"}
 _XLSX_FORMATS = {"XLSX", "EXCEL"}
@@ -128,7 +129,8 @@ def register_preview_resource_data_tool(mcp: MCPServer) -> None:
 
         Supports CSV/TSV, JSON/GeoJSON, Excel (XLS/XLSX/XLSB), OpenDocument (ODS),
         and .tar.gz/.zip archives
-        that wrap a CSV/TSV/TXT file. Returns the first N rows as a formatted table
+        that wrap a CSV/TSV/TXT file. Only one sheet of a workbook and one file of
+        an archive are shown; `sheets` and `other_members` list the rest. Returns the first N rows as a formatted table
         so the model can inspect data without a local download. Geometry/WKT columns
         are dropped from the table (they can be tens of KB per cell); CSV columns
         in European decimal notation (7.760,2) are normalized to standard notation
@@ -245,12 +247,21 @@ def register_preview_resource_data_tool(mcp: MCPServer) -> None:
             "total_rows_in_preview": result["total_rows_in_preview"],
             "truncated": result.get("truncated", False),
             "sheet": result.get("sheet"),
+            "sheets": result.get("sheets") or [],
             "member_name": result.get("member_name"),
+            "other_members": result.get("other_members") or [],
             "total_records": result.get("total_records"),
             "dropped_columns": result.get("dropped_columns"),
             "converted_decimal_columns": result.get("converted_decimal_columns"),
             "sniffed_content_type": sniffed,
         }
+        capped = cap_table(payload, "rows")
+        if capped is not payload:
+            payload = {
+                **capped,
+                "total_rows_in_preview": len(capped["rows"]),
+                "truncated": True,
+            }
 
         def to_text(data: dict) -> str:
             parts = [
@@ -267,8 +278,25 @@ def register_preview_resource_data_tool(mcp: MCPServer) -> None:
                 )
             if data.get("sheet"):
                 parts.append(f"Hoja: {data['sheet']}")
+            if len(data["sheets"]) > 1:
+                parts.append(
+                    f"⚠ El libro tiene {len(data['sheets'])} hojas y esta es solo una: "
+                    f"{'; '.join(data['sheets'][:_MAX_LISTED])}. Lee otra con read_zip_member "
+                    "(url del recurso, member='', sheet=nombre)."
+                )
             if data.get("member_name"):
                 parts.append(f"Archivo interno: {data['member_name']}")
+            if data["other_members"]:
+                others = data["other_members"]
+                parts.append(
+                    f"⚠ El archivo comprimido trae {len(others)} archivo(s) de datos más, que no "
+                    f"se muestran: {'; '.join(others[:_MAX_LISTED])}."
+                    + (
+                        " Léelos con read_zip_member (url del recurso, member=nombre)."
+                        if data["format"] == "zip"
+                        else ""
+                    )
+                )
             if data.get("total_records") is not None:
                 parts.append(f"Registros totales (en archivo): {data['total_records']}")
             if data.get("truncated"):

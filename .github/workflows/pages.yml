@@ -10,6 +10,10 @@ on:
       - "web/**"
       - "tools/**"
       - ".github/workflows/pages.yml"
+  # Daily rebuild so datos.html ("Ecuador en datos") shows fresh figures:
+  # 11:00 UTC is 06:00 in Ecuador.
+  schedule:
+    - cron: "0 11 * * *"
   workflow_dispatch:
 
 permissions:
@@ -27,6 +31,25 @@ jobs:
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           python-version: "3.12"
+      # Calls the tools behind datos.html in-process. An item whose call fails
+      # keeps the version already published on the live site (or, before the
+      # first publish, the one committed in web/data/datos.json), so one slow
+      # source never blanks a card or blocks the deploy.
+      - name: Snapshot datos.html figures
+        continue-on-error: true
+        timeout-minutes: 15
+        run: |
+          previous="$RUNNER_TEMP/datos-previous.json"
+          # Put the live copy in place first: if anything below crashes or times
+          # out, the build republishes it instead of the older committed one.
+          if curl -sfL https://dweskz.github.io/EcuDataMCP/datos.json -o "$previous" \
+            && jq -e .cards "$previous" > /dev/null; then
+            cp "$previous" web/data/datos.json
+          else
+            cp web/data/datos.json "$previous"
+          fi
+          uv sync --locked
+          uv run python web/scripts/snapshot_datos.py --previous "$previous"
       - name: Build site
         working-directory: web
         run: |
