@@ -30,9 +30,11 @@ tab plus the demand breakdown already cover the dashboard's real value
 (live generation mix and demand); the chart-only detail can be added
 later if an agent actually needs plant-level granularity.
 
-This is a live snapshot, not a historical series: "Diaria" is yesterday's
-full day, "Mensual"/"Anual" are month-to-date/year-to-date accumulators
-as of today, and "Tiempo Real" is the current instant. There is no date
+This is a live snapshot, not a historical series: "Diaria" is the last full
+day CENACE closed (one or two days back; `periodo` has the date),
+"Mensual"/"Anual" are accumulators up to that same day, and "Tiempo Real" is
+the energy produced so far today (MWh, not power) and the demand right now
+(MW). There is no date
 picker and no way to query a past day/month/year -- confirmed by the
 absence of any such control in the page and by the lack of any API call
 to fetch one. Every field returned here is only ever "as of now".
@@ -55,6 +57,8 @@ _cache = TtlCache(ttl_seconds=180.0, max_entries=1)
 
 _H2_RE = re.compile(r"<h2>([^<]+)</h2>")
 _PERIOD_RE = re.compile(r"</header>\s*<div[^>]*>\s*<span>([^<]+)</span>")
+# The heading above the cards is the only place the unit appears.
+_UNIDAD_RE = re.compile(r"<h3>[^<(]*\((MWh|GWh|MW)\)\s*</h3>\s*<div class=\"resumen\">")
 _RESUMEN_BOX_RE = re.compile(
     r'<div class="resumen-box \w+"><div>([^<]+)</div><div>([^<]+)</div></div>'
 )
@@ -115,7 +119,8 @@ async def get_tablero(tablero: str) -> dict[str, Any]:
             acumulada_anual.
 
     Returns headline resumen numbers (production/demand totals by
-    category, unit MWh for the daily tabs and GWh for the annual one)
+    category, with their unit in `unidad` as the page states it: MW for
+    demand, MWh for production, GWh for the annual tab)
     plus, for demanda_tiempo_real, a per-distributor MW breakdown. Always
     an as-of-now snapshot -- see module docstring for why there is no
     historical query here.
@@ -135,10 +140,18 @@ async def get_tablero(tablero: str) -> dict[str, Any]:
         for label, value in _RESUMEN_BOX_RE.findall(block)
     }
 
+    unidad = _UNIDAD_RE.search(block)
+    if unidad is None or not resumen:
+        raise ValueError(
+            f"La sección '{h2_title}' de CENACE no trae cifras con su unidad; "
+            "la página pudo cambiar de formato."
+        )
+
     result: dict[str, Any] = {
         "tablero": tablero,
         "titulo": h2_title,
         "periodo": period_match.group(1).strip() if period_match else None,
+        "unidad": unidad.group(1),
         "resumen": resumen,
     }
     if tablero == "demanda_tiempo_real":

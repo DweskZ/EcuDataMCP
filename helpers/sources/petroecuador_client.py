@@ -131,9 +131,14 @@ async def _fetch_html() -> str:
         if truncated:
             raise ValueError(f"La página {_CIFRAS_URL} superó el límite de descarga.")
         html = content.decode("utf-8", errors="replace")
-        if _HEADER_RE.search(html):
-            # Don't cache an apparently broken/empty page.
-            _page_cache.set("html", html)
+        # A page without sections is a maintenance page or a redesign: an error,
+        # not an archive with nothing in it.
+        if not _HEADER_RE.search(html):
+            raise ValueError(
+                "La página de Cifras Institucionales de Petroecuador no trae sus secciones "
+                "(¿mantenimiento o cambio de diseño?); reintenta más tarde."
+            )
+        _page_cache.set("html", html)
         return html
 
 

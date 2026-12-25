@@ -5,12 +5,35 @@ on:
     branches: [main]
   pull_request:
 
-# Both jobs only read the checkout; the default token would also be able to
+# The jobs only read the checkout; the default token would also be able to
 # write to the repository.
 permissions:
   contents: read
 
+# A newer push to the same branch or PR makes the running one obsolete. On main
+# this also collapses a burst of merges into one run of the final state.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
+  # Style does not depend on the Python version, so it runs once, not per matrix entry.
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: uv sync --group dev --locked
+      - name: Lint
+        run: uv run ruff check .
+      - name: Format
+        run: uv run ruff format --check .
+      - name: Types
+        run: uv run mypy
+
   test:
     runs-on: ubuntu-latest
     strategy:
@@ -26,10 +49,6 @@ jobs:
           python-version: ${{ matrix.python-version }}
       - name: Install
         run: uv sync --group dev --locked
-      - name: Lint
-        run: uv run ruff check .
-      - name: Format
-        run: uv run ruff format --check .
       - name: Test
         run: uv run pytest -q
 
@@ -53,8 +72,13 @@ jobs:
 
   # Runs the image the way MCP clients and Glama's checks do (`docker run -i`,
   # JSON-RPC over stdio) and fails unless it answers tools/list.
+  # Once per architecture, on native runners: arm64 is what the Oracle VM is.
   docker:
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-latest, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Build image

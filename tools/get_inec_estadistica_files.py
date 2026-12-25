@@ -42,8 +42,12 @@ def register_get_inec_estadistica_files_tool(mcp: MCPServer) -> None:
         Args:
             url: A topic URL from search_inec_estadisticas's "url" field
                 (must be on ecuadorencifras.gob.ec)
-            year: Optional reference year; keeps only that year's files (each
-                file carries a "year" parsed from its name or folder)
+            year: Optional reference year; keeps the files whose period
+                includes it. Each file carries "anio_inicio"/"anio_fin" read
+                from its name, else from its folder ("origen_anio":
+                "carpeta", often the publication year), and "year" when it
+                covers one year. "filtro_anio" counts the files left out
+                because their year is unknown or comes from the folder.
             format: text | json
         """
         with tool_errors("Error al obtener la página del tema", raw=(ValueError,)):
@@ -52,9 +56,25 @@ def register_get_inec_estadistica_files_tool(mcp: MCPServer) -> None:
         def to_text(data: dict) -> str:
             archivos = data.get("archivos") or []
             parts = [f"Tema: {data.get('titulo')}", f"URL: {data.get('url')}", ""]
+            if data.get("aviso"):
+                parts += [f"Aviso: {data['aviso']}", ""]
+            filtro = data.get("filtro_anio")
+            if filtro:
+                nota = (
+                    f"Filtro por año {filtro['anio']}: {len(archivos)} de "
+                    f"{filtro['total_pagina']} archivos de la página."
+                )
+                dudosos = filtro["excluidos_sin_anio"] + filtro["excluidos_por_carpeta"]
+                if dudosos:
+                    nota += (
+                        f" Quedaron fuera {dudosos} cuyo nombre no dice el año; repite sin "
+                        "year para verlos."
+                    )
+                parts += [nota, ""]
             if not archivos:
-                parts.append("No se encontraron archivos descargables en esta página.")
-                return "\n".join(parts)
+                if not (filtro and filtro["total_pagina"]):
+                    parts.append("No se encontraron archivos descargables en esta página.")
+                return "\n".join(parts).rstrip()
             related = data.get("paginas_relacionadas") or []
             if related:
                 parts.append("Archivos tomados de páginas relacionadas:")
@@ -62,10 +82,13 @@ def register_get_inec_estadistica_files_tool(mcp: MCPServer) -> None:
                 parts.append("")
             parts.append(f"{len(archivos)} archivo(s):")
             for i, f in enumerate(archivos, 1):
-                parts.append(
-                    f"{i}. {f.get('label')} [{f.get('format')}]"
-                    + (f" {f['year']}" if f.get("year") else "")
-                )
+                inicio, fin = f.get("anio_inicio"), f.get("anio_fin")
+                periodo = f" {inicio}" if inicio else ""
+                if inicio != fin:
+                    periodo += f"-{fin}"
+                if f.get("origen_anio") == "carpeta":
+                    periodo += " (año de la carpeta)"
+                parts.append(f"{i}. {f.get('label')} [{f.get('format')}]{periodo}")
                 parts.append(f"   {f.get('url')}")
             if any((f.get("format") or "").upper() == "ZIP" for f in archivos):
                 parts.append("")

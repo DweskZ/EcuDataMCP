@@ -54,6 +54,11 @@ _COLUMN_SYNONYMS: dict[str, set[str]] = {
 }
 _HEADER_MATCH_THRESHOLD = 4  # min recognized columns to trust a row as a header
 
+_FEED_ILEGIBLE = (
+    "El feed de sismos del IG-EPN respondió algo que no es su catálogo (puede estar en "
+    "mantenimiento). Esto no significa que no haya sismos: revisa https://www.igepn.edu.ec/"
+)
+
 _events_cache = TtlCache(ttl_seconds=120.0, max_entries=4)
 
 
@@ -110,12 +115,20 @@ def _detect_columns(lines: list[str]) -> tuple[list[str | None], list[str]]:
 
 
 def parse_events_csv(text: str) -> list[dict[str, Any]]:
-    """Parse an IG-EPN earthquake CSV export into normalized event dicts."""
+    """Parse an IG-EPN earthquake CSV export into normalized event dicts.
+
+    A header with no rows is a valid, empty feed. Anything else that gives no
+    event (a maintenance page, an empty body, unknown columns) raises, so it is
+    never reported as "no earthquakes".
+    """
     lines = [line.strip() for line in (text or "").splitlines() if line.strip()]
     if not lines:
-        return []
+        raise ValueError(_FEED_ILEGIBLE)
 
+    total_lines = len(lines)
     columns, lines = _detect_columns(lines)
+    if not lines and total_lines == 1:
+        return []
     # A comma-containing place/region name spills into extra fields; merge
     # any overflow back into the place column (or the last column if no
     # place-like column was recognized).
@@ -159,6 +172,8 @@ def parse_events_csv(text: str) -> list[dict[str, Any]]:
         # while events.csv keeps updating, so every newer id returns 404.
         events.append(event)
 
+    if not events:
+        raise ValueError(_FEED_ILEGIBLE)
     events.sort(key=lambda ev: ev["tiempo_utc"], reverse=True)
     return events
 
@@ -184,7 +199,8 @@ async def list_earthquakes(
     Args:
         query: Free text matched (accent-insensitive) against place/id/status.
         min_magnitud: Keep events with magnitude >= this value.
-        dias: Keep events from the last N days (0 = no date filter).
+        dias: Keep events from the last N days (0 = no date filter). The feed
+            holds about a month; `aviso` says when N goes further back.
         limit: Max events returned (1-100).
     """
     events = await _fetch_events()
@@ -205,6 +221,15 @@ async def list_earthquakes(
         matched.append(ev)
 
     limit = min(max(limit, 1), 100)
+    # The feed is a rolling window of about a month, not the whole catalog.
+    desde = events[-1]["tiempo_utc"] if events else None
+    hasta = events[0]["tiempo_utc"] if events else None
+    aviso = None
+    if desde and cutoff and cutoff < desde:
+        aviso = (
+            f"El feed solo trae sismos desde {desde[:10]}: no cubre los {dias} días pedidos. "
+            "`total` no es el número de sismos de ese período."
+        )
     return {
         "total": len(matched),
         "source": "IG-EPN catálogo sísmico (events.csv)",
@@ -214,5 +239,8 @@ async def list_earthquakes(
             "tiempo_local es la misma hora en hora continental de Ecuador "
             "(UTC-05:00)"
         ),
+        "feed_desde": desde,
+        "feed_hasta": hasta,
+        **({"aviso": aviso} if aviso else {}),
         "events": matched[:limit],
     }

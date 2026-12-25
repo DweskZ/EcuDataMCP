@@ -47,8 +47,10 @@ def register_get_observatorio_judicial_tool(mcp: MCPServer) -> None:
 
         Args:
             dataset: One of the five; empty lists them.
-            provincia: Province filter (destituciones, consultorios).
-            anio: Year filter.
+            provincia: Province filter (destituciones, consultorios only;
+                an error with the others).
+            anio: Year filter (an error with consultorios, whose cases by
+                year come in `patrocinios`).
             format: text | json
         """
         with tool_errors(

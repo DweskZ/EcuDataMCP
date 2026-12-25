@@ -32,7 +32,7 @@ def _periodo(anio, mes) -> str:
 def register_get_tramite_estadisticas_tool(mcp: MCPServer) -> None:
     @mcp.tool(
         title="Ver estadísticas de uso de un trámite",
-        description="Monthly attentions (people served) and complaints for one gob.ec trámite since mid-2021, one trámite at a time. Take tramite_id from search_tramites; for requirements and cost use get_tramite_info.",
+        description="Monthly attentions (people served) and complaints for one gob.ec trámite, from 2019 or later depending on the trámite. Take tramite_id from search_tramites; for requirements and cost use get_tramite_info.",
         annotations=READ_ONLY,
     )
     @log_tool
@@ -44,7 +44,7 @@ def register_get_tramite_estadisticas_tool(mcp: MCPServer) -> None:
 
         A separate transparency series from get_tramite_info: how many people
         were actually attended each month, and how many complaints were filed,
-        since gob.ec started publishing this (mid-2021). Get tramite_id from
+        from 2019 or later depending on the trámite. Get tramite_id from
         search_tramites. There is no bulk endpoint -- this fetches one
         trámite's series at a time (currently a few dozen months, oldest and
         newest bounds returned as-is, no pagination needed).

@@ -472,6 +472,15 @@ async def test_empty_catalog_is_not_cached(httpx_mock):
     _mock_all_endpoints(httpx_mock)
     second = await sipa_geoportal_client.search_capas()
     assert second["total_en_catalogo"] == 7
+    assert "aviso" not in second
+
+
+async def test_every_endpoint_failing_is_an_error_not_an_empty_catalog(httpx_mock):
+    for cat, store in _TEST_ENDPOINTS:
+        httpx_mock.add_response(url=_URLS[(cat, store, "wms")], status_code=500)
+
+    with pytest.raises(ValueError, match="no significa que no haya capas"):
+        await sipa_geoportal_client.search_capas("café")
 
 
 @pytest.mark.asyncio
@@ -488,6 +497,7 @@ async def test_partial_catalog_is_returned_but_not_cached(httpx_mock):
 
     first = await sipa_geoportal_client.search_capas()
     assert first["total_en_catalogo"] == 3 + 2  # Rraster failed
+    assert "Catálogo incompleto: no se pudo leer tematicas/Rraster" in first["aviso"]
 
     _mock_all_endpoints(httpx_mock)
     second = await sipa_geoportal_client.search_capas()

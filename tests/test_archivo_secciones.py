@@ -82,7 +82,7 @@ def mcp():
     return server
 
 
-_NEW_FUENTES = ["petroecuador", "energia", "cne", "bvg", "bvq", "cenace", "arconel"]
+_NEW_FUENTES = ["petroecuador", "energia", "cne", "bvg", "bvq", "cenace", "arconel", "eeasa"]
 
 
 @pytest.mark.parametrize("fuente", _NEW_FUENTES)

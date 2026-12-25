@@ -75,6 +75,7 @@ from helpers.sources.bce_iem.series import (  # noqa: F401 -- re-exported
     _YEAR_ONLY_RE,
     _cell,
     _clean_header_part,
+    _collect_blocks,
     _column_letter,
     _extract_long_table,
     _extract_matrix_series,
@@ -86,10 +87,12 @@ from helpers.sources.bce_iem.series import (  # noqa: F401 -- re-exported
     _month_name,
     _month_range,
     _period_bounds,
+    _period_columns,
     _period_in_bounds,
     _period_key,
     _period_key_unbounded,
     _selected_columns,
+    _sheet_heading,
     _trim_trailing_blanks,
     _year,
     _year_only,
@@ -133,10 +136,17 @@ _bulletin_fetch_locks: dict[int, asyncio.Lock] = {}
 
 _HISTORY_CONCURRENCY = 12
 
+AVISO_BOLETIN_PARCIAL = (
+    "No respondieron todas las páginas del BCE que listan los boletines IEM; "
+    "puede existir un boletín más reciente que el usado aquí."
+)
+
 # Caps the fan-out for an unbounded historico=True search (no desde_anio/
 # hasta_anio): otherwise every bulletin the IEM index has ever listed would
 # be fetched in one call. ~5 years of monthly bulletins.
 _MAX_HISTORICAL_BULLETINS = 60
+# desde_anio=1 used to lift the cap and read every bulletin ever published.
+_MAX_RANGE_BULLETINS = 120
 
 
 def _bulletin_lock(key: int) -> asyncio.Lock:
@@ -181,7 +191,11 @@ async def _fetch_catalog_fresh() -> dict[str, Any]:
     bulletins = await _fetch_bulletins()
     bulletin = bulletins[0]
     tables = await _fetch_tables_for_bulletin(bulletin)
-    return _catalog_result(bulletin, tables, **_bulletin_diagnostics(bulletins))
+    # An unset bulletin cache means the list is partial (a source failed) or
+    # stale, so the newest bulletin may be missing: answer with this catalog,
+    # but don't pin it for 24 h.
+    complete = _bulletins_cache.get("bulletins") is not None
+    return _catalog_result(bulletin, tables, cache=complete, **_bulletin_diagnostics(bulletins))
 
 
 async def _fetch_bulletins() -> list[dict[str, Any]]:
@@ -192,6 +206,8 @@ async def _fetch_bulletins() -> list[dict[str, Any]]:
         stale = _bulletins_cache.serve_stale("bulletins", exc)
         if stale is None:
             raise
+        global _last_bulletin_failures
+        _last_bulletin_failures = ["indice_iem"]
         return stale
 
 
@@ -214,7 +230,9 @@ async def _fetch_bulletins_fresh() -> list[dict[str, Any]]:
         failed_sources: list[str] = []
         try:
             raw_latest, latest_truncated = await download_bytes(IEM_LATEST_PUBLICATIONS_URL)
-            if not latest_truncated:
+            if latest_truncated:
+                failed_sources.append("ultimas_publicaciones")
+            else:
                 latest_bulletins = _parse_bulletins(raw_latest.decode("utf-8", errors="replace"))
         except Exception as exc:
             # Keep the historical index as a safe fallback if the publications
@@ -223,7 +241,9 @@ async def _fetch_bulletins_fresh() -> list[dict[str, Any]]:
             logger.warning("No se pudo reconciliar Últimas publicaciones del BCE: %s", exc)
         try:
             raw_archive, archive_truncated = await download_bytes(IEM_ARCHIVE_URL)
-            if not archive_truncated:
+            if archive_truncated:
+                failed_sources.append("archivo_historico")
+            else:
                 archive_bulletins = _parse_bulletins(raw_archive.decode("utf-8", errors="replace"))
         except Exception as exc:
             # The older archive is supplementary: preserve the current index
@@ -334,10 +354,11 @@ def _build_catalog(
 
 
 def _catalog_result(
-    bulletin: dict[str, Any], tables: list[dict[str, Any]], **extra: Any
+    bulletin: dict[str, Any], tables: list[dict[str, Any]], *, cache: bool = True, **extra: Any
 ) -> dict[str, Any]:
     result = _build_catalog(bulletin, tables, **extra)
-    _catalog_cache.set("catalog", result)
+    if cache:
+        _catalog_cache.set("catalog", result)
     logger.info("IEM BCE indexado: boletín %d, %d tablas", bulletin["numero"], len(tables))
     return result
 
@@ -377,23 +398,27 @@ def _within_years(bulletin: dict[str, Any], desde_anio: int, hasta_anio: int) ->
 
 
 async def _fetch_historical_tables(
-    bulletins: list[dict[str, Any]], desde_anio: int, hasta_anio: int
-) -> tuple[list[dict[str, Any]], list[dict[str, Any]], int]:
-    """Fetch tables for every bulletin in range, capped only when unbounded.
+    bulletins: list[dict[str, Any]],
+    desde_anio: int,
+    hasta_anio: int,
+    todos: bool = False,
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]], int, int]:
+    """Fetch tables for the newest bulletins in range.
 
-    Returns (tables, selected_bulletins, loaded_count). A caller who passes
-    an explicit desde_anio/hasta_anio is trusted to have bounded their own
-    request; only a bare historico=True (no bounds at all) is capped, since
-    that would otherwise fetch every bulletin ever published. ``bulletins``
-    is already newest-first, so capping keeps the most recent ones.
+    Returns (tables, selected_bulletins, loaded_count, omitted_count).
+    ``bulletins`` is newest-first, so the caps keep the most recent ones.
+    ``todos`` lifts them; only the operator's audit script asks for it.
     """
     selected_bulletins = [
         bulletin for bulletin in bulletins if _within_years(bulletin, desde_anio, hasta_anio)
     ]
     if not selected_bulletins:
         raise ValueError("No hay boletines IEM en el rango solicitado")
-    if not desde_anio and not hasta_anio:
-        selected_bulletins = selected_bulletins[:_MAX_HISTORICAL_BULLETINS]
+    in_range = len(selected_bulletins)
+    if not todos:
+        bounded = desde_anio or hasta_anio
+        cap = _MAX_RANGE_BULLETINS if bounded else _MAX_HISTORICAL_BULLETINS
+        selected_bulletins = selected_bulletins[:cap]
 
     semaphore = asyncio.Semaphore(_HISTORY_CONCURRENCY)
 
@@ -416,7 +441,7 @@ async def _fetch_historical_tables(
         tables.extend(batch)
     if not tables:
         raise ValueError("Ningún boletín IEM del rango expuso tablas XLSX")
-    return tables, selected_bulletins, loaded
+    return tables, selected_bulletins, loaded, in_range - len(selected_bulletins)
 
 
 def _merge_historical_tables(tables: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -453,16 +478,24 @@ async def search_tables(
     guardar_catalogo: bool = False,
     hash_archivos: bool = False,
     max_hash_archivos: int = _MAX_HASH_FILES,
+    todos_los_boletines: bool = False,
 ) -> dict[str, Any]:
-    """Search current tables, or versions across the IEM bulletin archive."""
+    """Search current tables, or versions across the IEM bulletin archive.
+
+    The last four arguments write files or read the whole archive: they serve
+    scripts/audit_bce_iem.py and no tool exposes them.
+    """
     if desde_anio and hasta_anio and desde_anio > hasta_anio:
         raise ValueError("desde_anio no puede ser mayor que hasta_anio")
     hash_targets: list[dict[str, Any]] | None = None
     if historico or desde_anio or hasta_anio:
         bulletins = await _fetch_bulletins()
-        all_tables, selected_bulletins, loaded_bulletins = await _fetch_historical_tables(
-            bulletins, desde_anio, hasta_anio
-        )
+        (
+            all_tables,
+            selected_bulletins,
+            loaded_bulletins,
+            omitted,
+        ) = await _fetch_historical_tables(bulletins, desde_anio, hasta_anio, todos_los_boletines)
         hash_targets = all_tables
         tables = _merge_historical_tables(all_tables)
         catalog = _build_catalog(
@@ -470,6 +503,7 @@ async def search_tables(
             tables,
             boletines_consultados=loaded_bulletins,
             boletines_sin_tablas=len(selected_bulletins) - loaded_bulletins,
+            boletines_omitidos=omitted,
             **_bulletin_diagnostics(bulletins),
         )
     else:
@@ -645,6 +679,8 @@ async def get_table(
         "tabla": {**table, "sha256": hashlib.sha256(raw).hexdigest()},
         "archivo_truncado": False,
     }
+    if catalog.get("fuentes_fallidas"):
+        result["aviso_boletin"] = AVISO_BOLETIN_PARCIAL
     if structured is not None:
         return {**result, **structured}
     if table.get("zip_member"):

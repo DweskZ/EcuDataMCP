@@ -798,3 +798,236 @@ async def test_querydata_retries_only_one_time(httpx_mock):
             await sut._post_querydata_with_retry(session, url, {"queries": []})
 
     assert len(httpx_mock.get_requests(method="POST")) == 2
+
+
+# -- IESS (visores de afiliados activos) ---------------------------------------
+
+
+def test_iess_dashboards_carry_the_month_warning():
+    iess = sut.list_indicadores("iess")
+
+    assert [i["indicador"] for i in iess] == ["afiliados_activos", "afiliados_activos_cantonal"]
+    assert all(i["base"] == _JUD_BASE for i in iess)
+    assert all("suma todos los meses" in i["nota"] for i in iess)
+
+
+@pytest.mark.asyncio
+async def test_iess_schema_and_query_return_the_nota(httpx_mock):
+    [entry, _] = sut.list_indicadores("iess")
+    httpx_mock.add_response(
+        url=f"{_JUD_BASE}/public/reports/{entry['resource_key']}/modelsAndExploration",
+        json=_JUD_EXPLORATION,
+    )
+    httpx_mock.add_response(
+        url=f"{_JUD_BASE}/public/reports/querydata?synchronous=true",
+        json={"results": [{"result": {}}]},
+    )
+
+    schema = await sut.get_indicador_schema("afiliados_activos", "iess")
+    query = await sut.query_indicador("afiliados_activos", ["CUB EST_PROD.Juez"], fuente="iess")
+
+    assert schema["nota"] == query["nota"] == entry["nota"]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("indicador", "campos", "filtros", "falta"),
+    [
+        # FiltroFecha looks like the month, but this measure ignores it.
+        (
+            "afiliados_activos",
+            ["FiltroFecha.Mes", "Medidas.Número Afiliados [medida]"],
+            None,
+            "'CALENDARIO.Fecha'",
+        ),
+        (
+            "afiliados_activos_cantonal",
+            ["CALENDARIO.Fecha [Año]", "Medidas.Número Afiiados [medida]"],
+            None,
+            "'CALENDARIO.Mes'",
+        ),
+        (
+            "afiliados_activos_cantonal",
+            ["Medidas.TOTAL_AFILIADOS [medida]"],
+            {"CALENDARIO.Mes": "NOVIEMBRE"},
+            "'CALENDARIO.Fecha [Año]'",
+        ),
+    ],
+)
+async def test_iess_count_without_its_date_is_rejected(indicador, campos, filtros, falta):
+    with pytest.raises(ValueError, match="suma todos los meses") as info:
+        await sut.query_indicador(indicador, campos, filtros=filtros, fuente="iess")
+
+    assert f"agrega {falta} a 'campos'" in str(info.value)
+
+
+def test_iess_count_with_its_date_is_accepted():
+    sut._require_campos(
+        "iess", "afiliados_activos", ["CALENDARIO.Fecha", "Medidas.Número Afiliados [medida]"], {}
+    )
+    sut._require_campos(
+        "iess",
+        "afiliados_activos_cantonal",
+        ["CALENDARIO.Fecha [Año]", "Medidas.Número Afiiados [medida]"],
+        {"CALENDARIO.Mes": "NOVIEMBRE"},
+    )
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("fuente", "indicador", "campos", "falta"),
+    [
+        # Ignores FiltroFecha: every month since 2018 came back as 3,535,152.
+        (
+            "iess",
+            "afiliados_activos",
+            ["FiltroFecha.Fecha [Año]", "FiltroFecha.Mes", "Medidas.TOTAL_AFILIADOS [medida]"],
+            ["CALENDARIO.Fecha"],
+        ),
+        # By period alone, unemployment in 2018 came back as 0.949, not 0.039.
+        (
+            "sut",
+            "plan_nacional_desarrollo",
+            ["Hoja1.indicador", "Hoja1.Periodo", "Hoja1.Porcentaje [medida]"],
+            ["Hoja1.Desagregación"],
+        ),
+        # 3,121 million, the sum of 33 month-end balances of at most 141.
+        (
+            "cfn",
+            "estadisticas",
+            ["Estados Financieros BI.Activo Total (USD) [medida]"],
+            ["Estados Financieros BI.Periodo"],
+        ),
+        (
+            "cfn",
+            "estadisticas",
+            ["Medidas EF.Liquidez [medida]"],
+            ["Estados Financieros BI.Periodo"],
+        ),
+        (
+            "cfn",
+            "estadisticas",
+            ["Inversiones.CAPITAL INICIAL Y RENOV. [suma]"],
+            ["Inversiones.Mes-Año"],
+        ),
+    ],
+)
+async def test_measure_without_its_required_fields_is_rejected(fuente, indicador, campos, falta):
+    with pytest.raises(ValueError, match="agrega") as info:
+        await sut.query_indicador(indicador, campos, fuente=fuente)
+
+    assert all(f"'{f}'" in str(info.value) for f in falta)
+    # The same query is accepted once those fields are named.
+    sut._require_campos(fuente, indicador, campos + falta, {})
+    sut._require_campos(fuente, indicador, campos, dict.fromkeys(falta, "x"))
+
+
+def _mes_x_contratos(httpx_mock, valores):
+    """Rows of Calendario_.Mes x Medidas.Cantidad de Contratos."""
+    schema = [{"N": "G0", "T": 1}, {"N": "M0", "T": 3}]
+    rows = [{"C": [f"mes {i}", v]} for i, v in enumerate(valores)]
+    rows[0]["S"] = schema
+    httpx_mock.add_response(
+        url=f"{sut._BASE}/public/reports/{_RESOURCE_KEY}/modelsAndExploration",
+        json=_EXPLORATION_RESPONSE,
+    )
+    data = {
+        "descriptor": {
+            "Select": [
+                {"Value": "G0", "Name": "Calendario_.Mes"},
+                {"Value": "M0", "Name": "Medidas.Cantidad de Contratos"},
+            ]
+        },
+        "dsr": {"DS": [{"PH": [{"DM0": rows}]}]},
+    }
+    httpx_mock.add_response(
+        method="POST",
+        url=f"{sut._BASE}/public/reports/querydata?synchronous=true",
+        json={"results": [{"result": {"data": data}}]},
+    )
+
+
+_MES_X_CONTRATOS = ["Calendario_.Mes", "Medidas.Cantidad de Contratos [medida]"]
+
+
+@pytest.mark.asyncio
+async def test_total_repeated_on_every_row_is_flagged_in_text_too(httpx_mock):
+    from mcp.server.mcpserver import MCPServer
+
+    from tools.query_sut_indicador import register_query_sut_indicador_tool
+
+    _mes_x_contratos(httpx_mock, [12927653, 12927653])
+    server = MCPServer("test")
+    register_query_sut_indicador_tool(server)
+
+    result = await server.call_tool(
+        "query_sut_indicador", {"indicador": "contratos", "campos": _MES_X_CONTRATOS}
+    )
+
+    aviso = result.structured_content["aviso"]
+    assert "'Cantidad de Contratos'" in aviso and "total general repetido" in aviso
+    assert aviso in result.content[0].text
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("valores", [[10, 20], [0, 0], [12927653]])
+async def test_ordinary_rows_carry_no_repeated_total_warning(httpx_mock, valores):
+    _mes_x_contratos(httpx_mock, valores)
+
+    assert "aviso" not in await sut.query_indicador("contratos", _MES_X_CONTRATOS)
+
+
+@pytest.mark.asyncio
+async def test_error_inside_data_shapes_is_reported(httpx_mock):
+    # Copied from the live answer to CALENDARIO.Fecha = "1761955200000".
+    httpx_mock.add_response(
+        url=f"{sut._BASE}/public/reports/{_RESOURCE_KEY}/modelsAndExploration",
+        json=_EXPLORATION_RESPONSE,
+    )
+    error = {
+        "code": "QueryUserError",
+        "source": "User",
+        "message": {"lang": "en-US", "value": "Failed to execute the DAX query."},
+        "azure:values": [
+            {"timestamp": "2026-12-25T02:58:11.7990116Z"},
+            {
+                "details": "Cannot convert value '1761955200000' of type Text to type Date while "
+                "processing column - <oii>[StaticColumn] -> CALENDARIO[Fecha]</oii>."
+            },
+        ],
+    }
+    data = {
+        "descriptor": {"Select": [{"Value": "M0", "Name": "x"}]},
+        "dsr": {"DataShapes": [{"Id": "DS0", "odata.error": error}]},
+    }
+    httpx_mock.add_response(
+        method="POST",
+        url=f"{sut._BASE}/public/reports/querydata?synchronous=true",
+        json={"results": [{"result": {"data": data}}]},
+    )
+
+    with pytest.raises(ValueError, match="rechazó la consulta.*Cannot convert") as info:
+        await sut.query_indicador("contratos", campos=["Calendario_.Mes"])
+
+    assert "<oii>" not in str(info.value)
+
+
+def test_notas_state_the_date_filter_format_and_the_contratos_bucket():
+    assert "'2025-11-01'" in sut.list_indicadores("iess")[0]["nota"]
+    assert "2015-12-31" in sut.list_indicadores()[0]["nota"]
+
+
+def test_equal_small_counts_are_not_a_repeated_total():
+    spec = [{"kind": "measure", "query_name": "M", "property": "Casos"}]
+    assert sut._repeated_totals(spec, [{"M": 1}] * 2) == []
+    assert sut._repeated_totals(spec, [{"M": 12927653}] * 2) == ["Casos"]
+    assert sut._repeated_totals(spec, [{"M": "0.39"}] * 3) == ["Casos"]
+
+
+def test_text_shows_epoch_dates_as_days():
+    from tools.query_sut_indicador import _celda
+
+    # IESS, afiliados_activos: January 2025 arrives as 1735689600000.
+    assert _celda("CALENDARIO.Fecha", 1735689600000) == "2025-01-01"
+    assert _celda("Medidas.Número Afiliados", 1735689600000) == 1735689600000
+    assert _celda("FiltroFecha.Fecha [Año]", 2025) == 2025

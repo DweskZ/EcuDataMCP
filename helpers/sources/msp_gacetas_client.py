@@ -15,9 +15,15 @@ returns nothing. Slugs are then classified with one regex per series,
 because MSP used two or three slug families per series over the years
 (`gacetas-epidemiologicas-etas-2024`, `gaceta-etas-se-2022`,
 `gacetas-enfermedades-transmitidas-por-agua-o-alimentos-2019`). Slugs that
-match no series (two empty landing pages) are ignored. The slug's year is
-not trusted: `gaceta-indicadores-2024` holds files uploaded 2024-2026, so
-`anio`/`mes` come from the upload path.
+match no series (two empty landing pages) are ignored.
+
+**Year.** `anio` is the epidemiological year, read from the file name or the
+page's slug. The upload path is not that year: week 53 of 2025 sits in
+2026/01, and every file of `gacetas-vectoriales-2018` sits under 2017 (checked
+2026-12-25), so it is reported apart as `anio_subida`/`mes_subida`. When the
+name and the page disagree, the upload is two or more years away from the
+page, or neither states a year (`brotes`, `gacetas-inmunoprevenibles`),
+`anio` is null and `anio_nota` says why.
 
 **Week numbers.** Filenames changed conventions many times per series
 (`INMUNO_03_2020`, `Gaceta-EPV-SE-35`, `ETV_Gaceta_42`, `5.-Gaceta-brotes-41`,
@@ -221,6 +227,9 @@ _RANGE_TAIL_RE = re.compile(
     r"^((?:[\s_\-]*(?:Y|A|AL)?[\s_\-]*(?:SE)?[\s_\-]*\d{1,2}(?!\d))+)", re.IGNORECASE
 )
 _NUM_RE = re.compile(r"(?<![0-9A-Za-z])(\d{1,2})(?![0-9])")
+_YEAR_RE = re.compile(r"(?<!\d)(20[1-3]\d)(?!\d)")
+# Template versions, not periods: "SE-28_2026_v2025.3".
+_VERSION_RE = re.compile(r"(?<![a-z])v20\d\d(?:\.\d+)?", re.IGNORECASE)
 _YEAR_SUFFIX_RE = re.compile(r"(?<=\d)[_-](1[5-9]|2\d)$")
 
 
@@ -262,6 +271,24 @@ def _semana(stem: str) -> tuple[int | None, int | None]:
     if not 1 <= last <= 53:
         return None, None
     return last, (first if last != first else None)
+
+
+def _anio(stem: str, pagina_url: str, anio_subida: str | None) -> tuple[str | None, str | None]:
+    """(epidemiological year, why it is unknown); see the module docstring."""
+    en_archivo = sorted(set(_YEAR_RE.findall(_VERSION_RE.sub("", stem))))
+    en_pagina = _YEAR_RE.search(pagina_url.rstrip("/").rsplit("/", 1)[-1])
+    if en_pagina is None:
+        if len(en_archivo) == 1:
+            return en_archivo[0], None
+        if en_archivo:
+            return None, f"el nombre del archivo cita varios años ({', '.join(en_archivo)})"
+        return None, "ni el archivo ni su página declaran el año"
+    pagina = en_pagina.group(1)
+    if en_archivo and pagina not in en_archivo:
+        return None, f"el archivo dice {', '.join(en_archivo)} y su página {pagina}"
+    if not en_archivo and anio_subida and abs(int(anio_subida) - int(pagina)) > 1:
+        return None, f"su página es de {pagina} y se subió en {anio_subida}"
+    return pagina, None
 
 
 async def _fetch_paginas() -> list[dict[str, str]]:
@@ -320,18 +347,23 @@ def _parse_archivos(html: str, pagina_url: str, serie: str) -> list[dict[str, An
         stem = filename.rsplit(".", 1)[0]
         upload_m = _UPLOAD_PATH_RE.search(url)
         semana, desde = _semana(stem)
+        anio_subida = upload_m.group(1) if upload_m else None
+        anio, anio_nota = _anio(stem, pagina_url, anio_subida)
         tipo = next((t for rx, t in _TIPO_RES[serie] if rx.search(filename)), "general")
         archivo: dict[str, Any] = {
             "titulo": stem,
             "url": url,
             "formato": "PDF",
             "serie": serie,
-            "anio": upload_m.group(1) if upload_m else None,
-            "mes": upload_m.group(2) if upload_m else None,
+            "anio": anio,
             "semana": str(semana) if semana is not None else None,
             "tipo": tipo,
+            "anio_subida": anio_subida,
+            "mes_subida": upload_m.group(2) if upload_m else None,
             "pagina_origen": pagina_url,
         }
+        if anio_nota:
+            archivo["anio_nota"] = anio_nota
         if desde is not None:
             archivo["semana_desde"] = str(desde)
         archivos.append(archivo)
@@ -379,6 +411,8 @@ async def search_gacetas(query: str = "") -> dict[str, Any]:
     Args:
         query: Free-text words (accent-insensitive), all of which must match
             the file's serie, series name, titulo, anio, semana or tipo. A
+            file whose anio is unknown also matches the years in its anio_nota
+            and its upload year, so it is listed with the doubt in view. A
             word naming a series ("vectoriales", "brotes", "tuberculosis",
             "dengue"...) also limits which series' pages are fetched. Empty
             returns every file of every series.
@@ -418,18 +452,18 @@ async def search_gacetas(query: str = "") -> dict[str, Any]:
             archivos.append(a)
 
     def texto(a: dict[str, Any]) -> str:
+        anio = a["anio"] or f"{a['anio_nota']} {a['anio_subida'] or ''}"
         return _strip(
-            f"{_SERIES_TEXT[a['serie']]} {a['titulo']} {a.get('anio') or ''} "
-            f"{a.get('semana') or ''} {a['tipo']}"
+            f"{_SERIES_TEXT[a['serie']]} {a['titulo']} {anio} {a.get('semana') or ''} {a['tipo']}"
         )
 
     matched = [a for a in archivos if all(t in texto(a) for t in tokens)]
     matched.sort(
         key=lambda a: (
             a["serie"],
-            a.get("anio") or "",
-            a.get("mes") or "",
-            int(a.get("semana") or 0),
+            a["anio"] or a["anio_subida"] or "",
+            int(a["semana"] or 0),
+            a["mes_subida"] or "",
         ),
     )
     if paginas and len(fallidas) == len(paginas):
@@ -444,6 +478,12 @@ async def search_gacetas(query: str = "") -> dict[str, Any]:
         + ", ".join(s["serie"] for s in _SERIES)
         + ". Nombra una en query para limitarla (p. ej. 'vectoriales 2026')."
     )
+    sin_anio = sum(a["anio"] is None for a in matched)
+    if sin_anio:
+        nota += (
+            f" En {sin_anio} archivo(s) el año epidemiológico no es seguro (anio_nota dice por "
+            "qué); anio_subida es solo cuándo se subió el PDF."
+        )
     if fallidas:
         nota += f" Sin respuesta de {len(fallidas)} página(s); la lista puede estar incompleta."
     return {

@@ -12,3 +12,9 @@ def test_clean_html_lists():
     assert "Intro" in text
     assert "- Uno" in text
     assert "- Dos" in text
+
+
+def test_clean_html_keeps_less_than_signs():
+    # A cost table with "< 10 ha" lost everything up to the next ">".
+    raw = "<p>Predios &lt; 10 ha: USD 50; predios &gt; 10 ha: USD 90</p>"
+    assert _clean_html(raw) == "Predios < 10 ha: USD 50; predios > 10 ha: USD 90"

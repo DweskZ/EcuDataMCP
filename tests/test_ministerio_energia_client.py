@@ -225,12 +225,12 @@ async def test_dropped_connection_is_retried(httpx_mock, monkeypatch):
     assert len(hidro["archivos"]) == 1
 
 
-async def test_empty_archive_is_not_cached(httpx_mock):
+async def test_empty_archive_is_an_error_and_is_not_cached(httpx_mock):
     _mock_all_terms(httpx_mock, by_term={})
     _mock_all_terms(httpx_mock)
 
-    first = await client.list_secciones()
-    assert {c["total_archivos"] for c in first["categorias"]} == {0}
+    with pytest.raises(ValueError, match="ningún archivo"):
+        await client.list_secciones()
 
     second = await client.list_secciones()
     assert sum(c["total_archivos"] for c in second["categorias"]) == 8
@@ -292,6 +292,32 @@ async def test_failed_term_returns_partial_result_and_is_not_cached(monkeypatch)
 
     assert len(mineria["archivos"]) == 1
     assert client._archivo_cache.get("archivo") is None
+
+
+async def test_section_whose_search_failed_is_not_reported_as_empty(monkeypatch):
+    by_term = {"Reporte Mineria": [[_SEMANA]]}
+    monkeypatch.setattr(client, "_get_page", _fake_get_page(by_term, failing={"BEN_"}))
+
+    with pytest.raises(ValueError, match="no significa que no haya archivos"):
+        await client.get_seccion_archivos("balance_energetico")
+
+    conteos = {c["id"]: c for c in (await client.list_secciones())["categorias"]}
+    assert "total_archivos" not in conteos["balance_energetico"]
+    assert conteos["mineria_reportes_semanales"]["total_archivos"] == 1
+
+
+async def test_section_with_one_failed_term_is_marked_incomplete(monkeypatch):
+    seccion = next(s for s in client._SECCIONES if len(s["terminos"]) > 1)
+    propio = {"estadistica_hidrocarburos": _HIDRO_CRUDO, "balance_energetico": _BEN_2025}
+    by_term = {seccion["terminos"][0]: [[propio[seccion["id"]]]]}
+    monkeypatch.setattr(
+        client, "_get_page", _fake_get_page(by_term, failing={seccion["terminos"][1]})
+    )
+
+    result = await client.get_seccion_archivos(seccion["id"])
+
+    assert len(result["archivos"]) == 1
+    assert "incompleto" in result["descripcion"]
 
 
 async def test_all_terms_failing_raises(monkeypatch):

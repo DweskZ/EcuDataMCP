@@ -110,3 +110,15 @@ def test_tool_renders_text():
 
     result = asyncio.run(mcp.call_tool("get_observatorio_judicial", {"dataset": "destituciones"}))
     assert "Total de destituciones: 8" in result.content[0].text
+
+
+@pytest.mark.parametrize(
+    ("dataset", "filtro", "mensaje"),
+    [
+        ("movimiento_causas", {"provincia": "Pichincha"}, "no tiene provincia"),
+        ("consultorios", {"anio": 2019}, "patrocinios"),
+    ],
+)
+def test_filter_the_dataset_does_not_have_raises(dataset, filtro, mensaje):
+    with pytest.raises(ValueError, match=mensaje):
+        asyncio.run(client.get_dataset(dataset, **filtro))

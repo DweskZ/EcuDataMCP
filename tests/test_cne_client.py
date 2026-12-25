@@ -201,6 +201,10 @@ async def test_failing_subcategory_returns_partial_result_and_is_not_cached(http
     # Registro Electoral survives; Resultados failed and is skipped.
     assert [a["grupo"] for a in result["archivos"]] == ["Registro Electoral"]
     assert cne_client._files_cache.get("8325") is None
+    assert result["parcial"] is True
+    assert result["categorias_fallidas"] == ["Resultados"]
+    # get_archivo_seccion prints `descripcion` in its text output.
+    assert "PARCIAL" in result["descripcion"] and "Resultados" in result["descripcion"]
 
     # A later call retries the crawl (index still cached) and, once
     # complete, caches it.
@@ -211,6 +215,7 @@ async def test_failing_subcategory_returns_partial_result_and_is_not_cached(http
     retry = await cne_client.get_proceso_archivos("8325")
 
     assert len(retry["archivos"]) == 3
+    assert retry["parcial"] is False and "descripcion" not in retry
     assert cne_client._files_cache.get("8325") is retry
 
 
@@ -231,7 +236,7 @@ async def test_slow_process_does_not_block_another(monkeypatch):
     async def fake_crawl(parent, nonce, grupo, depth):
         if parent == "1":
             await release.wait()
-        return [{"titulo": parent, "grupo": None}], True
+        return [{"titulo": parent, "grupo": None}], []
 
     monkeypatch.setattr(cne_client, "_crawl", fake_crawl)
 

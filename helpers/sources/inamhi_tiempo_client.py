@@ -35,6 +35,7 @@ from typing import Any
 
 from helpers.cache import TtlCache
 from helpers.intl_http import get_json
+from helpers.text_utils import strip_accents
 
 _BASE = "https://servicios.inamhi.gob.ec/wp-json/inamhi/v1"
 _PORTAL = "https://www.inamhi.gob.ec/"
@@ -47,6 +48,11 @@ _forecast_cache = TtlCache(ttl_seconds=3600.0, max_entries=1)
 _warnings_cache = TtlCache(ttl_seconds=1800.0, max_entries=1)
 
 _DEFAULT_MAX_AGE = 20
+# A warning PDF with text has hundreds of characters; fewer means a scanned image.
+_MIN_WARNING_CHARS = 50
+
+# A locality farther than this from its canton's centroid is a homonym.
+_MAX_SEAT_KM = 60.0
 
 _NOTA = (
     "API sin documentar del sitio del INAMHI: las estaciones son automáticas y su dato "
@@ -159,15 +165,71 @@ def nearest_forecast(payload: Any, lat: float, lon: float) -> dict[str, Any] | N
     }
 
 
+def _warning_unread(source: dict[str, Any]) -> bool:
+    """Whether INAMHI's server failed to read this warning PDF.
+
+    Its PDFs are often images: on 2026-12-24 it extracted 3 and 1 characters
+    from them and answered an empty alert list.
+    """
+    chars = _number(source.get("text_chars"))
+    return (
+        source.get("downloaded") is False
+        or (chars is not None and chars < _MIN_WARNING_CHARS)
+        or str(source.get("result") or "").strip().lower().startswith("no se encontr")
+    )
+
+
+def locality_point(payload: Any, name: str, lat: float, lon: float) -> tuple[float, float] | None:
+    """Coordinates of the forecast locality called `name` near (lat, lon), if any.
+
+    A canton's centroid can be far from its city: Guayaquil's is 40 km away,
+    with no station in range, while the city has nine.
+    """
+    items = payload.get("items") if isinstance(payload, dict) else None
+    for item in items or []:
+        if not isinstance(item, dict):
+            continue
+        if strip_accents(str(item.get("locality_name") or "")) != strip_accents(name):
+            continue
+        ilat, ilon = _number(item.get("latitude")), _number(item.get("longitude"))
+        if ilat is None or ilon is None:
+            continue
+        if _distance_km(lat, lon, ilat, ilon) <= _MAX_SEAT_KM:
+            return ilat, ilon
+    return None
+
+
 def parse_warnings(payload: Any) -> dict[str, Any]:
+    """Active warnings; `aviso` is set when a PDF could not be read, since an
+    empty list then says nothing about whether a warning is in force."""
     data = payload if isinstance(payload, dict) else {}
     alerts = [a for a in data.get("alerts") or [] if isinstance(a, dict)]
+    sources = [s for s in data.get("sources") or [] if isinstance(s, dict)]
     lectura = [
-        {"fuente": s.get("source"), "resultado": s.get("result")}
-        for s in data.get("sources") or []
-        if isinstance(s, dict)
+        {
+            "fuente": s.get("source"),
+            "resultado": s.get("result"),
+            "url": next(
+                (
+                    a["url"]
+                    for a in s.get("attempts") or []
+                    if isinstance(a, dict) and isinstance(a.get("url"), str)
+                ),
+                None,
+            ),
+            "leida": not _warning_unread(s),
+        }
+        for s in sources
     ]
-    return {"activas": alerts, "revisado": data.get("checked_at"), "lectura": lectura}
+    result = {"activas": alerts, "revisado": data.get("checked_at"), "lectura": lectura}
+    no_leidas = [x for x in lectura if not x["leida"]]
+    if no_leidas or not lectura:
+        enlaces = ", ".join(x["url"] for x in no_leidas if x["url"]) or _PORTAL
+        result["aviso"] = (
+            "No se pudieron leer todas las advertencias del INAMHI: puede haber alguna vigente "
+            f"que no aparece aquí. Revisa: {enlaces}"
+        )
+    return result
 
 
 async def _realtime(lat: float, lon: float) -> dict[str, Any]:
@@ -208,14 +270,19 @@ async def _safe(coro: Any) -> tuple[Any, str | None]:
         return None, str(exc)
 
 
-async def get_tiempo(lat: float, lon: float) -> dict[str, Any]:
+async def get_tiempo(lat: float, lon: float, canton: str = "") -> dict[str, Any]:
     """Station rain near a point, the official forecast for the nearest
     locality and the active warnings; a route that fails is reported in
-    `errores` and the others are still returned."""
+    `errores` and the others are still returned. With `canton`, the point
+    moves from the canton's centroid to INAMHI's locality of that name."""
     if not (-6.0 <= lat <= 2.0 and -92.5 <= lon <= -75.0):
         raise ValueError(f"El punto ({lat}, {lon}) está fuera de Ecuador.")
-    (realtime, e1), (forecast, e2), (warnings, e3) = await asyncio.gather(
-        _safe(_realtime(lat, lon)), _safe(_forecast_payload()), _safe(_warnings())
+    forecast, e2 = await _safe(_forecast_payload())
+    seat = locality_point(forecast, canton, lat, lon) if canton else None
+    if seat:
+        lat, lon = seat
+    (realtime, e1), (warnings, e3) = await asyncio.gather(
+        _safe(_realtime(lat, lon)), _safe(_warnings())
     )
     errores = {
         name: err
@@ -225,7 +292,11 @@ async def get_tiempo(lat: float, lon: float) -> dict[str, Any]:
     if len(errores) == 3:
         raise ValueError(f"La API del INAMHI no respondió: {errores['tiempo_real']}")
     return {
-        "punto": {"latitud": lat, "longitud": lon},
+        "punto": {
+            "latitud": lat,
+            "longitud": lon,
+            "referencia": "localidad" if seat else "centroide" if canton else "coordenadas",
+        },
         "tiempo_real": realtime,
         "pronostico": nearest_forecast(forecast, lat, lon) if forecast is not None else None,
         "advertencias": warnings,

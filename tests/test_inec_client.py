@@ -413,7 +413,9 @@ async def test_search_publicaciones_short_token_matches_whole_words_only(httpx_m
     result = await inec_client.search_publicaciones(query="TIC")
 
     assert result["total"] == 2
-    assert [p["id"] for p in result["publicaciones"]] == [3, 4]  # title hit first
+    assert [p["id"] for p in result["publicaciones"]] == [3, 4]
+    # The other two only had "tic" inside a longer word: declared, not listed.
+    assert result["descartadas"] == 2
 
 
 @pytest.mark.asyncio
@@ -598,7 +600,7 @@ async def test_get_topic_files_tags_year_and_filters(httpx_mock):
 
 def test_year_from_url_falls_back_to_folder():
     url = "https://x.ec/documentos/web-inec/Nacimientos_Defunciones/2018/BDD_spss.zip"
-    assert inec_client._year_from_url(url) == 2018
+    assert inec_client._period_from_url(url) == (2018, 2018, "carpeta")
 
 
 @pytest.mark.asyncio
@@ -624,3 +626,226 @@ async def test_fetch_categories_sends_project_user_agent(httpx_mock):
     categories = await inec_client._fetch_categories()
 
     assert categories == {200: "Economía Laboral"}
+
+
+# -- order, body matches and request cap of search_publicaciones -------------
+
+
+@pytest.mark.asyncio
+async def test_search_publicaciones_puts_the_newest_release_first(httpx_mock):
+    """ "último IPC" used to return a June 2017 post, whose title had the words."""
+    httpx_mock.add_response(
+        url=f"{_API_BASE}/categories?per_page=100&page=1", json=[{"id": 5, "name": "Noticias"}]
+    )
+    reused = _wp_post(4206, "Canasta Familiar Básica – CFBC", "2013-10-08", "IPC y canasta")
+    reused["modified"] = "2026-12-14T12:00:00"
+    old_news = _wp_post(2690, "En mayo la inflación (IPC) fue de -0,22%", "2013-06-06", "", (5,))
+    old_news["modified"] = "2026-12-20T10:00:00"
+    _mock_token_search(
+        httpx_mock,
+        "ipc",
+        [
+            _wp_post(39902, "INEC publica la inflación de noviembre 2026", "2026-12-13", "El IPC"),
+            _wp_post(16200, "Último IPC de junio 2017", "2017-07-06"),
+            reused,
+            old_news,
+        ],
+    )
+
+    result = await inec_client.search_publicaciones(query="último IPC")
+
+    # The reused post counts from its last edit; the touched-up news item does not.
+    assert [p["id"] for p in result["publicaciones"]] == [4206, 39902, 16200, 2690]
+    assert all(p["coincidencia"] == "completa" for p in result["publicaciones"])
+
+
+@pytest.mark.asyncio
+async def test_search_publicaciones_keeps_body_only_matches_in_a_lower_tier(httpx_mock):
+    _mock_categories(httpx_mock)
+    _mock_token_search(
+        httpx_mock,
+        "exportaciones",
+        [
+            _wp_post(2, "Registro Estadístico de Empresas – REEM 2024", "2026-12-01"),
+            _wp_post(1, "Productividad y exportaciones", "2018-02-20"),
+        ],
+    )
+
+    result = await inec_client.search_publicaciones(query="exportaciones")
+
+    assert [(p["id"], p["coincidencia"]) for p in result["publicaciones"]] == [
+        (1, "completa"),
+        (2, "en_texto"),
+    ]
+    assert (result["total"], result["total_completas"], result["descartadas"]) == (2, 1, 0)
+
+
+@pytest.mark.asyncio
+async def test_search_publicaciones_bounds_words_and_concurrency(monkeypatch):
+    calls = running = peak = 0
+
+    async def fake(path, params, session=None):
+        nonlocal calls, running, peak
+        if path != "posts":
+            return [], {}
+        calls += 1
+        running += 1
+        peak = max(peak, running)
+        await asyncio.sleep(0)
+        running -= 1
+        return [], {"X-WP-TotalPages": "18"}
+
+    monkeypatch.setattr(inec_client, "_get_api_json", fake)
+    result = await inec_client.search_publicaciones(
+        query=" ".join(f"palabra{n}" for n in range(40))
+    )
+
+    assert calls == inec_client._PUB_MAX_TOKENS * 18
+    assert peak <= inec_client._PUB_CONCURRENCY
+    assert len(result["palabras_ignoradas"]) == 40 - inec_client._PUB_MAX_TOKENS
+
+
+@pytest.mark.asyncio
+async def test_search_inec_publicaciones_text_shows_dates_and_match_kind(httpx_mock):
+    from mcp.server.mcpserver import MCPServer
+
+    from tools.search_inec_publicaciones import register_search_inec_publicaciones_tool
+
+    _mock_categories(httpx_mock)
+    post = _wp_post(2, "REEM 2024", "2026-12-01")
+    post["modified"] = "2026-12-02T10:00:00"
+    _mock_token_search(httpx_mock, "exportaciones", [post])
+    mcp = MCPServer("test")
+    register_search_inec_publicaciones_tool(mcp)
+    fn = mcp._tool_manager.get_tool("search_inec_publicaciones").fn
+
+    text = (await fn(query="exportaciones")).content[0].text
+
+    assert "Publicado: 2026-12-01 · Modificado: 2026-12-02" in text
+    assert "solo en el texto" in text
+
+
+# -- periods, links and topic matching ----------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("path", "period"),
+    [
+        ("espac/2025/Series_historicas_2014-2025_15-5-26.xlsx", (2014, 2025, "nombre")),
+        ("2026/abril/200901_202412_REESS_MENSUAL_BDD_DEFINITIVAS.zip", (2009, 2024, "nombre")),
+        ("Tabulados_directos/122017_Tabulados de Educacion.xlsx", (2017, 2017, "nombre")),
+        ("Evolucion_variables_1950_2010_24_04_2014.pdf", (1950, 2010, "nombre")),
+        ("EMPLEO/2026/Plan_de_trabajo.pdf", (2026, 2026, "carpeta")),
+        ("Plan_de_trabajo.pdf", (None, None, None)),
+    ],
+)
+def test_period_from_url(path, period):
+    url = "https://www.ecuadorencifras.gob.ec/documentos/web-inec/" + path
+    assert inec_client._period_from_url(url) == period
+
+
+def test_upload_folder_is_not_the_period():
+    url = "https://www.ecuadorencifras.gob.ec/wp-content/uploads/2013/10/Manual.zip"
+    assert inec_client._period_from_url(url) == (None, None, None)
+
+
+@pytest.mark.asyncio
+async def test_year_filter_keeps_ranges_and_declares_what_it_left_out(httpx_mock):
+    from mcp.server.mcpserver import MCPServer
+
+    from tools.get_inec_estadistica_files import register_get_inec_estadistica_files_tool
+
+    base = _BASE + "documentos/web-inec/"
+    topic_url = _BASE + "registro-empleo-seguridad-social/"
+    httpx_mock.add_response(
+        url=topic_url,
+        html=(
+            f'<a href="{base}2026/abril/200901_202412_REESS_BDD.zip">a</a>'
+            f'<a href="{base}2026/abril/Guia.pdf">b</a><a href="{base}Plan.pdf">c</a>'
+        ),
+    )
+    mcp = MCPServer("test")
+    register_get_inec_estadistica_files_tool(mcp)
+    fn = mcp._tool_manager.get_tool("get_inec_estadistica_files").fn
+
+    result = await inec_client.get_topic_files(topic_url, year=2020)
+    assert [f["label"] for f in result["archivos"]] == ["200901 202412 REESS BDD"]
+    assert result["filtro_anio"] == {
+        "anio": 2020,
+        "total_pagina": 3,
+        "excluidos_sin_anio": 1,
+        "excluidos_por_carpeta": 1,
+    }
+    text = (await fn(url=topic_url, year=2020)).content[0].text
+    assert "[ZIP] 2009-2024" in text and "Quedaron fuera 2" in text
+    empty = (await fn(url=topic_url, year=2001)).content[0].text
+    assert "0 de 3 archivos" in empty and "No se encontraron archivos" not in empty
+
+
+@pytest.mark.asyncio
+async def test_topic_files_include_uploads_and_rar_and_flag_old_pages(httpx_mock):
+    topic_url = _BASE + "indice-de-precios-de-la-construccion/"
+    httpx_mock.add_response(
+        url=topic_url,
+        html=(
+            f'<a href="{_BASE}wp-content/uploads/2013/10/Índices_Noviembre-2019.zip">a</a>'
+            f'<a href="{_BASE}documentos/web-inec/202009_Diccionario.rar">b</a>'
+            '<a href="https://www.gobiernoelectronico.gob.ec/wp-content/uploads/A.pdf">c</a>'
+        ),
+    )
+
+    result = await inec_client.get_topic_files(topic_url)
+
+    assert [(f["format"], f["year"]) for f in result["archivos"]] == [("ZIP", 2019), ("RAR", 2020)]
+    assert "2020" in result["aviso"]
+
+
+@pytest.mark.asyncio
+async def test_search_topics_matches_words_aliases_and_flags_frozen_pages(monkeypatch):
+    topics = [
+        {"nombre": "Empleo, Desempleo y Subempleo", "url": _BASE + "empleo-marzo-2018/"},
+        {"nombre": "ENEMDU Mensual", "url": _BASE + "estadisticas-laborales-enemdu/"},
+        {
+            "nombre": "Comercio internacional y balanza de pagos",
+            "url": _BASE + "comercio-internacional-y-balanza-de-pagos/",
+        },
+        {"nombre": "Cuentas económicas", "url": _BASE + "cuentas-economicas/"},
+        {
+            "nombre": "Índice de Precios al Consumidor",
+            "url": _BASE + "indice-de-precios-al-consumidor/",
+        },
+    ]
+
+    async def fake():
+        return topics
+
+    monkeypatch.setattr(inec_client, "_fetch_topics", fake)
+
+    async def names(query):
+        return [t["nombre"] for t in (await inec_client.search_topics(query))["temas"]]
+
+    assert await names("comercio exterior") == ["Comercio internacional y balanza de pagos"]
+    assert await names("cuentas nacionales") == ["Cuentas económicas"]
+    assert await names("inflación") == ["Índice de Precios al Consumidor"]
+    # The live page goes before the one stopped in 2023.
+    assert await names("empleo desempleo") == ["ENEMDU Mensual", "Empleo, Desempleo y Subempleo"]
+    frozen = (await inec_client.search_topics("subempleo"))["temas"][-1]
+    assert "abril de 2023" in frozen["aviso"]
+    assert "aviso" not in topics[0]
+    assert (
+        "search_inec_publicaciones" in (await inec_client.search_topics("volcanes"))["sugerencia"]
+    )
+
+
+@pytest.mark.parametrize(
+    ("name", "years"),
+    [
+        ("Proyecciones_1950-2050.xlsx", (1950, 2050)),
+        ("Proyeccion_cantonal_2022-2050.xlsx", (2022, 2050)),
+        ("formulario_2050.xlsx", (None, None)),
+        ("Series_2014-2025.xlsx", (2014, 2025)),
+    ],
+)
+def test_a_projection_covers_the_years_after_2039(name, years):
+    url = f"https://www.ecuadorencifras.gob.ec/documentos/{name}"
+    assert inec_client._period_from_url(url)[:2] == years

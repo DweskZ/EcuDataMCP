@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% from "datos_macros.html" import series_card, power_block, notice_list, quake_map, weather_card %}
+{% block content %}
+<section class="landing hero">
+<div class="container-page">
+<h1>Ecuador en datos</h1>
+<p class="hero-sub">Cifras de fuentes oficiales, actualizadas cada mañana con las mismas tools que usa tu asistente de IA. Aquí no hay IA de por medio: cada número enlaza a su fuente y muestra la llamada que lo trajo, para que puedas repetirla.</p>
+<nav class="datos-menu" aria-label="Temas">
+<a href="#economia">Economía</a>
+<a href="#petroleo">Petróleo</a>
+<a href="#electricidad">Electricidad</a>
+<a href="#cortes">Cortes de luz</a>
+<a href="#sismos">Sismos</a>
+<a href="#clima">Clima</a>
+<a href="datos.json" download>Descargar los datos (JSON)</a>
+</nav>
+</div>
+</section>
+
+{% if datos %}
+{% set t = datos.text %}
+<section class="landing datos-section" id="economia">
+<div class="container-page">
+<h2>Economía</h2>
+<p class="section-lede">Del Banco Central del Ecuador. El riesgo país es diario; las reservas y el desempleo, mensuales.</p>
+<div class="card-grid">
+{% for s in datos.economia %}{{ series_card(s, t) }}{% endfor %}
+</div>
+</div>
+</section>
+
+<section class="landing datos-section" id="petroleo">
+<div class="container-page">
+<h2>Petróleo</h2>
+<p class="section-lede">La producción diaria del país y el precio de referencia WTI, ambos publicados por el Banco Central.</p>
+<div class="card-grid two">
+{% for s in datos.petroleo %}{{ series_card(s, t) }}{% endfor %}
+</div>
+</div>
+</section>
+
+<section class="landing datos-section" id="electricidad">
+<div class="container-page">
+<h2>Electricidad</h2>
+<p class="section-lede">De dónde vino la energía del sistema nacional, según el tablero de operación del CENACE.</p>
+<div class="card-grid two">
+{% if datos.electricidad.ayer %}{{ power_block(t.ayer, datos.electricidad.ayer, t.mwh, t) }}{% endif %}
+{% if datos.electricidad.anio %}{{ power_block(t.anio, datos.electricidad.anio, t.gwh, t) }}{% endif %}
+</div>
+</div>
+</section>
+
+<section class="landing datos-section" id="cortes">
+<div class="container-page">
+<h2>Cortes de luz programados</h2>
+<p class="section-lede">Avisos de mantenimiento de tres distribuidoras que publican sus trabajos programados en línea. No cubre todo el país: CNEL, por ejemplo, no tiene un archivo de avisos que se pueda leer.</p>
+<div class="card-grid">
+{{ notice_list("EEASA", "Tungurahua y Pastaza, próximos días", datos.cortes.eeasa, t) }}
+{{ notice_list("Emelnorte", "Imbabura, Carchi y norte de Pichincha, últimos avisos", datos.cortes.emelnorte, t) }}
+{{ notice_list("ElecGalápagos", "San Cristóbal, Santa Cruz e Isabela, últimos avisos", datos.cortes.elecgalapagos, t) }}
+</div>
+</div>
+</section>
+
+<section class="landing datos-section" id="sismos">
+<div class="container-page">
+<h2>Sismos de los últimos 30 días</h2>
+{% if datos.sismos %}
+<p class="section-lede">{{ datos.sismos.total }} sismos en el catálogo del Instituto Geofísico (IG-EPN){% if datos.sismos.since %} desde el {{ datos.sismos.since }}, lo más atrás que llega hoy su archivo público{% endif %}.{% if datos.sismos.total > datos.sismos.count %} El mapa y la lista muestran solo los {{ datos.sismos.count }} más recientes.{% endif %}{% if datos.sismos.off_map %} Fuera del mapa continental: {{ datos.sismos.off_map }}.{% endif %} El tamaño del punto crece con la magnitud.</p>
+{{ quake_map(datos.sismos, datos.geo, t) }}
+{% else %}
+<p class="dato-missing">{{ t.sin_dato }}</p>
+{% endif %}
+</div>
+</section>
+
+<section class="landing datos-section" id="clima">
+<div class="container-page">
+<h2>Clima de hoy</h2>
+<p class="section-lede">Pronóstico oficial del INAMHI para tres de las localidades que cubre. El INAMHI no publica pronóstico para todas las ciudades: hoy cubre sobre todo la Costa y Galápagos.</p>
+<div class="card-grid">
+{% for w in datos.clima %}{{ weather_card(w, t) }}{% endfor %}
+</div>
+</div>
+</section>
+{% else %}
+<section class="landing">
+<div class="container-page"><p>Todavía no hay datos guardados.</p></div>
+</section>
+{% endif %}
+
+<section class="closing-cta">
+<div class="container-page">
+<p>¿Quieres ir más allá de estas cifras? Pregúntale a tu asistente: usa las mismas tools.</p>
+<a class="btn-cta primary" href="index.html#conectar">Conectar EcuDataMCP</a>
+</div>
+</section>
+{% endblock %}

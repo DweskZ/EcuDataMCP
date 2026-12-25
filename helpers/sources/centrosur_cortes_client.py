@@ -26,16 +26,14 @@ social-media announcement graphics (`CortesPrograAviso.jpeg`,
 `programacion-cortes-celular.png`) that carry no schedule data, only a
 promotional image.
 
-**Known coverage gap, confirmed not fixable via this endpoint:** a separate
-folder, `wp-content/uploads/documentospdf/CortesEstiaje/`, holds additional
-2024 crisis PDFs (confirmed live to still serve files, e.g.
-`Cortes_19_20_ABRIL_2024_consolidado.pdf`) that were uploaded directly to
-the filesystem rather than through the WordPress media library — they never
-became `wp_posts` attachments, so they never appear in this REST API's
-results, searched by any term. Its directory listing is blocked (`403`).
-There is no known programmatic way to enumerate that folder's contents;
-recovering it would require search-engine indexing the same way EEQ's
-archive does.
+**`CortesEstiaje/`, a second folder outside the media library:**
+`wp-content/uploads/documentospdf/CortesEstiaje/` holds more 2023-2024 PDFs
+uploaded straight to the filesystem. Its directory listing is blocked (`403`)
+and it never appears in the media API, but the crisis pages link part of it
+(`wp-json/wp/v2/pages?search=CortesEstiaje`, 5 pages) and search engines index
+the April 2024 files. `_ESTIAJE` lists the 18 found that way, all live on
+2026-12-25. `Cortes_18_19_ABRIL_2024.pdf` is also there but has the same rows
+as the media library's copy, so it is left out.
 
 **`nest.centrosur.gob.ec/cortes`** is a separate Angular SPA — the *current*
 outage-lookup tool, not a historical archive; a September-2024 PDF link
@@ -58,7 +56,7 @@ from helpers.cache import TtlCache
 from helpers.csv_reader import download_bytes
 from helpers.http_client import base_client
 from helpers.logging import MAIN_LOGGER_NAME
-from helpers.sources.centrosur_cortes_pdf import parse_pdf
+from helpers.sources.centrosur_cortes_pdf import AVISO, parse_pdf
 from helpers.text_utils import strip_accents as _strip
 
 logger = logging.getLogger(MAIN_LOGGER_NAME)
@@ -79,8 +77,41 @@ _fetch_lock = asyncio.Lock()
 
 _UPLOAD_PATH_RE = re.compile(r"/wp-content/uploads/(\d{4})/(\d{2})/")
 _PDF_URL_RE = re.compile(
-    r"^https://www\.centrosur\.gob\.ec/wp-content/uploads/\d{4}/\d{2}/[^/?#]+\.pdf$",
+    r"^https://www\.centrosur\.gob\.ec/wp-content/uploads/"
+    r"(?:\d{4}/\d{2}|documentospdf/CortesEstiaje)/[^/?#]+\.pdf$",
     re.IGNORECASE,
+)
+
+# File name in CortesEstiaje/, first day covered, period (see module docstring).
+_ESTIAJE: tuple[tuple[str, str, str], ...] = (
+    ("azuay_8a12_20231030v2", "2023-10-30", "30 de octubre de 2023, 08:00 a 12:00"),
+    ("azuay_12a15_20231030", "2023-10-30", "30 de octubre de 2023, 12:00 a 15:00"),
+    ("azuay_15a18_20231030", "2023-10-30", "30 de octubre de 2023, 15:00 a 18:00"),
+    ("20231130_2_10a12", "2023-11-30", "30 de noviembre de 2023, 10:00 a 12:00"),
+    ("20231214_2_10a12", "2023-12-14", "14 de diciembre de 2023, 10:00 a 12:00"),
+    ("20231214_3_12a14", "2023-12-14", "14 de diciembre de 2023, 12:00 a 14:00"),
+    ("20231214_4_14a16", "2023-12-14", "14 de diciembre de 2023, 14:00 a 16:00"),
+    ("20231214_5_16a18", "2023-12-14", "14 de diciembre de 2023, 16:00 a 18:00"),
+    ("20231215_1_9a12", "2023-12-15", "15 de diciembre de 2023, 09:00 a 12:00"),
+    ("20231215_2_12a15", "2023-12-15", "15 de diciembre de 2023, 12:00 a 15:00"),
+    ("20231215_3_15a18", "2023-12-15", "15 de diciembre de 2023, 15:00 a 18:00"),
+    ("20231218_4_14a16", "2023-12-18", "18 de diciembre de 2023, 14:00 a 16:00"),
+    ("20231218_5_16a18", "2023-12-18", "18 de diciembre de 2023, 16:00 a 18:00"),
+    ("Cortes_manana_17_Abril_2024v2", "2024-04-16", "16 (noche) y 17 de abril de 2024"),
+    ("Cortes_19_20_ABRIL_2024_v2", "2024-04-19", "19 y 20 de abril de 2024"),
+    (
+        "Cortes_19_20_ABRIL_2024_consolidado",
+        "2024-04-19",
+        "19 y 20 de abril de 2024 (consolidado)",
+    ),
+    ("Cortes_22_ABRIL_2024v2", "2024-04-22", "22 de abril de 2024"),
+    ("Cortes_23_ABRIL_2024", "2024-04-23", "23 de abril de 2024"),
+)
+COBERTURA = (
+    "Archivo de las crisis de 2023 y 2024, sin actualización e incompleto: días sueltos de "
+    "octubre a diciembre de 2023, del 16 al 20, 22 y 23 de abril de 2024 y la semana del 23 al 29 de "
+    "septiembre de 2024 (un escaneo sin texto). No hay archivos de octubre, noviembre ni "
+    "diciembre de 2024. Que falte un día no significa que no hubo cortes."
 )
 
 # The Sep 2024 file is a 22 MB scan; a bigger cap than the project's 5 MB
@@ -111,6 +142,21 @@ def _parse_item(item: dict[str, Any]) -> dict[str, Any]:
         "fecha_subida": item.get("date"),
         "formato": url.rsplit(".", 1)[-1].upper() if "." in url else None,
     }
+
+
+def _estiaje_items() -> list[dict[str, Any]]:
+    return [
+        {
+            "titulo": f"Cortes del {periodo}",
+            "url": f"{_BASE}/wp-content/uploads/documentospdf/CortesEstiaje/{nombre}.pdf",
+            "anio": fecha[:4],
+            "mes": fecha[5:7],
+            "fecha": fecha,
+            "fecha_subida": None,
+            "formato": "PDF",
+        }
+        for nombre, fecha, periodo in _ESTIAJE
+    ]
 
 
 async def _fetch_term(term: str, session: httpx.AsyncClient) -> list[dict[str, Any]]:
@@ -151,8 +197,11 @@ async def _fetch_archivos() -> list[dict[str, Any]]:
                     seen.add(item_id)
                     archivos.append(_parse_item(item))
 
-        archivos.sort(key=lambda a: a.get("fecha_subida") or "", reverse=True)
-        if archivos:
+        # An empty media search is retried, not pinned as the fixed list alone.
+        en_vivo = bool(archivos)
+        archivos.extend(_estiaje_items())
+        archivos.sort(key=lambda a: a.get("fecha_subida") or a.get("fecha") or "", reverse=True)
+        if en_vivo:
             _archivos_cache.set("archivos", archivos)
         return archivos
 
@@ -185,6 +234,7 @@ async def search_centrosur_cortes(query: str = "") -> dict[str, Any]:
             "eléctrica (Azuay, Cañar, Morona Santiago)"
         ),
         "url_fuente": _WP_MEDIA_URL,
+        "nota": COBERTURA,
         "archivos": matched,
     }
 
@@ -228,22 +278,25 @@ async def get_centrosur_cortes_horarios(url: str, query: str = "") -> dict[str, 
     if not _PDF_URL_RE.match(url):
         raise ValueError(
             "url debe ser un PDF de www.centrosur.gob.ec/wp-content/uploads/ "
-            "(usa search_centrosur_cortes para obtenerla)"
+            "(usa search_cortes con distribuidora='centrosur' para obtenerla)"
         )
 
     parsed = await _load_horarios(url)
 
     q = _strip(query)
-    fields = ("canton", "zona", "subestacion", "sectores")
+    # `nota` carries the text of a canton cell that was not recognized, so a
+    # search for it still finds the row instead of reporting no cut.
+    fields = ("canton", "zona", "subestacion", "sectores", "nota")
     filas = [f for f in parsed["filas"] if not q or any(q in _strip(f.get(k)) for k in fields)]
+    motivo = parsed.get("poco_confiable")
     return {
         "url": url,
+        "aviso": AVISO.format(motivo=motivo, url=url) if motivo else None,
         "formato": parsed["formato"],
         "nota": parsed["nota"],
         "paginas": parsed["paginas"],
         "total": len(filas),
         "total_en_archivo": len(parsed["filas"]),
         "filas_sin_horario": parsed["filas_sin_horario"],
-        "filas_canton_inferido": sum(1 for f in parsed["filas"] if f.get("canton_inferido")),
         "filas": filas,
     }

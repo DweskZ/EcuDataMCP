@@ -3,30 +3,151 @@
     "nombre": "Módulo de Desechos Peligrosos en Establecimientos de Salud – Registro Administrativo de Salud",
     "rama": "Ambiente y Otras Estadísticas",
     "categoria": "Ambiente",
-    "descripcion": "Registro administrativo sobre generación y manejo de desechos peligrosos en establecimientos de salud. No está en ANDA ni en las páginas de tema de ecuadorencifras.gob.ec/estadisticas/.",
-    "anios_vistos": ["2012", "2013", "2014", "2015", "2016", "2017", "2018", "2019", "2020"],
-    "formatos_confirmados": ["SPSS", "Tabulados y series históricas (XLSX)", "Formularios (PDF)"],
-    "verificado": "2026-08-29: año 2020 confirmado con archivos reales (SPSS 703 KB, tabulados 185 KB, formularios 685 KB) y 119 descargas ese año."
+    "descripcion": "Registro administrativo sobre generación y manejo de desechos (residuos) peligrosos o sanitarios en establecimientos de salud. No está en ANDA ni en el menú de temas de Ecuador en Cifras, pero cada año tiene una publicación con sus archivos («Módulo de Residuos Peligrosos en Establecimientos de Salud» o «Establecimientos de Salud»).",
+    "anios_vistos": [
+      "2012",
+      "2013",
+      "2014",
+      "2015",
+      "2016",
+      "2017",
+      "2018",
+      "2019",
+      "2020"
+    ],
+    "formatos_confirmados": [
+      "SPSS",
+      "Tabulados y series históricas (XLSX)",
+      "Formularios (PDF)"
+    ],
+    "verificado": "2026-08-29: año 2020 confirmado con archivos reales (SPSS 703 KB, tabulados 185 KB, formularios 685 KB) y 119 descargas ese año. 2026-12-25: publicaciones de Ecuador en Cifras comprobadas, todas con base de datos.",
+    "publicaciones_ecuador_en_cifras": [
+      {
+        "anio": "2012",
+        "post": 10042
+      },
+      {
+        "anio": "2013",
+        "post": 12740
+      },
+      {
+        "anio": "2014",
+        "post": 14453
+      },
+      {
+        "anio": "2015",
+        "post": 17346
+      },
+      {
+        "anio": "2016",
+        "post": 25653
+      },
+      {
+        "anio": "2017",
+        "post": 27081
+      },
+      {
+        "anio": "2018",
+        "post": 31260
+      },
+      {
+        "anio": "2019",
+        "post": 34447
+      },
+      {
+        "anio": "2020",
+        "post": 6104
+      }
+    ],
+    "anios_solo_biinec": []
   },
   {
     "nombre": "Información Ambiental en Hogares – Encuesta Nacional de Empleo, Desempleo y Subempleo (ENEMDU)",
     "rama": "Ambiente y Otras Estadísticas",
     "categoria": "Ambiente",
-    "descripcion": "Módulo ambiental anexo a la ENEMDU. No aparece como entidad propia en ANDA ni en /estadisticas/.",
+    "descripcion": "Módulo ambiental de hogares, anexo a la ENEMDU (en 2018 y 2019, los archivos corresponden a la Encuesta Multipropósito, no a la ENEMDU). No aparece como entidad propia en ANDA ni en el menú de temas, pero casi todos los años tienen una publicación en Ecuador en Cifras con bases de datos («Prácticas Ambientales en los Hogares» hasta 2017, «Información Ambiental en Hogares» después).",
     "anios_vistos": [
-      "2010", "2011", "2012", "2013", "2014", "2015", "2016", "2018", "2019",
-      "2022", "2023", "2024", "2025"
+      "2010",
+      "2011",
+      "2012",
+      "2013",
+      "2014",
+      "2015",
+      "2016",
+      "2018",
+      "2019",
+      "2022",
+      "2023",
+      "2024",
+      "2025"
     ],
     "formatos_confirmados": [],
-    "verificado": "2026-08-29: existencia y años confirmados vía el desplegable de año; contenido de archivos no confirmado (no se expandió el período)."
+    "verificado": "2026-08-29: existencia y años confirmados vía el desplegable de año; contenido de archivos no confirmado (no se expandió el período). 2026-12-25: publicaciones de Ecuador en Cifras comprobadas, todas con base de datos.",
+    "publicaciones_ecuador_en_cifras": [
+      {
+        "anio": "2014",
+        "post": 11437
+      },
+      {
+        "anio": "2015",
+        "post": 15143
+      },
+      {
+        "anio": "2016",
+        "post": 17527
+      },
+      {
+        "anio": "2017",
+        "post": 25647
+      },
+      {
+        "anio": "2018",
+        "post": 27408
+      },
+      {
+        "anio": "2019",
+        "post": 32713
+      },
+      {
+        "anio": "2022",
+        "post": 34701
+      },
+      {
+        "anio": "2023",
+        "post": 36167
+      },
+      {
+        "anio": "2024",
+        "post": 37876
+      },
+      {
+        "anio": "2025",
+        "post": 39810
+      }
+    ],
+    "anios_solo_biinec": [
+      "2010",
+      "2011",
+      "2012",
+      "2013"
+    ]
   },
   {
     "nombre": "Información Ambiental en Hogares – Encuesta de Condiciones de Vida (ECV)",
     "rama": "Ambiente y Otras Estadísticas",
     "categoria": "Ambiente",
-    "descripcion": "Módulo ambiental anexo a la ECV. No aparece como entidad propia en ANDA ni en /estadisticas/.",
-    "anios_vistos": ["2014"],
+    "descripcion": "Módulo ambiental anexo a la ECV. No aparece como entidad propia en ANDA ni en el menú de temas; sus archivos están en la publicación «Prácticas Ambientales en los Hogares – 2014» de Ecuador en Cifras, junto a los del módulo de la ENEMDU de ese año (los de la ECV van en la carpeta Modulo_ECV).",
+    "anios_vistos": [
+      "2014"
+    ],
     "formatos_confirmados": [],
-    "verificado": "2026-08-29: existencia y año confirmados vía el desplegable de año; contenido de archivos no confirmado."
+    "verificado": "2026-08-29: existencia y año confirmados vía el desplegable de año; contenido de archivos no confirmado. 2026-12-25: publicaciones de Ecuador en Cifras comprobadas, todas con base de datos.",
+    "publicaciones_ecuador_en_cifras": [
+      {
+        "anio": "2014",
+        "post": 11437
+      }
+    ],
+    "anios_solo_biinec": []
   }
 ]

@@ -248,3 +248,44 @@ async def test_survey_info_reports_the_verified_access(httpx_mock):
     assert got["tipo_acceso"] == "enlace_externo"
     assert got["microdatos_disponibles"] is True
     assert got["enlaces_externos"][0]["nombre"] == "Bases de Datos CPV 2022"
+
+
+@pytest.mark.parametrize(
+    "attrs",
+    [
+        'title="enemdu.zip" class="btn download" href="{u}"',
+        "href='{u}' data-filename='enemdu.zip' class='download btn'",
+    ],
+)
+def test_parse_direct_files_whatever_the_attribute_order(attrs):
+    url = f"{BASE}/catalog/1153/download/1"
+    html = f'<div class="resources data-files"><div class="resource"><a {attrs.format(u=url)}>x</a>'
+
+    access = anda_client.parse_microdata_page(html)
+
+    assert access["tipo_acceso"] == "directo"
+    assert access["archivos"] == [{"filename": "enemdu.zip", "url": url}]
+
+
+def test_unreadable_download_link_is_an_error_not_no_files():
+    html = (
+        '<div class="resources data-files"><button data-url="/catalog/1153/download/1">x</button>'
+    )
+    with pytest.raises(ValueError, match="no se pudieron leer"):
+        anda_client.parse_microdata_page(html)
+
+
+@pytest.mark.asyncio
+async def test_download_states_the_terms_in_json_and_text(httpx_mock):
+    for _ in range(2):
+        httpx_mock.add_response(
+            url=f"{BASE}/api/catalog/1153?id_format=id",
+            json={"dataset": {"id": 1153, "title": "ENEMDU", "data_access_type": "direct"}},
+        )
+        _mock_terms_flow(httpx_mock, 1153, DIRECT_AFTER_TERMS)
+    fn = _tool(register_download_anda_microdata_tool, "download_anda_microdata")
+
+    assert (
+        "no reidentificar" in (await fn("1153", format="json")).structured_content["terminos_uso"]
+    )
+    assert "no reidentificar" in (await fn("1153")).content[0].text

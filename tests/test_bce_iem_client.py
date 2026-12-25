@@ -278,15 +278,17 @@ async def test_fetch_historical_tables_caps_unbounded_fanout(monkeypatch):
 
     monkeypatch.setattr(bce_iem_client, "_fetch_tables_for_bulletin", fake_fetch)
 
-    _, selected, loaded = await bce_iem_client._fetch_historical_tables(bulletins, 0, 0)
+    _, selected, loaded, omitted = await bce_iem_client._fetch_historical_tables(bulletins, 0, 0)
 
     assert len(selected) == bce_iem_client._MAX_HISTORICAL_BULLETINS
     assert loaded == bce_iem_client._MAX_HISTORICAL_BULLETINS
+    assert omitted == 20
 
 
 @pytest.mark.asyncio
-async def test_fetch_historical_tables_respects_explicit_range_beyond_cap(monkeypatch):
-    total = bce_iem_client._MAX_HISTORICAL_BULLETINS + 20
+async def test_fetch_historical_tables_caps_a_range_and_says_so(monkeypatch):
+    cap = bce_iem_client._MAX_RANGE_BULLETINS
+    total = cap + 20
     bulletins = [
         {"numero": n, "mes": 1, "anio": 2000 + n, "url": f"http://x/{n}"} for n in range(total)
     ]
@@ -296,12 +298,14 @@ async def test_fetch_historical_tables_respects_explicit_range_beyond_cap(monkey
 
     monkeypatch.setattr(bce_iem_client, "_fetch_tables_for_bulletin", fake_fetch)
 
-    _, selected, loaded = await bce_iem_client._fetch_historical_tables(
-        bulletins, 2000, 2000 + total - 1
-    )
+    _, selected, loaded, omitted = await bce_iem_client._fetch_historical_tables(bulletins, 1, 0)
+    assert (len(selected), loaded, omitted) == (cap, cap, 20)
 
-    assert len(selected) == total
-    assert loaded == total
+    # Only the operator's audit script lifts the cap.
+    _, selected, _, omitted = await bce_iem_client._fetch_historical_tables(
+        bulletins, 1, 0, todos=True
+    )
+    assert (len(selected), omitted) == (total, 0)
 
 
 def test_extract_long_table_filters_rows_by_year():
@@ -311,6 +315,8 @@ def test_extract_long_table_filters_rows_by_year():
 
     assert result == {
         "formato": "tabla_larga",
+        "encabezado_hoja": ["Nombre de la tabla"],
+        "unidad_tabla": None,
         "encabezados": ["Año", "Indicador", "Valor"],
         "filas": [["2025", "PIB", "110"]],
         "filas_totales": 1,
@@ -1019,6 +1025,8 @@ def test_extract_long_table_standard_layout_still_ignores_footnotes():
 
     assert result == {
         "formato": "tabla_larga",
+        "encabezado_hoja": [],
+        "unidad_tabla": None,
         "encabezados": ["Año", "Indicador", "Valor"],
         "filas": [["2024", "PIB", "100"], ["2025", "PIB", "110"]],
         "filas_totales": 2,
@@ -1062,3 +1070,366 @@ async def test_fetch_bulletins_caches_when_all_sources_answered(httpx_mock, _iem
 
     assert bce_iem_client._bulletins_cache.get("bulletins") == bulletins
     assert bce_iem_client._bulletin_diagnostics(bulletins)["fuentes_fallidas"] == []
+
+
+async def test_catalog_built_from_partial_bulletin_list_is_not_cached(monkeypatch, _iem_caches):
+    """Regression: a catalog built while a source was down stayed on the
+    previous bulletin for 24 h after the source came back."""
+    monkeypatch.setattr(bce_iem_client, "_catalog_cache", TtlCache(ttl_seconds=60))
+    old, new = ({"numero": n, "url": f"https://x/{n}", "titulo": str(n)} for n in (2096, 2097))
+    lists = [[old], [new, old]]
+
+    async def fake_bulletins():
+        # As the real one: only a list reconciled from every source is cached.
+        bulletins = lists.pop(0)
+        if bulletins[0] is new:
+            bce_iem_client._bulletins_cache.set("bulletins", bulletins)
+        return bulletins
+
+    async def fake_tables(bulletin):
+        return [{"table_id": "iem-1", "titulo": "T", "url": "https://x/t.xlsx", "formato": "xlsx"}]
+
+    monkeypatch.setattr(bce_iem_client, "_fetch_bulletins", fake_bulletins)
+    monkeypatch.setattr(bce_iem_client, "_fetch_tables_for_bulletin", fake_tables)
+
+    first = await bce_iem_client._fetch_catalog()
+    second = await bce_iem_client._fetch_catalog()
+
+    assert [first["boletin"]["numero"], second["boletin"]["numero"]] == [2096, 2097]
+    assert bce_iem_client._catalog_cache.get("catalog") is not None
+
+
+async def test_stale_bulletin_list_is_reported_as_failed_source(
+    httpx_mock, monkeypatch, _iem_caches
+):
+    monkeypatch.setattr(
+        bce_iem_client._bulletins_cache, "serve_stale", lambda key, exc: [{"numero": 2096}]
+    )
+    httpx_mock.add_response(url=bce_iem_client.IEM_INDEX_URL, status_code=503, is_reusable=True)
+
+    bulletins = await bce_iem_client._fetch_bulletins()
+
+    assert bce_iem_client._bulletin_diagnostics(bulletins)["fuentes_fallidas"] == ["indice_iem"]
+
+
+# -- year over months, unit lines and banners (shapes from bulletin 2097) --
+
+
+def _year_over_months_rows() -> list[list]:
+    return [
+        ["3.1.4 EXPORTACIONES POR GRUPO DE PRODUCTOS"],
+        ["Millones de USD"],
+        [],
+        ["Período \\ Variable", "2025", None, None, "2026", None],
+        [None, "Nov.", "Dic", None, "Ene.", "Feb. "],
+        ["Total general", 3172.1, 3328.1, None, 3400.5, 3500.5],
+        ["Petroleras", 700.1, 710.1, None, 720.1, 730.1],
+    ]
+
+
+def _without_blank_column(rows: list[list]) -> list[list]:
+    return [row[:3] + row[4:] if len(row) > 3 else row for row in rows]
+
+
+def test_wide_series_reads_months_under_a_merged_year():
+    rows = _without_blank_column(_year_over_months_rows())
+
+    result = bce_iem_client._extract_wide_series(_sheet(rows), "", "", 20)
+    assert result["periodos"] == ["2025-11", "2025-12", "2026-01", "2026-02"]
+    assert result["unidad_tabla"] == "Millones de USD"
+    assert list(result["bloques"][0]["series"][0]["valores"].values()) == [
+        3172.1,
+        3328.1,
+        3400.5,
+        3500.5,
+    ]
+
+    one = bce_iem_client._extract_wide_series(_sheet(rows), "2025-12", "2025-12", 20)
+    assert one["bloques"][0]["series"][0]["valores"] == {"2025-12": 3328.1}
+
+
+def test_wide_series_reads_months_when_the_year_cell_is_repeated():
+    rows = _without_blank_column(_year_over_months_rows())
+    rows[3] = ["Período", "2025", "2025", "2026", "2026"]
+
+    result = bce_iem_client._extract_wide_series(_sheet(rows), "", "", 20)
+    assert result["periodos"] == ["2025-11", "2025-12", "2026-01", "2026-02"]
+
+
+def test_wide_series_does_not_guess_the_period_of_an_unlabeled_column():
+    rows = _without_blank_column(_year_over_months_rows())
+    rows[4][2] = None  # data under 2025, no month
+
+    assert bce_iem_client._extract_wide_series(_sheet(rows), "", "", 20) is None
+
+
+def test_long_table_block_ends_at_the_blank_row():
+    rows = [
+        ["2.4 SITUACION FINANCIERA"],
+        ["Millones de USD; Porcentaje del PIB"],
+        [],
+        ["Período (4) \\ Variable", None, "RESULTADO GLOBAL", "Ingresos"],
+        ["2025", None, -3299.6, 21491.8],
+        [],
+        ["Porcentaje del PIB (5)"],
+        ["2025", None, -2.5, 16.5],
+        [],
+        ["2025", "Enero", 961.9, 2009.4],
+        [None, "Febrero", -763.5, 1288.6],
+    ]
+    result = bce_iem_client._extract_long_table(_sheet(rows), "", "", 50)
+
+    assert result["unidad_tabla"] == "Millones de USD; Porcentaje del PIB"
+    assert [(r[0], r[1]) for r in result["filas"]] == [
+        ("2025", ""),
+        ("2025", "Porcentaje del PIB (5)"),
+        ("2025-01", ""),
+        ("2025-02", ""),
+    ]
+
+
+def test_long_table_banner_with_a_base_year_and_repeated_header():
+    chained = "Millones de USD encadenados de volumen con año de referencia 2018, 2018=100"
+    rows = [
+        ["Período (1) \\ Variable", "PIB", "Importaciones"],
+        [],
+        ["Millones de USD"],
+        [],
+        ["2026", 136017.1, 42598.5],
+        [],
+        [chained],
+        [],
+        ["2026", 120388.9, 32384.3],
+        [],
+        ["Otros indicadores macroeconómicos"],
+        [],
+        ["Período (1) \\ Variable", "PIB per cápita (USD)", "Población"],
+        [],
+        ["2026", 7455.5, 18243.8],
+    ]
+    result = bce_iem_client._extract_long_table(_sheet(rows), "", "", 50)
+
+    assert [r[1] for r in result["filas"]] == [
+        "Millones de USD",
+        chained,
+        (
+            "Otros indicadores macroeconómicos — otras columnas: "
+            "PIB = PIB per cápita (USD); Importaciones = Población"
+        ),
+    ]
+
+
+def _matrix_rows() -> list[list]:
+    return [
+        ["3.2.1 BALANZA DE PAGOS"],
+        ["Datos anuales y trimestrales"],
+        ["Millones de USD"],
+        ["Transacciones / Período", "Años", None],
+        [None, "2024", "2025"],
+        [],
+        [" Componentes normalizados"],
+        [],
+        ["Cuenta corriente", 1.0, 2.0],
+        ["Inversión de cartera", None, 3.0],
+        ["Derivados financieros", None, None],
+        ["Otra inversión", 4.0, 5.0],
+        [],
+        ["Códigos Informativos"],
+        ["Gasto Petrolero", 6.0, 7.0],
+    ]
+
+
+@pytest.mark.parametrize("hasta", ["", "2024"])
+def test_matrix_empty_series_is_not_taken_for_a_unit(hasta):
+    result = bce_iem_client._extract_matrix_series(_sheet(_matrix_rows()), "", hasta, 50)
+
+    assert result["unidad_tabla"] == "Millones de USD"
+    assert [(b["unidad"], [s["nombre"] for s in b["series"]]) for b in result["bloques"]] == [
+        (
+            "Componentes normalizados",
+            ["Cuenta corriente", "Inversión de cartera", "Derivados financieros", "Otra inversión"],
+        ),
+        ("Códigos Informativos", ["Gasto Petrolero"]),
+    ]
+    assert set(result["bloques"][0]["series"][2]["valores"].values()) == {None}
+
+
+def test_expand_table_grid_keeps_rowspan_right_of_the_last_cell():
+    grid = bce_iem_client._expand_table_grid(
+        [
+            [("Período", 2, 1), ("Export.", 1, 2), ("TOTAL", 2, 1)],
+            [("Petróleo", 1, 1), ("Banano", 1, 1)],
+            [("2005", 1, 1), ("10", 1, 1), ("20", 1, 1), ("30", 1, 1)],
+        ]
+    )
+    assert grid[1] == ["Período", "Petróleo", "Banano", "TOTAL"]
+    assert grid[2] == ["2005", "10", "20", "30"]
+
+
+async def test_iem_table_text_states_unit_and_partial_bulletin_list(monkeypatch):
+    from mcp.server.mcpserver import MCPServer
+
+    from tools import get_bce_iem_table as tool_module
+
+    table = bce_iem_client._extract_wide_series(
+        _sheet(_without_blank_column(_year_over_months_rows())), "", "", 20
+    )
+
+    async def fake(*args, **kwargs):
+        return {
+            "source": "BCE",
+            "tabla": {
+                "url": "https://x/t.xlsx",
+                "sha256": "0",
+                "titulo": "T",
+                "table_id": "iem-314-e",
+            },
+            "boletin": {"numero": 2097, "titulo": "2097"},
+            "hoja": "H",
+            "rango_solicitado": {"desde": None, "hasta": None},
+            "aviso_boletin": bce_iem_client.AVISO_BOLETIN_PARCIAL,
+            **table,
+        }
+
+    monkeypatch.setattr(bce_iem_client, "get_table", fake)
+    mcp = MCPServer("test")
+    tool_module.register_get_bce_iem_table_tool(mcp)
+    result = await mcp._tool_manager.get_tool("get_bce_iem_table").fn("iem-314-e")
+    text = result.content[0].text
+
+    assert "Unidad (según la hoja): Millones de USD" in text
+    assert "puede existir un boletín más reciente" in text
+    assert "2025-12" in text
+
+
+def _wide_blocks(rows: list[list]) -> list[tuple[str, list[str]]]:
+    result = bce_iem_client._extract_wide_series(_sheet(rows), "", "", 50)
+    return [(b["unidad"], [s["nombre"] for s in b["series"]]) for b in result["bloques"]]
+
+
+def test_unit_banner_directly_below_a_data_row_opens_its_own_block():
+    rows = [
+        ["Período", 2022, 2023, 2024],
+        ["Millones de USD", None, None, None],
+        ["PIB", 1, 2, 3],
+        ["Porcentaje del PIB", None, None, None],
+        ["Deuda", 50, 51, 52],
+        # Names a component of GDP, not a unit: an empty series.
+        ["Variación de existencias", None, None, None],
+        ["Consumo", 60, 61, 62],
+    ]
+    assert _wide_blocks(rows) == [
+        ("Millones de USD", ["PIB"]),
+        ("Porcentaje del PIB", ["Deuda", "Variación de existencias", "Consumo"]),
+    ]
+
+
+@pytest.mark.parametrize("mark", ["(1)", "(p)", "(2)(3)", "*"])
+def test_unheaded_column_of_footnote_marks_keeps_the_structured_output(mark):
+    rows = [["Período", 2022, 2023, 2024], ["PIB", 1, 2, 3, None], ["Deuda", 50, 51, 52, mark]]
+    result = bce_iem_client._extract_wide_series(_sheet(rows), "", "", 50)
+
+    assert result["periodos"] == ["2022", "2023", "2024"]
+    assert result["bloques"][0]["series"][1]["valores"] == {"2022": 50, "2023": 51, "2024": 52}
+
+    # A figure there still has no known period.
+    rows[2][4] = 53
+    assert bce_iem_client._extract_wide_series(_sheet(rows), "", "", 50) is None
+
+
+def test_long_table_empty_row_still_sets_the_year_of_the_months_below():
+    rows = [
+        ["Período", None, "Exportaciones", "Importaciones"],
+        [2024, "Noviembre", 10, 1],
+        [None, "Diciembre", 11, 2],
+        [2025, "Enero", None, None],
+        [None, "Febrero", 12, 3],
+    ]
+    result = bce_iem_client._extract_long_table(_sheet(rows), "", "", 50)
+    assert [r[0] for r in result["filas"]] == ["2024-11", "2024-12", "2025-02"]
+
+    only_2025 = bce_iem_client._extract_long_table(_sheet(rows), "2025", "2025", 50)
+    assert only_2025["filas"] == [["2025-02", "12", "3"]]
+
+
+def test_long_table_empty_combined_month_rows_set_the_year_and_are_not_banners():
+    rows = [
+        ["Período", "Exportaciones", "Importaciones"],
+        ["2024 Diciembre", 11, 2],
+        ["2025 Enero", None, None],
+        ["Febrero", None, None],
+        ["Marzo", 13, 3],
+    ]
+    result = bce_iem_client._extract_long_table(_sheet(rows), "", "", 50)
+    assert result["filas"] == [["2024 Diciembre", "11", "2"], ["2025 Marzo", "13", "3"]]
+
+
+def _bloques(rows: list[list]) -> list[tuple[str, str]]:
+    result = bce_iem_client._extract_long_table(_sheet(rows), "", "", 50)
+    return [(r[0], r[1]) for r in result["filas"]]
+
+
+def test_long_table_block_goes_on_after_a_spacer_row():
+    rows = [
+        ["Período", "PIB", "Consumo"],
+        [2022, 100, 50],
+        ["Porcentaje del PIB", None, None],
+        [2021, 5.0, 1.0],
+        [None, None, None],
+        [2022, 6.0, 1.1],
+    ]
+    assert _bloques(rows) == [
+        ("2022", ""),
+        ("2021", "Porcentaje del PIB"),
+        ("2022", "Porcentaje del PIB"),
+    ]
+
+
+def test_long_table_marks_the_block_unconfirmed_when_periods_start_over():
+    rows = [
+        ["Período", None, "PIB", "Consumo"],
+        ["Porcentaje del PIB"],
+        ["2024", None, 5.0, 1.0],
+        [],
+        ["2024", "Enero", 6.0, 1.1],
+        [None, "Febrero", 6.1, 1.2],
+    ]
+    unconfirmed = "Sin confirmar: filas tras una línea en blanco, después de «Porcentaje del PIB»"
+    assert _bloques(rows) == [
+        ("2024", "Porcentaje del PIB"),
+        ("2024-01", unconfirmed),
+        ("2024-02", unconfirmed),
+    ]
+
+
+def test_long_table_caption_that_is_not_a_unit_ends_with_its_rows():
+    rows = [
+        ["Período", None, "Índice", "Variación"],
+        ["A diciembre"],
+        ["2024", None, 97.6, 0.5],
+        [],
+        ["2024", "Enero", 97.0, 1.3],
+        [None, "Febrero", 97.1, 1.4],
+    ]
+    assert _bloques(rows) == [("2024", "A diciembre"), ("2024-01", ""), ("2024-02", "")]
+
+
+def test_long_table_partial_year_row_does_not_continue_an_annual_block():
+    rows = [
+        ["Periodo", "Total", "Bonos del Estado"],
+        [2008, 3645.4, 3559.4],
+        [],
+        ["Relación con el PIB"],
+        [2007, 7.1, 6.7],
+        [2008, 6.9, 6.8],
+        [],
+        ["2009 Enero-mayo", 3049.6, 2945.1],
+        ["           Enero", 3617.4, 3530.9],
+    ]
+    assert [bloque for _, bloque in _bloques(rows)] == [
+        "",
+        "Relación con el PIB",
+        "Relación con el PIB",
+        "",
+        "",
+    ]

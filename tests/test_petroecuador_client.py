@@ -118,10 +118,9 @@ async def test_unknown_section_lists_valid_ones(httpx_mock):
 
 
 @pytest.mark.asyncio
-async def test_broken_page_is_not_cached(httpx_mock):
+async def test_broken_page_is_an_error_and_is_not_cached(httpx_mock):
     httpx_mock.add_response(url=client._CIFRAS_URL, html="<html>mantenimiento</html>")
 
-    result = await client.list_categorias()
-
-    assert result["total"] == 0
+    with pytest.raises(ValueError, match="mantenimiento"):
+        await client.list_categorias()
     assert client._page_cache.get("html") is None

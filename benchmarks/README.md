@@ -111,7 +111,9 @@ python benchmarks/score.py
 [run_benchmark.py](run_benchmark.py) corre las condiciones A, B y C contra la API de Claude
 (sin herramientas, con la herramienta de búsqueda web del servidor y con el conector MCP
 apuntando a un EcuDataMCP remoto). Escribe `results/api_<condición>.json` en el mismo
-formato; luego hay que calificar esas respuestas en `grades.json`.
+formato; luego hay que calificar esas respuestas en un `grades.json` propio y resumirlas con
+`score.py --prefijo api_ --calificaciones <tu grades.json>`, que escribe `api_summary.md` y
+`api_summary.json` sin tocar el resumen publicado.
 
 ```bash
 ant auth login                      # o exporta ANTHROPIC_API_KEY

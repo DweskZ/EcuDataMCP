@@ -512,7 +512,15 @@ async def _run_report(
 
     # SSRS pads every row and header with empty spacer columns; drop them.
     keep = [i for i, c in enumerate(columnas) if c or any(i < len(r) and r[i] for r in filas)]
-    columnas = [columnas[i] for i in keep]
+    # "Unidades" prints "Nombre Unidad" twice: number the repeats, or the row
+    # dicts lose a column and the rest shift under the wrong header.
+    vistos: dict[str, int] = {}
+    unicas = []
+    for i in keep:
+        nombre = columnas[i] or "Sin nombre"
+        vistos[nombre] = vistos.get(nombre, 0) + 1
+        unicas.append(nombre if vistos[nombre] == 1 else f"{nombre} ({vistos[nombre]})")
+    columnas = unicas
     registros = [
         {columnas[n]: _to_value(r[i]) if i < len(r) else None for n, i in enumerate(keep)}
         for r in filas

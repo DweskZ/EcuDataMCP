@@ -2,16 +2,16 @@ import json
 
 from mcp.server.mcpserver import MCPServer
 
-from helpers.geo_data import list_cantones, list_parroquias, list_provincias
+from helpers.geo_data import POBLACION_NOTA, list_cantones, list_parroquias, list_provincias
 from helpers.geo_proxy import hidden_tools
 from helpers.logging import TOOL_DOCS
 
 _INSTITUCIONES_CLAVE = [
     {"id": "8", "nombre": "SRI", "uso": "impuestos, RUC, facturación"},
     {"id": "163", "nombre": "IESS", "uso": "seguro social, pensiones"},
-    {"id": "23", "nombre": "Registro Civil", "uso": "cédula, partidas"},
+    {"id": "23", "nombre": "Registro Civil", "uso": "cédula, pasaporte, partidas"},
     {"id": "48", "nombre": "ANT", "uso": "licencias, matriculación"},
-    {"id": "6", "nombre": "Cancillería", "uso": "pasaporte, apostilla, visas"},
+    {"id": "6", "nombre": "Cancillería", "uso": "apostilla, visas, pasaporte desde el exterior"},
 ]
 
 _CKAN_TOOLS = [
@@ -210,7 +210,7 @@ def _all_fuentes() -> dict:
             },
             {
                 "id": "inec-biinec",
-                "nombre": "BIINEC / INEC (registros exclusivos curados)",
+                "nombre": "BIINEC / INEC (lista curada de registros)",
                 "base": "https://aplicaciones3.ecuadorencifras.gob.ec/BIINEC-war/",
                 "tools": ["search_biinec_extras"],
             },
@@ -397,9 +397,14 @@ def _all_fuentes() -> dict:
             },
             {
                 "id": "eeasa",
-                "nombre": "EEASA (trabajos programados en Tungurahua y Pastaza)",
+                "nombre": "EEASA (cortes en Tungurahua y Pastaza, vigentes y de la crisis de 2024, y estadística anual 2008-2024)",
                 "base": "https://www.eeasa.com.ec/",
-                "tools": ["search_cortes", "get_cortes_horarios"],
+                "tools": [
+                    "search_cortes",
+                    "get_cortes_horarios",
+                    "list_archivo_secciones",
+                    "get_archivo_seccion",
+                ],
             },
             {
                 "id": "sut",
@@ -467,13 +472,15 @@ def _all_fuentes() -> dict:
             {
                 "id": "iess",
                 "nombre": (
-                    "IESS (boletines y documentos estadísticos, certificado de "
-                    "cumplimiento patronal)"
+                    "IESS (afiliados activos por mes en Power BI en vivo, boletines y "
+                    "documentos estadísticos, certificado de cumplimiento patronal)"
                 ),
                 "base": "https://www.iess.gob.ec/",
                 "tools": [
                     "list_catalogo",
                     "get_iess_archivos",
+                    "get_sut_indicador_schema",
+                    "query_sut_indicador",
                     "get_certificado_cumplimiento_patronal",
                 ],
             },
@@ -564,6 +571,24 @@ def _all_fuentes() -> dict:
                 "id": "guayaquil",
                 "nombre": "Municipio de Guayaquil (ArcGIS Online: uso de suelo, amenazas, equipamientos)",
                 "base": "https://services7.arcgis.com/NWWHhu45fOJtCgG3/arcgis/rest/services",
+                "tools": ["search_capas_geo", "get_capa_geo_datos"],
+            },
+            {
+                "id": "quito",
+                "nombre": "Municipio de Quito (ArcGIS: 16 capas)",
+                "base": "https://geoquito.quito.gob.ec/server/rest/services",
+                "tools": ["search_capas_geo", "get_capa_geo_datos"],
+            },
+            {
+                "id": "ambato",
+                "nombre": "Municipio de Ambato (ArcGIS Online: 8 capas)",
+                "base": "https://services9.arcgis.com/KATPZHwySt7LDkzQ/arcgis/rest/services",
+                "tools": ["search_capas_geo", "get_capa_geo_datos"],
+            },
+            {
+                "id": "riobamba",
+                "nombre": "Municipio de Riobamba (ArcGIS Online: 11 capas)",
+                "base": "https://services9.arcgis.com/WR0heBS35BiLFAuA/arcgis/rest/services",
                 "tools": ["search_capas_geo", "get_capa_geo_datos"],
             },
             {
@@ -676,7 +701,7 @@ def register_catalog_resources(mcp: MCPServer) -> None:
         "ecuador://cantones",
         name="cantones_ecuador",
         title="Cantones del Ecuador",
-        description="Cantones con código INEC, provincia, región y población estimada.",
+        description=f"Cantones con código INEC, provincia, región y población. {POBLACION_NOTA}",
         mime_type="application/json",
     )
     def cantones() -> str:

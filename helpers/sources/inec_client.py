@@ -47,6 +47,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import re
+from datetime import UTC, datetime
 from html import unescape
 from typing import Any
 from urllib.parse import unquote
@@ -134,25 +135,69 @@ _SUBMENU_LINK_RE = re.compile(
     r"([^<]+)"
 )
 _FILE_LINK_RE = re.compile(
-    # Confirmed live on the Geografia_Estadistica micrositio: some real
-    # links have a doubled slash (".ec//documentos/...") that browsers/
-    # servers normalize but a literal single "/" here would miss entirely.
-    r'href="(https://www\.ecuadorencifras\.gob\.ec/+documentos/'
-    r'[^"]+\.(pdf|xlsx|xls|csv|zip|docx?))"',
+    # Any path on the INEC host, not just /documentos/: the monthly IPCO index
+    # ZIPs live under /wp-content/uploads/ and the 2010 census provincial
+    # reports under /wp-content/descargas/. Some links have a doubled slash
+    # (".ec//documentos/..."), and ENEMDU dictionaries are .rar files.
+    r'href="(https?://(?:www\.)?ecuadorencifras\.gob\.ec/'
+    r'[^"?#]+\.(pdf|xlsx|xlsm|xlsb|xls|ods|csv|zip|rar|7z|sav|dta|docx?))"',
     re.IGNORECASE,
 )
 _TITLE_RE = re.compile(r"<title>(.*?)</title>", re.IGNORECASE | re.DOTALL)
 
 
-_YEAR_RE = re.compile(r"(?<!\d)(19[89]\d|20[0-3]\d)(?!\d)")
+_YEAR = r"(?:19\d\d|20[0-3]\d)"
+_YEAR_RE = re.compile(rf"(?<!\d)({_YEAR})(?!\d)")
+# Compact periods INEC uses in file names: 202501, 20250131 and 122017.
+_YEAR_MONTH_RE = re.compile(
+    rf"(?<!\d)({_YEAR})(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])?(?!\d)"
+    rf"|(?<!\d)(?:0[1-9]|1[0-2])({_YEAR})(?!\d)"
+)
+# "1950-2050": a population projection. Alone, "2050" is more often a code.
+_PROJECTION_RE = re.compile(rf"(?<!\d){_YEAR}\s*(?:[-_–a ]+)\s*(20[4-9]\d|2100)(?!\d)")
+# "24_04_2014": the day the file was made, not the period it covers.
+_DATE_STAMP_RE = re.compile(rf"(?<!\d)\d{{1,2}}[-_ ]\d{{1,2}}[-_ ]{_YEAR}(?!\d)")
 
 
-def _year_from_url(url: str) -> int | None:
-    """Reference year from the file name, else from the folder path (None if absent)."""
+def _years_in(text: str) -> list[int]:
+    found = [m.group(1) for m in _YEAR_RE.finditer(text)]
+    found += [m.group(1) for m in _PROJECTION_RE.finditer(text)]
+    found += [m.group(1) or m.group(2) for m in _YEAR_MONTH_RE.finditer(text)]
+    return sorted({int(y) for y in found})
+
+
+def _period_from_url(url: str) -> tuple[int | None, int | None, str | None]:
+    """(first year, last year, origin) of a file, from its name, else its folder.
+
+    A name with several years ("Series_historicas_2014-2025") is a range.
+    The folder year is often the publication year, so the origin says where the
+    years come from ("nombre" or "carpeta"); an upload folder
+    (/wp-content/uploads/2013/10/) says nothing about the period and is ignored.
+    """
     path = unquote(url.split("://", 1)[-1])
-    name = path.rsplit("/", 1)[-1]
-    match = _YEAR_RE.search(name) or _YEAR_RE.search(path)
-    return int(match.group(1)) if match else None
+    folder, _, name = path.rpartition("/")
+    years = _years_in(_DATE_STAMP_RE.sub(" ", name)) or _years_in(name)
+    if years:
+        return years[0], years[-1], "nombre"
+    if "/wp-content/" not in folder:
+        years = _years_in(folder)
+        if years:
+            return years[0], years[-1], "carpeta"
+    return None, None, None
+
+
+def _file_entry(url: str, fmt: str) -> dict[str, Any]:
+    """One file link; `year` is set only when the file covers a single year."""
+    first, last, origin = _period_from_url(url)
+    return {
+        "label": _label_from_url(url),
+        "url": url,
+        "format": fmt,
+        "year": first if first == last else None,
+        "anio_inicio": first,
+        "anio_fin": last,
+        "origen_anio": origin,
+    }
 
 
 def _label_from_url(url: str) -> str:
@@ -231,27 +276,74 @@ async def _fetch_topics_fresh() -> list[dict[str, str]]:
         return topics
 
 
+# Words people use for a topic whose menu name says something else, by slug.
+_TOPIC_ALIASES = {
+    "indice-de-precios-al-consumidor": "ipc inflacion",
+    "indice-de-precios-al-consumidor-ipc": "inflacion",
+    "canasta-familiar-basica-de-consumo-cfbc": "vital",
+    "estadisticas-laborales-enemdu": "empleo desempleo subempleo mercado laboral",
+    "enemdu-trimestral": "empleo desempleo subempleo mercado laboral",
+    "enemdu-anual": "empleo desempleo subempleo mercado laboral",
+    "comercio-internacional-y-balanza-de-pagos": "exterior exportaciones importaciones",
+    "cuentas-economicas": "nacionales",
+    "estadisticas-agropecuarias-2": "agropecuaria agricultura ganaderia superficie",
+    "defunciones-generales": "mortalidad muertes",
+    "sociedad-de-la-informacion": "internet tecnologias",
+}
+# Pages still in the menu that INEC stopped updating (checked live 2026-12-25).
+_FROZEN_TOPICS = {
+    "empleo-marzo-2018": "abril de 2023",
+    "estadisticas-laborales-abril-2023-2": "abril de 2023",
+}
+
+
+def _slug(url: str) -> str:
+    return url.rstrip("/").rsplit("/", 1)[-1].lower()
+
+
 async def search_topics(query: str = "", limit: int = 30, offset: int = 0) -> dict[str, Any]:
     """
     Search INEC's statistical topic menu (ecuadorencifras.gob.ec) client-side.
 
+    Every word of the query must match a word of the topic name (or of its
+    aliases), in any order. Pages INEC no longer updates go last, with an
+    `aviso`; a query without matches returns a `sugerencia`.
+
     Args:
-        query: Free text matched (accent-insensitive) against the topic name.
-            Empty returns all topics.
+        query: Free text (accent-insensitive). Empty returns all topics.
         limit: Max results returned.
         offset: Pagination offset over the matched set.
     """
     topics = await _fetch_topics()
-    q = _strip_accents(query)
+    q = _strip_accents(query).strip()
+    tokens = _query_tokens(query)
 
-    matched = [t for t in topics if not q or q in _strip_accents(t["nombre"])]
-    page = matched[offset : offset + limit]
-    return {
+    def matches(topic: dict[str, str]) -> bool:
+        if q in _strip_accents(topic["nombre"]):
+            return True
+        words = _text_words(f"{topic['nombre']} {_TOPIC_ALIASES.get(_slug(topic['url']), '')}")
+        return bool(tokens) and all(_token_in_words(t, words) for t in tokens)
+
+    matched = []
+    for topic in topics:
+        if matches(topic):
+            until = _FROZEN_TOPICS.get(_slug(topic["url"]))
+            matched.append(
+                {**topic, "aviso": f"Página sin actualizar desde {until}."} if until else topic
+            )
+    matched.sort(key=lambda t: "aviso" in t)
+    result: dict[str, Any] = {
         "total": len(matched),
         "total_temas": len(topics),
         "offset": offset,
-        "temas": page,
+        "temas": matched[offset : offset + limit],
     }
+    if not matched:
+        result["sugerencia"] = (
+            "Ningún tema del menú lleva esas palabras; no significa que el INEC no publique el "
+            "dato. Prueba search_inec_publicaciones o search_anda con la misma consulta."
+        )
+    return result
 
 
 def _parse_topic_files(html: str, topic_url: str) -> dict[str, Any]:
@@ -260,17 +352,9 @@ def _parse_topic_files(html: str, topic_url: str) -> dict[str, Any]:
 
     seen: dict[str, str] = {}
     for url, ext in _FILE_LINK_RE.findall(html):
-        seen.setdefault(url, ext.upper())
+        seen.setdefault(unescape(url), ext.upper())
 
-    files = [
-        {
-            "label": _label_from_url(url),
-            "url": url,
-            "format": fmt,
-            "year": _year_from_url(url),
-        }
-        for url, fmt in seen.items()
-    ]
+    files = [_file_entry(url, fmt) for url, fmt in seen.items()]
     return {"titulo": title, "url": topic_url, "archivos": files}
 
 
@@ -300,6 +384,8 @@ _GENERIC_SLUG_WORDS = frozenset(
 
 # Bounds the extra requests per uncached topic; hubs seen so far have 1-2 rounds.
 _MAX_RELATED_PAGES = 3
+# A page whose newest file is this many years old gets a staleness notice.
+_STALE_YEARS = 2
 _IMAGE_EXTS = (".jpg", ".jpeg", ".png", ".gif", ".svg", ".webp")
 
 
@@ -375,7 +461,9 @@ async def get_topic_files(topic_url: str, year: int | None = None) -> dict[str, 
     Args:
         topic_url: A topic URL from search_topics's "url" field. Must be on
             ecuadorencifras.gob.ec.
-        year: Keep only files whose name or folder carries this year.
+        year: Keep only files whose period (from the name, else the folder)
+            includes this year. `filtro_anio` counts what was left out, so a
+            file without a recognisable year is declared, not silently lost.
     """
     if not topic_url.startswith(_SITE_PREFIX):
         raise ValueError(f"URL fuera de ecuadorencifras.gob.ec: {topic_url}")
@@ -393,11 +481,30 @@ async def get_topic_files(topic_url: str, year: int | None = None) -> dict[str, 
         # so it is not cached for the full TTL.
         if result["archivos"] and complete:
             _topic_files_cache.set(topic_url, result)
+    todos = result["archivos"]
+    ends = [f["anio_fin"] for f in todos if f["anio_fin"]]
+    # Old pages stay online after INEC moves an operation to a new one.
+    if ends and max(ends) <= datetime.now(UTC).year - _STALE_YEARS:
+        result = {
+            **result,
+            "aviso": (
+                f"El archivo más reciente de esta página es de {max(ends)}; puede estar "
+                "desactualizada. Busca una edición más nueva con search_inec_publicaciones."
+            ),
+        }
     if year is None:
         return result
+    kept = [f for f in todos if f["anio_inicio"] and f["anio_inicio"] <= year <= f["anio_fin"]]
+    left_out = [f for f in todos if f not in kept]
     return {
         **result,
-        "archivos": [f for f in result["archivos"] if f.get("year") == year],
+        "archivos": kept,
+        "filtro_anio": {
+            "anio": year,
+            "total_pagina": len(todos),
+            "excluidos_sin_anio": sum(f["anio_inicio"] is None for f in left_out),
+            "excluidos_por_carpeta": sum(f["origen_anio"] == "carpeta" for f in left_out),
+        },
     }
 
 
@@ -519,6 +626,13 @@ _PUB_STOPWORDS = frozenset(
         "y",
     }
 )
+# "último IPC" asks for an order, not for posts containing the word "último".
+_RECENCY_WORDS = frozenset(
+    {"ultimo", "ultima", "ultimos", "ultimas", "reciente", "recientes", "latest"}
+)
+# One query costs up to _PUB_MAX_PAGES requests per word, so both are bounded.
+_PUB_MAX_TOKENS = 6
+_PUB_CONCURRENCY = 6
 _pub_token_cache = TtlCache(ttl_seconds=1800.0, max_entries=64)
 
 
@@ -545,10 +659,12 @@ def _token_in_words(token: str, words: list[str]) -> bool:
     return token in words
 
 
-async def _fetch_token_posts(token: str, session: httpx.AsyncClient) -> list[dict[str, Any]]:
+async def _fetch_token_posts(
+    token: str, session: httpx.AsyncClient, sem: asyncio.Semaphore
+) -> list[dict[str, Any]]:
     """Every post the WordPress search returns for one token (WordPress
     matches it as a substring of title, content or excerpt, so this is a
-    superset the caller narrows down). Pages are fetched concurrently."""
+    superset the caller narrows down). `sem` bounds the concurrent pages."""
     cached = _pub_token_cache.get(token)
     if cached is not None:
         return cached
@@ -559,29 +675,59 @@ async def _fetch_token_posts(token: str, session: httpx.AsyncClient) -> list[dic
         "_fields": _PUB_FIELDS,
         "search": token,
     }
-    first, headers = await _get_api_json("posts", {**base, "page": 1}, session=session)
+
+    async def fetch(page: int) -> tuple[Any, httpx.Headers]:
+        async with sem:
+            return await _get_api_json("posts", {**base, "page": page}, session=session)
+
+    first, headers = await fetch(1)
     posts = list(first)
     try:
         pages = min(int(headers.get("X-WP-TotalPages") or 1), _PUB_MAX_PAGES)
     except ValueError:
         pages = 1
     if pages > 1:
-        rest = await asyncio.gather(
-            *[
-                _get_api_json("posts", {**base, "page": n}, session=session)
-                for n in range(2, pages + 1)
-            ]
-        )
+        rest = await asyncio.gather(*[fetch(n) for n in range(2, pages + 1)])
         for batch, _ in rest:
             posts.extend(batch)
     _pub_token_cache.set(token, posts)
     return posts
 
 
+def _in_body_only(token: str, post: dict[str, Any]) -> bool:
+    """WordPress returned `post` for `token` because of its body text.
+
+    True when the token is nowhere in the title or excerpt. Tokens under 4
+    letters prove nothing here: "tic" matches any body with "estadisticas".
+    """
+    shown = _strip_accents(
+        unescape(
+            post.get("title", {}).get("rendered", "")
+            + " "
+            + post.get("excerpt", {}).get("rendered", "")
+        )
+    )
+    return len(token) >= 4 and token not in shown
+
+
+def _effective_date(post: dict[str, Any], categories: dict[int, str]) -> str:
+    """Date a post is current as of.
+
+    INEC reuses statistics posts: "IPC – Canastas 2026" (March) is edited with
+    every monthly release, and "Estadísticas Laborales – noviembre 2026" dates
+    from 2023, so those count from their last edit. A news item is about its own
+    day, and touching up a 2013 one does not make it recent.
+    """
+    published = post.get("date") or ""
+    if any(categories.get(cid) == "Noticias" for cid in post.get("categories", [])):
+        return published
+    return max(published, post.get("modified") or "")
+
+
 async def search_publicaciones(query: str = "", limit: int = 20, offset: int = 0) -> dict[str, Any]:
     """
     Search every post INEC has ever published on Ecuador en Cifras, via its
-    public WordPress REST API, newest first.
+    public WordPress REST API.
 
     This is the authoritative, always-current layer -- confirmed live to
     hold 1,707 posts, the newest within days of being checked -- unlike
@@ -592,11 +738,19 @@ async def search_publicaciones(query: str = "", limit: int = 20, offset: int = 0
     landing page instead of a specific dated release.
 
     WordPress's own `search` is a substring LIKE ("tic" matches
-    "estadisticas", "practica", "transito"...), so with a query the posts it
-    returns per token are re-checked here on word boundaries against the
-    title and excerpt (accent- and case-insensitive; see _token_in_words)
-    and ranked by how many tokens match (all of them first), then by token rarity and
-    title matches, then recency.
+    "estadisticas", "practica", "transito"...), so the posts it returns per
+    token are re-checked here on word boundaries (see _token_in_words) and
+    returned in tiers, named in each post's `coincidencia`:
+
+    - "completa": every word is in the title or excerpt; newest first
+      (_effective_date).
+    - "en_texto": every word matches, some only in the body text.
+    - "parcial": some words are missing; most words first, then rarer words.
+
+    Words about recency ("último", "reciente") are not searched for, since the
+    order already answers them. Only the first _PUB_MAX_TOKENS words are used;
+    the rest come back in `palabras_ignoradas`. Posts WordPress returned only
+    for a short word inside another one are counted in `descartadas`.
 
     Args:
         query: Free text (e.g. "ENEMDU anual 2025", "inflación julio",
@@ -607,7 +761,8 @@ async def search_publicaciones(query: str = "", limit: int = 20, offset: int = 0
     """
     limit = min(max(limit, 1), 100)
     offset = max(offset, 0)
-    tokens = _query_tokens(query)
+    all_tokens = [t for t in _query_tokens(query) if t not in _RECENCY_WORDS]
+    tokens, ignored = all_tokens[:_PUB_MAX_TOKENS], all_tokens[_PUB_MAX_TOKENS:]
 
     if not tokens:
         params: dict[str, Any] = {
@@ -617,7 +772,8 @@ async def search_publicaciones(query: str = "", limit: int = 20, offset: int = 0
             "order": "desc",
             "_fields": "id,link,date,modified,title,categories",
         }
-        if query.strip():  # only stopwords/symbols: let WordPress decide
+        # Only stopwords/symbols: let WordPress decide. "lo último" is the listing itself.
+        if query.strip() and not _RECENCY_WORDS & set(_query_tokens(query)):
             params["search"] = query
         async with base_client(_API_BASE, timeout=25.0) as session:
             posts, headers = await _get_api_json("posts", params, session=session)
@@ -629,44 +785,62 @@ async def search_publicaciones(query: str = "", limit: int = 20, offset: int = 0
             "publicaciones": [_summarize_post(p, categories) for p in posts],
         }
 
+    sem = asyncio.Semaphore(_PUB_CONCURRENCY)
     async with base_client(_API_BASE, timeout=25.0) as session:
-        per_token = await asyncio.gather(*[_fetch_token_posts(t, session) for t in tokens])
+        per_token = await asyncio.gather(*[_fetch_token_posts(t, session, sem) for t in tokens])
         categories = await _fetch_categories()
 
     candidates: dict[int, dict[str, Any]] = {}
     for posts in per_token:
         for post in posts:
             candidates.setdefault(post["id"], post)
+    returned_for = {t: {p["id"] for p in posts} for t, posts in zip(tokens, per_token, strict=True)}
 
-    # Rarer tokens weigh more among posts matching the same number of tokens
-    # ("TIC" over "2025" in "ENEMDU TIC 2025"): weight = 1 / candidates it matches.
+    # Rarer tokens weigh more among partial matches with the same number of
+    # tokens ("TIC" over "2025" in "ENEMDU TIC 2025").
     weight = {t: 1.0 / max(len(p), 1) for t, p in zip(tokens, per_token, strict=True)}
-    ranked: list[tuple[int, float, int, str, dict[str, Any]]] = []
+    ranked: list[tuple[tuple[int, int, float, str], str, dict[str, Any]]] = []
     for post in candidates.values():
-        title_words = _text_words(post.get("title", {}).get("rendered", ""))
-        body_words = _text_words(post.get("excerpt", {}).get("rendered", ""))
-        in_title = sum(_token_in_words(t, title_words) for t in tokens)
-        hits = [
-            t for t in tokens if _token_in_words(t, title_words) or _token_in_words(t, body_words)
+        words = _text_words(post.get("title", {}).get("rendered", ""))
+        words += _text_words(post.get("excerpt", {}).get("rendered", ""))
+        shown = [t for t in tokens if _token_in_words(t, words)]
+        body = [
+            t
+            for t in tokens
+            if t not in shown and post["id"] in returned_for[t] and _in_body_only(t, post)
         ]
-        if hits:
-            ranked.append(
-                (len(hits), sum(weight[t] for t in hits), in_title, post.get("date") or "", post)
-            )
-    ranked.sort(key=lambda r: r[:4], reverse=True)
+        hits = shown + body
+        if not hits:
+            continue
+        date = _effective_date(post, categories)
+        if len(shown) == len(tokens):
+            ranked.append(((2, 0, 0.0, date), "completa", post))
+        elif len(hits) == len(tokens):
+            ranked.append(((1, len(shown), 0.0, date), "en_texto", post))
+        else:
+            key = (0, len(hits), sum(weight[t] for t in hits), date)
+            ranked.append((key, "parcial", post))
+    ranked.sort(key=lambda r: r[0], reverse=True)
 
-    page = [r[4] for r in ranked[offset : offset + limit]]
-    return {
+    result: dict[str, Any] = {
         "total": len(ranked),
+        "total_completas": sum(kind == "completa" for _, kind, _ in ranked),
+        "descartadas": len(candidates) - len(ranked),
         "offset": offset,
-        "publicaciones": [_summarize_post(p, categories) for p in page],
+        "publicaciones": [
+            {**_summarize_post(p, categories), "coincidencia": kind}
+            for _, kind, p in ranked[offset : offset + limit]
+        ],
     }
+    if ignored:
+        result["palabras_ignoradas"] = ignored
+    return result
 
 
 def _extract_files_from_html(html: str) -> list[dict[str, str]]:
     seen: dict[str, str] = {}
     for url, ext in _FILE_LINK_RE.findall(html):
-        seen.setdefault(url, ext.upper())
+        seen.setdefault(unescape(url), ext.upper())
     return [{"label": _label_from_url(url), "url": url, "format": fmt} for url, fmt in seen.items()]
 
 

@@ -227,7 +227,7 @@ async def test_list_indicadores_dedupes_id_serie_rows_separately_per_indicator(h
             continue
         httpx_mock.add_response(url=f"{bce._BASE}/{archivo}", status_code=404)
 
-    catalog = await bce.list_indicadores()
+    catalog = (await bce.list_indicadores())["catalogo"]
 
     entries = {
         (c["archivo"], c["codigo"]): c["indicador"] for c in catalog if c["archivo"] == "datos.json"
@@ -270,7 +270,7 @@ async def test_list_indicadores_discovers_catalog_from_data_not_hardcoded(httpx_
             continue
         httpx_mock.add_response(url=f"{bce._BASE}/{archivo}", status_code=404)
 
-    catalog = await bce.list_indicadores()
+    catalog = (await bce.list_indicadores())["catalogo"]
 
     entries = {(c["archivo"], c["codigo"]): c for c in catalog}
     assert entries[("datos_formulario.json", "val_ind_0003")]["indicador"] == "Riesgo País"
@@ -287,7 +287,7 @@ async def test_list_indicadores_tolerates_one_file_failing(httpx_mock, caplog):
         httpx_mock.add_response(url=f"{bce._BASE}/{archivo}", status_code=500)
 
     with caplog.at_level("WARNING"):
-        catalog = await bce.list_indicadores()
+        catalog = (await bce.list_indicadores())["catalogo"]
 
     assert any(c["archivo"] == "datos_formulario.json" for c in catalog)
     assert any("No se pudo leer" in r.message for r in caplog.records)
@@ -387,9 +387,89 @@ async def test_list_indicadores_tolerates_row_without_fecha(httpx_mock):
             continue
         httpx_mock.add_response(url=f"{bce._BASE}/{archivo}", status_code=404)
 
-    catalog = await bce.list_indicadores()
+    catalog = (await bce.list_indicadores())["catalogo"]
 
     entry = next(c for c in catalog if c["codigo"] == "val_ind_0003")
     assert entry["n_datos"] == 3
     assert entry["fecha_desde"] == "2026-10-01"
     assert entry["fecha_hasta"] == "2026-10-03"
+
+
+def _fila(fecha, valor, codigo="9999"):
+    fila = {"Indicador": "Captaciones OSD", "Código Variable Dinámica": codigo, "Valor": valor}
+    return {**fila, "Fecha": fecha} if fecha else fila
+
+
+async def test_undated_row_is_excluded_and_counted():
+    """Live datos_ipc.json has one row without "Fecha": it crashed the sort."""
+    bce._files_cache.set("datos.json", [_fila("2024-10-31", "1"), _fila(None, "2")])
+
+    result = await bce.get_indicador_diario("datos.json", "9999")
+
+    assert result["datos"] == [{"fecha": "2024-10-31", "valor": "1"}]
+    assert result["filas_sin_fecha"] == 1
+    assert result["rango_completo"]["n_datos"] == 1
+
+
+async def test_series_without_any_date_is_a_clear_error():
+    bce._files_cache.set("datos.json", [_fila(None, "2")])
+
+    with pytest.raises(ValueError, match="sin fecha"):
+        await bce.get_indicador_diario("datos.json", "9999")
+
+
+async def test_conflicting_values_for_one_date_are_flagged():
+    bce._files_cache.set(
+        "datos.json",
+        [
+            _fila("2024-11-30", "10950.014646"),
+            _fila("2024-11-30", "55523.438929"),
+            _fila("2024-12-31", "7"),
+            _fila("2024-12-31", "7"),
+        ],
+    )
+
+    # The window cuts through the conflicting pair: both values still show.
+    result = await bce.get_indicador_diario("datos.json", "9999", ultimos_n=3)
+
+    assert result["fechas_en_conflicto"] == [
+        {"fecha": "2024-11-30", "valores": ["10950.014646", "55523.438929"]}
+    ]
+    assert len(result["datos"]) == 3
+
+
+async def test_catalog_text_names_the_files_that_failed(httpx_mock):
+    # 2026-12-24: resets left 27 series listed as if that were the whole catalog.
+    from mcp.server.mcpserver import MCPServer
+
+    from tools.list_catalogo import register_list_catalogo_tool
+
+    httpx_mock.add_response(url=_FORMULARIO_URL, json=_FORMULARIO_JSON)
+    for archivo in bce.list_archivos():
+        if archivo != "datos_formulario.json":
+            httpx_mock.add_response(url=f"{bce._BASE}/{archivo}", status_code=404)
+    mcp = MCPServer("test")
+    register_list_catalogo_tool(mcp)
+
+    result = await mcp._tool_manager.get_tool("list_catalogo").fn(fuente="bce_diarios")
+
+    data = result.structured_content
+    assert data["total"] == 2
+    assert len(data["archivos_no_leidos"]) == 12
+    text = result.content[0].text
+    assert "Catálogo incompleto" in text
+    assert "datos_ipc.json" in text
+
+
+async def test_catalog_with_every_file_failing_is_an_error(httpx_mock):
+    for archivo in bce.list_archivos():
+        httpx_mock.add_response(url=f"{bce._BASE}/{archivo}", status_code=404)
+
+    with pytest.raises(ValueError, match="ninguno de sus archivos"):
+        await bce.list_indicadores()
+
+
+def test_datapoint_strips_the_padding_of_the_unemployment_file():
+    row = {"Fecha": "2026-11-01", "Valor": "                2.77"}
+
+    assert bce._datapoint(row) == {"fecha": "2026-11-01", "valor": "2.77"}

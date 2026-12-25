@@ -28,6 +28,10 @@ def setup_logging() -> None:
         datefmt="%Y-%m-%d %H:%M:%S",
     )
     logger.setLevel(level)
+    # At INFO they log every request URL, and some carry a RUC or a search term.
+    if level > logging.DEBUG:
+        for name in ("httpx", "httpx2"):
+            logging.getLogger(name).setLevel(max(level, logging.WARNING))
 
 
 # uvicorn validates its log_level against this set (no WARN/FATAL/NOTSET).

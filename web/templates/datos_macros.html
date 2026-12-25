@@ -1,0 +1,88 @@
+{# Shared pieces of datos.html (both languages). `t` is DATOS_TEXT[lang]. #}
+
+{% macro provenance(item, t) %}
+<p class="dato-prov">
+<a href="{{ item.url }}" target="_blank" rel="noopener">{{ t.fuente }}</a>
+· {{ t.consultado }} {{ item.fetched }}
+· <code>{{ item.call.tool }}({% for k, v in item.call.args.items() %}{{ k }}={{ v | argval }}{% if not loop.last %}, {% endif %}{% endfor %})</code>
+</p>
+{% endmacro %}
+
+{% macro series_card(s, t) %}
+<article class="dato-card">
+<h3>{{ s.label }}</h3>
+<p class="dato-value">{{ s.value }} <span class="dato-unit">{{ s.unit }}</span></p>
+<p class="dato-date">{{ s.date }}</p>
+<svg class="spark{% if not s.up %} down{% endif %}" viewBox="0 0 {{ s.chart.width }} {{ s.chart.height }}" preserveAspectRatio="none" role="img" aria-label="{{ s.label }}: {{ s.window }}, {{ t.minima }} {{ s.low }}, {{ t.maxima }} {{ s.high }}">
+<path class="area" d="{{ s.chart.area }}"/>
+<path class="line" d="{{ s.chart.line }}" vector-effect="non-scaling-stroke"/>
+<circle cx="{{ s.chart.last_x }}" cy="{{ s.chart.last_y }}" r="3"/>
+</svg>
+<p class="dato-range">{{ s.window }} · {{ t.minima }} {{ s.low }} · {{ t.maxima }} {{ s.high }}</p>
+{{ provenance(s, t) }}
+</article>
+{% endmacro %}
+
+{% macro power_block(title, p, unit, t) %}
+<article class="dato-card">
+<h3>{{ title }}</h3>
+<p class="dato-value">{{ p.total }} <span class="dato-unit">{{ unit }}</span></p>
+<p class="dato-date">{{ p.period }}</p>
+<div class="power-bar" role="img" aria-label="{% for s in p.shares %}{{ s.label }} {{ s.pct_text }} %{% if not loop.last %}, {% endif %}{% endfor %}">
+{% for s in p.shares %}<span class="seg {{ s.key }}" style="width: {{ s.pct }}%"></span>{% endfor %}
+</div>
+<ul class="power-legend">
+{% for s in p.shares %}<li><span class="sw {{ s.key }}"></span>{{ s.label }}: <strong>{{ s.pct_text }} %</strong> ({{ s.value }} {{ unit }})</li>{% endfor %}
+</ul>
+<p class="dato-range">{{ t.importacion | capitalize }} {{ p.importacion }} {{ unit }} · {{ t.exportacion }} {{ p.exportacion }} {{ unit }}</p>
+{{ provenance(p, t) }}
+</article>
+{% endmacro %}
+
+{% macro notice_list(title, region, n, t) %}
+<article class="dato-card">
+<h3>{{ title }}</h3>
+<p class="dato-date">{{ region }}</p>
+{% if n %}
+<ul class="notice-list">
+{% for a in n.avisos %}
+{% if a.titulo is defined %}
+<li><a href="{{ a.url }}" target="_blank" rel="noopener">{{ a.titulo }}</a></li>
+{% else %}
+<li><strong>{{ a.fecha }}</strong>, {{ a.horario }}<br>{{ a.lugar }}</li>
+{% endif %}
+{% endfor %}
+</ul>
+{{ provenance(n, t) }}
+{% else %}
+<p class="dato-missing">{{ t.sin_dato }}</p>
+{% endif %}
+</article>
+{% endmacro %}
+
+{% macro quake_map(q, geo, t) %}
+<div class="quake-wrap">
+<svg class="quake-map" viewBox="-10 -10 {{ geo.width + 20 }} {{ geo.height + 20 }}" role="img" aria-label="{{ q.count }}">
+<g class="land">{% for p in geo.provinces %}<path d="{{ p.d }}"><title>{{ p.name }}</title></path>{% endfor %}</g>
+<g class="quakes">{% for e in q.events if e.on_map %}<circle cx="{{ e.x }}" cy="{{ e.y }}" r="{{ e.r }}"><title>{{ t.magnitud }} {{ e.magnitude }} · {{ e.place }} · {{ e.when }}</title></circle>{% endfor %}</g>
+</svg>
+<ol class="quake-list">
+{% for e in q.top %}
+<li><span class="mag">{{ e.magnitude }}</span> {{ e.place }}<br><span class="dato-date">{{ e.when }} · {{ t.profundidad }} {{ e.depth }} km{% if not e.on_map %} · {{ t.fuera_mapa }}{% endif %}</span></li>
+{% endfor %}
+</ol>
+</div>
+{{ provenance(q, t) }}
+{% endmacro %}
+
+{% macro weather_card(w, t) %}
+<article class="dato-card">
+<h3>{{ w.place }}</h3>
+<p class="dato-value">{{ w.low }}–{{ w.high }} <span class="dato-unit">°C</span></p>
+<p class="dato-date">{{ w.date }}</p>
+<dl class="weather-periods">
+{% for p in w.periods %}<dt>{{ p.periodo }}</dt><dd>{{ p.condicion }}</dd>{% endfor %}
+</dl>
+{{ provenance(w, t) }}
+</article>
+{% endmacro %}

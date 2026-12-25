@@ -103,3 +103,16 @@ async def test_iess_argument_errors_keep_their_own_message():
 
     with pytest.raises(ToolError, match="requiere anio"):
         await tool(coleccion="informes_auditoria")
+
+
+async def test_iess_empty_result_points_to_the_monthly_dashboards(monkeypatch):
+    async def no_boletines(anio=None, query=""):
+        return {"total": 0, "boletines": [], "url_fuente": "https://b"}
+
+    monkeypatch.setattr(iess_client, "list_boletines", no_boletines)
+    tool = _tool(register_get_iess_archivos_tool, "get_iess_archivos")
+
+    result = await tool(coleccion="boletines", anio=2026)
+
+    assert "query_sut_indicador(fuente='iess'" in result.structured_content["nota"]
+    assert "query_sut_indicador(fuente='iess'" in result.content[0].text

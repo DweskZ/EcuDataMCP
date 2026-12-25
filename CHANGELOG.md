@@ -2,6 +2,142 @@
 
 ## Unreleased
 
+- **Company totals** (2026-12-25): `search_ranking(agrupar=...)` gives the sum, median and
+  company counts of a metric by year, CIIU, province or size. Supercías' file has 0 in 90-99%
+  of the 2010 and 2011 amounts and of the 2014 profits and total income: `search_ranking` and
+  `get_financials` now return those as unknown (null), and flag impossible values.
+- **Procurement without the 300-process cap** (2026-12-25): `scripts/build_sercop_db.py`
+  builds a yearly file from the Open Contracting registry and `get_resumen_compras` uses it
+  when present. The registry lacks whole months (June 2021, February to April 2019); the
+  tool names them and marks the year `parcial`.
+- **Quito, Ambato and Riobamba maps** (2026-12-25): 35 municipal layers in
+  `search_capas_geo`. `get_capa_geo_datos` takes `zona` (a box, or a point and radius on
+  ArcGIS), and `agrupar` alone counts features per group.
+- **Power cuts of 2024** (2026-12-25): 21 EEASA PDFs, 12 more from EEQ and 18 more from
+  Centrosur, plus EEASA's yearly statistics 2008-2024 in `get_archivo_seccion`. Centrosur's
+  tables are now read by their cell borders: in the two worst files about 1 row in 5 had a
+  wrong canton or zone with no warning. Files that cannot be read well carry an `aviso`, and
+  two of October 2023 return only the link. `canton_inferido` is gone.
+- **Self-update and backups for a systemd server** (2026-12-25): `deploy/` has an opt-in
+  updater that fast-forwards to `origin/main` and rolls back when the new commit does not
+  start, and a daily backup of the data directory. CI builds the image on amd64 and arm64.
+- **Fixes from a second review** (2026-12-25)
+  - IEM tables: a unit line right under a data row, a blank row inside a block and a first
+    month without data no longer give a wrong unit or year. A unit the sheet does not
+    settle starts with "Sin confirmar:".
+  - `aggregate_csv`: one invalid byte no longer turns every "CAÑAR" of a UTF-8 file into
+    "CAÃ‘AR". Files served with a charset as `Content-Encoding` are read again, and INEC
+    projections to 2050 keep their years.
+  - Damaged files and portals that answer without JSON give a readable error; a JSON null
+    is an empty cell, not "None".
+  - `search_tramites` sends "pasaporte" to Registro Civil and understands full questions;
+    `get_tiempo_inamhi` finds Guayaquil's stations; `list_catalogo(fuente="bce_diarios")`
+    names the files that failed.
+  - mypy runs in CI.
+- **`search_ecuador` and `search_regulaciones`** (2026-12-25) match at the start of a word
+  ("RUC" no longer returns "construcción" or "ESTRUCTURA"). `search_ecuador` adds
+  `cobertura` when pages are left unread, marks a source it does not query as `omitido`,
+  and fails when every source fails.
+- **The Supercías directory uses a third of the memory** (2026-12-25): it is read from a
+  SQLite file, with a peak of 204 MB on refresh instead of 624. A financials build that is
+  killed or times out now waits before the next try, and two containers sharing the volume
+  no longer build at once.
+- **The daily smoke run fails on empty results** (2026-12-25), not only on errors; before,
+  a search with no rows passed. `search_eventos_riesgo` shows dates instead of
+  milliseconds, and an error of the medicine price or ARCOTEL page is no longer an empty list.
+- **Setup guides and site** (2026-12-25): ChatGPT, Le Chat and HuggingChat need a public
+  HTTPS address, the Docker example shows the token it creates, and Compose passes the
+  documented variables. `pyjwt` is at 2.15.1.
+- **`search_bce_iem` no longer writes files or hashes the archive** (2026-12-25).
+  `guardar_catalogo`, `hash_archivos` and `max_hash_archivos` are gone from the public
+  tool; `scripts/audit_bce_iem.py` keeps them for the operator. A range of years reads at
+  most its 120 newest bulletins and `boletines_omitidos` says how many were left out.
+- **A source that is down answers from the saved copy for a minute** (2026-12-25)
+  instead of making every caller wait for it, and a catalog built from an old copy is no
+  longer stored as new. `--host` now also reaches the Host header check.
+- **Wrong figures corrected across sources** (2026-12-25). Compare anything already
+  published from these tools with the official source.
+  - BCE: monthly IEM tables whose years sit in merged cells over the months returned
+    January labelled as the whole year; they now return `YYYY-MM` periods, the unit
+    line of the sheet, and the right block for each row. The daily inflation series
+    works again.
+  - `query_sut_indicador`: the measures checked as adding up or mixing periods or
+    breakdowns (IESS `TOTAL_AFILIADOS`, CFN statements, ratios and investments, Plan
+    Nacional) are rejected until the query names them. A total repeated on every row
+    carries an `aviso`.
+  - International series: UNICEF and other SDMX sources return their unit, multiplier
+    and status; UNHCR honours a lone `desde`; CEPALSTAT notes and projections are shown;
+    observations are sorted by period.
+  - Files: `aggregate_csv` settles "950.000" with the rest of its column or reports both
+    totals; `.xls`/`.xlsb` errors and dates and `.ods` merged cells are read correctly.
+  - `get_download_script`: the R and Python scripts read "12,5" as 12.5, not 125.
+  - Companies: a RUC shared by several companies returns an error listing them; the
+    `ACTIVA` filter no longer matches `INACTIVA`.
+  - Energy: CENACE values carry their unit; repeated ARCONEL headers no longer lose a
+    column; unpublished XM days are null, not 0; Centrosur rows that were dropped are
+    back, and a canton that cannot be read for certain is null with a `nota`.
+  - Radiografía Política: conflicting tax values are returned together and marked, not
+    reduced to one.
+  - INEC: the newest releases come first and year filters cover ranges such as 2014-2025.
+  - SITREP: 57 dossiers instead of 22, with their real status. Rumiñahui and Logroño are
+    spelled correctly. Canton population is labelled as Esri data up to 2021.
+- **A broken source is no longer reported as "no results"** (2026-12-25) for quakes,
+  SIGMET, outages, Superbancos, CNE, Contraloría and others. Row cuts and answers served
+  from an old copy are now stated in the text output too.
+- **Changed JSON fields** (2026-12-25). `impuesto_renta` and `impuesto_salida_divisas`
+  can be an object with `conflicto` and `valores`; health bulletins replace `mes` with
+  `anio_subida`/`mes_subida`; INEC files that span years have `year` null plus
+  `anio_inicio`/`anio_fin`; `get_tramite_info` replaces `tiempo_estimado`,
+  `canales_atencion` and `requisitos_opcionales` with the fields gob.ec publishes.
+- **Reliability** (2026-12-25). Downloads have a total time limit; a routed tool whose
+  source cannot be reached from one copy tries the other; refreshing a full cache no
+  longer drops the fallback copies; the MCPB bundle includes `helpers/data/`.
+
+- **Hardening for hosted copies** (2026-12-25). Downloads connect only to the public
+  address they checked, compressed bodies are unpacked in bounded pieces,
+  `aggregate_csv` limits line and group-key size, `GET /mcp` answers 405 instead of
+  holding a request slot, request URLs are logged only with `LOG_LEVEL=DEBUG`, and
+  `opentelemetry-api` is at least 1.45.2. Hosted copies should update.
+
+- **`query_sut_indicador(fuente="iess")` rejects a count without its month**
+  (2026-12-24). Without `CALENDARIO.Fecha` (or the year and month in the cantonal
+  dashboard) the source adds up every month and repeats the total on each row: 81
+  million affiliates instead of 3.6. The error names the missing field.
+
+- **IESS active affiliates by month in `query_sut_indicador(fuente="iess")`**
+  (2026-12-23, #214). The IESS's two public Power BI dashboards are now queryable:
+  `afiliados_activos` (type of work relation, employer type, sex, age, province and
+  canton, since January 2025) and `afiliados_activos_cantonal` (regime, sex, age and
+  canton, since January 2018), both up to the previous month. October and November
+  2026 match the dashboard (3,618,373 and 3,617,751). The measures add up every month
+  when the query names none, so the schema and each result carry a `nota` saying which
+  date field to include. `list_catalogo(fuente="iess")` lists them under `visores`, and
+  `get_iess_archivos` points to them, since its bulletins and actuarial studies stop at
+  2024.
+
+- **`get_clima_nasa_power`: provisional rain days are marked and summed apart**
+  (2026-12-22). In a daily series, the days NASA still serves from GEOS-IT carry
+  `provisional: true` and go to `resumen.lluvia_provisional`; `resumen.lluvia` now
+  covers only the final (MERRA-2) days, and is absent when every day is
+  provisional. The API names its products per request, not per day, so a range that
+  mixes both costs extra one-day requests (two when the change falls on the 1st of
+  a month). If they fail, the series is returned as before and `nota` says it could
+  not be split. The warning no longer says the series jumps without more rain
+  having fallen: INAMHI's stations confirm the wet months. They also show the
+  provisional days running 1.2 to 4 times too high in December 2026 and the final
+  ones running low in heavy rain (54th RESEARCH pass). Monthly answers, MERRA-2-only
+  ranges and queries without rain are unchanged.
+
+- **"Ecuador en datos" page on the site** (2026-12-19). `datos.html` / `en/datos.html`
+  show country risk, reserves, unemployment, oil production and WTI, yesterday's and
+  the year's power mix, scheduled power cuts (EEASA, Emelnorte, ElecGalápagos), a map
+  of the last 30 days of earthquakes and INAMHI's forecast, with no AI in between.
+  `web/scripts/snapshot_datos.py` calls the tools in-process and writes
+  `web/data/datos.json`; the Pages workflow runs it every day at 06:00 Ecuador time
+  and publishes the raw file as `datos.json`. A call that fails keeps the item's
+  previously published version, with its own date. Every card links its source and
+  shows the tool call that produced it.
+
 - **Benchmark in `benchmarks/`** (2026-12-15). 25 questions about Ecuadorian public
   data, answered by the same model with no tools, with web search, with the hosted
   EcuDataMCP (Bogotá) and with a local EcuDataMCP, graded for accuracy, official

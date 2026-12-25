@@ -220,3 +220,85 @@ async def test_one_dropped_connection_is_retried(httpx_mock, monkeypatch):
     result = await client.search("eeasa")
 
     assert result["total"] == 1
+
+
+# Notice 11318 as published on 2026-12-18: two jobs under one date.
+_EMELNORTE_DOS_HORAS = _post(
+    11318,
+    "Suspensión de Servicio Eléctrico viernes 18 de diciembre de 2026",
+    "<p>SUSPENSIÓN POR MANTENIMIENTO</p><p>FECHAS:</p><p>Viernes 18 de diciembre de 2026</p>"
+    "<p>HORA:</p><p>DE 10:00 A 11:00 Horas</p><p>SECTORES AFECTADOS:</p>"
+    "<p>SECTOR PICUASI PUGRO, LOMATICA, JAHUAPAMBA DE CARABUELA,</p>"
+    "<p>HORA:</p><p>DE 10:00 A 14:00 Horas</p><p>SECTORES AFECTADOS:</p>"
+    "<p>SECTOR PICUASI PUGRO, JAHUAPAMBA DE CARABUELA.</p>",
+)
+
+
+async def test_emelnorte_notice_with_two_time_blocks_gives_two_rows(httpx_mock):
+    httpx_mock.add_response(url=client._FUENTES["emelnorte"]["url"], json=[_EMELNORTE_DOS_HORAS])
+
+    filas = (await client.get_horarios("emelnorte", "11318"))["filas"]
+
+    assert [(f["horario"], f["sectores"]) for f in filas] == [
+        (["10:00-11:00"], "SECTOR PICUASI PUGRO, LOMATICA, JAHUAPAMBA DE CARABUELA,"),
+        (["10:00-14:00"], "SECTOR PICUASI PUGRO, JAHUAPAMBA DE CARABUELA."),
+    ]
+    assert {f["fecha_texto"] for f in filas} == {"Viernes 18 de diciembre de 2026"}
+
+
+async def test_eeasa_maintenance_page_is_an_error_and_is_not_cached(httpx_mock):
+    url = client._FUENTES["eeasa"]["url"]
+    httpx_mock.add_response(url=url, html="<h1>Página no encontrada</h1>")
+    httpx_mock.add_response(url=url, html=_EEASA)
+
+    with pytest.raises(ValueError, match="No significa que no haya cortes"):
+        await client.get_horarios("eeasa", "vigentes")
+    assert (await client.get_horarios("eeasa", "vigentes"))["total"] == 2
+
+
+async def test_eeasa_page_without_notices_says_so(httpx_mock):
+    httpx_mock.add_response(
+        url=client._FUENTES["eeasa"]["url"],
+        html='<h1 class="eeasa-page-title">Trabajos Programados</h1>',
+    )
+
+    result = await client.get_horarios("eeasa", "vigentes")
+
+    assert result["filas"] == []
+    assert "no lista avisos" in result["nota"]
+
+
+async def test_tool_text_shows_the_note_of_each_row(monkeypatch):
+    async def fake(*_args, **_kwargs):
+        fila = {
+            "pagina": 1,
+            "fecha_texto": "18 de abril",
+            "horario": ["02:00-06:00"],
+            "canton": None,
+            "zona": "X",
+            "sectores": "Y",
+        }
+        return {
+            "distribuidora": "centrosur",
+            "url": "https://www.centrosur.gob.ec/x.pdf",
+            "paginas": 1,
+            "formato": "tabla",
+            "nota": None,
+            "total": 1,
+            "total_en_archivo": 1,
+            "filas_sin_horario": 0,
+            "filas": [fila | {"nota": "Cantón no reconocido; el PDF dice «CUENC»."}],
+        }
+
+    monkeypatch.setattr(
+        "helpers.sources.centrosur_cortes_client.get_centrosur_cortes_horarios", fake
+    )
+    server = MCPServer("test")
+    register_cortes_tools(server)
+
+    got = await server.call_tool(
+        "get_cortes_horarios",
+        {"distribuidora": "centrosur", "archivo": "https://www.centrosur.gob.ec/x.pdf"},
+    )
+
+    assert "Nota: Cantón no reconocido; el PDF dice «CUENC»." in got.content[0].text

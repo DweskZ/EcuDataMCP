@@ -183,6 +183,13 @@ def _expand_table_grid(rows: list[list[tuple[str, int, int]]]) -> list[list[str]
                 if rowspan > 1:
                     carry[col + offset] = (rowspan - 1, text)
             col += colspan
+        # Cells hanging right of this row's last own cell belong to this row
+        # too; left pending, they would shift the next row's values.
+        while any(pending >= col for pending in carry):
+            if col not in carry:
+                out_row.append("")
+                col += 1
+            col = fill_carried(col, out_row)
         grid.append(out_row)
     return grid
 

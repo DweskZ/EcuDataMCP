@@ -3,7 +3,7 @@
 Generado por `scripts/generate_catalog.py` desde `resources/catalog.py` y las
 descripciones de `tools/*.py`; no editar a mano.
 
-69 fuentes, 98 tools públicas.
+72 fuentes, 98 tools públicas.
 
 ## Datos Abiertos CKAN
 
@@ -76,7 +76,7 @@ descripciones de `tools/*.py`; no editar a mano.
 - Id: `arcsa`
 - Base: https://www.controlsanitario.gob.ec/base-de-datos/
 
-- `list_archivo_secciones`: List the sections of one institution's document archive (ARCSA, Superbancos, SEPS, INEVAL, SGR, Educación Superior, SIPA, Petroecuador, Energy Ministry, CNE, BVG, BVQ, CENACE, ARCONEL). Next: get_archivo_seccion(fuente, seccion).
+- `list_archivo_secciones`: List the sections of one institution's document archive (ARCSA, Superbancos, SEPS, INEVAL, SGR, Educación Superior, SIPA, Petroecuador, Energy Ministry, CNE, BVG, BVQ, CENACE, ARCONEL, EEASA). Next: get_archivo_seccion(fuente, seccion).
 - `get_archivo_seccion`: List the downloadable files (title, URL, format) in one section from list_archivo_secciones. Returns links, not file contents; download large files directly (preview/download tools cap at 5 MB).
 
 ## gob.ec trámites / instituciones / regulaciones
@@ -86,7 +86,7 @@ descripciones de `tools/*.py`; no editar a mano.
 
 - `search_tramites`: Search gob.ec government procedures (trámites). Pass institution_id (SRI=8, IESS=163, Registro Civil=23, ANT=48, Cancillería=6; others via list_instituciones) for relevant results.
 - `get_tramite_info`: One gob.ec trámite's requirements, beneficiaries, cost and responsible institution (tramite_id from search_tramites).
-- `get_tramite_estadisticas`: Monthly attentions (people served) and complaints for one gob.ec trámite since mid-2021, one trámite at a time. Take tramite_id from search_tramites; for requirements and cost use get_tramite_info.
+- `get_tramite_estadisticas`: Monthly attentions (people served) and complaints for one gob.ec trámite, from 2019 or later depending on the trámite. Take tramite_id from search_tramites; for requirements and cost use get_tramite_info.
 - `search_regulaciones`: Search or list regulations published on gob.ec, with Registro Oficial references when available.
 - `get_regulacion_info`: One gob.ec regulation's type, Registro Oficial reference, description and PDF link. Take regulacion_id from search_regulaciones; read the PDF's text with read_pdf.
 - `list_instituciones`: List or search public institutions registered on gob.ec, with their IDs.
@@ -99,7 +99,7 @@ descripciones de `tools/*.py`; no editar a mano.
 
 - `search_contratos`: Search SERCOP public procurement (OCDS) by keyword (min 3 characters), year, buyer or supplier.
 - `get_contrato_info`: Full OCDS record of one SERCOP procurement process (ocid from search_contratos): buyer, tender, awards, contracts.
-- `get_resumen_compras`: Summarize one buyer's SERCOP procurement in a year: process count, total amount, by procedure type, by month and top suppliers. Reads up to 300 processes and says when the summary is partial.
+- `get_resumen_compras`: Summarize one buyer's SERCOP procurement in a year: process count, total amount, by procedure type, by month and top suppliers. Reads up to 300 processes, or a prebuilt yearly file if installed; says when partial.
 
 ## SGR Gestión de Riesgos (COE + SAT)
 
@@ -114,9 +114,9 @@ descripciones de `tools/*.py`; no editar a mano.
 - Id: `sgr-publicaciones`
 - Base: https://www.gestionderiesgos.gob.ec/
 
-- `search_sgr_sitreps`: SGR's archive of ~54 adverse-event dossiers 2016-2026 (earthquakes, rainy and fire seasons, volcanic activity) with status. Next: get_sgr_sitrep_archivos(evento_url) for the SITREP PDFs.
+- `search_sgr_sitreps`: SGR's archive of ~57 adverse-event dossiers 2016-2026 (earthquakes, rainy and fire seasons, volcanic activity) with status. Next: get_sgr_sitrep_archivos(evento_url) for the SITREP PDFs.
 - `get_sgr_sitrep_archivos`: SITREP PDF links (national, provincial, cantonal) for one SGR event page from search_sgr_sitreps. Returns links, not contents.
-- `list_archivo_secciones`: List the sections of one institution's document archive (ARCSA, Superbancos, SEPS, INEVAL, SGR, Educación Superior, SIPA, Petroecuador, Energy Ministry, CNE, BVG, BVQ, CENACE, ARCONEL). Next: get_archivo_seccion(fuente, seccion).
+- `list_archivo_secciones`: List the sections of one institution's document archive (ARCSA, Superbancos, SEPS, INEVAL, SGR, Educación Superior, SIPA, Petroecuador, Energy Ministry, CNE, BVG, BVQ, CENACE, ARCONEL, EEASA). Next: get_archivo_seccion(fuente, seccion).
 - `get_archivo_seccion`: List the downloadable files (title, URL, format) in one section from list_archivo_secciones. Returns links, not file contents; download large files directly (preview/download tools cap at 5 MB).
 
 ## INAMHI (geoportal hidrometeorológico, capas WMS/WFS)
@@ -124,16 +124,16 @@ descripciones de `tools/*.py`; no editar a mano.
 - Id: `inamhi`
 - Base: https://geoservicios.inamhi.gob.ec/geoserver
 
-- `search_capas_geo`: Search layers of a geoportal: inamhi (rainfall, watersheds), mag (agro zoning, rural cadastre), igm (base cartography 1:1M to 1:25k), arconel (energy balance, billing, plants, grid), celec (plants, transmission), msp (health facilities, indicators) or guayaquil (land use, hazards).
-- `get_capa_geo_datos`: Attributes of a layer from search_capas_geo, geometry dropped. GeoServer (inamhi, mag, igm): a sample of up to 20 features. ArcGIS (arconel, celec, msp, guayaquil): up to 500 rows with a SQL filtro and offset, or server-side sums by group (sumar, agrupar).
+- `search_capas_geo`: Search layers of a geoportal: inamhi (rainfall, watersheds), mag (agro zoning, rural cadastre), igm (base cartography 1:1M to 1:25k), arconel (energy balance, billing, plants, grid), celec (plants, transmission), msp (health facilities, indicators), or a city: guayaquil, quito, ambato, riobamba (land use, hazards).
+- `get_capa_geo_datos`: Attributes of a layer from search_capas_geo, geometry dropped. GeoServer (inamhi, mag, igm): a sample of up to 20 features. ArcGIS (the rest): up to 500 rows with a SQL filtro and offset, or server-side sums by group (sumar, agrupar). zona keeps only a box or a radius around a point.
 
 ## IGM (cartografía oficial: 737 capas WFS a 1:1M, 1:50.000 y 1:25.000)
 
 - Id: `igm`
 - Base: https://www.geoportaligm.gob.ec
 
-- `search_capas_geo`: Search layers of a geoportal: inamhi (rainfall, watersheds), mag (agro zoning, rural cadastre), igm (base cartography 1:1M to 1:25k), arconel (energy balance, billing, plants, grid), celec (plants, transmission), msp (health facilities, indicators) or guayaquil (land use, hazards).
-- `get_capa_geo_datos`: Attributes of a layer from search_capas_geo, geometry dropped. GeoServer (inamhi, mag, igm): a sample of up to 20 features. ArcGIS (arconel, celec, msp, guayaquil): up to 500 rows with a SQL filtro and offset, or server-side sums by group (sumar, agrupar).
+- `search_capas_geo`: Search layers of a geoportal: inamhi (rainfall, watersheds), mag (agro zoning, rural cadastre), igm (base cartography 1:1M to 1:25k), arconel (energy balance, billing, plants, grid), celec (plants, transmission), msp (health facilities, indicators), or a city: guayaquil, quito, ambato, riobamba (land use, hazards).
+- `get_capa_geo_datos`: Attributes of a layer from search_capas_geo, geometry dropped. GeoServer (inamhi, mag, igm): a sample of up to 20 features. ArcGIS (the rest): up to 500 rows with a SQL filtro and offset, or server-side sums by group (sumar, agrupar). zona keeps only a box or a radius around a point.
 
 ## Turismo (Boletín de Cifras del Sector Turismo, Ministerio de Producción)
 
@@ -189,9 +189,9 @@ descripciones de `tools/*.py`; no editar a mano.
 - Id: `inec-estadisticas`
 - Base: https://www.ecuadorencifras.gob.ec/
 
-- `search_inec_estadisticas`: INEC's ~75 statistical topic pages on ecuadorencifras.gob.ec (IPC, ENEMDU, pobreza, cuentas nacionales...), where published aggregate series live. Next: get_inec_estadistica_files.
+- `search_inec_estadisticas`: INEC's ~75 statistical topic pages on ecuadorencifras.gob.ec (IPC, ENEMDU, pobreza, comercio exterior...), where published aggregate series live. Next: get_inec_estadistica_files.
 - `get_inec_estadistica_files`: File links (bulletins, methodology, historical series) on one INEC topic page from search_inec_estadisticas. For a ZIP, next: list_zip_contents, then read_zip_member.
-- `search_inec_publicaciones`: Every INEC post on Ecuador en Cifras, newest first; use for the latest release of an operation (topic pages can go stale). Next: get_inec_publicacion_archivos.
+- `search_inec_publicaciones`: Every INEC post on Ecuador en Cifras; posts matching the whole query come first, latest update on top. Use for the latest release of an operation (topic pages can go stale). Next: get_inec_publicacion_archivos.
 - `get_inec_publicacion_archivos`: File links (PDF/XLSX/CSV/ZIP) in one INEC publication (id or URL from search_inec_publicaciones). For a ZIP, next: list_zip_contents, then read_zip_member.
 
 ## Siniestros de tránsito (registros de la ANT, vía INEC y CKAN)
@@ -201,12 +201,12 @@ descripciones de `tools/*.py`; no editar a mano.
 
 - `search_siniestros_ant`: Find Ecuador road-crash (siniestros de tránsito) data from ANT records: INEC quarterly/annual releases with XLSX/CSV microdata plus CKAN datasets (SPPAT deaths, ANT). ant.gob.ec is unreachable.
 
-## BIINEC / INEC (registros exclusivos curados)
+## BIINEC / INEC (lista curada de registros)
 
 - Id: `inec-biinec`
 - Base: https://aplicaciones3.ecuadorencifras.gob.ec/BIINEC-war/
 
-- `search_biinec_extras`: Small curated list of INEC BIINEC registries found nowhere else (e.g. environmental modules). A last resort; not a live BIINEC search.
+- `search_biinec_extras`: Small curated list of INEC environmental modules missing from ANDA (health facility waste, household practices), with the Ecuador en Cifras post of each year. Not a live BIINEC search. Next: get_inec_publicacion_archivos.
 
 ## Censo Ecuador 2022 / INEC (microdatos completos y tabulados de resultados)
 
@@ -227,8 +227,8 @@ descripciones de `tools/*.py`; no editar a mano.
 - `search_bce_iem`: Search the Excel tables of BCE's monthly IEM bulletin (trade by country, debt, fiscal, oil, GDP detail). historico=true searches past bulletins. Next: get_bce_iem_table.
 - `get_bce_iem_table`: One IEM XLSX table (table_id from search_bce_iem): date-filterable series for the standard layout, a faithful preview otherwise. boletin_numero selects a past bulletin.
 - `search_bce_paginas`: BCE publication pages with file archives: indices (sector bulletins, price and confidence indices, FX, balance of payments; some back to 2004) or cuentas_nacionales (annual, quarterly, regional accounts, input-output, IMAEC). Next: get_bce_pagina_archivos(pagina_id).
-- `get_bce_pagina_archivos`: Files of one BCE publication page (pagina_id from search_bce_paginas): title, URL and format, most recent first. anio filters the indices catalog by year.
-- `list_catalogo`: List one source's catalog, the step before its get tool: arconel (get_arconel_reporte), bce_diarios (get_bce_indicador_diario), contraloria (get_contraloria_informe), iess (get_iess_archivos), sut, judicatura and cfn (get_sut_indicador_schema, query_sut_indicador with the same fuente).
+- `get_bce_pagina_archivos`: Files of one BCE publication page (pagina_id from search_bce_paginas): title, URL and format; indices most recent first, cuentas_nacionales in page order. anio filters the indices catalog by year.
+- `list_catalogo`: List one source's catalog, the step before its get tool: arconel (get_arconel_reporte), bce_diarios (get_bce_indicador_diario), contraloria (get_contraloria_informe), iess (get_iess_archivos; its monthly affiliates dashboards use the next pair), sut, judicatura and cfn (get_sut_indicador_schema, query_sut_indicador with the same fuente).
 - `get_bce_indicador_diario`: One BCE daily/monthly indicator (archivo and codigo from list_catalogo(fuente='bce_diarios')): the last ultimos_n points or a date range, capped at 366 rows.
 - `search_bce_calendario`: BCE's forward-looking statistical release calendar: dates, category, periodicity and reference period. solo_proximas=true keeps upcoming releases. Says when data will be published, not the data itself; for values use get_indicador_bce.
 
@@ -237,18 +237,18 @@ descripciones de `tools/*.py`; no editar a mano.
 - Id: `sipa`
 - Base: https://sipa.agricultura.gob.ec/
 
-- `list_archivo_secciones`: List the sections of one institution's document archive (ARCSA, Superbancos, SEPS, INEVAL, SGR, Educación Superior, SIPA, Petroecuador, Energy Ministry, CNE, BVG, BVQ, CENACE, ARCONEL). Next: get_archivo_seccion(fuente, seccion).
+- `list_archivo_secciones`: List the sections of one institution's document archive (ARCSA, Superbancos, SEPS, INEVAL, SGR, Educación Superior, SIPA, Petroecuador, Energy Ministry, CNE, BVG, BVQ, CENACE, ARCONEL, EEASA). Next: get_archivo_seccion(fuente, seccion).
 - `get_archivo_seccion`: List the downloadable files (title, URL, format) in one section from list_archivo_secciones. Returns links, not file contents; download large files directly (preview/download tools cap at 5 MB).
 - `get_sipa_resumen_indicadores`: Monthly PDF links of SIPA's (MAG) "Resumen de Indicadores" for one year, 2018 onward.
-- `search_capas_geo`: Search layers of a geoportal: inamhi (rainfall, watersheds), mag (agro zoning, rural cadastre), igm (base cartography 1:1M to 1:25k), arconel (energy balance, billing, plants, grid), celec (plants, transmission), msp (health facilities, indicators) or guayaquil (land use, hazards).
-- `get_capa_geo_datos`: Attributes of a layer from search_capas_geo, geometry dropped. GeoServer (inamhi, mag, igm): a sample of up to 20 features. ArcGIS (arconel, celec, msp, guayaquil): up to 500 rows with a SQL filtro and offset, or server-side sums by group (sumar, agrupar).
+- `search_capas_geo`: Search layers of a geoportal: inamhi (rainfall, watersheds), mag (agro zoning, rural cadastre), igm (base cartography 1:1M to 1:25k), arconel (energy balance, billing, plants, grid), celec (plants, transmission), msp (health facilities, indicators), or a city: guayaquil, quito, ambato, riobamba (land use, hazards).
+- `get_capa_geo_datos`: Attributes of a layer from search_capas_geo, geometry dropped. GeoServer (inamhi, mag, igm): a sample of up to 20 features. ArcGIS (the rest): up to 500 rows with a SQL filtro and offset, or server-side sums by group (sumar, agrupar). zona keeps only a box or a radius around a point.
 
 ## EP Petroecuador (Cifras Institucionales)
 
 - Id: `petroecuador`
 - Base: https://www.eppetroecuador.ec/
 
-- `list_archivo_secciones`: List the sections of one institution's document archive (ARCSA, Superbancos, SEPS, INEVAL, SGR, Educación Superior, SIPA, Petroecuador, Energy Ministry, CNE, BVG, BVQ, CENACE, ARCONEL). Next: get_archivo_seccion(fuente, seccion).
+- `list_archivo_secciones`: List the sections of one institution's document archive (ARCSA, Superbancos, SEPS, INEVAL, SGR, Educación Superior, SIPA, Petroecuador, Energy Ministry, CNE, BVG, BVQ, CENACE, ARCONEL, EEASA). Next: get_archivo_seccion(fuente, seccion).
 - `get_archivo_seccion`: List the downloadable files (title, URL, format) in one section from list_archivo_secciones. Returns links, not file contents; download large files directly (preview/download tools cap at 5 MB).
 - `read_pdf`: Extract text from a PDF at a direct URL (max 5 MB, 20 pages per call; pages selects a range). No OCR: scanned PDFs come back empty.
 
@@ -257,7 +257,7 @@ descripciones de `tools/*.py`; no editar a mano.
 - Id: `energia`
 - Base: https://www.ambienteyenergia.gob.ec/
 
-- `list_archivo_secciones`: List the sections of one institution's document archive (ARCSA, Superbancos, SEPS, INEVAL, SGR, Educación Superior, SIPA, Petroecuador, Energy Ministry, CNE, BVG, BVQ, CENACE, ARCONEL). Next: get_archivo_seccion(fuente, seccion).
+- `list_archivo_secciones`: List the sections of one institution's document archive (ARCSA, Superbancos, SEPS, INEVAL, SGR, Educación Superior, SIPA, Petroecuador, Energy Ministry, CNE, BVG, BVQ, CENACE, ARCONEL, EEASA). Next: get_archivo_seccion(fuente, seccion).
 - `get_archivo_seccion`: List the downloadable files (title, URL, format) in one section from list_archivo_secciones. Returns links, not file contents; download large files directly (preview/download tools cap at 5 MB).
 - `read_pdf`: Extract text from a PDF at a direct URL (max 5 MB, 20 pages per call; pages selects a range). No OCR: scanned PDFs come back empty.
 
@@ -266,7 +266,7 @@ descripciones de `tools/*.py`; no editar a mano.
 - Id: `bvg`
 - Base: https://www.bolsadevaloresguayaquil.com/
 
-- `list_archivo_secciones`: List the sections of one institution's document archive (ARCSA, Superbancos, SEPS, INEVAL, SGR, Educación Superior, SIPA, Petroecuador, Energy Ministry, CNE, BVG, BVQ, CENACE, ARCONEL). Next: get_archivo_seccion(fuente, seccion).
+- `list_archivo_secciones`: List the sections of one institution's document archive (ARCSA, Superbancos, SEPS, INEVAL, SGR, Educación Superior, SIPA, Petroecuador, Energy Ministry, CNE, BVG, BVQ, CENACE, ARCONEL, EEASA). Next: get_archivo_seccion(fuente, seccion).
 - `get_archivo_seccion`: List the downloadable files (title, URL, format) in one section from list_archivo_secciones. Returns links, not file contents; download large files directly (preview/download tools cap at 5 MB).
 
 ## Bolsa de Valores de Quito (estadísticas)
@@ -274,7 +274,7 @@ descripciones de `tools/*.py`; no editar a mano.
 - Id: `bvq`
 - Base: https://www.bolsadequito.com/index.php/estadisticas
 
-- `list_archivo_secciones`: List the sections of one institution's document archive (ARCSA, Superbancos, SEPS, INEVAL, SGR, Educación Superior, SIPA, Petroecuador, Energy Ministry, CNE, BVG, BVQ, CENACE, ARCONEL). Next: get_archivo_seccion(fuente, seccion).
+- `list_archivo_secciones`: List the sections of one institution's document archive (ARCSA, Superbancos, SEPS, INEVAL, SGR, Educación Superior, SIPA, Petroecuador, Energy Ministry, CNE, BVG, BVQ, CENACE, ARCONEL, EEASA). Next: get_archivo_seccion(fuente, seccion).
 - `get_archivo_seccion`: List the downloadable files (title, URL, format) in one section from list_archivo_secciones. Returns links, not file contents; download large files directly (preview/download tools cap at 5 MB).
 
 ## Contraloría General del Estado (informes de auditoría)
@@ -282,7 +282,7 @@ descripciones de `tools/*.py`; no editar a mano.
 - Id: `contraloria`
 - Base: https://www.contraloria.gob.ec/Portal/24287
 
-- `list_catalogo`: List one source's catalog, the step before its get tool: arconel (get_arconel_reporte), bce_diarios (get_bce_indicador_diario), contraloria (get_contraloria_informe), iess (get_iess_archivos), sut, judicatura and cfn (get_sut_indicador_schema, query_sut_indicador with the same fuente).
+- `list_catalogo`: List one source's catalog, the step before its get tool: arconel (get_arconel_reporte), bce_diarios (get_bce_indicador_diario), contraloria (get_contraloria_informe), iess (get_iess_archivos; its monthly affiliates dashboards use the next pair), sut, judicatura and cfn (get_sut_indicador_schema, query_sut_indicador with the same fuente).
 - `get_contraloria_informe`: Rows of one Contraloría audit-reports CSV (one row per approved report), or metadata and a read_pdf pointer for an annual plan.
 
 ## Superintendencia de Compañías (directorio de compañías, auditores externos)
@@ -300,7 +300,7 @@ descripciones de `tools/*.py`; no editar a mano.
 - Id: `supercias-financials`
 - Base: https://appscvsmovil.supercias.gob.ec/ranking/
 
-- `search_ranking`: Rank Supercías companies by financial indicators for one fiscal year (2008 to the latest year), optionally by CIIU letter. descending=true for top-N by a column.
+- `search_ranking`: Rank Supercías companies by financial indicators for one fiscal year (2008 to the latest year); descending=true for top-N by a column. With agrupar, totals and medians of a metric by year, CIIU, province or size instead of a company list.
 - `get_financials`: One company's Supercías financial history (fiscal years 2008 to the latest): revenue, assets, equity, profit, employees and ratios. Takes expediente or RUC; anio or desde/hasta narrow the years.
 
 ## Superintendencia de Bancos (boletines financieros y de series, indicadores de solidez, volumen de crédito, CAPCOL, seguridad social, estudios)
@@ -308,7 +308,7 @@ descripciones de `tools/*.py`; no editar a mano.
 - Id: `superbancos`
 - Base: https://www.superbancos.gob.ec/estadisticas/portalestudios
 
-- `list_archivo_secciones`: List the sections of one institution's document archive (ARCSA, Superbancos, SEPS, INEVAL, SGR, Educación Superior, SIPA, Petroecuador, Energy Ministry, CNE, BVG, BVQ, CENACE, ARCONEL). Next: get_archivo_seccion(fuente, seccion).
+- `list_archivo_secciones`: List the sections of one institution's document archive (ARCSA, Superbancos, SEPS, INEVAL, SGR, Educación Superior, SIPA, Petroecuador, Energy Ministry, CNE, BVG, BVQ, CENACE, ARCONEL, EEASA). Next: get_archivo_seccion(fuente, seccion).
 - `get_archivo_seccion`: List the downloadable files (title, URL, format) in one section from list_archivo_secciones. Returns links, not file contents; download large files directly (preview/download tools cap at 5 MB).
 
 ## CENACE (snapshot en vivo de generación y demanda eléctrica, boletín mensual de transacciones y Biblioteca)
@@ -316,9 +316,9 @@ descripciones de `tools/*.py`; no editar a mano.
 - Id: `cenace`
 - Base: https://www.cenace.gob.ec/
 
-- `get_cenace_tablero`: CENACE live grid snapshot: generation mix and demand now, yesterday, month or year to date. No historical queries.
+- `get_cenace_tablero`: CENACE live grid snapshot: energy produced today so far, demand now, last closed day, month or year to date, with units. No historical queries.
 - `get_cenace_boletin`: CENACE monthly electricity-market bulletin (2019 onward): production by resource, demand by distributor, average prices, trade with Colombia and Peru. Empty mes lists the issues; mes=YYYY-MM returns its text by page.
-- `list_archivo_secciones`: List the sections of one institution's document archive (ARCSA, Superbancos, SEPS, INEVAL, SGR, Educación Superior, SIPA, Petroecuador, Energy Ministry, CNE, BVG, BVQ, CENACE, ARCONEL). Next: get_archivo_seccion(fuente, seccion).
+- `list_archivo_secciones`: List the sections of one institution's document archive (ARCSA, Superbancos, SEPS, INEVAL, SGR, Educación Superior, SIPA, Petroecuador, Energy Ministry, CNE, BVG, BVQ, CENACE, ARCONEL, EEASA). Next: get_archivo_seccion(fuente, seccion).
 - `get_archivo_seccion`: List the downloadable files (title, URL, format) in one section from list_archivo_secciones. Returns links, not file contents; download large files directly (preview/download tools cap at 5 MB).
 
 ## ARCONEL (reportes estadísticos, capas ArcGIS de balance y facturación, estadística anual, tarifas y regulaciones)
@@ -326,11 +326,11 @@ descripciones de `tools/*.py`; no editar a mano.
 - Id: `arconel`
 - Base: https://arconel.gob.ec/
 
-- `list_catalogo`: List one source's catalog, the step before its get tool: arconel (get_arconel_reporte), bce_diarios (get_bce_indicador_diario), contraloria (get_contraloria_informe), iess (get_iess_archivos), sut, judicatura and cfn (get_sut_indicador_schema, query_sut_indicador with the same fuente).
+- `list_catalogo`: List one source's catalog, the step before its get tool: arconel (get_arconel_reporte), bce_diarios (get_bce_indicador_diario), contraloria (get_contraloria_informe), iess (get_iess_archivos; its monthly affiliates dashboards use the next pair), sut, judicatura and cfn (get_sut_indicador_schema, query_sut_indicador with the same fuente).
 - `get_arconel_reporte`: Run one ARCONEL report (e.g. "Balance Energía" for a year) and return its rows. Slow, ~50 rows per page; max_paginas caps work and completo says if everything was read.
-- `search_capas_geo`: Search layers of a geoportal: inamhi (rainfall, watersheds), mag (agro zoning, rural cadastre), igm (base cartography 1:1M to 1:25k), arconel (energy balance, billing, plants, grid), celec (plants, transmission), msp (health facilities, indicators) or guayaquil (land use, hazards).
-- `get_capa_geo_datos`: Attributes of a layer from search_capas_geo, geometry dropped. GeoServer (inamhi, mag, igm): a sample of up to 20 features. ArcGIS (arconel, celec, msp, guayaquil): up to 500 rows with a SQL filtro and offset, or server-side sums by group (sumar, agrupar).
-- `list_archivo_secciones`: List the sections of one institution's document archive (ARCSA, Superbancos, SEPS, INEVAL, SGR, Educación Superior, SIPA, Petroecuador, Energy Ministry, CNE, BVG, BVQ, CENACE, ARCONEL). Next: get_archivo_seccion(fuente, seccion).
+- `search_capas_geo`: Search layers of a geoportal: inamhi (rainfall, watersheds), mag (agro zoning, rural cadastre), igm (base cartography 1:1M to 1:25k), arconel (energy balance, billing, plants, grid), celec (plants, transmission), msp (health facilities, indicators), or a city: guayaquil, quito, ambato, riobamba (land use, hazards).
+- `get_capa_geo_datos`: Attributes of a layer from search_capas_geo, geometry dropped. GeoServer (inamhi, mag, igm): a sample of up to 20 features. ArcGIS (the rest): up to 500 rows with a SQL filtro and offset, or server-side sums by group (sumar, agrupar). zona keeps only a box or a radius around a point.
+- `list_archivo_secciones`: List the sections of one institution's document archive (ARCSA, Superbancos, SEPS, INEVAL, SGR, Educación Superior, SIPA, Petroecuador, Energy Ministry, CNE, BVG, BVQ, CENACE, ARCONEL, EEASA). Next: get_archivo_seccion(fuente, seccion).
 - `get_archivo_seccion`: List the downloadable files (title, URL, format) in one section from list_archivo_secciones. Returns links, not file contents; download large files directly (preview/download tools cap at 5 MB).
 
 ## CELEC EP (centrales de generación y red de transmisión, ArcGIS)
@@ -338,15 +338,15 @@ descripciones de `tools/*.py`; no editar a mano.
 - Id: `celec`
 - Base: https://portalarcgis.celec.gob.ec/server/rest/services/Hosted
 
-- `search_capas_geo`: Search layers of a geoportal: inamhi (rainfall, watersheds), mag (agro zoning, rural cadastre), igm (base cartography 1:1M to 1:25k), arconel (energy balance, billing, plants, grid), celec (plants, transmission), msp (health facilities, indicators) or guayaquil (land use, hazards).
-- `get_capa_geo_datos`: Attributes of a layer from search_capas_geo, geometry dropped. GeoServer (inamhi, mag, igm): a sample of up to 20 features. ArcGIS (arconel, celec, msp, guayaquil): up to 500 rows with a SQL filtro and offset, or server-side sums by group (sumar, agrupar).
+- `search_capas_geo`: Search layers of a geoportal: inamhi (rainfall, watersheds), mag (agro zoning, rural cadastre), igm (base cartography 1:1M to 1:25k), arconel (energy balance, billing, plants, grid), celec (plants, transmission), msp (health facilities, indicators), or a city: guayaquil, quito, ambato, riobamba (land use, hazards).
+- `get_capa_geo_datos`: Attributes of a layer from search_capas_geo, geometry dropped. GeoServer (inamhi, mag, igm): a sample of up to 20 features. ArcGIS (the rest): up to 500 rows with a SQL filtro and offset, or server-side sums by group (sumar, agrupar). zona keeps only a box or a radius around a point.
 
 ## Empresa Eléctrica Quito (cronogramas de cortes de luz en PDF)
 
 - Id: `eeq`
 - Base: https://www.eeq.com.ec/
 
-- `search_cortes`: Scheduled power cuts of one utility: crisis schedule PDFs from eeq (Quito, 2023-2024) and centrosur (2023 on), or current maintenance notices from emelnorte, elecgalapagos and eeasa. Next: get_cortes_horarios with an archivo.
+- `search_cortes`: Scheduled power cuts of one utility: 2023-2024 crisis schedule PDFs from eeq (Quito), centrosur and eeasa (2024), or current maintenance notices from emelnorte, elecgalapagos and eeasa. Next: get_cortes_horarios with an archivo.
 - `get_cortes_horarios`: Parse one power-cut schedule or notice (archivo from search_cortes) into rows: date, time blocks without power, location and sectors, plus the motive for maintenance notices. query filters by place.
 
 ## Centrosur (cronogramas de cortes de luz en Azuay, Cañar y Morona Santiago)
@@ -354,7 +354,7 @@ descripciones de `tools/*.py`; no editar a mano.
 - Id: `centrosur`
 - Base: https://www.centrosur.gob.ec/
 
-- `search_cortes`: Scheduled power cuts of one utility: crisis schedule PDFs from eeq (Quito, 2023-2024) and centrosur (2023 on), or current maintenance notices from emelnorte, elecgalapagos and eeasa. Next: get_cortes_horarios with an archivo.
+- `search_cortes`: Scheduled power cuts of one utility: 2023-2024 crisis schedule PDFs from eeq (Quito), centrosur and eeasa (2024), or current maintenance notices from emelnorte, elecgalapagos and eeasa. Next: get_cortes_horarios with an archivo.
 - `get_cortes_horarios`: Parse one power-cut schedule or notice (archivo from search_cortes) into rows: date, time blocks without power, location and sectors, plus the motive for maintenance notices. query filters by place.
 
 ## Emelnorte (avisos de cortes por mantenimiento en Imbabura, Carchi y norte de Pichincha)
@@ -362,7 +362,7 @@ descripciones de `tools/*.py`; no editar a mano.
 - Id: `emelnorte`
 - Base: https://www.emelnorte.com/
 
-- `search_cortes`: Scheduled power cuts of one utility: crisis schedule PDFs from eeq (Quito, 2023-2024) and centrosur (2023 on), or current maintenance notices from emelnorte, elecgalapagos and eeasa. Next: get_cortes_horarios with an archivo.
+- `search_cortes`: Scheduled power cuts of one utility: 2023-2024 crisis schedule PDFs from eeq (Quito), centrosur and eeasa (2024), or current maintenance notices from emelnorte, elecgalapagos and eeasa. Next: get_cortes_horarios with an archivo.
 - `get_cortes_horarios`: Parse one power-cut schedule or notice (archivo from search_cortes) into rows: date, time blocks without power, location and sectors, plus the motive for maintenance notices. query filters by place.
 
 ## ElecGalápagos (avisos de mantenimientos programados por isla)
@@ -370,34 +370,36 @@ descripciones de `tools/*.py`; no editar a mano.
 - Id: `elecgalapagos`
 - Base: https://www.elecgalapagos.com.ec/
 
-- `search_cortes`: Scheduled power cuts of one utility: crisis schedule PDFs from eeq (Quito, 2023-2024) and centrosur (2023 on), or current maintenance notices from emelnorte, elecgalapagos and eeasa. Next: get_cortes_horarios with an archivo.
+- `search_cortes`: Scheduled power cuts of one utility: 2023-2024 crisis schedule PDFs from eeq (Quito), centrosur and eeasa (2024), or current maintenance notices from emelnorte, elecgalapagos and eeasa. Next: get_cortes_horarios with an archivo.
 - `get_cortes_horarios`: Parse one power-cut schedule or notice (archivo from search_cortes) into rows: date, time blocks without power, location and sectors, plus the motive for maintenance notices. query filters by place.
 
-## EEASA (trabajos programados en Tungurahua y Pastaza)
+## EEASA (cortes en Tungurahua y Pastaza, vigentes y de la crisis de 2024, y estadística anual 2008-2024)
 
 - Id: `eeasa`
 - Base: https://www.eeasa.com.ec/
 
-- `search_cortes`: Scheduled power cuts of one utility: crisis schedule PDFs from eeq (Quito, 2023-2024) and centrosur (2023 on), or current maintenance notices from emelnorte, elecgalapagos and eeasa. Next: get_cortes_horarios with an archivo.
+- `search_cortes`: Scheduled power cuts of one utility: 2023-2024 crisis schedule PDFs from eeq (Quito), centrosur and eeasa (2024), or current maintenance notices from emelnorte, elecgalapagos and eeasa. Next: get_cortes_horarios with an archivo.
 - `get_cortes_horarios`: Parse one power-cut schedule or notice (archivo from search_cortes) into rows: date, time blocks without power, location and sectors, plus the motive for maintenance notices. query filters by place.
+- `list_archivo_secciones`: List the sections of one institution's document archive (ARCSA, Superbancos, SEPS, INEVAL, SGR, Educación Superior, SIPA, Petroecuador, Energy Ministry, CNE, BVG, BVQ, CENACE, ARCONEL, EEASA). Next: get_archivo_seccion(fuente, seccion).
+- `get_archivo_seccion`: List the downloadable files (title, URL, format) in one section from list_archivo_secciones. Returns links, not file contents; download large files directly (preview/download tools cap at 5 MB).
 
 ## Ministerio del Trabajo / SUT (tableros Power BI en vivo: contratos, brechas de empleo, políticas de género)
 
 - Id: `sut`
 - Base: https://sut.trabajo.gob.ec/
 
-- `list_catalogo`: List one source's catalog, the step before its get tool: arconel (get_arconel_reporte), bce_diarios (get_bce_indicador_diario), contraloria (get_contraloria_informe), iess (get_iess_archivos), sut, judicatura and cfn (get_sut_indicador_schema, query_sut_indicador with the same fuente).
-- `get_sut_indicador_schema`: Queryable fields of one SUT or Judicatura dashboard (fuente): columns, measures ([medida]/[suma]/[promedio]) and date levels, for query_sut_indicador.
-- `query_sut_indicador`: Live query of one SUT or Consejo de la Judicatura dashboard's data model (fuente): choose campos, optional equality filtros (plain columns only) and a row limite. Take the indicador from list_catalogo(fuente) and its valid campos from get_sut_indicador_schema.
+- `list_catalogo`: List one source's catalog, the step before its get tool: arconel (get_arconel_reporte), bce_diarios (get_bce_indicador_diario), contraloria (get_contraloria_informe), iess (get_iess_archivos; its monthly affiliates dashboards use the next pair), sut, judicatura and cfn (get_sut_indicador_schema, query_sut_indicador with the same fuente).
+- `get_sut_indicador_schema`: Queryable fields of one SUT, Judicatura, CFN or IESS dashboard (fuente): columns, measures ([medida]/[suma]/[promedio]) and date levels, for query_sut_indicador.
+- `query_sut_indicador`: Live query of one SUT, Consejo de la Judicatura, CFN or IESS (active affiliates, monthly) dashboard's data model (fuente): choose campos, optional equality filtros (plain columns only) and a row limite. Take the indicador from list_catalogo(fuente) and its valid campos from get_sut_indicador_schema.
 
 ## CFN (Corporación Financiera Nacional: crédito por provincia, estados financieros y garantías del FNG, Power BI en vivo)
 
 - Id: `cfn`
 - Base: https://www.cfn.fin.ec/estadisticas/
 
-- `list_catalogo`: List one source's catalog, the step before its get tool: arconel (get_arconel_reporte), bce_diarios (get_bce_indicador_diario), contraloria (get_contraloria_informe), iess (get_iess_archivos), sut, judicatura and cfn (get_sut_indicador_schema, query_sut_indicador with the same fuente).
-- `get_sut_indicador_schema`: Queryable fields of one SUT or Judicatura dashboard (fuente): columns, measures ([medida]/[suma]/[promedio]) and date levels, for query_sut_indicador.
-- `query_sut_indicador`: Live query of one SUT or Consejo de la Judicatura dashboard's data model (fuente): choose campos, optional equality filtros (plain columns only) and a row limite. Take the indicador from list_catalogo(fuente) and its valid campos from get_sut_indicador_schema.
+- `list_catalogo`: List one source's catalog, the step before its get tool: arconel (get_arconel_reporte), bce_diarios (get_bce_indicador_diario), contraloria (get_contraloria_informe), iess (get_iess_archivos; its monthly affiliates dashboards use the next pair), sut, judicatura and cfn (get_sut_indicador_schema, query_sut_indicador with the same fuente).
+- `get_sut_indicador_schema`: Queryable fields of one SUT, Judicatura, CFN or IESS dashboard (fuente): columns, measures ([medida]/[suma]/[promedio]) and date levels, for query_sut_indicador.
+- `query_sut_indicador`: Live query of one SUT, Consejo de la Judicatura, CFN or IESS (active affiliates, monthly) dashboard's data model (fuente): choose campos, optional equality filtros (plain columns only) and a row limite. Take the indicador from list_catalogo(fuente) and its valid campos from get_sut_indicador_schema.
 
 ## Gremios privados: FEDEXPOR (Expordata, comercio exterior mensual) y AEADE (ventas de vehículos, anuarios)
 
@@ -411,9 +413,9 @@ descripciones de `tools/*.py`; no editar a mano.
 - Id: `judicatura`
 - Base: https://fsweb.funcionjudicial.gob.ec/estadisticas/
 
-- `list_catalogo`: List one source's catalog, the step before its get tool: arconel (get_arconel_reporte), bce_diarios (get_bce_indicador_diario), contraloria (get_contraloria_informe), iess (get_iess_archivos), sut, judicatura and cfn (get_sut_indicador_schema, query_sut_indicador with the same fuente).
-- `get_sut_indicador_schema`: Queryable fields of one SUT or Judicatura dashboard (fuente): columns, measures ([medida]/[suma]/[promedio]) and date levels, for query_sut_indicador.
-- `query_sut_indicador`: Live query of one SUT or Consejo de la Judicatura dashboard's data model (fuente): choose campos, optional equality filtros (plain columns only) and a row limite. Take the indicador from list_catalogo(fuente) and its valid campos from get_sut_indicador_schema.
+- `list_catalogo`: List one source's catalog, the step before its get tool: arconel (get_arconel_reporte), bce_diarios (get_bce_indicador_diario), contraloria (get_contraloria_informe), iess (get_iess_archivos; its monthly affiliates dashboards use the next pair), sut, judicatura and cfn (get_sut_indicador_schema, query_sut_indicador with the same fuente).
+- `get_sut_indicador_schema`: Queryable fields of one SUT, Judicatura, CFN or IESS dashboard (fuente): columns, measures ([medida]/[suma]/[promedio]) and date levels, for query_sut_indicador.
+- `query_sut_indicador`: Live query of one SUT, Consejo de la Judicatura, CFN or IESS (active affiliates, monthly) dashboard's data model (fuente): choose campos, optional equality filtros (plain columns only) and a row limite. Take the indicador from list_catalogo(fuente) and its valid campos from get_sut_indicador_schema.
 
 ## ARCOTEL (estadísticas del sector de telecomunicaciones: reportes mensuales, boletines anuales/temáticos y 25 series XLSX con historia completa)
 
@@ -429,13 +431,15 @@ descripciones de `tools/*.py`; no editar a mano.
 
 - `search_archivos`: File links from one institution's catalog, filtered by text: SRI, MEF, SENAE, Census 2022, MINEDEC, SENESCYT, MSP, CNIG, Trabajo, ARCOTEL and BCE, Turismo, FEDEXPOR, AEADE, ARCOTEL series, MSP drug prices, MIT road status, SNI public-policy evaluations, MEF public-debt bulletins, Quito's IIC studies. Links, not contents.
 
-## IESS (boletines y documentos estadísticos, certificado de cumplimiento patronal)
+## IESS (afiliados activos por mes en Power BI en vivo, boletines y documentos estadísticos, certificado de cumplimiento patronal)
 
 - Id: `iess`
 - Base: https://www.iess.gob.ec/
 
-- `list_catalogo`: List one source's catalog, the step before its get tool: arconel (get_arconel_reporte), bce_diarios (get_bce_indicador_diario), contraloria (get_contraloria_informe), iess (get_iess_archivos), sut, judicatura and cfn (get_sut_indicador_schema, query_sut_indicador with the same fuente).
-- `get_iess_archivos`: Documents in one IESS collection with direct links. anio is required for informes_auditoria.
+- `list_catalogo`: List one source's catalog, the step before its get tool: arconel (get_arconel_reporte), bce_diarios (get_bce_indicador_diario), contraloria (get_contraloria_informe), iess (get_iess_archivos; its monthly affiliates dashboards use the next pair), sut, judicatura and cfn (get_sut_indicador_schema, query_sut_indicador with the same fuente).
+- `get_iess_archivos`: Documents in one IESS collection with direct links. anio is required for informes_auditoria. Bulletins and actuarial studies stop at 2024: for current affiliates use query_sut_indicador(fuente='iess').
+- `get_sut_indicador_schema`: Queryable fields of one SUT, Judicatura, CFN or IESS dashboard (fuente): columns, measures ([medida]/[suma]/[promedio]) and date levels, for query_sut_indicador.
+- `query_sut_indicador`: Live query of one SUT, Consejo de la Judicatura, CFN or IESS (active affiliates, monthly) dashboard's data model (fuente): choose campos, optional equality filtros (plain columns only) and a row limite. Take the indicador from list_catalogo(fuente) and its valid campos from get_sut_indicador_schema.
 - `get_certificado_cumplimiento_patronal`: Whether an employer (RUC) or person (cédula) is current on IESS contributions. A compliance check, not a headcount; for employees use get_financials' n_empleados.
 
 ## SEPS (estadísticas de la economía popular y solidaria)
@@ -443,7 +447,7 @@ descripciones de `tools/*.py`; no editar a mano.
 - Id: `seps`
 - Base: https://estadisticas.seps.gob.ec/
 
-- `list_archivo_secciones`: List the sections of one institution's document archive (ARCSA, Superbancos, SEPS, INEVAL, SGR, Educación Superior, SIPA, Petroecuador, Energy Ministry, CNE, BVG, BVQ, CENACE, ARCONEL). Next: get_archivo_seccion(fuente, seccion).
+- `list_archivo_secciones`: List the sections of one institution's document archive (ARCSA, Superbancos, SEPS, INEVAL, SGR, Educación Superior, SIPA, Petroecuador, Energy Ministry, CNE, BVG, BVQ, CENACE, ARCONEL, EEASA). Next: get_archivo_seccion(fuente, seccion).
 - `get_archivo_seccion`: List the downloadable files (title, URL, format) in one section from list_archivo_secciones. Returns links, not file contents; download large files directly (preview/download tools cap at 5 MB).
 
 ## MEF / SENAE (operaciones fiscales, tributos recaudados y boletín de deuda pública)
@@ -459,7 +463,7 @@ descripciones de `tools/*.py`; no editar a mano.
 - Base: https://siau.senescyt.gob.ec/
 
 - `search_archivos`: File links from one institution's catalog, filtered by text: SRI, MEF, SENAE, Census 2022, MINEDEC, SENESCYT, MSP, CNIG, Trabajo, ARCOTEL and BCE, Turismo, FEDEXPOR, AEADE, ARCOTEL series, MSP drug prices, MIT road status, SNI public-policy evaluations, MEF public-debt bulletins, Quito's IIC studies. Links, not contents.
-- `list_archivo_secciones`: List the sections of one institution's document archive (ARCSA, Superbancos, SEPS, INEVAL, SGR, Educación Superior, SIPA, Petroecuador, Energy Ministry, CNE, BVG, BVQ, CENACE, ARCONEL). Next: get_archivo_seccion(fuente, seccion).
+- `list_archivo_secciones`: List the sections of one institution's document archive (ARCSA, Superbancos, SEPS, INEVAL, SGR, Educación Superior, SIPA, Petroecuador, Energy Ministry, CNE, BVG, BVQ, CENACE, ARCONEL, EEASA). Next: get_archivo_seccion(fuente, seccion).
 - `get_archivo_seccion`: List the downloadable files (title, URL, format) in one section from list_archivo_secciones. Returns links, not file contents; download large files directly (preview/download tools cap at 5 MB).
 
 ## MINEDEC (matrícula escolar histórica, registros AMIE por año lectivo en XLSX/CSV, archivos temáticos)
@@ -474,7 +478,7 @@ descripciones de `tools/*.py`; no editar a mano.
 - Id: `ineval`
 - Base: https://evaluaciones.evaluacion.gob.ec/BI
 
-- `list_archivo_secciones`: List the sections of one institution's document archive (ARCSA, Superbancos, SEPS, INEVAL, SGR, Educación Superior, SIPA, Petroecuador, Energy Ministry, CNE, BVG, BVQ, CENACE, ARCONEL). Next: get_archivo_seccion(fuente, seccion).
+- `list_archivo_secciones`: List the sections of one institution's document archive (ARCSA, Superbancos, SEPS, INEVAL, SGR, Educación Superior, SIPA, Petroecuador, Energy Ministry, CNE, BVG, BVQ, CENACE, ARCONEL, EEASA). Next: get_archivo_seccion(fuente, seccion).
 - `get_archivo_seccion`: List the downloadable files (title, URL, format) in one section from list_archivo_secciones. Returns links, not file contents; download large files directly (preview/download tools cap at 5 MB).
 
 ## CNE (resultados y registro electoral por proceso, 2002-2025)
@@ -482,7 +486,7 @@ descripciones de `tools/*.py`; no editar a mano.
 - Id: `cne`
 - Base: https://www.cne.gob.ec/estadisticas/bases-de-datos/
 
-- `list_archivo_secciones`: List the sections of one institution's document archive (ARCSA, Superbancos, SEPS, INEVAL, SGR, Educación Superior, SIPA, Petroecuador, Energy Ministry, CNE, BVG, BVQ, CENACE, ARCONEL). Next: get_archivo_seccion(fuente, seccion).
+- `list_archivo_secciones`: List the sections of one institution's document archive (ARCSA, Superbancos, SEPS, INEVAL, SGR, Educación Superior, SIPA, Petroecuador, Energy Ministry, CNE, BVG, BVQ, CENACE, ARCONEL, EEASA). Next: get_archivo_seccion(fuente, seccion).
 - `get_archivo_seccion`: List the downloadable files (title, URL, format) in one section from list_archivo_secciones. Returns links, not file contents; download large files directly (preview/download tools cap at 5 MB).
 
 ## infoMIES (bases mensuales y boletines zonales del MIES)
@@ -499,8 +503,8 @@ descripciones de `tools/*.py`; no editar a mano.
 - Base: https://www.salud.gob.ec/
 
 - `search_archivos`: File links from one institution's catalog, filtered by text: SRI, MEF, SENAE, Census 2022, MINEDEC, SENESCYT, MSP, CNIG, Trabajo, ARCOTEL and BCE, Turismo, FEDEXPOR, AEADE, ARCOTEL series, MSP drug prices, MIT road status, SNI public-policy evaluations, MEF public-debt bulletins, Quito's IIC studies. Links, not contents.
-- `search_capas_geo`: Search layers of a geoportal: inamhi (rainfall, watersheds), mag (agro zoning, rural cadastre), igm (base cartography 1:1M to 1:25k), arconel (energy balance, billing, plants, grid), celec (plants, transmission), msp (health facilities, indicators) or guayaquil (land use, hazards).
-- `get_capa_geo_datos`: Attributes of a layer from search_capas_geo, geometry dropped. GeoServer (inamhi, mag, igm): a sample of up to 20 features. ArcGIS (arconel, celec, msp, guayaquil): up to 500 rows with a SQL filtro and offset, or server-side sums by group (sumar, agrupar).
+- `search_capas_geo`: Search layers of a geoportal: inamhi (rainfall, watersheds), mag (agro zoning, rural cadastre), igm (base cartography 1:1M to 1:25k), arconel (energy balance, billing, plants, grid), celec (plants, transmission), msp (health facilities, indicators), or a city: guayaquil, quito, ambato, riobamba (land use, hazards).
+- `get_capa_geo_datos`: Attributes of a layer from search_capas_geo, geometry dropped. GeoServer (inamhi, mag, igm): a sample of up to 20 features. ArcGIS (the rest): up to 500 rows with a SQL filtro and offset, or server-side sums by group (sumar, agrupar). zona keeps only a box or a radius around a point.
 
 ## MIT (ex MTOP: informe diario de la Red Vial Estatal)
 
@@ -536,8 +540,32 @@ descripciones de `tools/*.py`; no editar a mano.
 - Id: `guayaquil`
 - Base: https://services7.arcgis.com/NWWHhu45fOJtCgG3/arcgis/rest/services
 
-- `search_capas_geo`: Search layers of a geoportal: inamhi (rainfall, watersheds), mag (agro zoning, rural cadastre), igm (base cartography 1:1M to 1:25k), arconel (energy balance, billing, plants, grid), celec (plants, transmission), msp (health facilities, indicators) or guayaquil (land use, hazards).
-- `get_capa_geo_datos`: Attributes of a layer from search_capas_geo, geometry dropped. GeoServer (inamhi, mag, igm): a sample of up to 20 features. ArcGIS (arconel, celec, msp, guayaquil): up to 500 rows with a SQL filtro and offset, or server-side sums by group (sumar, agrupar).
+- `search_capas_geo`: Search layers of a geoportal: inamhi (rainfall, watersheds), mag (agro zoning, rural cadastre), igm (base cartography 1:1M to 1:25k), arconel (energy balance, billing, plants, grid), celec (plants, transmission), msp (health facilities, indicators), or a city: guayaquil, quito, ambato, riobamba (land use, hazards).
+- `get_capa_geo_datos`: Attributes of a layer from search_capas_geo, geometry dropped. GeoServer (inamhi, mag, igm): a sample of up to 20 features. ArcGIS (the rest): up to 500 rows with a SQL filtro and offset, or server-side sums by group (sumar, agrupar). zona keeps only a box or a radius around a point.
+
+## Municipio de Quito (ArcGIS: 16 capas)
+
+- Id: `quito`
+- Base: https://geoquito.quito.gob.ec/server/rest/services
+
+- `search_capas_geo`: Search layers of a geoportal: inamhi (rainfall, watersheds), mag (agro zoning, rural cadastre), igm (base cartography 1:1M to 1:25k), arconel (energy balance, billing, plants, grid), celec (plants, transmission), msp (health facilities, indicators), or a city: guayaquil, quito, ambato, riobamba (land use, hazards).
+- `get_capa_geo_datos`: Attributes of a layer from search_capas_geo, geometry dropped. GeoServer (inamhi, mag, igm): a sample of up to 20 features. ArcGIS (the rest): up to 500 rows with a SQL filtro and offset, or server-side sums by group (sumar, agrupar). zona keeps only a box or a radius around a point.
+
+## Municipio de Ambato (ArcGIS Online: 8 capas)
+
+- Id: `ambato`
+- Base: https://services9.arcgis.com/KATPZHwySt7LDkzQ/arcgis/rest/services
+
+- `search_capas_geo`: Search layers of a geoportal: inamhi (rainfall, watersheds), mag (agro zoning, rural cadastre), igm (base cartography 1:1M to 1:25k), arconel (energy balance, billing, plants, grid), celec (plants, transmission), msp (health facilities, indicators), or a city: guayaquil, quito, ambato, riobamba (land use, hazards).
+- `get_capa_geo_datos`: Attributes of a layer from search_capas_geo, geometry dropped. GeoServer (inamhi, mag, igm): a sample of up to 20 features. ArcGIS (the rest): up to 500 rows with a SQL filtro and offset, or server-side sums by group (sumar, agrupar). zona keeps only a box or a radius around a point.
+
+## Municipio de Riobamba (ArcGIS Online: 11 capas)
+
+- Id: `riobamba`
+- Base: https://services9.arcgis.com/WR0heBS35BiLFAuA/arcgis/rest/services
+
+- `search_capas_geo`: Search layers of a geoportal: inamhi (rainfall, watersheds), mag (agro zoning, rural cadastre), igm (base cartography 1:1M to 1:25k), arconel (energy balance, billing, plants, grid), celec (plants, transmission), msp (health facilities, indicators), or a city: guayaquil, quito, ambato, riobamba (land use, hazards).
+- `get_capa_geo_datos`: Attributes of a layer from search_capas_geo, geometry dropped. GeoServer (inamhi, mag, igm): a sample of up to 20 features. ArcGIS (the rest): up to 500 rows with a SQL filtro and offset, or server-side sums by group (sumar, agrupar). zona keeps only a box or a radius around a point.
 
 ## Municipio de Quito — Instituto de Investigaciones de la Ciudad (estudios y boletines: mercado laboral, pobreza, vivienda, ENIGHUR del DMQ)
 
@@ -601,13 +629,13 @@ descripciones de `tools/*.py`; no editar a mano.
 - Id: `inamhi_tiempo`
 - Base: https://servicios.inamhi.gob.ec/wp-json/inamhi/v1
 
-- `get_tiempo_inamhi`: Current rain at INAMHI automatic stations within 15 km of an Ecuadorian canton (its centroid) or a latitude/longitude, the official INAMHI forecast for the nearest locality, and active warnings. Now only, no history.
+- `get_tiempo_inamhi`: Current rain at INAMHI automatic stations near an Ecuadorian canton (its city or centroid) or a latitude/longitude, the official INAMHI forecast for the nearest locality, and active warnings. Now only, no history.
 
 ## Utilidades transversales (búsqueda global, archivos, orientación)
 
 - Id: `utilidades`
 
-- `search_ecuador`: Unified first-step search across CKAN datasets, organizations, gob.ec trámites and regulations, SERCOP contracts and SGR risk events, a few hits per source. Drill down with the source-specific get_* tools; for CKAN datasets alone use search_datasets.
+- `search_ecuador`: Unified first-step search across CKAN datasets, organizations, gob.ec trámites and regulations, public contracts (where this server reaches them) and SGR risk events, a few hits per source. Not for INEC or BCE figures (inflation, jobs, GDP, exports): use search_inec_publicaciones or search_indicadores_bce.
 - `investigate_dataset`: One-step shortcut: search CKAN, pick the top dataset and preview its first readable resource. Use the individual tools when the top hit isn't the right one.
 - `list_zip_contents`: List a remote ZIP's members (name, size) via HTTP Range requests, without downloading it; works for archives far beyond 5 MB, ZIP64 included.
 - `read_zip_member`: Read one CSV/TSV/TXT or XLSX/XLS/XLSB/ODS file inside a remote ZIP as a table, fetching only that file's bytes via HTTP Range (a CSV is read from its first 5 MB; for totals over a whole CSV use aggregate_csv); any sheet, a zip inside the zip (inner_member), or with member='' a spreadsheet published at the URL itself. Names from list_zip_contents.

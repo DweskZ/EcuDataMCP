@@ -45,7 +45,14 @@ def register_get_bce_iem_table_tool(mcp: MCPServer) -> None:
         year down the month rows and merge year + month into a single
         "Período" ("2024-01", "2024" for annual rows, "2022 Enero - Marzo" for
         quarters); "Bloque" names the banner a row sits under (e.g.
-        "Porcentaje del PIB"). Footnotes are not returned. Always includes the BCE file
+        "Porcentaje del PIB"), is empty for rows under none, and starts with
+        "Sin confirmar:" when the sheet does not settle it. Monthly tables
+        whose years sit above a row of months return one "YYYY-MM" period per
+        month. In the series formats, a block's "unidad" is the banner above
+        those series: a unit or a section name. unidad_tabla is the unit line
+        printed under the sheet's title ("Miles de USD"), null when the sheet
+        states none; encabezado_hoja has every line above the table. Footnotes
+        are not returned. Always includes the BCE file
         and bulletin URLs for verification. Pass boletin_numero to retrieve
         a historical version returned by search_bce_iem(historico=true).
 
@@ -74,8 +81,21 @@ def register_get_bce_iem_table_tool(mcp: MCPServer) -> None:
                 f"table_id: {table['table_id']}",
                 f"Fuente: {table['url']}",
                 f"SHA-256: {table['sha256']}",
-                "",
             ]
+            if data.get("aviso_boletin"):
+                parts.append("Aviso: " + data["aviso_boletin"])
+            if data["formato"] != "vista":
+                parts.append(
+                    "Unidad (según la hoja): "
+                    + (
+                        data.get("unidad_tabla")
+                        or "no declarada bajo el título; confírmala en los encabezados o "
+                        "en el archivo antes de citar cifras"
+                    )
+                )
+                if not data.get("unidad_tabla") and data.get("encabezado_hoja"):
+                    parts.append("Encabezado de la hoja: " + " / ".join(data["encabezado_hoja"]))
+            parts.append("")
             if data["formato"] in {"series_ancho", "series_matriz"}:
                 parts.append("Períodos: " + ", ".join(data["periodos"]))
                 if data["formato"] == "series_matriz":
@@ -122,6 +142,7 @@ def register_get_bce_iem_table_tool(mcp: MCPServer) -> None:
             schema_fields=[
                 "tabla",
                 "formato",
+                "unidad_tabla",
                 "periodos",
                 "bloques",
                 "encabezados",

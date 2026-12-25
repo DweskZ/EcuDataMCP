@@ -22,8 +22,9 @@ never needs to run this by hand, though it is safe to run directly for a
 manual/CI refresh. A lock file next to the DB (`supercias_build.lock`)
 makes a second concurrent build -- from another server, the maintenance
 container or a manual run -- exit immediately instead of racing this one;
-the lock records this process's PID, and a lock whose PID is no longer
-running, or older than BUILD_TIMEOUT_SECONDS, is treated as abandoned. The
+the lock records this process's PID and host, and a lock whose PID is no
+longer running on this host, or older than BUILD_TIMEOUT_SECONDS, is treated
+as abandoned (a build stops itself shortly before that age). The
 server launches this detached from its own session, so closing a stdio
 client does not kill a build halfway through. Every run
 records its outcome in `supercias_build.state.json`, which the server uses
@@ -58,9 +59,11 @@ import ctypes
 import itertools
 import os
 import shutil
+import socket
 import sqlite3
 import statistics
 import sys
+import threading
 import time
 from collections.abc import Iterator
 from datetime import UTC, datetime
@@ -202,9 +205,10 @@ def _download_to(client: httpx.Client, name: str, dest: Path, deadline: float) -
     total = 0
     attempt = 0
     reconnects = 0
+    validator: dict[str, str] = {}
     while True:
         try:
-            total = _stream_once(client, name, url, dest, deadline, total)
+            total = _stream_once(client, name, url, dest, deadline, total, validator)
             break
         except (httpx.ConnectError, httpx.ConnectTimeout) as exc:
             if attempt == 0:
@@ -259,18 +263,35 @@ _RECONNECT_PAUSES_SECONDS = (5, 15, 30)
 
 
 def _stream_once(
-    client: httpx.Client, name: str, url: str, dest: Path, deadline: float, offset: int
+    client: httpx.Client,
+    name: str,
+    url: str,
+    dest: Path,
+    deadline: float,
+    offset: int,
+    validator: dict[str, str],
 ) -> int:
     """Stream ``url`` into ``dest`` from byte ``offset``; return bytes written.
 
     A server that ignores the Range header answers 200 with the whole file,
-    so the file is then rewritten from the start instead of appended to.
+    so the file is then rewritten from the start instead of appended to. The
+    same happens when the file changed since the first bytes were written:
+    ``validator`` keeps its ETag (or Last-Modified) between attempts and goes
+    out as If-Range. Supercías regenerates the export daily, and a resume
+    across that would splice two versions into one file.
     """
-    headers = {"Range": f"bytes={offset}-"} if offset else {}
+    headers = {"Range": f"bytes={offset}-", **validator} if offset else {}
     with client.stream("GET", url, headers=headers) as resp:
         resp.raise_for_status()
         if offset and resp.status_code != 206:
             offset = 0
+        if not offset:
+            validator.clear()
+            etag = resp.headers.get("etag", "")
+            # If-Range takes only strong ETags.
+            version = etag if etag.startswith('"') else resp.headers.get("last-modified")
+            if version:
+                validator["If-Range"] = version
         total = offset
         with open(dest, "ab" if offset else "wb") as f:
             for chunk in resp.iter_bytes(chunk_size=1024 * 1024):
@@ -520,14 +541,14 @@ def _acquire_lock() -> bool:
     # Abandoned by a crashed/killed build: its PID is gone, or it is older
     # than the timeout. Re-reading the PID right before unlinking keeps a
     # concurrent build that just reclaimed the lock from losing it.
-    stale_pid = supercias_financials.read_lock_pid()
+    stale_owner = supercias_financials.read_lock()
     if supercias_financials.lock_is_stale():
         try:
-            if supercias_financials.read_lock_pid() == stale_pid:
+            if supercias_financials.read_lock() == stale_owner:
                 path.unlink(missing_ok=True)
-                if stale_pid is not None:
+                if stale_owner is not None:
                     print(
-                        f"El build anterior (PID {stale_pid}) no liberó el lock: "
+                        f"El build anterior (PID {stale_owner[0]}) no liberó el lock: "
                         "lo detuvieron desde fuera (cierre de sesión, suspensión "
                         "del equipo) o superó el tiempo máximo. Se reinicia.",
                         flush=True,
@@ -539,8 +560,27 @@ def _acquire_lock() -> bool:
     except FileExistsError:
         return False
     with os.fdopen(fd, "w") as f:
-        f.write(str(os.getpid()))
+        f.write(supercias_financials.lock_owner_id())
     return True
+
+
+def _release_lock() -> None:
+    """Remove the lock, unless another build has since taken it over."""
+    if supercias_financials.read_lock() == (os.getpid(), socket.gethostname()):
+        supercias_financials.lock_path().unlink(missing_ok=True)
+
+
+# Before the lock is old enough for another host to consider it abandoned.
+_SELF_STOP_SECONDS = BUILD_TIMEOUT_SECONDS - 60
+
+
+def _stop_hung_build(started: float) -> None:
+    """End this process: the build ran out of time and its lock is expiring."""
+    minutes = _SELF_STOP_SECONDS // 60
+    print(f"El build superó {minutes} min; se detiene.", flush=True)
+    _record_outcome(started, TimeoutError(f"el build superó {minutes} min"))
+    _release_lock()
+    os._exit(1)
 
 
 def _record_outcome(started: float, error: BaseException | None) -> None:
@@ -762,6 +802,9 @@ def main() -> None:
         print("Otro build de Supercías está en curso (lock activo); se omite.", flush=True)
         return
     started = time.time()
+    watchdog = threading.Timer(_SELF_STOP_SECONDS, _stop_hung_build, (started,))
+    watchdog.daemon = True
+    watchdog.start()
     try:
         with _keep_awake():
             _build()
@@ -771,7 +814,8 @@ def main() -> None:
     else:
         _record_outcome(started, None)
     finally:
-        supercias_financials.lock_path().unlink(missing_ok=True)
+        watchdog.cancel()
+        _release_lock()
 
 
 if __name__ == "__main__":

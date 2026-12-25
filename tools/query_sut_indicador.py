@@ -1,4 +1,5 @@
-from typing import Annotated, Literal
+from datetime import UTC, datetime
+from typing import Annotated, Any, Literal
 
 from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
@@ -13,10 +14,18 @@ from helpers.tool_meta import READ_ONLY
 _TEXT_ROW_CAP = 200
 
 
+def _celda(campo: str, valor: Any) -> Any:
+    """Power BI sends dates as epoch milliseconds; the text shows the day."""
+    es_fecha = campo.rsplit(".", 1)[-1].lower().startswith("fecha")
+    if es_fecha and isinstance(valor, int | float) and abs(valor) >= 1e11:
+        return datetime.fromtimestamp(valor / 1000, UTC).date().isoformat()
+    return valor
+
+
 def register_query_sut_indicador_tool(mcp: MCPServer) -> None:
     @mcp.tool(
-        title="Consultar datos de un indicador del SUT o la Judicatura",
-        description="Live query of one SUT or Consejo de la Judicatura dashboard's data model (fuente): choose campos, optional equality filtros (plain columns only) and a row limite. Take the indicador from list_catalogo(fuente) and its valid campos from get_sut_indicador_schema.",
+        title="Consultar datos de un tablero del SUT, la Judicatura, la CFN o el IESS",
+        description="Live query of one SUT, Consejo de la Judicatura, CFN or IESS (active affiliates, monthly) dashboard's data model (fuente): choose campos, optional equality filtros (plain columns only) and a row limite. Take the indicador from list_catalogo(fuente) and its valid campos from get_sut_indicador_schema.",
         annotations=READ_ONLY,
     )
     @log_tool
@@ -25,27 +34,45 @@ def register_query_sut_indicador_tool(mcp: MCPServer) -> None:
         campos: list[str],
         filtros: dict[str, str] | None = None,
         limite: int = 500,
-        fuente: Literal["sut", "judicatura", "cfn"] = "sut",
+        fuente: Literal["sut", "judicatura", "cfn", "iess"] = "sut",
         format: Literal["text", "json"] = "text",
     ) -> Annotated[CallToolResult, ResultadoSerie]:
         """
         Run a live query against one SUT Power BI dashboard's underlying
-        data model — any combination of its fields, e.g. month AND
-        industry together for "contratos" (a real monthly time series
-        since 2015 by CIIU industry, province, gender, contract status —
-        none of this is in the ministerio-del-trabajo CKAN datasets,
-        which are a single current-snapshot stock count with no time
-        dimension).
+        data model — any combination of its fields, e.g. start date AND
+        industry together for "contratos" (by CIIU industry, province,
+        gender, contract status — none of this is in the
+        ministerio-del-trabajo CKAN datasets, which are a single
+        current-snapshot stock count with no time dimension). Its date,
+        "public contratos.fecha_inicio_new", is daily: add up the days for
+        a month. The first one, 2015-12-31, holds 3.45 million contracts
+        (apparently all the earlier ones), and "Calendario_.Mes" merges the
+        same month of every year.
 
         fuente="judicatura" queries the Consejo de la Judicatura dashboards
-        (e.g. audiencias by year and province: campos "CUB EST_CUB_AUDIENCIAS.
-        Periodo [Año]" and "CUB EST_CUB_AUDIENCIAS.Contador [suma]").
+        (e.g. boletas by year: campos "CUB EST_CUB_BOLETAS.Periodo [Año]" and
+        "CUB EST_CUB_BOLETAS.Contador [suma]").
 
         fuente="cfn" queries the Corporación Financiera Nacional report, e.g.
         guarantees by province: campos "Garantias FNG.nombre_provincia" and
         "Medidas FNG.Monto Garantizado (USD) [medida]". Combine fields of one
         table, or a column with a [medida]; some cross-table [suma]
         combinations come back without column names and raise an error.
+
+        fuente="iess" queries the IESS active-affiliates dashboards, the most
+        recent official count (monthly, up to the previous month):
+        "afiliados_activos" with campos "CALENDARIO.Fecha" and
+        "Medidas.Número Afiliados [medida]", or "afiliados_activos_cantonal"
+        (monthly since 2018) with "CALENDARIO.Fecha [Año]", "CALENDARIO.Mes"
+        and "Medidas.Número Afiiados [medida]". Always include those
+        date fields: without them the measure would add up every month, so
+        the query is rejected. The same happens with the CFN monthly
+        statements without their "Periodo" and with
+        "plan_nacional_desarrollo" without indicator, period and breakdown.
+
+        If a measure has the same value on every row, the result carries an
+        `aviso`: it is probably the grand total, repeated because the measure
+        is not related to the other campos.
 
         Get valid campos from get_sut_indicador_schema(indicador) first —
         an unrecognized field name raises an error naming the tool to
@@ -67,7 +94,7 @@ def register_query_sut_indicador_tool(mcp: MCPServer) -> None:
             limite: Row cap applied server-side by the query itself
                 (clamped to 20000; the result carries truncado=true when
                 the cap was reached).
-            fuente: sut (default) | judicatura | cfn
+            fuente: sut (default) | judicatura | cfn | iess
             format: text | json
         """
         try:
@@ -97,9 +124,11 @@ def register_query_sut_indicador_tool(mcp: MCPServer) -> None:
                 if data.get("aviso"):
                     parts.append(data["aviso"])
                 return "\n".join(parts)
+            if data.get("aviso"):
+                parts += [f"Aviso: {data['aviso']}", ""]
             shown = filas[:_TEXT_ROW_CAP]
             for row in shown:
-                parts.append(" | ".join(f"{k}={v}" for k, v in row.items()))
+                parts.append(" | ".join(f"{k}={_celda(k, v)}" for k, v in row.items()))
             if len(filas) > _TEXT_ROW_CAP:
                 parts.append(
                     f'... ({len(filas) - _TEXT_ROW_CAP} fila(s) más — usa format="json" '
@@ -110,6 +139,8 @@ def register_query_sut_indicador_tool(mcp: MCPServer) -> None:
                     f"Resultado truncado al límite de {data.get('limite')} filas: "
                     "acota con filtros o menos campos."
                 )
+            if data.get("nota"):
+                parts += ["", f"Nota: {data['nota']}"]
             return "\n".join(parts)
 
         return render_structured(result, format, text_builder=to_text)
