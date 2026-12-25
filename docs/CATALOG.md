@@ -114,7 +114,7 @@ descripciones de `tools/*.py`; no editar a mano.
 - Id: `sgr-publicaciones`
 - Base: https://www.gestionderiesgos.gob.ec/
 
-- `search_sgr_sitreps`: SGR's archive of ~54 adverse-event dossiers 2016-2026 (earthquakes, rainy and fire seasons, volcanic activity) with status. Next: get_sgr_sitrep_archivos(evento_url) for the SITREP PDFs.
+- `search_sgr_sitreps`: SGR's archive of ~57 adverse-event dossiers 2016-2026 (earthquakes, rainy and fire seasons, volcanic activity) with status. Next: get_sgr_sitrep_archivos(evento_url) for the SITREP PDFs.
 - `get_sgr_sitrep_archivos`: SITREP PDF links (national, provincial, cantonal) for one SGR event page from search_sgr_sitreps. Returns links, not contents.
 - `list_archivo_secciones`: List the sections of one institution's document archive (ARCSA, Superbancos, SEPS, INEVAL, SGR, Educación Superior, SIPA, Petroecuador, Energy Ministry, CNE, BVG, BVQ, CENACE, ARCONEL). Next: get_archivo_seccion(fuente, seccion).
 - `get_archivo_seccion`: List the downloadable files (title, URL, format) in one section from list_archivo_secciones. Returns links, not file contents; download large files directly (preview/download tools cap at 5 MB).
@@ -189,9 +189,9 @@ descripciones de `tools/*.py`; no editar a mano.
 - Id: `inec-estadisticas`
 - Base: https://www.ecuadorencifras.gob.ec/
 
-- `search_inec_estadisticas`: INEC's ~75 statistical topic pages on ecuadorencifras.gob.ec (IPC, ENEMDU, pobreza, cuentas nacionales...), where published aggregate series live. Next: get_inec_estadistica_files.
+- `search_inec_estadisticas`: INEC's ~75 statistical topic pages on ecuadorencifras.gob.ec (IPC, ENEMDU, pobreza, comercio exterior...), where published aggregate series live. Next: get_inec_estadistica_files.
 - `get_inec_estadistica_files`: File links (bulletins, methodology, historical series) on one INEC topic page from search_inec_estadisticas. For a ZIP, next: list_zip_contents, then read_zip_member.
-- `search_inec_publicaciones`: Every INEC post on Ecuador en Cifras, newest first; use for the latest release of an operation (topic pages can go stale). Next: get_inec_publicacion_archivos.
+- `search_inec_publicaciones`: Every INEC post on Ecuador en Cifras; posts matching the whole query come first, latest update on top. Use for the latest release of an operation (topic pages can go stale). Next: get_inec_publicacion_archivos.
 - `get_inec_publicacion_archivos`: File links (PDF/XLSX/CSV/ZIP) in one INEC publication (id or URL from search_inec_publicaciones). For a ZIP, next: list_zip_contents, then read_zip_member.
 
 ## Siniestros de tránsito (registros de la ANT, vía INEC y CKAN)
@@ -201,12 +201,12 @@ descripciones de `tools/*.py`; no editar a mano.
 
 - `search_siniestros_ant`: Find Ecuador road-crash (siniestros de tránsito) data from ANT records: INEC quarterly/annual releases with XLSX/CSV microdata plus CKAN datasets (SPPAT deaths, ANT). ant.gob.ec is unreachable.
 
-## BIINEC / INEC (registros exclusivos curados)
+## BIINEC / INEC (lista curada de registros)
 
 - Id: `inec-biinec`
 - Base: https://aplicaciones3.ecuadorencifras.gob.ec/BIINEC-war/
 
-- `search_biinec_extras`: Small curated list of INEC BIINEC registries found nowhere else (e.g. environmental modules). A last resort; not a live BIINEC search.
+- `search_biinec_extras`: Small curated list of INEC environmental modules missing from ANDA (health facility waste, household practices), with the Ecuador en Cifras post of each year. Not a live BIINEC search. Next: get_inec_publicacion_archivos.
 
 ## Censo Ecuador 2022 / INEC (microdatos completos y tabulados de resultados)
 
@@ -227,7 +227,7 @@ descripciones de `tools/*.py`; no editar a mano.
 - `search_bce_iem`: Search the Excel tables of BCE's monthly IEM bulletin (trade by country, debt, fiscal, oil, GDP detail). historico=true searches past bulletins. Next: get_bce_iem_table.
 - `get_bce_iem_table`: One IEM XLSX table (table_id from search_bce_iem): date-filterable series for the standard layout, a faithful preview otherwise. boletin_numero selects a past bulletin.
 - `search_bce_paginas`: BCE publication pages with file archives: indices (sector bulletins, price and confidence indices, FX, balance of payments; some back to 2004) or cuentas_nacionales (annual, quarterly, regional accounts, input-output, IMAEC). Next: get_bce_pagina_archivos(pagina_id).
-- `get_bce_pagina_archivos`: Files of one BCE publication page (pagina_id from search_bce_paginas): title, URL and format, most recent first. anio filters the indices catalog by year.
+- `get_bce_pagina_archivos`: Files of one BCE publication page (pagina_id from search_bce_paginas): title, URL and format; indices most recent first, cuentas_nacionales in page order. anio filters the indices catalog by year.
 - `list_catalogo`: List one source's catalog, the step before its get tool: arconel (get_arconel_reporte), bce_diarios (get_bce_indicador_diario), contraloria (get_contraloria_informe), iess (get_iess_archivos; its monthly affiliates dashboards use the next pair), sut, judicatura and cfn (get_sut_indicador_schema, query_sut_indicador with the same fuente).
 - `get_bce_indicador_diario`: One BCE daily/monthly indicator (archivo and codigo from list_catalogo(fuente='bce_diarios')): the last ultimos_n points or a date range, capped at 366 rows.
 - `search_bce_calendario`: BCE's forward-looking statistical release calendar: dates, category, periodicity and reference period. solo_proximas=true keeps upcoming releases. Says when data will be published, not the data itself; for values use get_indicador_bce.
@@ -316,7 +316,7 @@ descripciones de `tools/*.py`; no editar a mano.
 - Id: `cenace`
 - Base: https://www.cenace.gob.ec/
 
-- `get_cenace_tablero`: CENACE live grid snapshot: generation mix and demand now, yesterday, month or year to date. No historical queries.
+- `get_cenace_tablero`: CENACE live grid snapshot: energy produced today so far, demand now, last closed day, month or year to date, with units. No historical queries.
 - `get_cenace_boletin`: CENACE monthly electricity-market bulletin (2019 onward): production by resource, demand by distributor, average prices, trade with Colombia and Peru. Empty mes lists the issues; mes=YYYY-MM returns its text by page.
 - `list_archivo_secciones`: List the sections of one institution's document archive (ARCSA, Superbancos, SEPS, INEVAL, SGR, Educación Superior, SIPA, Petroecuador, Energy Ministry, CNE, BVG, BVQ, CENACE, ARCONEL). Next: get_archivo_seccion(fuente, seccion).
 - `get_archivo_seccion`: List the downloadable files (title, URL, format) in one section from list_archivo_secciones. Returns links, not file contents; download large files directly (preview/download tools cap at 5 MB).

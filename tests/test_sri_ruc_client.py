@@ -1,7 +1,9 @@
 import httpx
 import pytest
+from mcp.server.mcpserver import MCPServer
 
 from helpers.sources import sri_ruc_client
+from tools.search_sri_ruc import register_search_sri_ruc_tool
 
 _INFO_HTML = """
 <html><body>
@@ -293,3 +295,22 @@ async def test_search_by_razon_social_handles_empty_count_body(httpx_mock):
     assert result["total_reportado"] == 0
     assert result["resultados"] == []
     assert result["nota"] is None
+
+
+@pytest.mark.asyncio
+async def test_search_tool_text_shows_the_sri_warning_flags(httpx_mock):
+    flagged = {**_RAZON_SOCIAL_CONTRIBUYENTES[1], "contribuyenteFantasma": "SI"}
+    _mock_razon_social_search(
+        httpx_mock,
+        "CORPORACION%20FAVORITA",
+        ["1790016919001", "0791842165001"],
+        [_RAZON_SOCIAL_CONTRIBUYENTES[0], flagged],
+    )
+    mcp = MCPServer("test")
+    register_search_sri_ruc_tool(mcp)
+
+    result = await mcp.call_tool("search_sri_ruc", {"razon_social": "CORPORACION FAVORITA"})
+
+    lines = result.content[0].text.splitlines()
+    assert any("0791842165001" in x and "fantasma: SI" in x for x in lines)
+    assert any("1790016919001" in x and "transacciones inexistentes: NO" in x for x in lines)

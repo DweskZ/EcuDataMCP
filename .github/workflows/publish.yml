@@ -31,6 +31,8 @@ jobs:
       # The tag, pyproject.toml and server.json must agree, otherwise PyPI
       # and the MCP Registry end up advertising different versions.
       - name: Check version consistency
+        env:
+          TAG_NAME: ${{ github.event.release.tag_name }}
         run: |
           version=$(grep -m1 '^version' pyproject.toml | cut -d '"' -f2)
           jq -e --arg v "$version" '.version == $v and .packages[0].version == $v' server.json
@@ -38,7 +40,7 @@ jobs:
           # The MCP Registry rejects descriptions over 100 characters.
           jq -e '.description | length <= 100' server.json
           if [ "${{ github.event_name }}" = "release" ]; then
-            test "${{ github.event.release.tag_name }}" = "v$version"
+            test "$TAG_NAME" = "v$version"
           fi
 
       - name: Run tests
@@ -89,6 +91,8 @@ jobs:
         run: |
           npx -y @anthropic-ai/mcpb@2.1.2 validate manifest.json
           npx -y @anthropic-ai/mcpb@2.1.2 pack . "ecuador-mcp-${GITHUB_REF_NAME#v}.mcpb"
+          # 0.16.0 shipped without these files and lookup_ubicacion failed.
+          unzip -l "ecuador-mcp-${GITHUB_REF_NAME#v}.mcpb" | grep -q 'helpers/data/cantones.json'
 
       - name: Attach to release
         env:

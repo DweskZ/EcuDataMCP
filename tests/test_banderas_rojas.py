@@ -128,3 +128,19 @@ def test_tool_renders_text():
     result = asyncio.run(mcp.call_tool("get_banderas_rojas", {"anio": 2024, "puntaje_max": 0.6}))
     text = result.content[0].text
     assert "ocds-a-2" in text and "banderas: tender_single_bidder_only" in text
+
+
+def test_na_supplier_is_missing_data_not_a_company(monkeypatch):
+    csv_text = "\n".join([_COLS, _row("ocds-a-9", "HOSPITAL X", "NA", "1", "1", "1")]) + "\n"
+
+    async def fake_download(url, *args, **kwargs):
+        return csv_text.encode(), False
+
+    monkeypatch.setattr(client, "download_bytes", fake_download)
+    mcp = MCPServer("test")
+    register_tools(mcp)
+
+    result = asyncio.run(mcp.call_tool("get_banderas_rojas", {"anio": 2024}))
+
+    assert result.structured_content["procedimientos"][0]["proveedor"] is None
+    assert "HOSPITAL X -> proveedor s/d" in result.content[0].text

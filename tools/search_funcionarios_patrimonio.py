@@ -15,6 +15,13 @@ def _usd(value: float | None) -> str:
     return "s/d" if value is None else f"USD {value:,.2f}"
 
 
+def _impuesto(value: float | dict | None) -> str:
+    """An amount, or every contradictory amount the source has for that year."""
+    if isinstance(value, dict):
+        return f"EN CONFLICTO en la fuente ({' o '.join(_usd(v) for v in value['valores'])})"
+    return _usd(value)
+
+
 def register_search_funcionarios_patrimonio_tool(mcp: MCPServer) -> None:
     @mcp.tool(
         title="Patrimonio e impuestos de funcionarios públicos (Radiografía Política, FCD)",
@@ -51,7 +58,9 @@ def register_search_funcionarios_patrimonio_tool(mcp: MCPServer) -> None:
         cars and companies, post at the time), education (field, profession,
         undergraduate, graduate and PhD degrees) and, per year, the income
         tax (impuesto a la renta) and currency-outflow tax (ISD) paid.
-        Amounts in USD. FCD compiles them from the Contraloría's sworn
+        When FCD's API holds different amounts for the same person, year and
+        tax, the value is `{"conflicto": true, "valores": [...]}`: quote none
+        of them as the tax paid. Amounts in USD. FCD compiles them from the Contraloría's sworn
         declarations and the SRI: those are the primary sources.
 
         Args:
@@ -91,9 +100,19 @@ def register_search_funcionarios_patrimonio_tool(mcp: MCPServer) -> None:
                 if p["impuestos_sri"]:
                     anio, imp = next(iter(p["impuestos_sri"].items()))
                     lines.append(
-                        f"  SRI {anio}: renta {_usd(imp.get('impuesto_renta'))}, ISD "
-                        f"{_usd(imp.get('impuesto_salida_divisas'))}"
+                        f"  SRI {anio}: renta {_impuesto(imp.get('impuesto_renta'))}, ISD "
+                        f"{_impuesto(imp.get('impuesto_salida_divisas'))}"
                     )
+                    otros = [
+                        a
+                        for a, i in p["impuestos_sri"].items()
+                        if a != anio and any(isinstance(v, dict) for v in i.values())
+                    ]
+                    if otros:
+                        lines.append(
+                            f"  SRI: otros años con valores en conflicto: {', '.join(otros)} "
+                            "(ver format=json)"
+                        )
                 if p["estudios"]:
                     e = p["estudios"]
                     lines.append(

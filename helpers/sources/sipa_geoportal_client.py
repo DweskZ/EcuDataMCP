@@ -247,15 +247,20 @@ async def _fetch_endpoint(
     return entries, not wfs_truncated
 
 
-async def _fetch_catalog() -> list[dict[str, Any]]:
+async def _fetch_catalog() -> tuple[list[dict[str, Any]], list[str]]:
+    """The merged catalog and the endpoints ("categoria/store") that failed.
+
+    Raises when every endpoint failed: an empty catalog would read as "the
+    geoportal has no layers".
+    """
     cached = _catalog_cache.get("catalog")
     if cached is not None:
-        return cached
+        return cached, []
 
     async with _fetch_lock:
         cached = _catalog_cache.get("catalog")
         if cached is not None:
-            return cached
+            return cached, []
 
         logger.info(
             "Descargando GetCapabilities de WMS/WFS del geoportal del MAG (%d endpoints)",
@@ -274,13 +279,29 @@ async def _fetch_catalog() -> list[dict[str, Any]]:
             (entry for endpoint_entries, _ in results for entry in endpoint_entries),
             key=lambda entry: entry["id"],
         )
-        completo = all(ok for _, ok in results)
-        if catalog and completo:
+        fallidos = [
+            f"{categoria}/{store}"
+            for (categoria, store), (_, ok) in zip(_ENDPOINTS, results, strict=True)
+            if not ok
+        ]
+        if fallidos and not catalog:
+            raise ValueError(
+                f"El geoportal del MAG no respondió ({len(fallidos)} de {len(_ENDPOINTS)} "
+                "servicios fallaron); esto no significa que no haya capas. Reintenta luego."
+            )
+        if catalog and not fallidos:
             # Same "don't cache an apparently-broken/empty scrape" rationale
             # as helpers/sources/inamhi_client.py / helpers/sources/bce_remesas_client.py; a
             # partial scrape (some endpoint failed) is returned but not cached.
             _catalog_cache.set("catalog", catalog)
-        return catalog
+        return catalog, fallidos
+
+
+def _aviso_fallidos(fallidos: list[str]) -> str:
+    return (
+        f"Catálogo incompleto: no se pudo leer {', '.join(fallidos)}. Sus capas faltan o "
+        "aparecen sin WFS; reintenta luego."
+    )
 
 
 async def search_capas(
@@ -301,7 +322,7 @@ async def search_capas(
             infraestructura, tematicas, cobertura, fisiografia, sigtierras,
             agroestadistica. Empty returns all categories.
     """
-    catalog = await _fetch_catalog()
+    catalog, fallidos = await _fetch_catalog()
     q = _strip(query)
     cat_filter = _strip(categoria)
     matched = [
@@ -324,6 +345,7 @@ async def search_capas(
         "categorias": sorted({entry["categoria"] for entry in catalog}),
         "source": "Ministerio de Agricultura y Ganadería — Geoportal del Agro Ecuatoriano (GeoServer WMS/WFS)",
         "capas": matched,
+        **({"aviso": _aviso_fallidos(fallidos)} if fallidos else {}),
     }
 
 
@@ -341,12 +363,13 @@ async def get_layer_features(layer_id: str, count: int = _DEFAULT_FEATURE_COUNT)
         count: Number of features to fetch (1-20, default 5). Capped to keep
             the response small -- this is a sample, not a bulk export.
     """
-    catalog = await _fetch_catalog()
+    catalog, fallidos = await _fetch_catalog()
     entry = next((e for e in catalog if e["id"] == layer_id), None)
     if entry is None:
         raise ValueError(
             f"Capa '{layer_id}' no encontrada en el catálogo del geoportal del MAG. "
-            "Usa search_sipa_geoportal_capas para ver los ids disponibles."
+            "Usa search_capas_geo(fuente='mag') para ver los ids disponibles."
+            + (f" {_aviso_fallidos(fallidos)}" if fallidos else "")
         )
     if not entry["wfs_disponible"]:
         raise ValueError(

@@ -9,7 +9,9 @@ Hourly values arrive as strings in kWh; an empty string means no flow that
 hour and is counted as zero in the daily/monthly totals (`horas_con_flujo`
 reports how many hours had a value). Every day or month in the range is
 reported, with 0 GWh when no hour had flow, so a suspension shows as zeros
-rather than as missing periods. Metrics are Colombian exports
+rather than as missing periods. XM leaves out both a day without flow and a day
+it has not published yet (it runs 3-4 days behind), so days after the last
+published one are null, not zero. Metrics are Colombian exports
 (`ExpoEner`, Colombia -> Ecuador) and imports (`ImpoEner`, Ecuador ->
 Colombia), by `Enlace`; Ecuador links are those whose code contains
 "ECUADOR".
@@ -21,8 +23,9 @@ import asyncio
 import json
 import logging
 from collections import defaultdict
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from typing import Any
+from zoneinfo import ZoneInfo
 
 from helpers.cache import TtlCache
 from helpers.csv_reader import post_json_bytes
@@ -33,6 +36,7 @@ logger = logging.getLogger(MAIN_LOGGER_NAME)
 _URL = "https://servapibi.xm.com.co/hourly"
 _MAX_DAYS_PER_REQUEST = 31
 _MAX_RANGE_DAYS = 366
+_BOGOTA = ZoneInfo("America/Bogota")
 _METRICAS = {"exportaciones": "ExpoEner", "importaciones": "ImpoEner"}
 _SENTIDO = {
     "exportaciones": "Colombia → Ecuador",
@@ -75,6 +79,28 @@ async def _fetch_chunk(metric: str, start: date, end: date) -> list[dict[str, An
     items = data.get("Items") or []
     _chunk_cache.set(key, items)
     return items
+
+
+def _last_day(chunks: list[list[dict[str, Any]]]) -> date | None:
+    days = [item["Date"][:10] for items in chunks for item in items]
+    return date.fromisoformat(max(days)) if days else None
+
+
+async def _ultimo_publicado(hasta: date, recibido: date | None) -> date | None:
+    """Last day known to be published, up to `hasta`.
+
+    A day missing after the last one received is either without flow or not out
+    yet. The two directions are published together, so the newest day of either
+    one in the last month tells them apart; with none, only what was received
+    counts as published.
+    """
+    if recibido == hasta:
+        return hasta
+    hoy = datetime.now(_BOGOTA).date()
+    inicio = hoy - timedelta(days=_MAX_DAYS_PER_REQUEST - 1)
+    recientes = await asyncio.gather(*(_fetch_chunk(m, inicio, hoy) for m in _METRICAS.values()))
+    candidatos = [d for d in (recibido, _last_day(list(recientes))) if d is not None]
+    return min(max(candidatos), hasta) if candidatos else None
 
 
 def _to_kwh(raw: Any) -> float | None:
@@ -146,29 +172,48 @@ async def get_intercambio(
                     kwh[(period, enlace)] += v
                     hours[(period, enlace)] += 1
 
-    # Fill every period x link with zero so days without flow stay visible.
+    ultimo = await _ultimo_publicado(d1, _last_day(chunk_items))
+    corte = "" if ultimo is None else ultimo.isoformat()[: 10 if agregacion == "dia" else 7]
+
+    # Fill every published period x link with zero so days without flow stay
+    # visible; periods after the last published day have no value.
     periodos = _periods(d0, d1, agregacion)
     enlaces = sorted({enlace for _, enlace in kwh})
     registros = [
         {
             "periodo": period,
             "enlace": enlace,
-            "energia_gwh": round(kwh.get((period, enlace), 0.0) / 1_000_000, 6),
-            "horas_con_flujo": hours.get((period, enlace), 0),
+            "energia_gwh": round(kwh.get((period, enlace), 0.0) / 1_000_000, 6)
+            if period <= corte
+            else None,
+            "horas_con_flujo": hours.get((period, enlace), 0) if period <= corte else None,
         }
         for period in periodos
         for enlace in enlaces
     ]
-    por_periodo: dict[str, float] = dict.fromkeys(periodos, 0.0)
+    por_periodo: dict[str, float | None] = {p: 0.0 if p <= corte else None for p in periodos}
     for (period, _), total in kwh.items():
-        por_periodo[period] += total / 1_000_000
+        por_periodo[period] = (por_periodo[period] or 0.0) + total / 1_000_000
+    publicados = [v for v in por_periodo.values() if v is not None]
+    nota = None
+    if ultimo is None or ultimo < d0:
+        nota = "XM no tiene datos publicados para este rango; no significa flujo cero."
+    elif ultimo < d1:
+        nota = (
+            f"XM ha publicado hasta {ultimo.isoformat()}: los días posteriores van como null "
+            "(sin dato, no flujo cero) y no entran en los totales."
+        )
     return {
         "sentido": _SENTIDO[sentido],
         "agregacion": agregacion,
         "desde": d0.isoformat(),
         "hasta": d1.isoformat(),
-        "total_gwh": round(sum(por_periodo.values()), 6),
-        "total_por_periodo": {p: round(v, 6) for p, v in sorted(por_periodo.items())},
+        "ultimo_dato": ultimo.isoformat() if ultimo and ultimo >= d0 else None,
+        "nota": nota,
+        "total_gwh": round(sum(publicados), 6) if publicados else None,
+        "total_por_periodo": {
+            p: None if v is None else round(v, 6) for p, v in sorted(por_periodo.items())
+        },
         "total_registros": len(registros),
         "registros": registros,
         "source": "XM (Colombia) — servapibi.xm.com.co",

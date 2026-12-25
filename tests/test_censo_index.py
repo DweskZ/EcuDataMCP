@@ -223,3 +223,25 @@ async def test_search_archivos_text_lists_the_matching_tables(httpx_mock, monkey
 
     assert "· hoja 1:" in text and "[provincia]" in text
     assert "y " in text and "tabla(s) más" not in text or "más en este archivo" in text
+
+
+@pytest.mark.asyncio
+async def test_ranking_prefers_the_workbook_about_the_query_not_the_biggest(monkeypatch):
+    """ "poblacion total" used to put the 30-sheet NBI poverty workbook first."""
+    resources = [censo_client._enrich(e) for e in censo_index.indexed_resources()]
+
+    async def fake():
+        return resources, None
+
+    monkeypatch.setattr(censo_client, "_fetch_resources", fake)
+
+    async def labels(query):
+        found = await censo_client.search_censo_recursos(query)
+        return [r["label"] for r in found["recursos"]]
+
+    assert [label.split(" – ")[0] for label in (await labels("poblacion total"))[:2]] == [
+        "Estructura poblacional",
+        "Serie Histórica",
+    ]
+    # "por" must not favour "Pobreza por Necesidades Básicas Insatisfechas".
+    assert (await labels("poblacion por edad"))[0].startswith("Estructura poblacional")

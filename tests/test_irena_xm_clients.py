@@ -1,3 +1,5 @@
+from datetime import datetime
+
 import pytest
 
 from helpers.sources import irena_client, xm_client
@@ -127,6 +129,23 @@ def _xm_item(day, values):
     }
 
 
+@pytest.fixture(autouse=True)
+def fixed_today(monkeypatch):
+    class _Now(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return cls(2026, 12, 25, 12, tzinfo=tz)
+
+    monkeypatch.setattr(xm_client, "datetime", _Now)
+
+
+def _mock_recent(httpx_mock, last_day):
+    """The two requests (one per direction) that find the last published day."""
+    item = _xm_item(last_day, {"Hour01": "1"})
+    httpx_mock.add_response(url=xm_client._URL, method="POST", json={"Items": [item]})
+    httpx_mock.add_response(url=xm_client._URL, method="POST", json={"Items": []})
+
+
 async def test_xm_daily_totals_skip_blank_hours_and_non_ecuador_links(httpx_mock):
     items = [
         _xm_item("2024-11-01", {"Hour01": "1000000", "Hour02": "", "Hour03": "500000"}),
@@ -150,6 +169,7 @@ async def test_xm_daily_totals_skip_blank_hours_and_non_ecuador_links(httpx_mock
 async def test_xm_reports_zero_for_days_without_flow_and_null_hours(httpx_mock):
     items = [_xm_item("2024-11-01", {"Hour01": "2000000", "Hour02": None})]
     httpx_mock.add_response(url=xm_client._URL, method="POST", json={"Items": items})
+    _mock_recent(httpx_mock, "2026-12-21")
 
     result = await xm_client.get_intercambio("2024-11-01", "2024-11-03")
 
@@ -161,6 +181,7 @@ async def test_xm_reports_zero_for_days_without_flow_and_null_hours(httpx_mock):
 async def test_xm_full_suspension_still_lists_every_month(httpx_mock):
     httpx_mock.add_response(url=xm_client._URL, method="POST", json={"Items": []})
     httpx_mock.add_response(url=xm_client._URL, method="POST", json={"Items": []})
+    _mock_recent(httpx_mock, "2026-12-21")
 
     result = await xm_client.get_intercambio("2024-10-01", "2024-11-15", agregacion="mes")
 
@@ -171,10 +192,44 @@ async def test_xm_full_suspension_still_lists_every_month(httpx_mock):
 async def test_xm_splits_long_ranges_into_31_day_chunks(httpx_mock):
     httpx_mock.add_response(url=xm_client._URL, method="POST", json={"Items": []})
     httpx_mock.add_response(url=xm_client._URL, method="POST", json={"Items": []})
+    _mock_recent(httpx_mock, "2026-12-21")
 
     await xm_client.get_intercambio("2024-10-01", "2024-11-15", agregacion="mes")
 
-    assert len(httpx_mock.get_requests()) == 2
+    # Two chunks, plus the two requests that find the last published day.
+    assert len(httpx_mock.get_requests()) == 4
+
+
+async def test_xm_days_after_the_last_published_one_are_null(httpx_mock):
+    # Live on 2026-12-25: both directions ended at 2026-12-21.
+    items = [_xm_item("2026-12-19", {"Hour01": "2000000"})]
+    httpx_mock.add_response(url=xm_client._URL, method="POST", json={"Items": items})
+    _mock_recent(httpx_mock, "2026-12-21")
+
+    result = await xm_client.get_intercambio("2026-12-19", "2026-12-23")
+
+    assert result["total_por_periodo"] == {
+        "2026-12-19": 2.0,
+        "2026-12-20": 0.0,
+        "2026-12-21": 0.0,
+        "2026-12-22": None,
+        "2026-12-23": None,
+    }
+    assert [r["horas_con_flujo"] for r in result["registros"]] == [1, 0, 0, None, None]
+    assert result["ultimo_dato"] == "2026-12-21"
+    assert result["total_gwh"] == 2.0
+    assert "2026-12-21" in result["nota"]
+
+
+async def test_xm_range_not_published_yet_has_no_total(httpx_mock):
+    httpx_mock.add_response(url=xm_client._URL, method="POST", json={"Items": []})
+    _mock_recent(httpx_mock, "2026-12-21")
+
+    result = await xm_client.get_intercambio("2026-12-22", "2026-12-23")
+
+    assert result["total_gwh"] is None
+    assert result["ultimo_dato"] is None
+    assert "no significa flujo cero" in result["nota"]
 
 
 @pytest.mark.parametrize(

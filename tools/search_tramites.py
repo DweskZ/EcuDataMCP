@@ -100,6 +100,26 @@ def _matches_query(tramite: dict, words: list[str]) -> bool:
     return all(re.search(r"(?<!\w)" + re.escape(w), searchable) for w in words)
 
 
+_PAGE_SIZE = 20
+# gob.ec pages (250 trámites each) read when filtering by text.
+_MAX_PAGINAS_INSTITUCION = 10
+_MAX_PAGINAS_GLOBAL = 5
+
+
+async def _scan(institution_id: str, words: list[str]) -> tuple[list[dict], int, bool]:
+    """(matches, trámites read, whether unread pages may hold more)."""
+    leidos: list[dict] = []
+    for api_page in range(_MAX_PAGINAS_INSTITUCION if institution_id else _MAX_PAGINAS_GLOBAL):
+        batch = await gobec_client.search_tramites(institution_id=institution_id, page=api_page)
+        if not batch:
+            incompleta = False
+            break
+        leidos.extend(batch)
+    else:
+        incompleta = True
+    return [t for t in leidos if _matches_query(t, words)], len(leidos), incompleta
+
+
 def register_search_tramites_tool(mcp: MCPServer) -> None:
     @mcp.tool(
         title="Buscar trámites gubernamentales en gob.ec",
@@ -124,7 +144,11 @@ def register_search_tramites_tool(mcp: MCPServer) -> None:
         Add a query to filter results by keyword (filters by name and description).
 
         When query is provided with institution_id, ALL pages of that institution's
-        trámites are fetched and filtered, so you always get the most relevant results.
+        trámites are fetched and filtered. Without an institution_id, it is
+        guessed from the query when a keyword names one ("RUC" -> SRI):
+        `institucion_deducida` is then true, and if that institution has no match
+        the search is repeated over the first trámites of the whole portal.
+        `busqueda_incompleta` is true when unread trámites may hold more matches.
 
         Common institution IDs (checked against gob.ec's /instituciones
         2026-10-07):
@@ -140,51 +164,57 @@ def register_search_tramites_tool(mcp: MCPServer) -> None:
             query: Keywords to filter results (e.g. "RUC", "inscripción RUC persona natural").
                    Each word must appear in the trámite name or description.
             institution_id: Institution ID (strongly recommended for relevant results)
-            page: Page number (1-based, default: 1). Ignored when query is provided
-                  (all pages are searched automatically).
+            page: Page number (1-based, 20 results per page)
             format: text | json
         """
+        page = max(page, 1)
+        start = (page - 1) * _PAGE_SIZE
+        institucion_deducida = False
+        institucion_descartada = None
         if query and not institution_id:
             institution_id = _guess_institution(query)
+            institucion_deducida = bool(institution_id)
 
         query_words = (
             [_strip_accents(w.lower()) for w in query.split() if len(w) >= 2] if query else []
         )
 
         with tool_errors("Error al buscar trámites"):
-            if query and institution_id:
-                all_tramites: list[dict] = []
-                for api_page in range(10):
-                    batch = await gobec_client.search_tramites(
-                        institution_id=institution_id, page=api_page
-                    )
-                    if not batch:
-                        break
-                    all_tramites.extend(batch)
-                tramites = [t for t in all_tramites if _matches_query(t, query_words)]
-                total_scanned = len(all_tramites)
-            elif query and not institution_id:
-                all_tramites = []
-                for api_page in range(5):
-                    batch = await gobec_client.search_tramites(page=api_page)
-                    if not batch:
-                        break
-                    all_tramites.extend(batch)
-                tramites = [t for t in all_tramites if _matches_query(t, query_words)]
-                total_scanned = len(all_tramites)
-            else:
-                api_page = max(page - 1, 0)
-                tramites = await gobec_client.search_tramites(
-                    institution_id=institution_id, page=api_page
+            total: int | None = None
+            total_scanned = None
+            busqueda_incompleta = False
+            if query:
+                matches, total_scanned, busqueda_incompleta = await _scan(
+                    institution_id, query_words
                 )
-                total_scanned = len(tramites)
+                if institucion_deducida and not matches:
+                    # "licencia ambiental" is not the ANT's: a wrong guess must
+                    # not read as "no such trámite".
+                    institucion_descartada, institution_id = institution_id, ""
+                    institucion_deducida = False
+                    matches, total_scanned, busqueda_incompleta = await _scan("", query_words)
+                total = len(matches)
+                tramites = matches[start : start + _PAGE_SIZE]
+                hay_mas = total > start + _PAGE_SIZE
+            else:
+                tramites, hay_mas = await gobec_client.fetch_window(
+                    lambda p: gobec_client.search_tramites(institution_id=institution_id, page=p),
+                    gobec_client.TRAMITES_POR_PAGINA,
+                    start,
+                    _PAGE_SIZE,
+                )
 
         payload = {
             "query": query,
             "institution_id": institution_id,
             "page": page,
+            "institucion_deducida": institucion_deducida,
+            "institucion_descartada": institucion_descartada,
             "total_scanned": total_scanned,
-            "total": len(tramites),
+            # Null without a query: gob.ec does not say how many there are.
+            "total": total,
+            "hay_mas": hay_mas,
+            "busqueda_incompleta": busqueda_incompleta,
             "results": [
                 {
                     "tramite_id": t.get("tramite_id"),
@@ -193,7 +223,7 @@ def register_search_tramites_tool(mcp: MCPServer) -> None:
                     "url": t.get("url"),
                     "descripcion": _clean_html(t.get("descripcion", ""))[:300],
                 }
-                for t in tramites[:20]
+                for t in tramites
             ],
         }
 
@@ -205,9 +235,19 @@ def register_search_tramites_tool(mcp: MCPServer) -> None:
                     msg_parts.append(f"que coincidan con '{data['query']}'")
                 if data.get("institution_id"):
                     msg_parts.append(f"en la institución ID {data['institution_id']}")
-                if query and data.get("total_scanned", 0) > 0:
-                    msg_parts.append(f"(se revisaron {data['total_scanned']} trámites en total)")
-                return " ".join(msg_parts) + "."
+                if data["page"] > 1:
+                    msg_parts.append(f"en la página {data['page']}")
+                if data["total"]:
+                    msg_parts.append(f"(hay {data['total']} en total)")
+                elif data["total_scanned"]:
+                    msg_parts.append(f"(se revisaron {data['total_scanned']} trámites)")
+                msg = " ".join(msg_parts) + "."
+                if data["busqueda_incompleta"]:
+                    msg += (
+                        " Quedaron trámites sin revisar: indica institution_id "
+                        "(list_instituciones) antes de concluir que no existe."
+                    )
+                return msg
 
             parts: list[str] = []
             if data.get("query") and data.get("institution_id"):
@@ -215,8 +255,15 @@ def register_search_tramites_tool(mcp: MCPServer) -> None:
                     f"Trámites que coinciden con '{data['query']}' "
                     f"en institución ID {data['institution_id']}:"
                 )
+                if data["institucion_deducida"]:
+                    parts.append(
+                        "La institución se dedujo de la consulta; indica institution_id "
+                        "para buscar en otra."
+                    )
                 parts.append(
-                    f"Encontrados: {data['total']} de {data['total_scanned']} trámites revisados\n"
+                    f"Encontrados: {data['total']} de {data['total_scanned']} trámites revisados"
+                    + (" (quedaron páginas sin revisar)" if data["busqueda_incompleta"] else "")
+                    + "\n"
                 )
             elif data.get("institution_id"):
                 parts.append(
@@ -226,16 +273,18 @@ def register_search_tramites_tool(mcp: MCPServer) -> None:
                 parts.append(f"Mostrando {len(rows)} resultados\n")
             elif data.get("query"):
                 parts.append(f"Trámites que coinciden con '{data['query']}':")
-                parts.append(
-                    f"Encontrados: {data['total']} (búsqueda limitada a los "
-                    f"primeros {data['total_scanned']} trámites; indica "
-                    "institution_id para cubrir una institución completa)\n"
+                alcance = (
+                    f"búsqueda limitada a los primeros {data['total_scanned']} trámites; indica "
+                    "institution_id para cubrir una institución completa"
+                    if data["busqueda_incompleta"]
+                    else f"se revisaron los {data['total_scanned']} trámites"
                 )
+                parts.append(f"Encontrados: {data['total']} ({alcance})\n")
             else:
                 parts.append(f"Trámites (página {data['page']}):")
                 parts.append(f"Mostrando {len(rows)} resultados\n")
 
-            for i, t in enumerate(rows, 1):
+            for i, t in enumerate(rows, start + 1):
                 parts.append(f"{i}. {t.get('nombre', 'Sin nombre')}")
                 parts.append(f"   ID: {t.get('tramite_id', '?')}")
                 if t.get("codigo"):
@@ -245,8 +294,8 @@ def register_search_tramites_tool(mcp: MCPServer) -> None:
                 if t.get("descripcion"):
                     parts.append(f"   Descripción: {t['descripcion']}...")
                 parts.append("")
-            if data["total"] > 20:
-                parts.append(f"... y {data['total'] - 20} más.")
+            if data["hay_mas"]:
+                parts.append(f"Hay más trámites: pide page={data['page'] + 1}.")
             return "\n".join(parts)
 
         return render_structured(payload, format, text_builder=to_text)

@@ -99,3 +99,12 @@ async def test_read_pdf_no_extractable_text_gives_ocr_hint(httpx_mock, monkeypat
     payload = result.structured_content
 
     assert payload["error"] == "sin_texto_extraible"
+
+
+async def test_a_page_past_the_end_is_not_reported_as_a_scan(httpx_mock, monkeypatch):
+    _fake_dns(monkeypatch)
+    url = "https://example.com/tres.pdf"
+    httpx_mock.add_response(url=url, content=_make_pdf(["uno", "dos", "tres"]))
+
+    with pytest.raises(ToolError, match="tiene 3 página"):
+        await _make_tool()(url=url, pages="50")

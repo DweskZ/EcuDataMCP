@@ -71,3 +71,17 @@ async def test_source_exceptions_still_render_as_section_errors(monkeypatch, qui
 
     assert payload["riesgos"] == {"error": "SGR caído"}
     assert payload["contratos"]["total"] == 0
+
+
+async def test_contracts_section_names_the_year_buyer_and_amount(monkeypatch, quiet_sources):
+    async def last_year(*args, **kwargs):
+        row = {"ocid": "x", "title": "T", "buyer": "GAD QUITO", "suppliers": "ACME", "amount": "10"}
+        return {"data": [row], "total": 1, "_resolved_year": 2025}
+
+    monkeypatch.setattr(sercop_client, "search_contracts", last_year)
+
+    text = (await _make_tool()(query="agua")).content[0].text
+
+    assert "Encontrados: 1 en 2025" in text
+    assert "Comprador: GAD QUITO" in text and "Proveedor: ACME" in text
+    assert "USD 10.00" in text

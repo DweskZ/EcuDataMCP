@@ -234,7 +234,9 @@ async def get_centrosur_cortes_horarios(url: str, query: str = "") -> dict[str, 
     parsed = await _load_horarios(url)
 
     q = _strip(query)
-    fields = ("canton", "zona", "subestacion", "sectores")
+    # `nota` carries the canton that could not be confirmed, so a search for it
+    # still finds the row instead of reporting no cut.
+    fields = ("canton", "zona", "subestacion", "sectores", "nota")
     filas = [f for f in parsed["filas"] if not q or any(q in _strip(f.get(k)) for k in fields)]
     return {
         "url": url,

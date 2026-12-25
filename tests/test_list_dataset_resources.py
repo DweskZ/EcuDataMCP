@@ -95,3 +95,9 @@ def test_period_sort_key_handles_iso_and_compact_dates():
 
 def test_period_sort_key_keeps_month_word_fallback():
     assert period_sort_key("cacao_2023_agosto.csv") < period_sort_key("cacao_2023_septiembre.csv")
+
+
+def test_period_sort_key_uses_the_last_month_of_a_range():
+    assert period_sort_key("Ventas enero a junio 2026") > period_sort_key(
+        "Ventas enero a marzo 2026"
+    )

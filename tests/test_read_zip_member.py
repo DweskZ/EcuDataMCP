@@ -1069,3 +1069,22 @@ def test_the_no_range_cap_reads_its_environment_variable(monkeypatch, value, exp
     monkeypatch.setenv("ECUADOR_MCP_NO_RANGE_ZIP_MB", value)
 
     assert csv_reader._no_range_zip_limit() == expected_mb * 1024 * 1024
+
+
+async def test_a_page_cut_by_size_says_so_and_gives_the_next_offset(httpx_mock, monkeypatch):
+    monkeypatch.setenv("ECUADOR_MCP_MAX_RESPONSE_BYTES", "3000")
+    rows = "".join(f"{i},{'x' * 50}\n" for i in range(200))
+    _serve(httpx_mock, _make_zip({"a.csv": f"id,t\n{rows}".encode()}))
+    server = MCPServer("test")
+    register_read_zip_member_tool(server)
+
+    args = {"url": URL, "member": "a.csv", "rows": 100, "offset": 10}
+    result = await server.call_tool("read_zip_member", args)
+    data, text = result.structured_content, result.content[0].text
+
+    kept = len(data["rows"])
+    assert 1 < kept < 100
+    assert data["total_rows_in_preview"] == kept
+    assert data["truncated"] is True
+    assert f"Filas mostradas: {kept} desde offset=10" in text
+    assert f"faltan {100 - kept}. Para verlas: seguir con offset={10 + kept}." in text

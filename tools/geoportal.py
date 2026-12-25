@@ -184,6 +184,8 @@ def register_geoportal_tools(mcp: MCPServer) -> None:
             parts = [resumen]
             if data.get("categorias"):
                 parts.append(f"Categorías: {', '.join(data['categorias'])}")
+            if data.get("aviso"):
+                parts.append(f"⚠ {data['aviso']}")
             parts.append("")
             if not capas:
                 parts.append("Sin resultados.")
@@ -241,7 +243,9 @@ def register_geoportal_tools(mcp: MCPServer) -> None:
         returning rows, e.g. capa="produccion_centrales",
         sumar="EnergiaNeta", agrupar="AnioProduccion,TipoCentral" gives
         yearly net MWh by plant type in one call; `filas` is the rows per
-        group and `grupos` is paged with count/offset.
+        group and `grupos` is paged with count/offset. The server hands
+        out 2,000 groups per query: past that `total_grupos` is null, `aviso`
+        says so, and `hay_mas` is the only sign of whether groups remain.
 
         Geometry coordinates are dropped from the output; only the geometry
         type is kept.
@@ -270,8 +274,15 @@ def register_geoportal_tools(mcp: MCPServer) -> None:
                     f"{data['capa']} ({data.get('titulo')}) — suma de "
                     f"{', '.join(data['sumar'])}"
                     + (f" por {', '.join(data['agrupar'])}" if data["agrupar"] else "")
-                    + f": {data['grupos_devueltos']} de {data['total_grupos']} grupo(s)"
+                    + f": {data['grupos_devueltos']} de "
+                    + (
+                        "un total desconocido de grupos"
+                        if data["total_grupos"] is None
+                        else f"{data['total_grupos']} grupo(s)"
+                    )
                 ]
+                if data.get("aviso"):
+                    parts.append(f"⚠ {data['aviso']}")
                 if data.get("filtro") and data["filtro"] != "1=1":
                     parts.append(f"Filtro: {data['filtro']}")
                 if data.get("hay_mas"):

@@ -95,6 +95,10 @@ _CONTENIDO = {
     ),
 }
 
+# Filler words filter nothing out, but must not decide the order: "por" is in
+# "Pobreza por Necesidades Básicas Insatisfechas".
+_FILLER = frozenset({"a", "al", "con", "de", "del", "el", "en", "la", "las", "los", "por", "y"})
+
 # Tables listed per file when a query matches inside its workbook.
 MAX_MATCHED_TABLES = 8
 
@@ -333,7 +337,19 @@ async def search_censo_recursos(
     def table_texts(r: dict[str, Any]) -> list[tuple[dict[str, Any], str]]:
         return [(h, censo_index.sheet_text(h)) for h in r.get("_hojas", [])]
 
-    ranked: list[tuple[int, int, dict[str, Any], list[dict[str, Any]]]] = []
+    key_words = [w for w in words if w not in _FILLER] or words
+
+    # `tema` is left out of the label score: "poblacion" is the tema of 11
+    # workbooks, so it says nothing about which one covers the query.
+    def label_words(r: dict[str, Any]) -> list[str]:
+        text = f"{r['label']} {r.get('palabras_clave', '')}"
+        return re.findall(r"[a-z0-9]+", _strip_accents(text))
+
+    def best_title(tables: list[tuple[dict[str, Any], str]]) -> int:
+        titles = [_strip_accents(sheet.get("titulo") or "") for sheet, _ in tables]
+        return max((sum(w in t for w in key_words) for t in titles), default=0)
+
+    ranked: list[tuple[tuple[int, ...], dict[str, Any], list[dict[str, Any]]]] = []
     for r in resources:
         h = head(r)
         tables = table_texts(r)
@@ -344,10 +360,18 @@ async def search_censo_recursos(
             (sum(w in t for w in words), sheet) for sheet, t in tables if any(w in t for w in words)
         ]
         hits.sort(key=lambda x: -x[0])
-        in_head = sum(w in h for w in words)
-        ranked.append((in_head, len(hits), r, [sheet for _, sheet in hits]))
+        labels = label_words(r)
+        # Best single table, never the number of tables: a 30-sheet workbook is
+        # not a better answer than the 6-sheet one about exactly this.
+        score = (
+            sum(any(x.startswith(w) for x in labels) for w in key_words),
+            best_title(tables),
+            hits[0][0] if hits else 0,
+            sum(w in h for w in words),
+        )
+        ranked.append((score, r, [sheet for _, sheet in hits]))
     if words:
-        ranked.sort(key=lambda x: (-x[0], -x[1]))
+        ranked.sort(key=lambda x: x[0], reverse=True)
 
     def present(r: dict[str, Any], hits: list[dict[str, Any]]) -> dict[str, Any]:
         out = {k: v for k, v in r.items() if k != "_hojas"}
@@ -369,7 +393,7 @@ async def search_censo_recursos(
         "total": len(ranked),
         "total_recursos": len(resources),
         "offset": offset,
-        "recursos": [present(r, hits) for _, _, r, hits in page],
+        "recursos": [present(r, hits) for _, r, hits in page],
     }
     if offline_reason:
         result["aviso"] = (

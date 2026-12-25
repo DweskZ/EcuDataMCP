@@ -45,7 +45,7 @@ from __future__ import annotations
 
 import json
 import logging
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any
 from urllib.parse import urlencode, urlsplit
 
@@ -422,6 +422,17 @@ def _fix_text(value: Any) -> Any:
         return value
 
 
+def _fix_date(value: Any) -> Any:
+    """Epoch milliseconds to an ISO date; plants opened before 1970 are negative."""
+    if isinstance(value, bool) or not isinstance(value, int | float):
+        return value
+    try:
+        # Added to the epoch because fromtimestamp rejects negatives on some systems.
+        return (datetime(1970, 1, 1, tzinfo=UTC) + timedelta(milliseconds=value)).date().isoformat()
+    except OverflowError:
+        return value
+
+
 def _entry(fuente: str, capa: str) -> dict[str, str]:
     catalogo = _CATALOGO.get(fuente)
     if catalogo is None:
@@ -514,6 +525,10 @@ _NUMERIC_TYPES = {
 }
 
 
+def _date_fields(meta: dict[str, Any]) -> set[str]:
+    return {f["name"] for f in meta.get("fields") or [] if f.get("type") == "esriFieldTypeDate"}
+
+
 async def _get_statistics(
     entry: dict[str, str],
     meta: dict[str, Any],
@@ -524,7 +539,12 @@ async def _get_statistics(
     offset: int,
 ) -> dict[str, Any]:
     """Server-side sums grouped by fields (outStatistics), so a total over
-    220k rows is one request instead of hundreds of pages."""
+    220k rows is one request instead of hundreds of pages.
+
+    The server returns at most maxRecordCount groups (2,000) and flags the
+    rest with exceededTransferLimit. The number of groups is then unknown:
+    `total_grupos` is None and later groups are asked for by offset.
+    """
     campos = {f["name"]: f for f in meta.get("fields") or []}
     sumas = _field_list(sumar, campos, "sumar")
     grupos = _field_list(agrupar, campos, "agrupar")
@@ -551,12 +571,29 @@ async def _get_statistics(
         params["orderByFields"] = ",".join(grupos)
     url = f"{entry['url']}/query?{urlencode(params)}"
     payload = await _get_json(url)
-
-    filas = [
-        {k: _fix_text(v) for k, v in (f.get("attributes") or {}).items()}
-        for f in payload.get("features") or []
+    cortado = bool(payload.get("exceededTransferLimit"))
+    recibidos = len(payload.get("features") or [])
+    atributos = [f.get("attributes") or {} for f in payload.get("features") or []]
+    if not cortado or offset + capped <= recibidos:
+        pagina = atributos[offset : offset + capped]
+        hay_mas = cortado or offset + len(pagina) < recibidos
+    else:
+        avanzadas = meta.get("advancedQueryCapabilities") or {}
+        if not avanzadas.get("supportsPaginationOnAggregatedQueries"):
+            raise ValueError(
+                f"La consulta da más de {recibidos} grupos y este servidor no entrega el resto; "
+                "acota con `filtro` o agrupa por menos campos."
+            )
+        params.update({"resultOffset": offset, "resultRecordCount": capped})
+        url = f"{entry['url']}/query?{urlencode(params)}"
+        payload = await _get_json(url)
+        pagina = [f.get("attributes") or {} for f in payload.get("features") or []]
+        hay_mas = bool(payload.get("exceededTransferLimit"))
+    fechas = _date_fields(meta)
+    pagina = [
+        {k: _fix_date(v) if k in fechas else _fix_text(v) for k, v in fila.items()}
+        for fila in pagina
     ]
-    pagina = filas[offset : offset + capped]
     return {
         "capa": entry["capa"],
         "titulo": entry["titulo"],
@@ -564,10 +601,21 @@ async def _get_statistics(
         "agrupar": grupos,
         "sumar": sumas,
         "offset": offset,
-        "total_grupos": len(filas),
+        "total_grupos": None if cortado else recibidos,
         "grupos_devueltos": len(pagina),
-        "hay_mas": offset + len(pagina) < len(filas),
+        "hay_mas": hay_mas,
         "grupos": pagina,
+        **(
+            {
+                "aviso": (
+                    f"La fuente entrega {recibidos} grupos por consulta y hay más: el total de "
+                    "grupos no se conoce y sumar solo los devueltos no da el total general. "
+                    "Sigue con `offset` mientras `hay_mas` sea true, o agrupa por menos campos."
+                )
+            }
+            if cortado
+            else {}
+        ),
         "url_consulta": url,
     }
 
@@ -609,7 +657,7 @@ async def get_layer_features(
             max(1, min(count, MAX_FEATURE_COUNT)),
             max(0, offset),
         )
-    fechas = {f["name"] for f in meta.get("fields") or [] if f.get("type") == "esriFieldTypeDate"}
+    fechas = _date_fields(meta)
     where = filtro.strip() or "1=1"
     capped = max(1, min(count, MAX_FEATURE_COUNT))
 
@@ -631,8 +679,8 @@ async def get_layer_features(
     for feature in payload.get("features") or []:
         propiedades = {}
         for key, value in (feature.get("attributes") or {}).items():
-            if key in fechas and isinstance(value, int | float) and value > 0:
-                value = datetime.fromtimestamp(value / 1000, tz=UTC).date().isoformat()
+            if key in fechas:
+                value = _fix_date(value)
             propiedades[key] = _fix_text(value)
         features.append(
             {

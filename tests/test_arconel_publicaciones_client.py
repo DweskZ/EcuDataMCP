@@ -159,3 +159,25 @@ async def test_regulaciones_without_temas_raises(httpx_mock):
 async def test_unknown_section_lists_valid_ones():
     with pytest.raises(ValueError, match="estadistica, mapas"):
         await client.get_seccion_archivos("presupuesto")
+
+
+async def test_maintenance_page_is_an_error_and_is_not_cached(httpx_mock):
+    url = _seccion("estadistica")["paginas"][0]
+    httpx_mock.add_response(url=url, html="<p>Sitio en mantenimiento</p>")
+    httpx_mock.add_response(url=url, html=_ESTADISTICA)
+
+    with pytest.raises(ValueError, match="no traen archivos"):
+        await client.get_seccion_archivos("estadistica")
+    assert len((await client.get_seccion_archivos("estadistica"))["archivos"]) == 3
+
+
+async def test_section_with_an_empty_page_is_marked_incomplete(httpx_mock):
+    paginas = _seccion("tarifas")["paginas"]
+    httpx_mock.add_response(url=paginas[0], html=_TARIFAS)
+    for url in paginas[1:]:
+        httpx_mock.add_response(url=url, html="<p>Sitio en mantenimiento</p>")
+
+    result = await client.get_seccion_archivos("tarifas")
+
+    assert "incompleto" in result["descripcion"]
+    assert paginas[1] in result["descripcion"]

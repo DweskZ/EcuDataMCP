@@ -263,6 +263,12 @@ async def get_indicador(
         if r.get("value") is not None
     ]
     serie.sort(key=lambda r: str(r["anio"]))
+    # Population estimates and projections (base 40) runs to 2050.
+    this_year = datetime.now(UTC).year
+    for r in serie:
+        year = str(r["anio"])[:4]
+        if year.isdigit() and int(year) > this_year:
+            r["proyeccion"] = True
     if source_id == _SOURCE_WDI:
         url_fuente = f"https://data.worldbank.org/indicator/{indicador}?locations={pais.upper()}"
     else:
@@ -281,6 +287,11 @@ async def get_indicador(
         "source": f"{base_name} — Banco Mundial",
         "url_fuente": url_fuente,
     }
+    if "projection" in base_name.lower():
+        result["aviso_proyecciones"] = (
+            "Esta base mezcla estimaciones y proyecciones: los años recientes también "
+            "pueden ser proyectados."
+        )
     if serie:
         _data_cache.set(cache_key, result)
     return result

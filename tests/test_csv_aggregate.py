@@ -443,3 +443,87 @@ def test_group_keys_have_a_total_size_limit(monkeypatch):
     raw = b"a,b\n" + b"".join(b"%020d,1\n" % n for n in range(5))
     with pytest.raises(ValueError, match="memoria"):
         aggregate_bytes(raw, group_by=["a"], sum_columns=["b"], filters={})
+
+
+# -- thousands or decimals ------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("cells", "total"),
+    [
+        (["1.250.000", "950.000", "1.234,56"], 2201234.56),
+        (["1,250,000", "950,000"], 2200000.0),
+        (["10,5", "1.234"], 1244.5),
+        (["0.5", "1,234"], 1234.5),
+        (["10,5", "1,234"], 11.734),
+    ],
+)
+def test_a_columns_clear_cells_settle_its_ambiguous_ones(cells, total):
+    raw = "\n".join(["g;v", *(f"a;{c}" for c in cells)]).encode()
+    result = _agg(raw, group_by=["g"], sum_columns=["v"])
+
+    assert result["totales"]["v"] == pytest.approx(total)
+    assert result["rows"][0][2] == pytest.approx(total)
+    assert result["separador_ambiguo"] == {}
+
+
+def test_rows_left_out_by_a_filter_still_settle_the_column():
+    raw = b"g;v\na;950.000\nb;1.250.000\n"
+    result = _agg(raw, sum_columns=["v"], filters={"g": ["a"]})
+
+    assert result["totales"]["v"] == 950000.0
+
+
+@pytest.mark.parametrize("extra", [[], ["1.234,56", "1,234.56"]])
+def test_a_column_that_does_not_settle_is_declared_with_both_totals(extra):
+    raw = "\n".join(["g;v", "a;4,288", "a;950", *(f"b;{c}" for c in extra)]).encode()
+    result = _agg(raw, sum_columns=["v"])
+
+    base = 950 + 1234.56 * len(extra)
+    doubt = result["separador_ambiguo"]["v"]
+    assert doubt["celdas"] == 1
+    assert doubt["ejemplo"] == "4,288"
+    assert doubt["total_como_decimal"] == result["totales"]["v"] == pytest.approx(base + 4.288)
+    assert doubt["total_como_miles"] == pytest.approx(base + 4288)
+
+
+@pytest.mark.parametrize("text", ["01.02.2024", "1.2.3", "1_000", "12,34,567"])
+def test_separators_that_do_not_group_thousands_are_not_a_number(text):
+    assert parse_number(text) is None
+
+
+# -- malformed rows -------------------------------------------------------------
+
+
+def test_a_row_wider_than_the_header_is_left_out_and_counted():
+    # An unquoted decimal comma: 194488,15 would be summed as 194488.
+    result = _agg(b"g,v\na,194488,15\nb,10\nc,5,\n", sum_columns=["v"])
+
+    assert result["filas_con_columnas_de_mas"] == 1
+    assert result["totales"] == {"filas": 2, "v": 15.0}
+
+
+def test_a_file_whose_rows_are_all_wider_than_the_header_is_refused():
+    with pytest.raises(ValueError, match="más columnas que el encabezado"):
+        _agg(b"g,v\n1,a,5\n2,b,6\n", sum_columns=["v"])
+
+
+def test_records_inside_an_unclosed_quote_are_counted():
+    raw = b'n|v\nA|1\n"EL BUEN PAN|100\nB|1000\nC|5\nD "X"|7\nE|9\n'
+    result = _agg(raw, sum_columns=["v"])
+
+    assert result["totales"]["v"] == 17.0
+    assert result["lineas_absorbidas_por_comillas"] == 2
+
+
+async def test_tool_text_declares_doubtful_separators_and_malformed_rows(httpx_mock):
+    raw = b'n|v|w\nA|4,288|1\nB|1|2|3\nC|1\n"D|1|1\nE|1|1\nF"|1|1\n'
+    httpx_mock.add_response(url=URL, content=raw)
+
+    result = await _server().call_tool("aggregate_csv", {"url": URL, "sum_columns": "v"})
+    text = result.content[0].text
+
+    assert "como miles sería 4,290" in text
+    assert "1 filas tienen más valores" in text
+    assert "1 filas tienen menos valores" in text
+    assert "1 líneas con forma de registro" in text

@@ -340,3 +340,29 @@ async def test_get_archivo_not_found_mentions_incomplete_catalog(httpx_mock):
 
     with pytest.raises(ValueError, match="catálogo quedó incompleto"):
         await bce_indices_client.get_archivo("boletin-analitico-del-sector-petrolero-indice")
+
+
+async def test_get_archivo_returns_latest_period_first(monkeypatch):
+    """The live pages list 2026 first, but its quarters from the 1st on."""
+    archivos = [
+        {"anio": anio, "periodo": f"{q} Trimestre", "url": f"https://x/{anio}-{q}"}
+        for anio, quarters in ((2026, ("1er.", "2do.", "3er.")), (2025, ("1er.", "2do.")))
+        for q in quarters
+    ]
+    entry = {"pagina_id": "p", "archivos": archivos}
+
+    async def fake_catalog():
+        return [entry], []
+
+    monkeypatch.setattr(bce_indices_client, "_fetch_catalog", fake_catalog)
+    monkeypatch.setattr(bce_indices_client, "_resumen", lambda e: {"pagina_id": e["pagina_id"]})
+
+    result = await bce_indices_client.get_archivo("p", max_archivos=4)
+
+    assert [(a["anio"], a["periodo"][:3]) for a in result["archivos"]] == [
+        (2026, "3er"),
+        (2026, "2do"),
+        (2026, "1er"),
+        (2025, "2do"),
+    ]
+    assert archivos[0]["periodo"] == "1er. Trimestre"  # cached list untouched

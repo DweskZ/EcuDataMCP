@@ -46,3 +46,19 @@ async def test_unexpected_client_error_becomes_tool_error(monkeypatch):
 
     with pytest.raises(ToolError, match="red caída"):
         await tool("datos_formulario.json", "val_ind_0003")
+
+
+async def test_text_shows_undated_rows_and_conflicting_dates():
+    base = {"Indicador": "Captaciones", "Código Variable Dinámica": "9999"}
+    bce._files_cache.set(
+        "datos.json",
+        [
+            {**base, "Fecha": "2024-11-30", "Valor": "10950.01"},
+            {**base, "Fecha": "2024-11-30", "Valor": "55523.44"},
+            {**base, "Valor": "1"},
+        ],
+    )
+    text = (await _make_tool()("datos.json", "9999")).content[0].text
+
+    assert "1 fila(s) publicadas sin fecha" in text
+    assert "2024-11-30 (10950.01 vs 55523.44)" in text

@@ -139,6 +139,19 @@ def _clean_inline(text: str | None) -> str:
     return " ".join(_clean_text(text).split("\n")).strip()
 
 
+def _require(ok: bool, what: str, url: str) -> None:
+    """Refuse a page that lacks what a valid one always has.
+
+    An outage page or a changed layout would otherwise parse to zero notices
+    and be cached and reported as "none active".
+    """
+    if not ok:
+        raise ValueError(
+            f"La página de {what} de la DGAC no tiene el formato esperado (mantenimiento o "
+            f"cambio del sitio). Esto no significa que no haya avisos: revisa {url}"
+        )
+
+
 # ---------------------------------------------------------------------------
 # METAR
 # ---------------------------------------------------------------------------
@@ -204,6 +217,15 @@ async def get_metar(designador: str) -> dict[str, Any]:
 
         html = await _fetch_metar_html(icao)
         reportes = _parse_metar(html, icao)
+        # An aerodrome with no reports gives an empty panel under its own tabs
+        # (read 2026-12-25) or the "No existe registro" message.
+        _require(
+            bool(reportes)
+            or bool(_METAR_NOT_FOUND_RE.search(unescape(html)))
+            or (f'href="/metar/{icao}"' in html and "taf_h1" not in html),
+            "METAR",
+            f"{_BASE}/metar/{icao}",
+        )
         result = {
             "designador": icao,
             "total": len(reportes),
@@ -314,12 +336,27 @@ async def get_notam(designador: str) -> dict[str, Any]:
         html = await _fetch_notam_html(icao)
         notams, aerodromo_nombre, aerodromo_icao = _parse_notam(html)
         count_m = _NOTAM_COUNT_RE.search(html)
+        # Every valid page declares its count, "NOTAMs (0)" included.
+        url = f"{_BASE}/notam?designador={icao}"
+        _require(count_m is not None or bool(notams), "NOTAM", url)
+        declarado = int(count_m.group("n")) if count_m else None
+        _require(bool(notams) or not declarado, "NOTAM", url)
         result = {
             "designador": icao,
             "aerodromo_nombre": aerodromo_nombre,
             "aerodromo_icao": aerodromo_icao or icao,
             "total": len(notams),
-            "total_declarado": int(count_m.group("n")) if count_m else None,
+            "total_declarado": declarado,
+            **(
+                {
+                    "aviso": (
+                        f"La DGAC declara {declarado} NOTAM y solo se pudieron leer "
+                        f"{len(notams)}; revisa la fuente."
+                    )
+                }
+                if declarado is not None and declarado > len(notams)
+                else {}
+            ),
             "notams": notams,
             "source": f"{_SOURCE_NAME} — NOTAM",
             "url_fuente": f"{_BASE}/notam?designador={icao}",
@@ -340,6 +377,10 @@ _SIGMET_RAW_CODE_RE = re.compile(
     r'<td[^>]*headers="sigmet"[^>]*class="codificacion">\s*(?P<raw>.*?)\s*</td>',
     re.DOTALL,
 )
+
+
+_SIGMET_HEADING_RE = re.compile(r"<h1[^>]*>\s*SIGMET\s*</h1>", re.IGNORECASE)
+_SIGMET_VALID_RE = re.compile(r"\bSIGMET\s+\w+\s+VALID\s+\d{6}/\d{6}")
 
 
 def _parse_sigmet(html: str) -> list[dict[str, Any]]:
@@ -385,6 +426,14 @@ async def get_sigmet() -> dict[str, Any]:
 
         html = await _fetch_sigmet_html()
         sigmets = _parse_sigmet(html)
+        # The page keeps its heading with or without active SIGMETs. Text of a
+        # SIGMET that was not parsed means the layout changed.
+        _require(
+            _SIGMET_HEADING_RE.search(html) is not None
+            and len(sigmets) >= len(_SIGMET_VALID_RE.findall(html)),
+            "SIGMET",
+            f"{_BASE}/sigmet",
+        )
         result = {
             "total": len(sigmets),
             "sigmets": sigmets,

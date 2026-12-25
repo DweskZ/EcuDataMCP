@@ -65,6 +65,7 @@ DATASETS: dict[str, tuple[str, str, str]] = {
     ),
 }
 _DROP = {"id", "created_at", "updated_at", "deleted_at", "provincia_id", "organizacion_id"}
+_CON_PROVINCIA = ("destituciones", "consultorios")
 _YEAR_KEYS = ("anio_tasa_causa", "anio_destitucion_judicial", "anio", "anio_rubro")
 
 _cache = TtlCache(ttl_seconds=86400.0, max_entries=8, persist="observatorio_judicial")
@@ -134,6 +135,17 @@ async def get_dataset(
     key = dataset.strip().lower()
     if key not in DATASETS:
         raise ValueError(f"Dataset '{dataset}' no existe. Usa: {', '.join(DATASETS)}.")
+    # These filters would match no row and read as "there are no data".
+    if provincia.strip() and key not in _CON_PROVINCIA:
+        raise ValueError(
+            f"El dataset '{key}' no tiene provincia. 'provincia' solo filtra: "
+            f"{', '.join(_CON_PROVINCIA)}."
+        )
+    if anio is not None and key == "consultorios":
+        raise ValueError(
+            "El dataset 'consultorios' no se filtra por año: consúltalo sin 'anio'; las causas "
+            "patrocinadas en 2019 vienen en el campo 'patrocinios' de cada consultorio."
+        )
     rows = await _rows(key)
     p = strip_accents(provincia).strip()
     filas = [

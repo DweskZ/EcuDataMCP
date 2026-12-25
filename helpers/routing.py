@@ -31,6 +31,7 @@ from datetime import UTC, datetime
 from typing import Any
 from urllib.parse import urlsplit
 
+import httpx
 import httpx2
 from mcp.client.client import Client
 from mcp.client.streamable_http import streamable_http_client
@@ -313,7 +314,14 @@ async def route(
     started = time.perf_counter()
     for name in candidates:
         if name == own:
-            return await _run_local(local, arguments)
+            try:
+                return await _run_local(local, arguments)
+            except ToolError as exc:
+                # The source did not answer from here; another origin may reach it.
+                if name == candidates[-1] or not isinstance(exc.__cause__, httpx.TransportError):
+                    raise
+                failures.append(f"{name} ({type(exc.__cause__).__name__})")
+                continue
         try:
             result = await call_peer(peers[name], tool, arguments)
         except Exception as exc:

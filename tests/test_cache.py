@@ -41,3 +41,21 @@ def test_ttl_cache_set_drops_oldest_when_nothing_expired():
     assert cache.get("first") is None
     assert cache.get("second") == 2
     assert cache.get("third") == 3
+
+
+def test_refreshing_a_key_in_a_full_cache_keeps_the_other_fallbacks():
+    cache = TtlCache(ttl_seconds=0.01, max_entries=3)
+    for key in "abc":
+        cache.set(key, key)
+    time.sleep(0.02)
+    cache.set("a", "nuevo")
+    assert cache.serve_stale("b", OSError("caída")) == "b"
+    assert cache.serve_stale("c", OSError("caída")) == "c"
+
+
+def test_a_disk_cache_with_another_shape_is_ignored(monkeypatch, tmp_path):
+    monkeypatch.setattr("helpers.cache.data_dir", lambda: tmp_path)
+    monkeypatch.setenv("ECUADOR_MCP_DISK_CACHE", "1")
+    (tmp_path / "cache").mkdir()
+    (tmp_path / "cache" / "x.json").write_text("[]", encoding="utf-8")
+    assert TtlCache(persist="x").get("k") is None
