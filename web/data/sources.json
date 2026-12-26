@@ -699,6 +699,32 @@
         ]
       },
       {
+        "name": "Asamblea Nacional",
+        "sources": [
+          {
+            "name": "Consulta de proyectos de ley",
+            "tag": "Asamblea",
+            "description": "Proyectos de ley presentados desde 2009, con fase y documentos; tools search_proyectos_ley y get_proyecto_ley_documentos",
+            "coverage": "leyes.asambleanacional.gob.ec",
+            "url": "https://leyes.asambleanacional.gob.ec/",
+            "status": "live"
+          }
+        ]
+      },
+      {
+        "name": "Empresa Eléctrica Quito",
+        "sources": [
+          {
+            "name": "Rendición de cuentas y transparencia de la EEQ",
+            "tag": "EEQ",
+            "description": "Rendición de cuentas 2013-2025 y archivos mensuales 2015-2023 de presupuesto, contratación, metas y planes; tool search_archivos con fuente=\"eeq\"",
+            "coverage": "www.eeq.com.ec",
+            "url": "https://www.eeq.com.ec/es/rendicion-de-cuentas",
+            "status": "live"
+          }
+        ]
+      },
+      {
         "name": "Municipio de Quito (Observatorio del Hábitat)",
         "sources": [
           {

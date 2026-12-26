@@ -1,6 +1,7 @@
 import asyncio
 import logging
 import sqlite3
+from datetime import date
 from typing import Annotated, Any, Literal
 
 from mcp.server.mcpserver import MCPServer
@@ -40,9 +41,9 @@ def _usd(value: float | None) -> str:
     return "sin monto" if value is None else f"USD {value:,.2f}"
 
 
-def _from_bulk(comprador: str, year: int) -> dict[str, Any] | None:
+def _from_bulk(comprador: str, year: int, desde: str, hasta: str) -> dict[str, Any] | None:
     try:
-        return sercop_bulk.summarize_buyer(comprador, year)
+        return sercop_bulk.summarize_buyer(comprador, year, desde, hasta)
     except sqlite3.Error as exc:
         # The database is optional: an unreadable one means the live search.
         logger.warning("SERCOP: base anual %s ilegible, se usa la API: %s", year, exc)
@@ -90,7 +91,7 @@ def register_get_resumen_compras_tool(mcp: MCPServer) -> None:
         title="Resumir las compras públicas de una institución (SERCOP)",
         description=(
             "Summarize one buyer's SERCOP procurement in a year: process count, "
-            "total amount, by procedure type, by month and top suppliers. Reads up "
+            "total amount, by type and month, top suppliers and largest processes. Reads up "
             "to 300 processes, or a prebuilt yearly file if installed; says when partial."
         ),
         annotations=READ_ONLY,
@@ -100,6 +101,8 @@ def register_get_resumen_compras_tool(mcp: MCPServer) -> None:
         comprador: str,
         year: int = 0,
         query: str = "",
+        desde: str = "",
+        hasta: str = "",
         format: Literal["text", "json"] = "text",
     ) -> Annotated[CallToolResult, ResultadoTabla]:
         """
@@ -112,7 +115,9 @@ def register_get_resumen_compras_tool(mcp: MCPServer) -> None:
         procedure type, by month and by supplier, plus first and last dates.
         `comprador` is a keyword, so several institutions can match ("agua"
         matches every water utility); each is summarized on its own, largest
-        first, top 10.
+        first, top 10. `procesos_mayores` holds the five with the largest
+        budget or amount. IESS, EPMAPS, EPMMOP and CELEC are searched by their
+        registered name; for any other, use the name rather than the acronym.
 
         Limits: reads at most 300 processes (30 pages); past that the summary
         is marked `parcial` with `total_en_fuente`. SERCOP returns a different
@@ -137,7 +142,9 @@ def register_get_resumen_compras_tool(mcp: MCPServer) -> None:
         Args:
             comprador: Buyer/institution keyword, min 3 chars (e.g. "Municipio de Quito", "IESS").
             year: Year of the processes (2015-current). 0 = current year.
-            query: Optional topic keyword (min 3 chars) to narrow the processes; empty uses the buyer keyword.
+            query: Optional topic keyword (min 3 chars) to narrow the processes.
+            desde: First process date, YYYY-MM-DD, inside `year`.
+            hasta: Last process date, YYYY-MM-DD, inside `year`.
             format: text | json
         """
         comprador = (comprador or "").strip()
@@ -146,12 +153,23 @@ def register_get_resumen_compras_tool(mcp: MCPServer) -> None:
         query = (query or "").strip()
         if query and len(query) < 3:
             raise ToolError("Error: query debe tener al menos 3 caracteres o ir vacío.")
-        year = year if year > 0 else today_ecuador().year
+        try:
+            fechas = [date.fromisoformat(f) for f in (desde, hasta) if f]
+        except ValueError:
+            raise ToolError("Error: desde y hasta van como AAAA-MM-DD.") from None
+        if year <= 0:
+            year = fechas[0].year if fechas else today_ecuador().year
+        if any(f.year != year for f in fechas):
+            raise ToolError(
+                f"Error: desde y hasta deben estar en {year}; consulta cada año aparte."
+            )
         if year < 2015:
             raise ToolError("Error: SERCOP publica datos OCDS desde 2015.")
 
         # The yearly file holds no descriptions, so a topic needs the live search.
-        result = None if query else await asyncio.to_thread(_from_bulk, comprador, year)
+        result = (
+            None if query else await asyncio.to_thread(_from_bulk, comprador, year, desde, hasta)
+        )
         bulk = result is not None
         if result is None:
             with tool_errors(
@@ -160,7 +178,9 @@ def register_get_resumen_compras_tool(mcp: MCPServer) -> None:
                 labels={SercopRateLimitError: "SERCOP ocupado"},
                 suffix=".",
             ):
-                result = await sercop_client.summarize_buyer(comprador, year, query=query)
+                result = await sercop_client.summarize_buyer(
+                    comprador, year, query=query, desde=desde, hasta=hasta
+                )
 
         site = get_base_url("sercop_site").rstrip("/")
         payload = {
@@ -181,14 +201,17 @@ def register_get_resumen_compras_tool(mcp: MCPServer) -> None:
 
         def to_text(p: dict) -> str:
             parts = [
-                f"Compras públicas (SERCOP) — comprador '{p['comprador']}' — {p['year']}",
+                f"Compras públicas (SERCOP) — comprador '{p['comprador']}' — {p['year']}"
+                + (f", del {p['desde'] or 'inicio'} al {p['hasta'] or 'final'}" if fechas else ""),
                 *(_bulk_lines(p) if bulk else _live_lines(p)),
             ]
             if p["paginas_fallidas"]:
                 parts.append(f"⚠ Páginas que fallaron: {p['paginas_fallidas']}")
             if not p["compradores"]:
                 parts.append(
-                    "\nNingún comprador del archivo coincide con ese nombre o RUC."
+                    "\nNo hay procesos de ese comprador en esas fechas."
+                    if fechas and not p.get("sugerencias")
+                    else "\nNingún comprador del archivo coincide con ese nombre o RUC."
                     if bulk
                     else "\nNo se encontraron procesos para ese comprador y año."
                 )
@@ -210,9 +233,17 @@ def register_get_resumen_compras_tool(mcp: MCPServer) -> None:
                     parts.append(f"  - {t['tipo']}: {t['procesos']} · {_usd(t['monto'])}")
                 if c["proveedores"]:
                     top = ", ".join(
-                        f"{s['proveedor']} ({_usd(s['monto'])})" for s in c["proveedores"][:3]
+                        f"{s['proveedor']} ({_usd(s['monto'])})" for s in c["proveedores"][:5]
                     )
                     parts.append(f"  Proveedores principales: {top}")
+                if c["procesos_mayores"]:
+                    parts.append("  Procesos mayores:")
+                for m in c["procesos_mayores"]:
+                    parts.append(
+                        f"  - {m['fecha'][:10]} · {m['ocid']} · {m['tipo']} · presupuesto "
+                        f"{_usd(m['presupuesto'])} · adjudicado o estimado {_usd(m['monto'])}"
+                        + (f" · {m['descripcion']}" if m.get("descripcion") else "")
+                    )
             if p["otros_compradores"]:
                 parts.append(
                     f"\n… y {p['otros_compradores']} compradores más"

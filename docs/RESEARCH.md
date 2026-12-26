@@ -25,4 +25,5 @@ pasada" names a heading: find the file that holds it below.
 - [Quincuagésima cuarta pasada](research/pasadas-54.md) — lluvia de NASA POWER contra estaciones del INAMHI (2026-12-22): los días provisionales salen altos y los definitivos se quedan cortos.
 - [Quincuagésima quinta pasada](research/pasadas-55.md) — archivos anuales OCDS, ceros de Supercías en 2010, 2011 y 2014, geoportales de Quito, Ambato y Riobamba, y archivos de EEASA (2026-12-25).
 - [Quincuagésima sexta pasada](research/pasadas-56.md) — Quito Cómo Vamos publica las bases de su encuesta y la EPMMOP responde desde Ecuador (2026-12-23).
+- [Quincuagésima séptima pasada](research/pasadas-57.md) — proyectos de ley, proforma del presupuesto, combustibles, salario básico, datos abiertos del MSP y REESS sin publicar (2026-12-26).
 - [Archivo del roadmap y notas históricas](research/archivo-roadmap.md) — filas retiradas de ROADMAP.md (2026-11-24) y la corrección de diagnóstico del 2026-08-13.

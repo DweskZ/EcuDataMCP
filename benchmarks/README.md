@@ -67,9 +67,25 @@ atribuibles al alojamiento.
 - Monto de ínfima cuantía 2026 y agregados nacionales de compras públicas (Q01, Q04).
 - Ranking de proveedores por entidad en SERCOP: la búsqueda OCDS por texto casi no cubre al IESS (Q03).
 - El campo costo de las fichas de trámites de gob.ec solo dice "Sí", sin monto (Q23).
-- `lookup_ubicacion` da una población cantonal que no es la del Censo 2022 y no dice de dónde sale; no hay tabulados cantonales del censo (Q08).
+- (Resuelto) `lookup_ubicacion` da una población cantonal que no es la del Censo 2022 y no dice de dónde sale; no hay tabulados cantonales del censo (Q08).
 - El feed de sismos del IG-EPN solo cubre el último mes, así que no sirve para "el mayor sismo del año" (Q17).
 - La lista de unidades que devuelve `get_indicador_bce` viene mal separada.
+
+### Cambios desde la corrida (2026-12-26)
+
+El puntaje de arriba no se ha vuelto a medir. Estos huecos ya tienen respuesta, comprobada
+llamando a las tools, no con un modelo:
+
+- **Q02 y Q03:** con el archivo anual de compras armado, `get_resumen_compras` da los procesos
+  de EPMAPS de julio a septiembre de 2026 (el mayor, de USD 19.959.016,26) y los proveedores del
+  IESS en 2025. A ese archivo le faltan meses de catálogo electrónico, y la respuesta lo dice.
+- **Q08:** `lookup_ubicacion` da la población y las viviendas del Censo 2022. El tabulado del INEC
+  trae 242.491 viviendas en Cuenca, no las 242.542 de la prensa que usa la referencia.
+- **Q18:** el archivo de informes del IG-EPN volvió a responder.
+- **Todas:** `search_ecuador` dice qué tool tiene la cifra, y un parámetro mal escrito da error.
+
+Siguen sin respuesta el total nacional de compras (Q01), el monto de ínfima cuantía (Q04), el
+mayor sismo del año (Q17) y el costo de los trámites (Q23).
 
 ## Cómo se hizo
 

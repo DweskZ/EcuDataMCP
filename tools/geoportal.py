@@ -8,10 +8,12 @@ workspace-qualified name, MAG's categoria/store/name triple, a short curated
 id for the ArcGIS sources). ARCONEL and CELEC are ArcGIS REST services
 (helpers/sources/arcgis_client.py) whose layers are mostly tables, so for them
 get_capa_geo_datos also takes a `filtro` and an `offset` and returns up to
-500 rows, or server-side sums with `sumar`/`agrupar`. `zona` filters by place in all
+500 rows, their shapes as GeoJSON with `geometria`, or server-side sums with
+`sumar`/`agrupar`. `zona` filters by place in all
 of them (helpers/zona_geo.py).
 """
 
+import json
 from typing import Annotated, Any, Literal
 
 from mcp.server.mcpserver import MCPServer
@@ -86,6 +88,8 @@ async def _sample(
     agrupar: str = "",
     sumar: str = "",
     zona: str = "",
+    geometria: bool = False,
+    simplificar_m: float = 0,
 ) -> dict[str, Any]:
     area = parse_zona(zona)
     if fuente in _ARCGIS:
@@ -98,8 +102,17 @@ async def _sample(
             agrupar=agrupar,
             sumar=sumar,
             zona=area,
+            geometria=geometria,
+            simplificar_m=simplificar_m,
         )
         return {**result, "fuente": fuente}
+    if geometria or simplificar_m:
+        raise ValueError(
+            "geometria y simplificar_m solo aplican a las fuentes ArcGIS "
+            f"({', '.join(_ARCGIS)}). El WFS de inamhi, mag e igm no simplifica y un polígono "
+            "puede pesar más de 1 MB: descarga la capa con la url_consulta que da este tool sin "
+            "geometria (en igm, quitando propertyName)."
+        )
     if filtro or offset or agrupar or sumar:
         raise ValueError(
             "filtro, offset, agrupar y sumar solo aplican a las fuentes ArcGIS "
@@ -254,10 +267,11 @@ def register_geoportal_tools(mcp: MCPServer) -> None:
     @mcp.tool(
         title="Ver datos de una capa de geoportal",
         description=(
-            "Attributes of a layer from search_capas_geo, geometry dropped. "
+            "Attributes of a layer from search_capas_geo. "
             "GeoServer (inamhi, mag, igm): a sample of up to 20 features. ArcGIS (the "
             "rest): up to 500 rows with a SQL filtro and offset, or server-side sums by "
-            "group (sumar, agrupar). zona keeps only a box or a radius around a point."
+            "group (sumar, agrupar), or shapes as GeoJSON (geometria). zona keeps "
+            "only a box or a radius around a point."
         ),
         annotations=READ_ONLY,
     )
@@ -271,6 +285,8 @@ def register_geoportal_tools(mcp: MCPServer) -> None:
         agrupar: str = "",
         sumar: str = "",
         zona: str = "",
+        geometria: bool = False,
+        simplificar_m: float = 0,
         format: Literal["text", "json"] = "text",
     ) -> Annotated[CallToolResult, ResultadoTabla]:
         """
@@ -304,8 +320,14 @@ def register_geoportal_tools(mcp: MCPServer) -> None:
         coordinates, and tables without geometry, raise an error. In WFS a
         box may also return shapes whose bounding rectangle touches it.
 
-        Geometry coordinates are dropped from the output; only the geometry
-        type is kept.
+        Without `geometria` only the geometry type is kept. With it (ArcGIS
+        sources only, not with sumar/agrupar) the result is a GeoJSON
+        FeatureCollection in WGS84, longitude first, with the result's other
+        fields as extra members. Shapes are whole, not clipped to `zona`, and a
+        response holds up to 100 KB of them: past that it is cut,
+        `metadatos.truncado` and `hay_mas` say so, and `offset` continues.
+        Shapes come at full resolution unless `simplificar_m` is given; a
+        single feature over the cap raises an error asking for it.
 
         Args:
             fuente: inamhi, mag, igm, arconel, celec, msp, guayaquil, quito, ambato or riobamba.
@@ -322,10 +344,24 @@ def register_geoportal_tools(mcp: MCPServer) -> None:
                 without `sumar` each group is only counted.
             sumar: ArcGIS sources only: comma-separated numeric fields to sum.
             zona: "lon_min,lat_min,lon_max,lat_max", or "lon,lat,radio_km" (ArcGIS sources only).
+            geometria: ArcGIS sources only: return the shapes as GeoJSON.
+            simplificar_m: With geometria: tolerance in metres (e.g. 100) for
+                the server to simplify shapes; 0 leaves them as published.
             format: text | json
         """
         with tool_errors(f"Error al consultar la capa '{capa}' de {fuente}"):
-            result = await _sample(fuente, capa, count, filtro, offset, agrupar, sumar, zona)
+            result = await _sample(
+                fuente,
+                capa,
+                count,
+                filtro,
+                offset,
+                agrupar,
+                sumar,
+                zona,
+                geometria,
+                simplificar_m,
+            )
 
         def to_text(data: dict) -> str:
             if "grupos" in data:
@@ -367,6 +403,8 @@ def register_geoportal_tools(mcp: MCPServer) -> None:
                 parts.append(f"Filtro: {data['filtro']}")
             if data.get("zona"):
                 parts.append(f"Zona: {data['zona']}")
+            if data.get("nota_geometria"):
+                parts.append(data["nota_geometria"])
             if data.get("aviso"):
                 parts.append(f"⚠ {data['aviso']}")
             if data.get("hay_mas"):
@@ -376,9 +414,13 @@ def register_geoportal_tools(mcp: MCPServer) -> None:
             if not features:
                 parts.append("Sin features devueltas.")
             for f in features:
-                parts.append(f"- {f.get('id')} [{f.get('tipo_geometria')}]")
-                for k, v in (f.get("propiedades") or {}).items():
+                figura = f.get("geometry")
+                tipo = figura["type"] if figura else f.get("tipo_geometria")
+                parts.append(f"- {f.get('id')} [{tipo}]")
+                for k, v in (f.get("propiedades") or f.get("properties") or {}).items():
                     parts.append(f"    {k}: {v}")
+                if figura:
+                    parts.append(f"    geometry: {json.dumps(figura, separators=(',', ':'))}")
             parts += ["", f"Consulta: {data.get('url_consulta')}"]
             return "\n".join(parts)
 

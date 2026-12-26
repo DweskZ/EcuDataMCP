@@ -31,6 +31,11 @@ def register_get_inec_publicacion_archivos_tool(mcp: MCPServer) -> None:
         list_zip_contents shows its files and read_zip_member reads one of
         them as a table without downloading the archive.
 
+        A yearly index page has no files of its own: the files then come from
+        the publications it links to, named in each file's "publicacion". For
+        the REESS yearly page, "sin_publicacion" adds the later months whose
+        files are already on INEC's server but have no publication yet.
+
         Args:
             post: Either the numeric "id" from search_inec_publicaciones, or
                 the publication's full ecuadorencifras.gob.ec URL.
@@ -52,12 +57,25 @@ def register_get_inec_publicacion_archivos_tool(mcp: MCPServer) -> None:
                 f"URL: {data.get('url')}",
                 "",
             ]
+            parts.extend(inec_client.unpublished_lines(data))
+            enlazadas = data.get("publicaciones_enlazadas") or []
+            if enlazadas:
+                parts.append(
+                    "Esta página no tiene archivos propios; se revisaron las publicaciones que "
+                    f"enlaza: {', '.join(p['titulo'] for p in enlazadas)}."
+                )
+            if data.get("enlaces_sin_revisar"):
+                parts.append(
+                    "Enlaces de la página que no son publicaciones y no se revisaron: "
+                    f"{', '.join(data['enlaces_sin_revisar'])}"
+                )
             if not archivos:
                 parts.append("No se encontraron archivos descargables en esta publicación.")
                 return "\n".join(parts)
             parts.append(f"{len(archivos)} archivo(s):")
             for i, f in enumerate(archivos, 1):
-                parts.append(f"{i}. {f.get('label')} [{f.get('format')}]")
+                origen = f" · {f['publicacion']}" if f.get("publicacion") else ""
+                parts.append(f"{i}. {f.get('label')} [{f.get('format')}]{origen}")
                 parts.append(f"   {f.get('url')}")
             if any((f.get("format") or "").upper() == "ZIP" for f in archivos):
                 parts.append("")

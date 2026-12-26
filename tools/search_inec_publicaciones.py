@@ -51,6 +51,10 @@ def register_search_inec_publicaciones_tool(mcp: MCPServer) -> None:
         you want one operation's fixed overview page rather than a specific
         dated release.
 
+        A REESS query (registered employment in social security) also returns
+        "sin_publicacion": the months after the last published one whose files
+        are already on INEC's server but have no publication of their own.
+
         Follow up with get_inec_publicacion_archivos(id) for one
         publication's file links.
 
@@ -93,6 +97,7 @@ def register_search_inec_publicaciones_tool(mcp: MCPServer) -> None:
                     "pudo comprobar que contengan la palabra completa."
                 )
             parts.append("")
+            parts.extend(inec_client.unpublished_lines(data))
             if not posts:
                 parts.append("Sin resultados.")
                 return "\n".join(parts)

@@ -170,6 +170,12 @@ _DEGRADED_SOURCES = (
         "no se pudo conectar",
     ),
     (
+        # Answers from Ecuador, not from Render or the Bogotá VM (2026-12-26).
+        "msp_datos_geoblock",
+        "almacenamiento.msp.gob.ec",
+        "no se pudo conectar",
+    ),
+    (
         # Confirmed live 2026-09-18: search_anda 503'd on one run, then
         # 403'd on the next from a different network -- the same
         # GitHub-Actions-runner geo/bot block already seen on INEC's other
@@ -290,6 +296,7 @@ GEOBLOCKED_SOURCES = frozenset(
         "infomies_geoblock",
         "minedec_geoblock",
         "epmmop_geoblock",
+        "msp_datos_geoblock",
     }
 )
 

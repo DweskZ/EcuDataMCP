@@ -20,9 +20,11 @@ Argument validation still uses the SDK's full models.
 from __future__ import annotations
 
 import re
+from difflib import get_close_matches
 from typing import Any
 
 from mcp.server.mcpserver import MCPServer
+from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import Tool as MCPTool
 
 from helpers.logging import TOOL_DOCS
@@ -157,7 +159,29 @@ def compact_output_schema(schema: Any) -> Any:
     return compact
 
 
+def check_argument_names(tool: str, arguments: dict[str, Any], accepted: list[str]) -> None:
+    """Refuse a misspelled parameter; the SDK drops it and answers without it.
+
+    `search_sismos(min_magnitud=5)` returned every earthquake, and
+    `get_resumen_compras(anio=2025)` the current year, with nothing to tell.
+    """
+    unknown = [name for name in arguments if name not in accepted]
+    if not unknown:
+        return
+    close = get_close_matches(unknown[0], accepted, n=1)
+    raise ToolError(
+        f"{tool} no tiene el parámetro {', '.join(unknown)}."
+        + (f" ¿Quisiste decir {close[0]}?" if close else "")
+        + f" Parámetros: {', '.join(accepted) or 'ninguno'}."
+    )
+
+
 class EcuadorMCPServer(MCPServer):
+    async def call_tool(self, name: str, arguments: dict[str, Any], context: Any = None) -> Any:
+        if tool := self._tool_manager.get_tool(name):
+            check_argument_names(name, arguments, list(tool.parameters.get("properties", {})))
+        return await super().call_tool(name, arguments, context)
+
     async def list_tools(self) -> list[MCPTool]:
         tools = await super().list_tools()
         for tool in tools:

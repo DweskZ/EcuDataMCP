@@ -699,6 +699,32 @@
         ]
       },
       {
+        "name": "National Assembly",
+        "sources": [
+          {
+            "name": "Bill search",
+            "tag": "Assembly",
+            "description": "Bills filed since 2009, with phase and documents; tools search_proyectos_ley and get_proyecto_ley_documentos",
+            "coverage": "leyes.asambleanacional.gob.ec",
+            "url": "https://leyes.asambleanacional.gob.ec/",
+            "status": "live"
+          }
+        ]
+      },
+      {
+        "name": "Empresa Eléctrica Quito",
+        "sources": [
+          {
+            "name": "EEQ accountability and transparency files",
+            "tag": "EEQ",
+            "description": "Accountability reports 2013-2025 and monthly files 2015-2023 on budget, procurement, targets and plans; tool search_archivos with fuente=\"eeq\"",
+            "coverage": "www.eeq.com.ec",
+            "url": "https://www.eeq.com.ec/es/rendicion-de-cuentas",
+            "status": "live"
+          }
+        ]
+      },
+      {
         "name": "Municipality of Quito (Housing Observatory)",
         "sources": [
           {

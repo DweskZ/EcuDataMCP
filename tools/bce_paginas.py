@@ -3,7 +3,7 @@
 BCE's "índice" publication series and its Cuentas Nacionales pages each
 had a search (list pages) and a read (one page's files) tool, with the
 same two steps and the same page/file shapes. `catalogo` now picks the
-archive. Files are normalized to titulo/url/formato; the índices' own
+archive; `series` adds the pages that publish long data series as files. Files are normalized to titulo/url/formato; the índices' own
 year/period fields are kept.
 """
 
@@ -15,15 +15,20 @@ from mcp.types import CallToolResult
 from helpers.format_out import render_structured
 from helpers.logging import log_tool
 from helpers.result_types import ResultadoArchivos, ResultadoBusqueda
-from helpers.sources import bce_cuentas_nacionales_client, bce_indices_client
+from helpers.sources import (
+    bce_cuentas_nacionales_client,
+    bce_indices_client,
+    bce_series_client,
+)
 from helpers.tool_errors import tool_errors
 from helpers.tool_meta import READ_ONLY
 
-Catalogo = Literal["indices", "cuentas_nacionales"]
+Catalogo = Literal["indices", "cuentas_nacionales", "series"]
 
 _NOMBRES = {
     "indices": "Índices de Publicaciones (BCE)",
     "cuentas_nacionales": "Cuentas Nacionales (BCE)",
+    "series": "Series de datos en archivos (BCE)",
 }
 
 
@@ -38,6 +43,8 @@ def _normalize_file(item: dict[str, Any]) -> dict[str, Any]:
 async def _search(catalogo: str, query: str) -> dict[str, Any]:
     if catalogo == "indices":
         result = await bce_indices_client.search_indices(query=query)
+    elif catalogo == "series":
+        result = await bce_series_client.search_series(query=query)
     else:
         result = await bce_cuentas_nacionales_client.search_cuentas_nacionales(query=query)
     return {**result, "catalogo": catalogo}
@@ -50,6 +57,8 @@ async def _get_archivos(
         result = await bce_indices_client.get_archivo(
             pagina_id=pagina_id, anio=anio, max_archivos=max_archivos
         )
+    elif catalogo == "series":
+        result = await bce_series_client.get_archivo(pagina_id=pagina_id, max_archivos=max_archivos)
     else:
         result = await bce_cuentas_nacionales_client.get_archivo(
             pagina_id=pagina_id, max_archivos=max_archivos
@@ -63,9 +72,11 @@ def register_bce_paginas_tools(mcp: MCPServer) -> None:
         title="Buscar páginas de publicaciones del BCE",
         description=(
             "BCE publication pages with file archives: indices (sector bulletins, "
-            "price and confidence indices, FX, balance of payments; some back to "
-            "2004) or cuentas_nacionales (annual, quarterly, regional accounts, "
-            "input-output, IMAEC). Next: get_bce_pagina_archivos(pagina_id)."
+            "yearbook, price and confidence indices, FX, balance of payments), "
+            "cuentas_nacionales (annual, quarterly, regional accounts, "
+            "input-output, IMAEC) or series (whole series in Excel: debt, "
+            "foreign investment, reserves, loans by bank, oil). "
+            "Next: get_bce_pagina_archivos(pagina_id)."
         ),
         annotations=READ_ONLY,
     )
@@ -89,12 +100,18 @@ def register_bce_paginas_tools(mcp: MCPServer) -> None:
           input-output and social-accounting matrices, 2007=100 series,
           bioeconomy satellite account, IMAEC), with TOU, CEI, MEI and
           methodology documents found nowhere else in this server.
+        - series: pages with a few files holding a whole series, each with
+          its `cobertura`: external debt since 1938, direct investment by
+          country and activity, reserves since 1927, rates and loan amounts
+          by financial entity, public finance 1983-2011, the sucre exchange
+          rate, oil sector figures and the 90-year historical tables. Only
+          what BCEData does not already carry.
 
         Returns page summaries; pass a page's `pagina_id` to
         get_bce_pagina_archivos for its files.
 
         Args:
-            catalogo: indices or cuentas_nacionales.
+            catalogo: indices, cuentas_nacionales or series.
             query: Free text matched (accent-insensitive) against the page's
                 title, category or id. Empty returns all pages.
             format: text | json
@@ -130,7 +147,7 @@ def register_bce_paginas_tools(mcp: MCPServer) -> None:
                 detalle = [
                     p.get("categoria") or p.get("cadencia"),
                     f"{rango[0]}–{rango[1]}" if rango else None,
-                    f"{p.get('total_archivos')} archivo(s)",
+                    p.get("cobertura") or f"{p.get('total_archivos')} archivo(s)",
                 ]
                 parts.append(f"{i}. {p.get('titulo')} [{', '.join(d for d in detalle if d)}]")
                 parts.append(f"   pagina_id: {p.get('pagina_id')}")
@@ -143,8 +160,8 @@ def register_bce_paginas_tools(mcp: MCPServer) -> None:
         title="Ver archivos de una página de publicaciones del BCE",
         description=(
             "Files of one BCE publication page (pagina_id from search_bce_paginas): "
-            "title, URL and format; indices most recent first, cuentas_nacionales in "
-            "page order. anio filters the indices catalog by year."
+            "title, URL and format; indices most recent first, the others in page "
+            "order. anio filters the indices catalog by year."
         ),
         annotations=READ_ONLY,
     )
@@ -164,12 +181,12 @@ def register_bce_paginas_tools(mcp: MCPServer) -> None:
         series, `fecha_texto`. Returns links, not contents.
 
         Args:
-            catalogo: indices or cuentas_nacionales.
+            catalogo: indices, cuentas_nacionales or series.
             pagina_id: The page's `pagina_id` from search_bce_paginas.
             anio: Only for catalogo="indices": restrict to one year (0 = all).
             max_archivos: Cap on returned files, 1-200. indices keeps the most
-                recent (use anio to reach further back); cuentas_nacionales
-                keeps the BCE page's own order, which is not by date.
+                recent (use anio to reach further back); the others keep the
+                BCE page's own order, which is not by date.
             format: text | json
         """
         with tool_errors(f"Error al leer la página '{pagina_id}' del BCE"):
@@ -184,6 +201,7 @@ def register_bce_paginas_tools(mcp: MCPServer) -> None:
                     f"{data['archivos_mostrados']} de {data['total_archivos']} archivo(s)"
                     + (" [truncado]" if data.get("truncado") else "")
                 ),
+                *([f"Cobertura: {pagina['cobertura']}"] if pagina.get("cobertura") else []),
                 "",
             ]
             if not archivos:

@@ -108,3 +108,14 @@ async def test_a_page_past_the_end_is_not_reported_as_a_scan(httpx_mock, monkeyp
 
     with pytest.raises(ToolError, match="tiene 3 página"):
         await _make_tool()(url=url, pages="50")
+
+
+async def test_a_search_in_a_scan_is_not_reported_as_no_matches(httpx_mock, monkeypatch):
+    _fake_dns(monkeypatch)
+    url = "https://example.com/escaneo.pdf"
+    httpx_mock.add_response(url=url, content=_make_pdf(["", ""]))
+
+    result = await _make_tool()(url=url, query="pensión")
+
+    assert result.structured_content["error"] == "sin_texto_extraible"
+    assert "no tienen texto extraíble" in result.content[0].text

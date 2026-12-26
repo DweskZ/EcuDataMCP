@@ -6,19 +6,53 @@ from mcp.types import CallToolResult
 
 from helpers.format_out import render_structured
 from helpers.logging import log_tool
-from helpers.pdf_reader import MAX_PAGES_PER_CALL
+from helpers.pdf_reader import MAX_HITS, MAX_PAGES_PER_CALL
 from helpers.pdf_reader import read_pdf as extract_pdf_text
 from helpers.result_types import ResultadoFicha
 from helpers.tool_errors import tool_errors
 from helpers.tool_meta import READ_ONLY
 
 
+def _search_text(d: dict) -> str:
+    parts = [
+        f"PDF: {d['url']}",
+        f"Búsqueda: «{d['query']}» en {d['pages_searched']} de {d['total_pages']} página(s)",
+        f"Páginas con coincidencias: {len(d['hits'])}",
+    ]
+    if d["pages_without_text"]:
+        parts.append(
+            f"⚠ {d['pages_without_text']} de las páginas revisadas no tienen texto extraíble "
+            "(probablemente escaneos, sin OCR): la búsqueda no las cubre."
+        )
+    if d["next_pages"]:
+        reason = (
+            f"al llegar al tope de {MAX_HITS} páginas con coincidencias"
+            if len(d["hits"]) == MAX_HITS
+            else "por límite de tiempo"
+        )
+        parts.append(
+            f"⚠ Búsqueda parcial: se detuvo {reason}. Para seguir, repite con "
+            f'pages="{d["next_pages"]}".'
+        )
+    if not d["hits"]:
+        parts.append(
+            "Algunos PDF pierden letras al extraer el texto (sobre todo «fi»): "
+            "antes de descartar, prueba con una palabra más corta."
+        )
+    parts.append("")
+    parts += [
+        f"- Página {h['page']} (coincidencias: {h['matches']}): {h['excerpt']}" for h in d["hits"]
+    ]
+    return "\n".join(parts)
+
+
 def register_read_pdf_tool(mcp: MCPServer) -> None:
     @mcp.tool(
         title="Extraer texto de un PDF",
         description=(
-            "Extract text from a PDF at a direct URL (max 5 MB, 20 pages per call; "
-            "pages selects a range). No OCR: scanned PDFs come back empty."
+            "Extract text from a PDF at a direct URL (max 50 MB, 20 pages per call; "
+            "pages selects a range), or pass query to find the pages where a text "
+            "appears. No OCR: scanned PDFs come back empty."
         ),
         annotations=READ_ONLY,
     )
@@ -26,6 +60,7 @@ def register_read_pdf_tool(mcp: MCPServer) -> None:
     async def read_pdf(
         url: str,
         pages: str = "",
+        query: str = "",
         format: Literal["text", "json"] = "text",
     ) -> Annotated[CallToolResult, ResultadoFicha]:
         """
@@ -34,16 +69,22 @@ def register_read_pdf_tool(mcp: MCPServer) -> None:
         Useful for PDFs linked from other tools' results, e.g. get_regulacion_info's
         Registro Oficial file, or a dataset resource that turned out to be a PDF
         bulletin instead of a tabular file. No OCR: a scanned PDF with no embedded
-        text layer will come back empty. Max download size: 5 MB (larger files
+        text layer will come back empty. Max download size: 50 MB (larger files
         return an explicit error instead of a partial read -- PDFs can't be
         parsed from a truncated download); max 20 pages extracted per call
-        (call again with a different `pages` range for the rest).
+        (call again with a different `pages` range for the rest). In a long
+        document, find the page with `query` first, then read it with `pages`.
 
         Args:
             url: Direct URL to the PDF file
             pages: Page range, 1-indexed (e.g. "3", "1-5", "1,4,9"). Empty means
                    the whole document, still capped at 20 pages per call. A
                    range past the last page is an error that gives the page count.
+            query: Word or exact phrase to find (case, accents and line breaks
+                   ignored). Returns page numbers with a short excerpt instead of
+                   the text, searching all pages or those in `pages`. A search
+                   stops at 30 pages with matches or 45 seconds; `next_pages` is
+                   then the range left to search.
             format: text | json
         """
         with tool_errors(
@@ -53,7 +94,14 @@ def register_read_pdf_tool(mcp: MCPServer) -> None:
                 httpx.HTTPError: "Error al descargar el archivo: download_failed",
             },
         ):
-            result = await extract_pdf_text(url, pages=pages)
+            result = await extract_pdf_text(url, pages=pages, query=query)
+
+        if "hits" in result:
+            if result["pages_searched"] == result["pages_without_text"]:
+                result = {"error": "sin_texto_extraible", **result}
+            return render_structured(
+                {"url": url, "query": query, **result}, format, text_builder=_search_text
+            )
 
         if result["total_pages"] == 0 or not any(p["text"] for p in result["pages"]):
             # Legitimate result (the PDF has no extractable text, likely a

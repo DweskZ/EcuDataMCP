@@ -17,11 +17,12 @@ from __future__ import annotations
 import re
 import sqlite3
 from contextlib import closing
+from datetime import date
 from pathlib import Path
 from statistics import median
 from typing import Any
 
-from helpers.acronyms import expand_acronyms
+from helpers.acronyms import buyer_name, expand_acronyms
 from helpers.paths import data_dir
 from helpers.text_utils import strip_accents
 
@@ -33,6 +34,7 @@ SCHEMA_VERSION = "1"
 _FEW_SHARE = 0.15
 _TOP_BUYERS = 10
 _TOP_SUPPLIERS = 10
+_TOP_PROCESSES = 5
 _STOPWORDS = {"de", "del", "la", "las", "el", "los", "y", "en"}
 _STREAMS = {0: "procedimientos", 1: "catalogo_electronico"}
 
@@ -60,7 +62,7 @@ def _matching_buyers(conn: sqlite3.Connection, buyer: str) -> list[str]:
     queries = [buyer]
     if len(_words(buyer)) == 1:
         # "IESS" alone also means the spelled-out name; the source uses both.
-        queries.append(expand_acronyms(buyer)[len(buyer) :])
+        queries += [expand_acronyms(buyer)[len(buyer) :], buyer_name(buyer)]
     rows = conn.execute("SELECT ruc, nombre FROM nombres")
     return sorted(
         {
@@ -176,10 +178,19 @@ def _buyer_summary(conn: sqlite3.Connection, ruc: str) -> dict[str, Any]:
                 (ruc, _TOP_SUPPLIERS),
             )
         ),
+        "procesos_mayores": _rounded(
+            conn.execute(
+                "SELECT ocid, tipo, fecha, presupuesto, monto FROM procesos WHERE ruc=? "
+                "ORDER BY MAX(COALESCE(presupuesto, 0), COALESCE(monto, 0)) DESC, ocid LIMIT ?",
+                (ruc, _TOP_PROCESSES),
+            )
+        ),
     }
 
 
-def summarize_buyer(buyer: str, year: int) -> dict[str, Any] | None:
+def summarize_buyer(
+    buyer: str, year: int, desde: str = "", hasta: str = ""
+) -> dict[str, Any] | None:
     """Summary of the buyers matching ``buyer`` in the prebuilt file.
 
     None when the year has no database, or one from another schema version;
@@ -198,8 +209,21 @@ def summarize_buyer(buyer: str, year: int) -> dict[str, Any] | None:
             return None
         finished = meta["archivo_actualizado"][:4] > meta["year"]
         coverage = _coverage(conn, finished, int(meta["ultimo_proceso"][5:7]))
-        buyers = [_buyer_summary(conn, ruc) for ruc in _matching_buyers(conn, buyer)]
-        suggestions = [] if buyers else _suggestions(conn, buyer)
+        if desde or hasta:
+            # Shadows the table for the queries below. A view takes no bound
+            # parameters, so the dates are checked to be dates first.
+            first, last = (
+                date.fromisoformat(d or e)
+                for d, e in ((desde, "0001-01-01"), (hasta, "9999-12-31"))
+            )
+            conn.execute(
+                "CREATE TEMP VIEW procesos AS SELECT * FROM main.procesos "
+                f"WHERE substr(fecha, 1, 10) BETWEEN '{first}' AND '{last}'"
+            )
+        rucs = _matching_buyers(conn, buyer)
+        buyers = [_buyer_summary(conn, ruc) for ruc in rucs]
+        buyers = [b for b in buyers if b["procesos"]]
+        suggestions = [] if rucs else _suggestions(conn, buyer)
     buyers.sort(key=lambda b: (-(b["monto_total"] or 0), -b["procesos"], b["comprador"]))
     total = sum(b["procesos"] for b in buyers)
     amounts = [b["monto_total"] for b in buyers if b["monto_total"] is not None]
@@ -207,9 +231,12 @@ def summarize_buyer(buyer: str, year: int) -> dict[str, Any] | None:
         "comprador": buyer,
         "query": "",
         "year": year,
+        "desde": desde,
+        "hasta": hasta,
         "origen": "archivo_anual",
         "total_en_fuente": total,
         "procesos_leidos": total,
+        "procesos_en_fechas": total,
         "parcial": not finished
         or any(c["meses_sin_datos"] or c["meses_con_muy_pocos"] for c in coverage.values()),
         "paginas_fallidas": [],

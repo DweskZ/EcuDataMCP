@@ -122,6 +122,33 @@ def test_parse_pagina_returns_none_without_a_recognized_widget():
     assert bce_indices_client._parse_pagina("https://x/", _NO_WIDGET_HTML) is None
 
 
+def test_parse_pagina_reads_the_annual_list_widget():
+    # Shape seen on contenido.bce.fin.ec/inclusion-financiera-informacion-anual-indice/
+    # (2026-12-26); the tag says "WEB" for a RAR, so the format comes from the URL.
+    html = """
+    <section class="bce-gi-annual-compact" aria-label="Información Anual"><div class="bce-gi-annual-top">
+    <div class="bce-gi-annual-title"><span></span><div><h2>Información Anual</h2></div></div></div>
+    <article class="bce-gi-annual-card"><div class="bce-gi-annual-card-year"><span></span><h3>2025</h3></div>
+    <p>Boletín No. 11 &#8211; Año 2025</p><span class="bce-gi-annual-file">ZIP</span>
+    <a class="bce-gi-annual-open" href="/home1/economia/tasas/IV2025.zip">Abrir</a></article>
+    <article class="bce-gi-annual-card"><div class="bce-gi-annual-card-year"><span></span><h3>2015</h3></div>
+    <p>Boletín No. 1 - Año 2015</p><span class="bce-gi-annual-file">WEB</span>
+    <a class="bce-gi-annual-open" href="/home1/economia/tasas/IncFin2015.rar">Abrir</a></article>
+    </section>"""
+
+    page = bce_indices_client._parse_pagina("https://contenido.bce.fin.ec/anual-indice/", html)
+
+    assert (page["titulo"], page["cadencia"], page["rango_anios"]) == (
+        "Información Anual",
+        "anual",
+        [2015, 2025],
+    )
+    assert [(a["periodo"], a["formato"]) for a in page["archivos"]] == [
+        ("Boletín No. 11 – Año 2025", "ZIP"),
+        ("Boletín No. 1 - Año 2015", "RAR"),
+    ]
+
+
 @pytest.mark.asyncio
 async def test_fetch_catalog_discovers_from_sitemap_and_skips_pages_without_widget(
     httpx_mock,

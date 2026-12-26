@@ -196,9 +196,10 @@ async def test_sercop_is_skipped_and_not_recommended_where_it_is_hidden(monkeypa
     assert "SERCOP" not in tool.description
 
 
-async def test_text_points_to_the_statistics_it_does_not_search(quiet_sources):
+async def test_names_the_tool_that_holds_the_figure(quiet_sources):
     # "inflación" found nothing here and named no tool that has the figure.
-    text = (await _make_tool()(query="inflación")).content[0].text
+    result = await _make_tool()(query="inflación anual")
 
-    assert "no lee las estadísticas del INEC ni del BCE" in text
-    assert "search_inec_publicaciones / search_indicadores_bce" in text
+    [first, *_] = result.structured_content["herramientas_sugeridas"]
+    assert first["llamada"] == 'search_inec_publicaciones(query="IPC")'
+    assert first["llamada"] in result.content[0].text

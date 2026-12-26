@@ -1,24 +1,37 @@
 import io
 import re
-from typing import Any
+import tempfile
+import time
+from typing import IO, TYPE_CHECKING, Any
+from unicodedata import normalize
 from urllib.parse import urlsplit
 
 import httpx
 
-# download_bytes/MAX_DOWNLOAD_BYTES are format-agnostic (SSRF-guarded,
-# TLS-fallback, size-capped) despite living in csv_reader.py -- every other
-# non-tabular download in this project (xls/xlsx/ods/zip/tar.gz previews)
-# reuses them the same way rather than duplicating the download logic here.
+# download_bytes is format-agnostic (SSRF-guarded, TLS-fallback, size-capped)
+# despite being exported by csv_reader.py -- every other non-tabular download
+# in this project reuses it the same way.
 from helpers.csv_reader import download_bytes, run_parser_off_loop, sniff_content_type
+from helpers.text_utils import strip_accents
+
+if TYPE_CHECKING:
+    from pypdf import PdfReader
 
 MAX_PAGES_PER_CALL = 20
+MAX_PDF_BYTES = 50 * 1024 * 1024
+MAX_HITS = 30
+# Below run_parser_off_loop's 60 s, so a long search returns what it found and
+# where to go on: the 441-page IESS study of 2022 takes 50 to 100 s.
+SEARCH_SECONDS = 45.0
+_EXCERPT_MARGIN = 80
+# pypdf keeps every object it reads; dropped at this interval during a search.
+_CACHE_PAGES = 50
 
 _PAGE_RANGE_RE = re.compile(r"(\d+)(?:-(\d+))?")
 
 # Known-large/non-PDF formats seen in the wild pointed at this tool by
 # mistake (survey microdata ZIPs, tabulados XLSX...) -- rejecting on
-# extension avoids burning a doomed 5 MB partial download before pypdf
-# would fail on it anyway.
+# extension avoids a download that pypdf would fail on anyway.
 _NON_PDF_EXTENSIONS = (
     ".zip",
     ".tar.gz",
@@ -33,11 +46,13 @@ _NON_PDF_EXTENSIONS = (
 )
 
 
-def _parse_pages(pages: str, total_pages: int) -> tuple[list[int], bool]:
+def _parse_pages(
+    pages: str, total_pages: int, limit: int = MAX_PAGES_PER_CALL
+) -> tuple[list[int], bool]:
     """Parse a 1-indexed page spec ("3", "1-5", "1,4,9") into a sorted list
     of 0-indexed page numbers. Empty spec means "the whole document".
     Returns (selected, was_capped) -- was_capped is True when the spec (or
-    the whole document) matched more than MAX_PAGES_PER_CALL pages, so the
+    the whole document) matched more than `limit` pages, so the
     caller can tell the model to ask again with a narrower range."""
     if not pages.strip():
         matched = list(range(total_pages))
@@ -67,22 +82,16 @@ def _parse_pages(pages: str, total_pages: int) -> tuple[list[int], bool]:
             f"El PDF tiene {total_pages} página(s) y pages={pages!r} no incluye ninguna de ellas."
         )
 
-    was_capped = len(matched) > MAX_PAGES_PER_CALL
-    return matched[:MAX_PAGES_PER_CALL], was_capped
+    return matched[:limit], len(matched) > limit
 
 
-def extract_text_from_bytes(raw: bytes, pages: str = "") -> dict[str, Any]:
-    """Extract text from already-downloaded PDF bytes. Shared by `read_pdf`
-    (URL-based) and any caller that fetches PDF bytes through a mechanism
-    `download_bytes` can't express (e.g. a session-bound POST download with
-    no stable URL) -- `pages` has the same 1-indexed range-spec semantics as
-    `read_pdf`, capped at MAX_PAGES_PER_CALL pages per call either way.
-    """
+def _open_pdf(file: IO[bytes]) -> "PdfReader":
+    """Open a PDF, or raise ValueError if it is corrupt or needs a password."""
     from pypdf import PasswordType, PdfReader
     from pypdf.errors import PdfReadError, PyPdfError
 
     try:
-        reader = PdfReader(io.BytesIO(raw))
+        reader = PdfReader(file)
     except PdfReadError as e:
         raise ValueError(
             "El archivo no se pudo leer como PDF: está corrupto o no es un PDF válido."
@@ -99,7 +108,18 @@ def extract_text_from_bytes(raw: bytes, pages: str = "") -> dict[str, Any]:
             opened = False
         if not opened:
             raise ValueError("Este PDF está protegido con contraseña; no se puede leer sin ella.")
+    return reader
 
+
+def extract_text_from_bytes(raw: bytes, pages: str = "") -> dict[str, Any]:
+    """`_extract_text` for a caller that already holds the PDF bytes, e.g. from
+    a session-bound POST download with no stable URL."""
+    return _extract_text(io.BytesIO(raw), pages)
+
+
+def _extract_text(file: IO[bytes], pages: str) -> dict[str, Any]:
+    """Text of the pages in `pages` (same spec as `read_pdf`)."""
+    reader = _open_pdf(file)
     total_pages = len(reader.pages)
     if total_pages == 0:
         return {"total_pages": 0, "pages": [], "pages_capped": False}
@@ -118,12 +138,64 @@ def extract_text_from_bytes(raw: bytes, pages: str = "") -> dict[str, Any]:
     }
 
 
+def _one_line(text: str) -> str:
+    """Text on one line, with "fi" written as two letters.
+
+    The font of the IESS 2022 IVM study yields "a`liados" and "`nal", so a
+    search for "afiliados" found nothing in it.
+    """
+    text = re.sub(r"`(?=[^\W\d_])", "fi", text)
+    # Marks that did not combine with a letter go, as they do in strip_accents:
+    # both versions of a page then have the same length and positions match.
+    return re.sub(r"[\u0300-\u036f]", "", normalize("NFKC", " ".join(text.split())))
+
+
+def _find_text(file: IO[bytes], query: str, pages: str) -> dict[str, Any]:
+    """Pages (all, or those in `pages`) where `query` appears, ignoring case,
+    accents and line breaks. `next_pages` is the range left when the search
+    stopped at MAX_HITS pages or SEARCH_SECONDS, else None.
+    """
+    reader = _open_pdf(file)
+    total_pages = len(reader.pages)
+    selected, _ = _parse_pages(pages, total_pages, limit=total_pages)
+    needle = strip_accents(_one_line(query))
+    deadline = time.monotonic() + SEARCH_SECONDS
+
+    hits: list[dict[str, Any]] = []
+    searched = without_text = 0
+    for index in selected:
+        if len(hits) == MAX_HITS or time.monotonic() > deadline:
+            break
+        text = _one_line(reader.pages[index].extract_text() or "")
+        searched += 1
+        if searched % _CACHE_PAGES == 0:
+            reader.resolved_objects.clear()
+        if not text:
+            without_text += 1
+        plain = strip_accents(text)
+        at = plain.find(needle)
+        if at >= 0:
+            start, end = max(at - _EXCERPT_MARGIN, 0), at + len(needle) + _EXCERPT_MARGIN
+            excerpt = ("…" if start else "") + text[start:end] + ("…" if end < len(text) else "")
+            hits.append({"page": index + 1, "matches": plain.count(needle), "excerpt": excerpt})
+
+    rest = selected[searched:]
+    return {
+        "total_pages": total_pages,
+        "hits": hits,
+        "pages_searched": searched,
+        "pages_without_text": without_text,
+        "next_pages": f"{rest[0] + 1}-{rest[-1] + 1}" if rest else None,
+    }
+
+
 async def read_pdf(
-    url: str, pages: str = "", session: httpx.AsyncClient | None = None
+    url: str, pages: str = "", session: httpx.AsyncClient | None = None, query: str = ""
 ) -> dict[str, Any]:
-    """Extract text from a PDF at `url`. `pages` is a 1-indexed range spec
-    ("3", "1-5", "1,4,9"); empty means the whole document, capped at
-    MAX_PAGES_PER_CALL pages per call either way.
+    """Extract text from a PDF at `url`, or find the pages where `query` appears.
+
+    `pages` is a 1-indexed range spec ("3", "1-5", "1,4,9"); empty means the
+    whole document. Extraction is capped at MAX_PAGES_PER_CALL pages per call.
     """
     path = urlsplit(url).path.lower()
     if path.endswith(_NON_PDF_EXTENSIONS):
@@ -145,22 +217,24 @@ async def read_pdf(
                 "read_pdf solo lee PDFs."
             )
 
-    raw, truncated = await download_bytes(url, session=session)
-    if truncated:
-        # A PDF's xref table and trailer live at the end of the file (same
-        # structural issue as .zip), so a download cut off at
-        # MAX_DOWNLOAD_BYTES can't be parsed at all -- confirmed against a
-        # real 14.6 MB IESS actuarial-study PDF: pypdf fails even in
-        # non-strict mode ("Stream has ended unexpectedly"), not just a
-        # missing-EOF warning. Skip the doomed parse and say what happened.
-        raise ValueError(
-            "El archivo PDF supera el límite de 5 MB de este tool, así que "
-            "se descargó incompleto y no se puede leer (la tabla de "
-            "referencias de un PDF vive al final del archivo). Prueba "
-            "download_resource si el PDF viene de un recurso CKAN, o el "
-            "enlace directo."
+    # On disk, not in memory: pypdf reads only the objects the pages need. The
+    # system removes the file when it is closed, whatever happens in between;
+    # closing it also stops a parser thread that outlived its time bound.
+    with tempfile.TemporaryFile() as file:
+        _, truncated = await download_bytes(
+            url,
+            session=session,
+            max_bytes=MAX_PDF_BYTES,
+            on_chunk=file.write,  # type: ignore[arg-type]
         )
-
-    # pypdf is synchronous and unbounded on a hostile PDF (deep content
-    # streams); keep it off the event loop and under the shared time bound.
-    return await run_parser_off_loop(extract_text_from_bytes, raw, pages)
+        if truncated:
+            # The xref table is at the end of the file: a cut PDF can't be parsed.
+            raise ValueError(
+                f"El archivo PDF supera el límite de {MAX_PDF_BYTES // 1024**2} MB de este "
+                "tool y no se puede leer a medias. Descárgalo directamente desde el enlace."
+            )
+        # pypdf is synchronous and unbounded on a hostile PDF (deep content
+        # streams); keep it off the event loop and under the shared time bound.
+        if query.strip():
+            return await run_parser_off_loop(_find_text, file, query, pages)
+        return await run_parser_off_loop(_extract_text, file, pages)

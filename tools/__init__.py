@@ -58,9 +58,12 @@ from tools.get_institucion_info import register_get_institucion_info_tool
 from tools.get_observatorio_habitat import register_get_observatorio_habitat_tool
 from tools.get_observatorio_judicial import register_get_observatorio_judicial_tool
 from tools.get_organization_info import register_get_organization_info_tool
+from tools.get_precios_combustibles import register_get_precios_combustibles_tool
+from tools.get_proforma_pge import register_get_proforma_pge_tool
 from tools.get_regulacion_info import register_get_regulacion_info_tool
 from tools.get_resource_info import register_get_resource_info_tool
 from tools.get_resumen_compras import register_get_resumen_compras_tool
+from tools.get_salario_basico import register_get_salario_basico_tool
 from tools.get_sgr_sitrep_archivos import register_get_sgr_sitrep_archivos_tool
 from tools.get_sipa_resumen_indicadores import (
     register_get_sipa_resumen_indicadores_tool,
@@ -81,6 +84,7 @@ from tools.list_sat_tsunami import register_list_sat_tsunami_tool
 from tools.list_zip_contents import register_list_zip_contents_tool
 from tools.lookup_ubicacion import register_lookup_ubicacion_tool
 from tools.preview_resource_data import register_preview_resource_data_tool
+from tools.proyectos_ley import register_proyectos_ley_tools
 from tools.query_resource_data import register_query_resource_data_tool
 from tools.query_sut_indicador import register_query_sut_indicador_tool
 from tools.read_pdf import register_read_pdf_tool
@@ -223,6 +227,7 @@ def register_tools(mcp: MCPServer) -> None:
     register_get_contraloria_informe_tool(mcp)
 
     register_get_iess_archivos_tool(mcp)
+    register_get_proforma_pge_tool(mcp)
     register_get_certificado_cumplimiento_patronal_tool(mcp)
 
     register_search_contratos_tool(mcp)
@@ -231,6 +236,8 @@ def register_tools(mcp: MCPServer) -> None:
 
     register_search_indicadores_bce_tool(mcp)
     register_get_indicador_bce_tool(mcp)
+    register_get_salario_basico_tool(mcp)
+    register_get_precios_combustibles_tool(mcp)
     register_search_bce_iem_tool(mcp)
     register_get_bce_iem_table_tool(mcp)
     register_bce_paginas_tools(mcp)
@@ -245,6 +252,7 @@ def register_tools(mcp: MCPServer) -> None:
     register_search_archivos_tool(mcp)
     register_get_observatorio_habitat_tool(mcp)
     register_search_votaciones_asamblea_tool(mcp)
+    register_proyectos_ley_tools(mcp)
     register_list_asambleistas_tool(mcp)
     register_search_proyectos_concejo_tool(mcp)
     register_get_banderas_rojas_tool(mcp)

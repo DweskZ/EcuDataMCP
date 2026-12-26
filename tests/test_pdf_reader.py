@@ -3,8 +3,10 @@ import socket
 
 import pytest
 
+from helpers import pdf_reader
 from helpers.csv_reader import MAX_DOWNLOAD_BYTES
 from helpers.pdf_reader import (
+    MAX_HITS,
     MAX_PAGES_PER_CALL,
     _parse_pages,
     extract_text_from_bytes,
@@ -122,19 +124,80 @@ async def test_read_pdf_flags_pages_capped_for_long_documents(httpx_mock, monkey
     assert result["pages_capped"] is True
 
 
-async def test_read_pdf_over_5mb_gives_actionable_truncation_message(httpx_mock, monkeypatch):
-    # Confirmed against a real 14.6 MB IESS actuarial-study PDF: a download
-    # cut off at MAX_DOWNLOAD_BYTES can't be parsed at all, even in pypdf's
-    # non-strict mode ("Stream has ended unexpectedly") -- a PDF's xref
-    # table lives at the end of the file, same structural issue as .zip.
-    _fake_dns(monkeypatch)
-    real_pdf = _make_pdf(["Contenido"])
-    padding = b"\x00" * (MAX_DOWNLOAD_BYTES + 10)
-    url = "https://example.com/enorme.pdf"
-    httpx_mock.add_response(url=url, content=real_pdf + padding)
+def _track_temp_files(monkeypatch) -> list:
+    """Every temporary file read_pdf opens."""
+    opened = []
+    real = pdf_reader.tempfile.TemporaryFile
 
-    with pytest.raises(ValueError, match="supera el límite de 5 MB"):
+    def tracked():
+        opened.append(real())
+        return opened[-1]
+
+    monkeypatch.setattr(pdf_reader.tempfile, "TemporaryFile", tracked)
+    return opened
+
+
+async def test_read_pdf_reads_a_file_over_the_shared_5mb_cap(httpx_mock, monkeypatch):
+    _fake_dns(monkeypatch)
+    files = _track_temp_files(monkeypatch)
+    url = "https://example.com/grande.pdf"
+    small = _make_pdf(["Contenido"])
+    trailer = small[small.rindex(b"startxref") :]
+    raw = small + b"\n%" + b"0" * MAX_DOWNLOAD_BYTES + b"\n" + trailer
+    httpx_mock.add_response(url=url, content=raw)
+
+    result = await read_pdf(url)
+
+    assert result["pages"] == [{"page": 1, "text": "Contenido"}]
+    assert [f.closed for f in files] == [True]
+
+
+async def test_read_pdf_over_its_cap_is_refused_and_leaves_no_file(httpx_mock, monkeypatch):
+    _fake_dns(monkeypatch)
+    files = _track_temp_files(monkeypatch)
+    monkeypatch.setattr(pdf_reader, "MAX_PDF_BYTES", 1024 * 1024)
+    url = "https://example.com/enorme.pdf"
+    httpx_mock.add_response(url=url, content=_make_pdf(["Contenido"]) + b"0" * 1024 * 1024)
+
+    with pytest.raises(ValueError, match="supera el límite de 1 MB"):
         await read_pdf(url)
+    assert [f.closed for f in files] == [True]
+
+
+async def test_query_finds_pages_ignoring_accents_and_case(httpx_mock, monkeypatch):
+    _fake_dns(monkeypatch)
+    url = "https://example.com/estudio.pdf"
+    httpx_mock.add_response(
+        url=url, content=_make_pdf(["Introducción", "La Pensión por vejez y otra pensión", ""])
+    )
+
+    result = await read_pdf(url, query="PENSION")
+
+    assert result == {
+        "total_pages": 3,
+        "hits": [{"page": 2, "matches": 2, "excerpt": "La Pensión por vejez y otra pensión"}],
+        "pages_searched": 3,
+        "pages_without_text": 1,
+        "next_pages": None,
+    }
+
+
+def test_one_line_restores_the_fi_ligature():
+    assert pdf_reader._one_line("a`liados al\ncálculo `nal del bene\ufb01cio") == (
+        "afiliados al cálculo final del beneficio"
+    )
+
+
+def test_a_search_that_stops_early_says_where_to_go_on(monkeypatch):
+    raw = _make_pdf(["tasa"] * (MAX_HITS + 5))
+
+    capped = pdf_reader._find_text(io.BytesIO(raw), "tasa", "")
+    assert len(capped["hits"]) == MAX_HITS
+    assert capped["next_pages"] == f"{MAX_HITS + 1}-{MAX_HITS + 5}"
+
+    monkeypatch.setattr(pdf_reader, "SEARCH_SECONDS", -1)
+    late = pdf_reader._find_text(io.BytesIO(raw), "tasa", "3-9")
+    assert (late["pages_searched"], late["next_pages"]) == (0, "3-9")
 
 
 async def test_read_pdf_rejects_corrupt_file(httpx_mock, monkeypatch):

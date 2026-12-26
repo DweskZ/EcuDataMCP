@@ -14,7 +14,6 @@ from helpers.geo_data import (
     find_provincias,
     list_cantones,
     list_provincias,
-    poblacion_etiqueta,
 )
 from helpers.logging import log_tool
 from helpers.result_types import ResultadoFicha
@@ -51,7 +50,7 @@ def register_lookup_ubicacion_tool(mcp: MCPServer) -> None:
           head parish in `codigo` (090150). Source: INEC classifier
           clasificador_anio (CODIFICACIÓN, sheet PARROQUIAS).
         - region, provincia and canton apply at every level
-        - Canton `poblacion` is not an INEC census count: see `poblacion_nota`
+        - Canton `poblacion` and `viviendas` are the 2022 census counts (INEC)
 
         Args:
             query: Name or code (e.g. "Pichincha", "Cuenca", "Tumbaco", "170150")
@@ -191,10 +190,10 @@ def register_lookup_ubicacion_tool(mcp: MCPServer) -> None:
                     + "):"
                 )
                 for c in shown:
-                    pop = c.get("poblacion")
                     pop_txt = (
-                        f", pob≈{int(pop):,} ({poblacion_etiqueta(c['codigo'])})"
-                        if isinstance(pop, (int, float))
+                        f", {c['poblacion']:,} habitantes y {c['viviendas']:,} viviendas, "
+                        "Censo 2022"
+                        if c.get("poblacion")
                         else ""
                     )
                     parts.append(

@@ -5,8 +5,9 @@ series: sector bulletins (petroleum, mining, cement), trade price indices,
 EMOE/confidence indices, FX buy/sell, balance of payments, remittances,
 weekly monetary bulletins, and more. Confirmed live 2026-09-01: every page
 whose slug ends in "-indice"/"-indices" (found via the site's own
-`wp-sitemap-posts-page-1.xml`) renders one of two static widgets, fully
-present in the initial HTML -- no AJAX, no admin-ajax round trip needed:
+`wp-sitemap-posts-page-1.xml`) renders one static widget, fully
+present in the initial HTML -- no AJAX, no admin-ajax round trip needed
+(a third one, the annual list, was found 2026-12-26):
 
 - `.bce-gi` (annual/quarterly/monthly cadence): a year-tab bar plus one
   `.bce-gi-panel` per year, each holding `.bce-gi-card` entries (one per
@@ -14,6 +15,8 @@ present in the initial HTML -- no AJAX, no admin-ajax round trip needed:
 - `.bce-gi-weekly` (weekly cadence, e.g. the weekly monetary bulletin):
   year cards, each expanding to month groups of `.bce-gi-weekly-link`
   entries (week number + Spanish long-form date + direct file link).
+- `.bce-gi-annual-compact` (one file per year, e.g. the statistical yearbook):
+  a flat list of `.bce-gi-annual-card` entries (year, title, file link).
 
 Not a duplicate of BCEData/IEM (helpers/sources/bce_client.py,
 helpers/sources/bce_iem_client.py): these are named published documents (PDF/XLSX/
@@ -47,6 +50,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import re
+from html import unescape
 from typing import Any
 from urllib.parse import urljoin, urlsplit
 
@@ -100,6 +104,7 @@ _EXTRA_SLUGS = (
     "presentacion-coyuntural",
     "cifras-economicas-del-ecuador",
     "informacion-historica-de-tasas-maximas-y-referenciales",
+    "boletin-anuario",
 )
 
 _GI_ROOT_RE = re.compile(r'<section class="(?P<classes>bce-gi(?:\s[\w-]+)?)"', re.IGNORECASE)
@@ -136,6 +141,14 @@ _GI_WEEKLY_LINK_RE = re.compile(
     r'<a class="bce-gi-weekly-link"[^>]*href="(?P<href>[^"]+)"[^>]*>'
     r'.*?<span class="week-nro">(?P<nro>.*?)</span>'
     r'.*?<span class="week-date">(?P<fecha>.*?)</span>',
+    re.DOTALL,
+)
+_GI_ANNUAL_TITLE_RE = re.compile(
+    r'<div class="bce-gi-annual-title">.*?<h2>(?P<titulo>.*?)</h2>', re.DOTALL
+)
+_GI_ANNUAL_CARD_RE = re.compile(
+    r'<article class="bce-gi-annual-card">.*?<h3>(?P<anio>\d{4})</h3>.*?<p>(?P<desc>.*?)</p>'
+    r'.*?href="(?P<href>[^"]+)".*?</article>',
     re.DOTALL,
 )
 _FECHA_TEXTO_RE = re.compile(r"(\d{1,2})\s+de\s+(\w+)\s+de\s+(\d{4})", re.IGNORECASE)
@@ -251,14 +264,35 @@ def _parse_gi_weekly(html: str) -> tuple[str, list[dict[str, Any]]]:
     return titulo, items
 
 
+def _parse_gi_annual(html: str) -> tuple[str, list[dict[str, Any]]]:
+    """Parse a `.bce-gi-annual-compact` widget. Returns (titulo, items)."""
+    title_m = _GI_ANNUAL_TITLE_RE.search(html)
+    items = [
+        {
+            "anio": int(m.group("anio")),
+            "periodo": unescape(_clean_text(m.group("desc"))),
+            "descripcion": None,
+            "fecha": None,
+            "fecha_texto": None,
+            "url": (url := _absolute(m.group("href"))),
+            "formato": _formato_from_url(url),
+        }
+        for m in _GI_ANNUAL_CARD_RE.finditer(html)
+    ]
+    return _clean_text(title_m.group("titulo")) if title_m else "", items
+
+
 def _parse_pagina(url: str, html: str) -> dict[str, Any] | None:
-    """Parse one índice page. Returns None if it carries neither known widget
+    """Parse one índice page. Returns None if it carries no known widget
     (a false positive from the sitemap's slug-based filter)."""
     if _GI_WEEKLY_TITLE_RE.search(html) or _GI_WEEKLY_ROOT_RE.search(html):
         titulo, items = _parse_gi_weekly(html)
         cadencia = "semanal"
     elif _GI_ROOT_RE.search(html):
         titulo, cadencia, items = _parse_gi_cards(html)
+    elif _GI_ANNUAL_TITLE_RE.search(html):
+        titulo, items = _parse_gi_annual(html)
+        cadencia = "anual"
     else:
         return None
 

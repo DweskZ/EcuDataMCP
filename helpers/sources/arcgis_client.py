@@ -56,6 +56,7 @@ import httpx
 
 from helpers.cache import TtlCache
 from helpers.csv_reader import download_bytes
+from helpers.format_out import cap_rows
 from helpers.logging import MAIN_LOGGER_NAME
 from helpers.sources import arcgis_municipios
 from helpers.text_match import matches_all_words
@@ -66,6 +67,9 @@ logger = logging.getLogger(MAIN_LOGGER_NAME)
 
 MAX_FEATURE_COUNT = 500
 _DEFAULT_FEATURE_COUNT = 5
+# Half the ceiling of any response: a full-resolution service area can weigh over 4 MB.
+MAX_GEOMETRIA_BYTES = 100_000
+_METROS_POR_GRADO = 111_320
 
 _ARCONEL = "https://services3.arcgis.com/5Gdbxgyani9QGxyU/arcgis/rest/services"
 _ARCONEL_GEO = "https://geoportal.arconel.gob.ec:6443/arcgis/rest/services/ServDashboards"
@@ -526,7 +530,10 @@ async def _get_json(url: str) -> dict[str, Any]:
             "reintenta luego."
         ) from e
     if truncated:
-        raise ValueError("La respuesta de ArcGIS superó el límite de descarga; reduce count.")
+        raise ValueError(
+            "La respuesta de ArcGIS superó el límite de descarga; reduce count o, con "
+            "geometria, usa simplificar_m."
+        )
     payload = json.loads(raw.decode("utf-8", errors="replace"))
 
     # ArcGIS reports errors as HTTP 200 with an "error" object.
@@ -706,6 +713,52 @@ async def _get_statistics(
     }
 
 
+def _geojson_params(meta: dict[str, Any], capa: str, simplificar_m: float) -> dict[str, Any]:
+    """Query parameters for shapes in WGS84; the server does the simplifying."""
+    if not meta.get("geometryType"):
+        raise ValueError(f"La capa '{capa}' es una tabla sin geometría: `geometria` no aplica.")
+    if "geojson" not in (meta.get("supportedQueryFormats") or "").lower():
+        raise ValueError(f"El servidor de la capa '{capa}' no entrega GeoJSON.")
+    params: dict[str, Any] = {"f": "geojson", "outSR": "4326", "geometryPrecision": 6}
+    if simplificar_m:
+        # The tolerance is in the units of outSR, degrees here.
+        params["maxAllowableOffset"] = f"{simplificar_m / _METROS_POR_GRADO:.8f}"
+    return params
+
+
+def _feature_collection(
+    result: dict[str, Any], simplificar_m: float, zona: Zona | None
+) -> dict[str, Any]:
+    """The result as a GeoJSON FeatureCollection, cut to MAX_GEOMETRIA_BYTES."""
+    features = result["features"]
+    peso = len(json.dumps(features[0], ensure_ascii=False).encode()) if features else 0
+    if peso > MAX_GEOMETRIA_BYTES:
+        raise ValueError(
+            f"El elemento {features[0]['id']} pesa {peso // 1000} KB y el tope por respuesta es "
+            f"{MAX_GEOMETRIA_BYTES // 1000} KB; pide las figuras con una tolerancia mayor en "
+            "simplificar_m (metros, ej. 100 o 1000)."
+        )
+    capped = cap_rows({"type": "FeatureCollection", **result}, "features", MAX_GEOMETRIA_BYTES)
+    n = len(capped["features"])
+    if n < len(features):
+        capped |= {"features_devueltas": n, "hay_mas": True}
+        capped["metadatos"]["truncado"]["como_pedir_el_resto"] = (
+            f"seguir con offset={result['offset'] + n}, o usar simplificar_m para que quepan más"
+        )
+    nota = "GeoJSON en WGS84 (longitud, latitud), con 6 decimales. " + (
+        f"Figuras simplificadas por el servidor con tolerancia de unos {simplificar_m:g} m: no "
+        "sirven para medir áreas ni longitudes."
+        if simplificar_m
+        else "Figuras sin simplificar."
+    )
+    if zona:
+        nota += " Van completas, sin recortar a la zona."
+    sin_figura = sum(1 for f in capped["features"] if not f["geometry"])
+    if sin_figura:
+        nota += f" {sin_figura} elemento(s) vinieron sin figura (geometry null)."
+    return {**capped, "nota_geometria": nota}
+
+
 async def get_layer_features(
     fuente: str,
     capa: str,
@@ -715,9 +768,11 @@ async def get_layer_features(
     agrupar: str = "",
     sumar: str = "",
     zona: Zona | None = None,
+    geometria: bool = False,
+    simplificar_m: float = 0,
 ) -> dict[str, Any]:
     """
-    Query one curated layer's attributes.
+    Query one curated layer's attributes, and its shapes with `geometria`.
 
     Args:
         fuente: A key of the catalog (arconel, celec, msp or a municipality).
@@ -732,7 +787,16 @@ async def get_layer_features(
         sumar: Comma-separated numeric fields to sum server-side; the result
             then holds one row per group (`grupos`) instead of features.
         zona: Only features that intersect this box or circle.
+        geometria: Return a GeoJSON FeatureCollection in WGS84 instead of
+            attribute rows.
+        simplificar_m: Tolerance in metres for the server to simplify shapes.
     """
+    if simplificar_m < 0 or (simplificar_m and not geometria):
+        raise ValueError("simplificar_m va en metros, mayor que 0 y junto con geometria=true.")
+    if geometria and (agrupar or sumar):
+        raise ValueError(
+            "geometria no se combina con agrupar ni sumar: los grupos no traen figura."
+        )
     entry = _entry(fuente, capa)
     meta = await _layer_meta(entry["url"])
     # On a table the server ignores the geometry and returns every row.
@@ -762,7 +826,9 @@ async def get_layer_features(
     capped = max(1, min(count, MAX_FEATURE_COUNT))
 
     base = {"where": where, "f": "json", **(zona.arcgis_params() if zona else {})}
-    params: dict[str, Any] = {"outFields": "*", "returnGeometry": "false"}
+    params: dict[str, Any] = {"outFields": "*", "f": "json"} | (
+        _geojson_params(meta, capa, simplificar_m) if geometria else {"returnGeometry": "false"}
+    )
     if zona:
         # Quito's server pages before it applies the radius: one row at a time
         # gave none of 8 stations, two at a time repeated one. The ids come
@@ -776,7 +842,7 @@ async def get_layer_features(
         total = len(ids)
         page = ids[max(0, offset) : max(0, offset) + capped]
         oid = found.get("objectIdFieldName") or meta.get("objectIdField") or "OBJECTID"
-        params |= {"f": "json", "orderByFields": oid}
+        params["orderByFields"] = oid
         # No URL for an empty page: an empty objectIds would return the whole layer.
         urls = [
             f"{entry['url']}/query?objectIds={','.join(map(str, page[i : i + _IDS_PER_URL]))}"
@@ -801,10 +867,21 @@ async def get_layer_features(
     features = []
     for feature in (f for payload in payloads for f in payload.get("features") or []):
         propiedades = {}
-        for key, value in (feature.get("attributes") or {}).items():
+        atributos = feature.get("properties" if geometria else "attributes") or {}
+        for key, value in atributos.items():
             if key in fechas:
                 value = _fix_date(value)
             propiedades[key] = _fix_text(value)
+        if geometria:
+            features.append(
+                {
+                    "type": "Feature",
+                    "id": feature.get("id"),
+                    "geometry": feature.get("geometry"),
+                    "properties": propiedades,
+                }
+            )
+            continue
         features.append(
             {
                 "id": propiedades.get(meta.get("objectIdField") or "OBJECTID"),
@@ -813,7 +890,7 @@ async def get_layer_features(
             }
         )
 
-    return {
+    result = {
         "capa": capa,
         "titulo": entry["titulo"],
         "filtro": filtro,
@@ -828,3 +905,4 @@ async def get_layer_features(
         "features": features,
         "url_consulta": urls[0] if urls else f"{entry['url']}/query?{urlencode(base)}",
     }
+    return _feature_collection(result, simplificar_m, zona) if geometria else result

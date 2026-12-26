@@ -24,8 +24,9 @@ daily.
 
 Sections have no ids on the page (the `<a name>` anchors repeat), so each
 section id is the accent-free snake_case of its heading. Format comes from
-the URL extension; `download.php` links carry none and are reported as
-DESCONOCIDO, like the other download-monitor sources.
+the URL extension; a `download.php` link has none, so it comes from the file
+its 302 points to, asked only for the section being listed. The prices behind
+`?p=8062` are read by combustibles_client.
 """
 
 from __future__ import annotations
@@ -37,8 +38,11 @@ from html import unescape
 from typing import Any
 from urllib.parse import urljoin, urlparse
 
+import httpx
+
 from helpers.cache import TtlCache
 from helpers.csv_reader import download_bytes
+from helpers.http_client import new_client
 from helpers.logging import MAIN_LOGGER_NAME
 from helpers.text_utils import strip_accents as _strip
 from helpers.tool_errors import unrecognised_page
@@ -53,6 +57,8 @@ _SOURCE = "EP Petroecuador — Cifras Institucionales, eppetroecuador.ec"
 # production figure is refreshed; 6 h keeps that figure reasonably current.
 _page_cache = TtlCache(ttl_seconds=21600.0, max_entries=1)
 _fetch_lock = asyncio.Lock()
+# download.php URL -> format of the file it redirects to.
+_formato_cache = TtlCache(ttl_seconds=21600.0, max_entries=100)
 
 _TAG_RE = re.compile(r"<[^>]+>")
 _WS_RE = re.compile(r"\s+")
@@ -142,6 +148,33 @@ async def _fetch_html() -> str:
         return html
 
 
+async def _resolve_formatos(archivos: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Fill in the format of the `download.php` links; one that fails stays DESCONOCIDO."""
+
+    async def resolve(client: httpx.AsyncClient, archivo: dict[str, Any]) -> dict[str, Any]:
+        url = archivo["url"]
+        if archivo["formato"] != "DESCONOCIDO":
+            return archivo
+        formato = _formato_cache.get(url)
+        if formato is None:
+            try:
+                destino = (await client.head(url)).headers.get("location", "")
+            except httpx.HTTPError as e:
+                logger.warning("Petroecuador: sin formato para %s (%s)", url, e)
+                return archivo
+            ext = _EXT_RE.search(urlparse(destino).path)
+            if ext is None:
+                return archivo
+            formato = ext.group(1).upper()
+            _formato_cache.set(url, formato)
+        return {**archivo, "formato": formato}
+
+    async with new_client(
+        _BASE, follow_redirects=False, limits=httpx.Limits(max_connections=4)
+    ) as client:
+        return await asyncio.gather(*(resolve(client, a) for a in archivos))
+
+
 async def list_categorias() -> dict[str, Any]:
     """List the sections of Petroecuador's Cifras Institucionales page."""
     secciones = _secciones(await _fetch_html())
@@ -170,5 +203,5 @@ async def get_categoria_archivos(categoria: str) -> dict[str, Any]:
         "total": len(match["archivos"]),
         "source": _SOURCE,
         "url_fuente": _CIFRAS_URL,
-        "archivos": match["archivos"],
+        "archivos": await _resolve_formatos(match["archivos"]),
     }

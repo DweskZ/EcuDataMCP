@@ -5,6 +5,7 @@ from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 
 from helpers.sources import arcgis_client as client
+from helpers.zona_geo import parse_zona
 from tools.geoportal import register_geoportal_tools
 
 _BALANCE = client._entry("arconel", "balance_energia")["url"]
@@ -347,3 +348,118 @@ async def test_search_capas_takes_words_not_an_exact_phrase(fuente, query, capa)
 
     assert capa in [c["capa"] for c in result["capas"]]
     assert result["total"] < result["total_en_catalogo"]
+
+
+_AREAS = client._entry("arconel", "areas_servicio")["url"]
+_AREAS_META = {
+    "geometryType": "esriGeometryPolygon",
+    "objectIdField": "FID",
+    "supportedQueryFormats": "JSON, geoJSON, PBF",
+    "fields": [
+        {"name": "FID", "type": "esriFieldTypeOID"},
+        {"name": "Empresa", "type": "esriFieldTypeString"},
+    ],
+}
+
+
+def _polygon(fid: int, vertices: int = 4) -> dict:
+    return {
+        "type": "Feature",
+        "id": fid,
+        "geometry": {"type": "Polygon", "coordinates": [[[-79.123456, -2.123456]] * vertices]},
+        "properties": {"FID": fid, "Empresa": "CNEL-BolÃ\xadvar"},
+    }
+
+
+async def _areas(httpx_mock, features: list[dict], total: int, **args):
+    httpx_mock.add_response(url=f"{_AREAS}?f=json", json=_AREAS_META)
+    httpx_mock.add_response(url=re.compile(r".*returnCountOnly=true"), json={"count": total})
+    httpx_mock.add_response(
+        url=re.compile(r".*f=geojson"), json={"type": "FeatureCollection", "features": features}
+    )
+    server = MCPServer("test")
+    register_geoportal_tools(server)
+    return await server.call_tool(
+        "get_capa_geo_datos",
+        {"fuente": "arconel", "capa": "areas_servicio", "geometria": True, **args},
+    )
+
+
+async def test_geometria_returns_a_wgs84_feature_collection(httpx_mock):
+    result = await _areas(httpx_mock, [_polygon(1)], 1, simplificar_m=100)
+
+    data = result.structured_content
+    assert data["type"] == "FeatureCollection"
+    assert data["features"] == [
+        {**_polygon(1), "properties": {"FID": 1, "Empresa": "CNEL-Bolívar"}}
+    ]
+    assert "tolerancia de unos 100 m" in data["nota_geometria"]
+    text = result.content[0].text
+    assert data["nota_geometria"] in text
+    assert '"type":"Polygon"' in text
+    query = httpx_mock.get_requests()[-1].url.params
+    assert query["outSR"] == "4326"
+    # 100 m in degrees, the unit of outSR.
+    assert float(query["maxAllowableOffset"]) == pytest.approx(0.000898, abs=1e-6)
+    assert "returnGeometry" not in query
+
+
+async def test_shapes_over_the_cap_are_cut_with_the_next_offset(httpx_mock):
+    features = [_polygon(i, vertices=1500) for i in range(5)]
+
+    result = await _areas(httpx_mock, features, 5, count=5)
+
+    data = result.structured_content
+    n = len(data["features"])
+    assert 0 < n < 5
+    assert data["features_devueltas"] == n and data["hay_mas"] is True
+    assert data["metadatos"]["paginacion"]["siguiente"] == {"offset": n}
+    assert "recortada por tamaño" in result.content[0].text
+
+
+async def test_a_single_shape_over_the_cap_asks_for_simplification(httpx_mock):
+    with pytest.raises(ToolError, match="tope por respuesta.*simplificar_m"):
+        await _areas(httpx_mock, [_polygon(1, vertices=9000)], 1)
+
+
+async def test_a_zone_page_is_also_asked_for_as_geojson(httpx_mock):
+    httpx_mock.add_response(url=f"{_AREAS}?f=json", json=_AREAS_META)
+    httpx_mock.add_response(
+        url=re.compile(r".*returnIdsOnly=true"),
+        json={"objectIdFieldName": "FID", "objectIds": [3]},
+    )
+    httpx_mock.add_response(
+        url=re.compile(r".*objectIds=3&.*f=geojson"), json={"features": [_polygon(3)]}
+    )
+
+    result = await client.get_layer_features(
+        "arconel", "areas_servicio", zona=parse_zona("-79.2,-2.2,-79.1,-2.1"), geometria=True
+    )
+
+    assert [f["id"] for f in result["features"]] == [3]
+    assert "sin recortar a la zona" in result["nota_geometria"]
+
+
+@pytest.mark.parametrize(
+    ("meta", "args", "mensaje"),
+    [
+        (_AREAS_META | {"geometryType": None}, {"geometria": True}, "tabla sin geometría"),
+        (
+            _AREAS_META | {"supportedQueryFormats": "JSON"},
+            {"geometria": True},
+            "no entrega GeoJSON",
+        ),
+        (None, {"geometria": True, "agrupar": "Empresa"}, "no se combina"),
+        (None, {"simplificar_m": 100}, "junto con geometria"),
+        (None, {"fuente": "mag", "geometria": True}, "solo aplican a las fuentes ArcGIS"),
+    ],
+)
+async def test_geometria_is_refused_where_it_cannot_work(meta, args, mensaje, httpx_mock):
+    if meta:
+        httpx_mock.add_response(url=f"{_AREAS}?f=json", json=meta)
+    server = MCPServer("test")
+    register_geoportal_tools(server)
+    with pytest.raises(ToolError, match=mensaje):
+        await server.call_tool(
+            "get_capa_geo_datos", {"fuente": "arconel", "capa": "areas_servicio", **args}
+        )

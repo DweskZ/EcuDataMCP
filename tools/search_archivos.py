@@ -28,6 +28,7 @@ from helpers.sources import (
     bce_remesas_client,
     censo_client,
     cnig_client,
+    eeq_client,
     epmmop_client,
     gremios_client,
     iic_quito_client,
@@ -35,6 +36,7 @@ from helpers.sources import (
     mef_fiscal_client,
     minedec_client,
     mit_client,
+    msp_datos_client,
     msp_gacetas_client,
     msp_precios_client,
     quito_como_vamos_client,
@@ -78,6 +80,8 @@ Fuente = Literal[
     "iic_quito",
     "quito_como_vamos",
     "epmmop",
+    "eeq",
+    "msp_datos",
 ]
 
 # Clients that paginate themselves; the rest return every match and are
@@ -112,6 +116,8 @@ _UNPAGINATED: dict[str, Callable[..., Awaitable[dict[str, Any]]]] = {
     "iic_quito": iic_quito_client.search_publicaciones,
     "quito_como_vamos": quito_como_vamos_client.search_archivos,
     "epmmop": epmmop_client.search_archivos,
+    "eeq": eeq_client.search_archivos,
+    "msp_datos": msp_datos_client.search_archivos,
 }
 
 # Keys the clients use for the same three things, first match wins.
@@ -216,8 +222,8 @@ def register_search_archivos_tool(mcp: MCPServer) -> None:
         description=(
             "File links from one institution's catalog, filtered by text: SRI, MEF, "
             "SENAE, Census 2022, MINEDEC, SENESCYT, MSP, CNIG, Trabajo, ARCOTEL and "
-            "BCE, Turismo, FEDEXPOR, AEADE, ARCOTEL series, MSP drug prices, MIT road status, "
-            "SNI evaluations, MEF public debt, Quito (IIC, Quito Cómo Vamos, EPMMOP). "
+            "BCE, Turismo, FEDEXPOR, AEADE, ARCOTEL series, MSP drug prices and open data, MIT "
+            "roads, SNI evaluations, MEF public debt, Quito (IIC, Quito Cómo Vamos, EPMMOP, EEQ). "
             "Links, not contents."
         ),
         annotations=READ_ONLY,
@@ -304,7 +310,7 @@ def register_search_archivos_tool(mcp: MCPServer) -> None:
           (read_pdf extracts the tables); files carry `anio`, `mes`, `periodo`.
         - fedexpor: FEDEXPOR's monthly "Reporte Estadístico Expordata" (foreign
           trade, the detail SENAE does not publish openly), January 2026 on.
-          Hosted on Google Drive, ~30 MB each (over read_pdf's 5 MB cap):
+          Hosted on Google Drive, ~30 MB each:
           `descarga_directa` is the direct-download link.
         - aeade: AEADE vehicle-sales press bulletins (monthly PDF, `tipo`
           boletin_ventas) and the sector yearbooks (`tipo` anuario).
@@ -360,6 +366,18 @@ def register_search_archivos_tool(mcp: MCPServer) -> None:
           "contratacion noviembre 2026 datos"); with no year only the latest
           one is searched. The site does not
           answer some networks outside Ecuador.
+        - eeq: Empresa Eléctrica Quito: accountability reports 2013-2025
+          (`tipo` informe, formulario, presentacion) and monthly transparency
+          files 2015-2023 (presupuesto, contratación, metas, planes,
+          auditorías, crédito). Name topic, month and year in `query`
+          ("presupuesto junio 2023"); with no year only 2023 is searched among
+          the monthly files. Many links have no extension (DESCONOCIDO, nearly
+          always PDF): filter with `query`, not `formato`.
+        - msp_datos: Ministry of Health yearly tables of counts 2020-2024
+          (regular vaccines, COVID-19 vaccines January to June 2021 only,
+          laboratory and imaging, surgery, nutrition and emergencies 2020;
+          `tipo` datos or diccionario). Open the sheets with read_zip_member
+          (member=''). Patient-level files are left out.
 
         Args:
             fuente: Catalog to search; see the list above.

@@ -12,7 +12,7 @@ import zlib
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from typing import Any
-from urllib.parse import unquote, urlsplit
+from urllib.parse import parse_qsl, unquote, urlsplit
 
 import httpx
 
@@ -699,7 +699,9 @@ async def _read_direct_file(
     url: str, session: httpx.AsyncClient | None
 ) -> tuple[str, str, bytes, bool, int]:
     """Download a spreadsheet or text file published directly at `url`."""
-    path = urlsplit(url).path
+    parts = urlsplit(url)
+    # Nextcloud share links name the file in the query, not in the path.
+    path = dict(parse_qsl(parts.query)).get("files") or parts.path
     name = unquote(path.rsplit("/", 1)[-1]) or url
     ext = _ext_of(path)
     _check_readable_ext(name, ext, allow_zip=False)

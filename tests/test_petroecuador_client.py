@@ -1,3 +1,4 @@
+import httpx
 import pytest
 
 from helpers.sources import petroecuador_client as client
@@ -48,8 +49,10 @@ _CIFRAS_HTML = """
 @pytest.fixture(autouse=True)
 def clear_cache():
     client._page_cache.clear()
+    client._formato_cache.clear()
     yield
     client._page_cache.clear()
+    client._formato_cache.clear()
 
 
 @pytest.mark.asyncio
@@ -71,12 +74,21 @@ async def test_list_categorias_counts_links_per_section(httpx_mock):
 @pytest.mark.asyncio
 async def test_get_categoria_resolves_relative_links_and_formats(httpx_mock):
     httpx_mock.add_response(url=client._CIFRAS_URL, html=_CIFRAS_HTML)
+    download = f"{client._BASE}/wp-content/plugins/download-monitor/download.php"
+    archivo = f"{client._BASE}/wp-content/uploads/downloads/2026/01/INFORME.pdf"
+    httpx_mock.add_response(
+        method="HEAD", url=f"{download}?id=3860", status_code=302, headers={"Location": archivo}
+    )
+    httpx_mock.add_response(method="HEAD", url=f"{download}?id=25&force=0", status_code=404)
+    httpx_mock.add_exception(httpx.ConnectError("caído"), method="HEAD", url=f"{download}?id=2337")
 
     result = await client.get_categoria_archivos("Informes Estadísticos Anuales")
 
     by_title = {a["titulo"]: a for a in result["archivos"]}
     assert by_title["2022"]["formato"] == "PDF"
-    assert by_title["2025"]["formato"] == "DESCONOCIDO"
+    # The format of a download.php link is that of the file it redirects to.
+    assert by_title["2025"]["formato"] == "PDF"
+    assert by_title["2012"]["formato"] == "DESCONOCIDO"
     assert by_title["2012"]["url"] == (
         "https://www.eppetroecuador.ec/wp-content/plugins/download-monitor/"
         "download.php?id=25&force=0"
@@ -89,6 +101,7 @@ async def test_get_categoria_resolves_relative_links_and_formats(httpx_mock):
 @pytest.mark.asyncio
 async def test_get_categoria_keeps_daily_figure_title_and_drops_foreign_links(httpx_mock):
     httpx_mock.add_response(url=client._CIFRAS_URL, html=_CIFRAS_HTML)
+    httpx_mock.add_response(method="HEAD", status_code=404)
 
     result = await client.get_categoria_archivos("exploracion_y_produccion")
 

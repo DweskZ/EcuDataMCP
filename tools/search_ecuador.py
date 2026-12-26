@@ -9,6 +9,7 @@ from mcp.types import CallToolResult
 from helpers.ecuador_time import today_ecuador
 from helpers.format_out import render_structured
 from helpers.geo_proxy import hidden_tools
+from helpers.guia import sugerir
 from helpers.logging import log_tool
 from helpers.result_types import ResultadoBusqueda
 from helpers.sources import ckan_client, gobec_client, sercop_client, sgr_client
@@ -54,9 +55,6 @@ def _sugerencia(tool: str, text: str) -> str:
     return "" if tool in hidden_tools() else f" {text}"
 
 
-# Statistics live outside the sources searched here.
-_CIFRAS = ("search_inec_publicaciones", "search_indicadores_bce")
-
 _SIGUIENTES = (
     "get_dataset_info",
     "query_resource_data",
@@ -70,7 +68,7 @@ _SIGUIENTES = (
 def register_search_ecuador_tool(mcp: MCPServer) -> None:
     @mcp.tool(
         title="Buscar en todas las fuentes de Ecuador",
-        description="Unified first-step search across CKAN datasets, organizations, gob.ec trámites and regulations, public contracts (where this server reaches them) and SGR risk events, a few hits per source. Not for INEC or BCE figures (inflation, jobs, GDP, exports): use search_inec_publicaciones or search_indicadores_bce.",
+        description="Unified first-step search across CKAN datasets, organizations, gob.ec trámites and regulations, public contracts (where this server reaches them) and SGR risk events, a few hits per source. Also names the tool that holds a figure (inflation, jobs, GDP, taxes, companies), which it does not read itself.",
         annotations=READ_ONLY,
     )
     @log_tool
@@ -81,7 +79,9 @@ def register_search_ecuador_tool(mcp: MCPServer) -> None:
         Unified search across Ecuador open data, trámites, regulations, contracts
         and risk events.
 
-        Use this as the first step for broad questions. Then drill down with
+        Use this as the first step for broad questions. `herramientas_sugeridas`
+        names the tools that hold the figure asked for, with the call to make;
+        try those before the hits below them. Then drill down with
         get_dataset_info, query_resource_data, get_tramite_info, get_regulacion_info,
         get_contrato_info or search_eventos_riesgo.
 
@@ -234,8 +234,10 @@ def register_search_ecuador_tool(mcp: MCPServer) -> None:
                 )
             return {"total": value.get("total", len(events)), "events": events}
 
+        sugerencias = sugerir(query)
         payload = {
             "query": query,
+            "herramientas_sugeridas": sugerencias,
             "datasets": _trim_datasets(datasets_r),
             "organizations": orgs_r
             if not isinstance(orgs_r, Exception)
@@ -296,6 +298,13 @@ def register_search_ecuador_tool(mcp: MCPServer) -> None:
 
         def to_text(_: dict) -> str:
             parts = [f"Búsqueda unificada en Ecuador para: '{query}'", ""]
+            if sugerencias:
+                parts.append("=== Dónde está el dato ===")
+                for s in sugerencias:
+                    parts.append(f"- {s['tema']}: {s['llamada']}")
+                    if s.get("nota"):
+                        parts.append(f"   {s['nota']}")
+                parts.append("")
 
             parts.append("=== Datasets (datos abiertos) ===")
             if isinstance(datasets_r, Exception):
@@ -411,12 +420,6 @@ def register_search_ecuador_tool(mcp: MCPServer) -> None:
                             f"({ev.get('EstadoDelEvento', '?')})"
                         )
             parts.append("")
-            cifras = [t for t in _CIFRAS if t not in ocultas]
-            if cifras:
-                parts.append(
-                    "Esta búsqueda no lee las estadísticas del INEC ni del BCE. Para cifras "
-                    f"(inflación, empleo, PIB, exportaciones) usa {' / '.join(cifras)}."
-                )
             siguientes = [t for t in _SIGUIENTES if t not in ocultas]
             if siguientes:
                 parts.append(f"Siguiente paso: {' / '.join(siguientes)}.")

@@ -6,7 +6,8 @@
     "provincia": "Azuay",
     "region": "Sierra",
     "area_km2": 3189.4401003062117,
-    "poblacion": 653894
+    "poblacion": 596101,
+    "viviendas": 242491
   },
   {
     "codigo": "0102",
@@ -15,7 +16,8 @@
     "provincia": "Azuay",
     "region": "Sierra",
     "area_km2": 350.23190769174454,
-    "poblacion": 13218
+    "poblacion": 12182,
+    "viviendas": 7129
   },
   {
     "codigo": "0103",
@@ -24,7 +26,8 @@
     "provincia": "Azuay",
     "region": "Sierra",
     "area_km2": 349.7132699091882,
-    "poblacion": 50117
+    "poblacion": 43188,
+    "viviendas": 21049
   },
   {
     "codigo": "0104",
@@ -33,7 +36,8 @@
     "provincia": "Azuay",
     "region": "Sierra",
     "area_km2": 632.2296476566415,
-    "poblacion": 17587
+    "poblacion": 14776,
+    "viviendas": 8287
   },
   {
     "codigo": "0105",
@@ -42,7 +46,8 @@
     "provincia": "Azuay",
     "region": "Sierra",
     "area_km2": 269.2401049248302,
-    "poblacion": 29810
+    "poblacion": 26782,
+    "viviendas": 13498
   },
   {
     "codigo": "0106",
@@ -51,7 +56,8 @@
     "provincia": "Azuay",
     "region": "Sierra",
     "area_km2": 585.1672768259385,
-    "poblacion": 10742
+    "poblacion": 9693,
+    "viviendas": 4672
   },
   {
     "codigo": "0107",
@@ -60,7 +66,8 @@
     "provincia": "Azuay",
     "region": "Sierra",
     "area_km2": 141.9460429902013,
-    "poblacion": 4215
+    "poblacion": 3738,
+    "viviendas": 1906
   },
   {
     "codigo": "0108",
@@ -69,7 +76,8 @@
     "provincia": "Azuay",
     "region": "Sierra",
     "area_km2": 604.2744180025625,
-    "poblacion": 21353
+    "poblacion": 20753,
+    "viviendas": 12643
   },
   {
     "codigo": "0109",
@@ -78,7 +86,8 @@
     "provincia": "Azuay",
     "region": "Sierra",
     "area_km2": 675.6734892911174,
-    "poblacion": 31111
+    "poblacion": 24992,
+    "viviendas": 15274
   },
   {
     "codigo": "0110",
@@ -87,7 +96,8 @@
     "provincia": "Azuay",
     "region": "Sierra",
     "area_km2": 293.8276519045282,
-    "poblacion": 4214
+    "poblacion": 3422,
+    "viviendas": 2143
   },
   {
     "codigo": "0111",
@@ -96,7 +106,8 @@
     "provincia": "Azuay",
     "region": "Sierra",
     "area_km2": 105.1443537937425,
-    "poblacion": 15536
+    "poblacion": 12197,
+    "viviendas": 6408
   },
   {
     "codigo": "0112",
@@ -105,7 +116,8 @@
     "provincia": "Azuay",
     "region": "Sierra",
     "area_km2": 132.51112230597096,
-    "poblacion": 3131
+    "poblacion": 2776,
+    "viviendas": 2108
   },
   {
     "codigo": "0113",
@@ -114,7 +126,8 @@
     "provincia": "Azuay",
     "region": "Sierra",
     "area_km2": 314.6510565876728,
-    "poblacion": 7040
+    "poblacion": 4613,
+    "viviendas": 2921
   },
   {
     "codigo": "0114",
@@ -123,7 +136,8 @@
     "provincia": "Azuay",
     "region": "Sierra",
     "area_km2": 39.97590744350875,
-    "poblacion": 3935
+    "poblacion": 3586,
+    "viviendas": 1939
   },
   {
     "codigo": "0115",
@@ -132,7 +146,8 @@
     "provincia": "Azuay",
     "region": "Sierra",
     "area_km2": 639.4876175606786,
-    "poblacion": 37657
+    "poblacion": 22810,
+    "viviendas": 10346
   },
   {
     "codigo": "0201",
@@ -141,7 +156,8 @@
     "provincia": "Bolivar",
     "region": "Sierra",
     "area_km2": 1891.1395565456396,
-    "poblacion": 111182
+    "poblacion": 98130,
+    "viviendas": 44415
   },
   {
     "codigo": "0202",
@@ -150,7 +166,8 @@
     "provincia": "Bolivar",
     "region": "Sierra",
     "area_km2": 662.2454601792266,
-    "poblacion": 17009
+    "poblacion": 19802,
+    "viviendas": 8514
   },
   {
     "codigo": "0203",
@@ -159,7 +176,8 @@
     "provincia": "Bolivar",
     "region": "Sierra",
     "area_km2": 261.18371958174566,
-    "poblacion": 17684
+    "poblacion": 15524,
+    "viviendas": 6241
   },
   {
     "codigo": "0204",
@@ -168,7 +186,8 @@
     "provincia": "Bolivar",
     "region": "Sierra",
     "area_km2": 230.58555516347045,
-    "poblacion": 14378
+    "poblacion": 14654,
+    "viviendas": 6344
   },
   {
     "codigo": "0205",
@@ -177,7 +196,8 @@
     "provincia": "Bolivar",
     "region": "Sierra",
     "area_km2": 572.9956326213224,
-    "poblacion": 29452
+    "poblacion": 28349,
+    "viviendas": 12193
   },
   {
     "codigo": "0206",
@@ -186,7 +206,8 @@
     "provincia": "Bolivar",
     "region": "Sierra",
     "area_km2": 176.81893863115826,
-    "poblacion": 16853
+    "poblacion": 15607,
+    "viviendas": 6890
   },
   {
     "codigo": "0207",
@@ -195,7 +216,8 @@
     "provincia": "Bolivar",
     "region": "Sierra",
     "area_km2": 148.69435569592235,
-    "poblacion": 7608
+    "poblacion": 7012,
+    "viviendas": 2902
   },
   {
     "codigo": "0301",
@@ -204,7 +226,8 @@
     "provincia": "Cañar",
     "region": "Sierra",
     "area_km2": 612.3594765350815,
-    "poblacion": 88392
+    "poblacion": 74515,
+    "viviendas": 35687
   },
   {
     "codigo": "0302",
@@ -213,7 +236,8 @@
     "provincia": "Cañar",
     "region": "Sierra",
     "area_km2": 226.70301214437717,
-    "poblacion": 24206
+    "poblacion": 18852,
+    "viviendas": 9935
   },
   {
     "codigo": "0303",
@@ -222,7 +246,8 @@
     "provincia": "Cañar",
     "region": "Sierra",
     "area_km2": 1797.8457489567802,
-    "poblacion": 70165
+    "poblacion": 52150,
+    "viviendas": 24822
   },
   {
     "codigo": "0304",
@@ -231,7 +256,8 @@
     "provincia": "Cañar",
     "region": "Sierra",
     "area_km2": 318.89395873068213,
-    "poblacion": 79447
+    "poblacion": 62103,
+    "viviendas": 27158
   },
   {
     "codigo": "0305",
@@ -240,7 +266,8 @@
     "provincia": "Cañar",
     "region": "Sierra",
     "area_km2": 64.03094183483894,
-    "poblacion": 12821
+    "poblacion": 9285,
+    "viviendas": 4640
   },
   {
     "codigo": "0306",
@@ -249,7 +276,8 @@
     "provincia": "Cañar",
     "region": "Sierra",
     "area_km2": 76.01138754403219,
-    "poblacion": 6904
+    "poblacion": 6046,
+    "viviendas": 4897
   },
   {
     "codigo": "0307",
@@ -258,7 +286,8 @@
     "provincia": "Cañar",
     "region": "Sierra",
     "area_km2": 49.787571677635135,
-    "poblacion": 6698
+    "poblacion": 4627,
+    "viviendas": 2456
   },
   {
     "codigo": "0401",
@@ -267,7 +296,8 @@
     "provincia": "Carchi",
     "region": "Sierra",
     "area_km2": 1820.8113692308734,
-    "poblacion": 104708
+    "poblacion": 92375,
+    "viviendas": 33004
   },
   {
     "codigo": "0402",
@@ -276,7 +306,8 @@
     "provincia": "Carchi",
     "region": "Sierra",
     "area_km2": 355.6209974530749,
-    "poblacion": 15790
+    "poblacion": 15677,
+    "viviendas": 6518
   },
   {
     "codigo": "0403",
@@ -285,7 +316,8 @@
     "provincia": "Carchi",
     "region": "Sierra",
     "area_km2": 558.6067638484321,
-    "poblacion": 14009
+    "poblacion": 14522,
+    "viviendas": 5506
   },
   {
     "codigo": "0404",
@@ -294,7 +326,8 @@
     "provincia": "Carchi",
     "region": "Sierra",
     "area_km2": 582.9548926468667,
-    "poblacion": 12097
+    "poblacion": 12727,
+    "viviendas": 5434
   },
   {
     "codigo": "0405",
@@ -303,7 +336,8 @@
     "provincia": "Carchi",
     "region": "Sierra",
     "area_km2": 384.709203479388,
-    "poblacion": 34884
+    "poblacion": 29590,
+    "viviendas": 11286
   },
   {
     "codigo": "0406",
@@ -312,7 +346,8 @@
     "provincia": "Carchi",
     "region": "Sierra",
     "area_km2": 70.27426689015533,
-    "poblacion": 9126
+    "poblacion": 7937,
+    "viviendas": 2824
   },
   {
     "codigo": "0501",
@@ -321,7 +356,8 @@
     "provincia": "Cotopaxi",
     "region": "Sierra",
     "area_km2": 1384.9214886346572,
-    "poblacion": 210528
+    "poblacion": 217261,
+    "viviendas": 83303
   },
   {
     "codigo": "0502",
@@ -330,7 +366,8 @@
     "provincia": "Cotopaxi",
     "region": "Sierra",
     "area_km2": 656.9870009266912,
-    "poblacion": 58673
+    "poblacion": 53793,
+    "viviendas": 21469
   },
   {
     "codigo": "0503",
@@ -339,7 +376,8 @@
     "provincia": "Cotopaxi",
     "region": "Sierra",
     "area_km2": 721.3423699284563,
-    "poblacion": 25082
+    "poblacion": 21867,
+    "viviendas": 10607
   },
   {
     "codigo": "0504",
@@ -348,7 +386,8 @@
     "provincia": "Cotopaxi",
     "region": "Sierra",
     "area_km2": 1299.701836618624,
-    "poblacion": 81453
+    "poblacion": 66980,
+    "viviendas": 30991
   },
   {
     "codigo": "0505",
@@ -357,7 +396,8 @@
     "provincia": "Cotopaxi",
     "region": "Sierra",
     "area_km2": 485.704904674568,
-    "poblacion": 68505
+    "poblacion": 67493,
+    "viviendas": 27160
   },
   {
     "codigo": "0506",
@@ -366,7 +406,8 @@
     "provincia": "Cotopaxi",
     "region": "Sierra",
     "area_km2": 205.35131599193502,
-    "poblacion": 32234
+    "poblacion": 24356,
+    "viviendas": 10111
   },
   {
     "codigo": "0507",
@@ -375,7 +416,8 @@
     "provincia": "Cotopaxi",
     "region": "Sierra",
     "area_km2": 1351.3370772313347,
-    "poblacion": 23641
+    "poblacion": 18460,
+    "viviendas": 9445
   },
   {
     "codigo": "0601",
@@ -384,7 +426,8 @@
     "provincia": "Chimborazo",
     "region": "Sierra",
     "area_km2": 980.6662695945482,
-    "poblacion": 269822
+    "poblacion": 260882,
+    "viviendas": 122986
   },
   {
     "codigo": "0602",
@@ -393,7 +436,8 @@
     "provincia": "Chimborazo",
     "region": "Sierra",
     "area_km2": 1656.70076714438,
-    "poblacion": 45651
+    "poblacion": 37275,
+    "viviendas": 17628
   },
   {
     "codigo": "0603",
@@ -402,7 +446,8 @@
     "provincia": "Chimborazo",
     "region": "Sierra",
     "area_km2": 836.323671399796,
-    "poblacion": 45361
+    "poblacion": 30468,
+    "viviendas": 20395
   },
   {
     "codigo": "0604",
@@ -411,7 +456,8 @@
     "provincia": "Chimborazo",
     "region": "Sierra",
     "area_km2": 164.00860851034494,
-    "poblacion": 13638
+    "poblacion": 13431,
+    "viviendas": 5299
   },
   {
     "codigo": "0605",
@@ -420,7 +466,8 @@
     "provincia": "Chimborazo",
     "region": "Sierra",
     "area_km2": 273.2412116771101,
-    "poblacion": 12954
+    "poblacion": 10635,
+    "viviendas": 5789
   },
   {
     "codigo": "0606",
@@ -429,7 +476,8 @@
     "provincia": "Chimborazo",
     "region": "Sierra",
     "area_km2": 1220.3051317739084,
-    "poblacion": 59938
+    "poblacion": 35769,
+    "viviendas": 16097
   },
   {
     "codigo": "0607",
@@ -438,7 +486,8 @@
     "provincia": "Chimborazo",
     "region": "Sierra",
     "area_km2": 459.71115057813245,
-    "poblacion": 49344
+    "poblacion": 48327,
+    "viviendas": 21515
   },
   {
     "codigo": "0608",
@@ -447,7 +496,8 @@
     "provincia": "Chimborazo",
     "region": "Sierra",
     "area_km2": 379.63904439655914,
-    "poblacion": 12471
+    "poblacion": 11796,
+    "viviendas": 5704
   },
   {
     "codigo": "0609",
@@ -456,7 +506,8 @@
     "provincia": "Chimborazo",
     "region": "Sierra",
     "area_km2": 366.1464941205633,
-    "poblacion": 7051
+    "poblacion": 6748,
+    "viviendas": 4103
   },
   {
     "codigo": "0610",
@@ -465,7 +516,8 @@
     "provincia": "Chimborazo",
     "region": "Sierra",
     "area_km2": 158.65545842151735,
-    "poblacion": 18568
+    "poblacion": 16602,
+    "viviendas": 7325
   },
   {
     "codigo": "0701",
@@ -474,7 +526,8 @@
     "provincia": "El Oro",
     "region": "Costa",
     "area_km2": 323.6171241226279,
-    "poblacion": 295512
+    "poblacion": 306309,
+    "viviendas": 108063
   },
   {
     "codigo": "0702",
@@ -483,7 +536,8 @@
     "provincia": "El Oro",
     "region": "Costa",
     "area_km2": 806.5697462353356,
-    "poblacion": 34338
+    "poblacion": 32366,
+    "viviendas": 12488
   },
   {
     "codigo": "0703",
@@ -492,7 +546,8 @@
     "provincia": "El Oro",
     "region": "Costa",
     "area_km2": 278.5154246202264,
-    "poblacion": 6552
+    "poblacion": 6112,
+    "viviendas": 2594
   },
   {
     "codigo": "0704",
@@ -501,7 +556,8 @@
     "provincia": "El Oro",
     "region": "Costa",
     "area_km2": 69.21432727603279,
-    "poblacion": 9518
+    "poblacion": 7875,
+    "viviendas": 3035
   },
   {
     "codigo": "0705",
@@ -510,7 +566,8 @@
     "provincia": "El Oro",
     "region": "Costa",
     "area_km2": 331.4249099663626,
-    "poblacion": 2400
+    "poblacion": 2251,
+    "viviendas": 1379
   },
   {
     "codigo": "0706",
@@ -519,7 +576,8 @@
     "provincia": "El Oro",
     "region": "Costa",
     "area_km2": 603.6037515657908,
-    "poblacion": 65374
+    "poblacion": 59536,
+    "viviendas": 21044
   },
   {
     "codigo": "0707",
@@ -528,7 +586,8 @@
     "provincia": "El Oro",
     "region": "Costa",
     "area_km2": 63.5663002026577,
-    "poblacion": 62017
+    "poblacion": 56303,
+    "viviendas": 22423
   },
   {
     "codigo": "0708",
@@ -537,7 +596,8 @@
     "provincia": "El Oro",
     "region": "Costa",
     "area_km2": 148.413029338719,
-    "poblacion": 6387
+    "poblacion": 6870,
+    "viviendas": 2678
   },
   {
     "codigo": "0709",
@@ -546,7 +606,8 @@
     "provincia": "El Oro",
     "region": "Costa",
     "area_km2": 456.08026064794706,
-    "poblacion": 89795
+    "poblacion": 83597,
+    "viviendas": 33062
   },
   {
     "codigo": "0710",
@@ -555,7 +616,8 @@
     "provincia": "El Oro",
     "region": "Costa",
     "area_km2": 617.1286957956397,
-    "poblacion": 30850
+    "poblacion": 29406,
+    "viviendas": 12055
   },
   {
     "codigo": "0711",
@@ -564,7 +626,8 @@
     "provincia": "El Oro",
     "region": "Costa",
     "area_km2": 285.7478579870944,
-    "poblacion": 14317
+    "poblacion": 13556,
+    "viviendas": 5358
   },
   {
     "codigo": "0712",
@@ -573,7 +636,8 @@
     "provincia": "El Oro",
     "region": "Costa",
     "area_km2": 811.057175944058,
-    "poblacion": 84048
+    "poblacion": 80299,
+    "viviendas": 30758
   },
   {
     "codigo": "0713",
@@ -582,7 +646,8 @@
     "provincia": "El Oro",
     "region": "Costa",
     "area_km2": 651.677649277349,
-    "poblacion": 26056
+    "poblacion": 24374,
+    "viviendas": 10455
   },
   {
     "codigo": "0714",
@@ -591,7 +656,8 @@
     "provincia": "El Oro",
     "region": "Costa",
     "area_km2": 298.83924746916,
-    "poblacion": 5032
+    "poblacion": 5738,
+    "viviendas": 2360
   },
   {
     "codigo": "0801",
@@ -600,7 +666,8 @@
     "provincia": "Esmeraldas",
     "region": "Costa",
     "area_km2": 1340.9290440290772,
-    "poblacion": 223261
+    "poblacion": 211848,
+    "viviendas": 79994
   },
   {
     "codigo": "0802",
@@ -609,7 +676,8 @@
     "provincia": "Esmeraldas",
     "region": "Costa",
     "area_km2": 4262.207739352786,
-    "poblacion": 46560
+    "poblacion": 46305,
+    "viviendas": 14490
   },
   {
     "codigo": "0803",
@@ -618,7 +686,8 @@
     "provincia": "Esmeraldas",
     "region": "Costa",
     "area_km2": 1240.0124486818288,
-    "poblacion": 31641
+    "poblacion": 36426,
+    "viviendas": 13119
   },
   {
     "codigo": "0804",
@@ -627,7 +696,8 @@
     "provincia": "Esmeraldas",
     "region": "Costa",
     "area_km2": 3874.1647641684403,
-    "poblacion": 149191
+    "poblacion": 126841,
+    "viviendas": 47911
   },
   {
     "codigo": "0805",
@@ -636,7 +706,8 @@
     "provincia": "Esmeraldas",
     "region": "Costa",
     "area_km2": 3016.870962237008,
-    "poblacion": 64899
+    "poblacion": 48391,
+    "viviendas": 17225
   },
   {
     "codigo": "0806",
@@ -645,7 +716,8 @@
     "provincia": "Esmeraldas",
     "region": "Costa",
     "area_km2": 508.4684534813177,
-    "poblacion": 57172
+    "poblacion": 51204,
+    "viviendas": 27273
   },
   {
     "codigo": "0807",
@@ -654,7 +726,8 @@
     "provincia": "Esmeraldas",
     "region": "Costa",
     "area_km2": 1507.3057377531354,
-    "poblacion": 32157
+    "poblacion": 32885,
+    "viviendas": 11982
   },
   {
     "codigo": "2302",
@@ -663,7 +736,8 @@
     "provincia": "Santo Domingo de los Tsáchilas",
     "region": "Costa",
     "area_km2": 324.2985204106211,
-    "poblacion": null
+    "poblacion": 51386,
+    "viviendas": 18937
   },
   {
     "codigo": "0901",
@@ -672,7 +746,8 @@
     "provincia": "Guayas",
     "region": "Costa",
     "area_km2": 4113.898530776315,
-    "poblacion": 2781896
+    "poblacion": 2746403,
+    "viviendas": 970756
   },
   {
     "codigo": "0902",
@@ -681,7 +756,8 @@
     "provincia": "Guayas",
     "region": "Costa",
     "area_km2": 218.65579934946382,
-    "poblacion": 32996
+    "poblacion": 25526,
+    "viviendas": 9909
   },
   {
     "codigo": "0903",
@@ -690,7 +766,8 @@
     "provincia": "Guayas",
     "region": "Costa",
     "area_km2": 409.23058697562874,
-    "poblacion": 27086
+    "poblacion": 25655,
+    "viviendas": 10123
   },
   {
     "codigo": "0904",
@@ -699,7 +776,8 @@
     "provincia": "Guayas",
     "region": "Costa",
     "area_km2": 1187.9857919786944,
-    "poblacion": 61408
+    "poblacion": 57829,
+    "viviendas": 22372
   },
   {
     "codigo": "0905",
@@ -708,7 +786,8 @@
     "provincia": "Guayas",
     "region": "Costa",
     "area_km2": 758.7845095582796,
-    "poblacion": 26667
+    "poblacion": 26251,
+    "viviendas": 10213
   },
   {
     "codigo": "0906",
@@ -717,7 +796,8 @@
     "provincia": "Guayas",
     "region": "Costa",
     "area_km2": 466.2786053095931,
-    "poblacion": 179569
+    "poblacion": 222446,
+    "viviendas": 79522
   },
   {
     "codigo": "0907",
@@ -726,7 +806,8 @@
     "provincia": "Guayas",
     "region": "Costa",
     "area_km2": 300.5566210622277,
-    "poblacion": 325436
+    "poblacion": 303910,
+    "viviendas": 110389
   },
   {
     "codigo": "0908",
@@ -735,7 +816,8 @@
     "provincia": "Guayas",
     "region": "Costa",
     "area_km2": 716.1041737047534,
-    "poblacion": 87901
+    "poblacion": 79767,
+    "viviendas": 29231
   },
   {
     "codigo": "0909",
@@ -744,7 +826,8 @@
     "provincia": "Guayas",
     "region": "Costa",
     "area_km2": 395.4084516054925,
-    "poblacion": 61450
+    "poblacion": 60541,
+    "viviendas": 23261
   },
   {
     "codigo": "0910",
@@ -753,7 +836,8 @@
     "provincia": "Guayas",
     "region": "Costa",
     "area_km2": 405.55527894238776,
-    "poblacion": 204552
+    "poblacion": 195943,
+    "viviendas": 74228
   },
   {
     "codigo": "0911",
@@ -762,7 +846,8 @@
     "provincia": "Guayas",
     "region": "Costa",
     "area_km2": 1732.4615004540117,
-    "poblacion": 98151
+    "poblacion": 83691,
+    "viviendas": 33592
   },
   {
     "codigo": "0912",
@@ -771,7 +856,8 @@
     "provincia": "Guayas",
     "region": "Costa",
     "area_km2": 224.83366525591046,
-    "poblacion": 44850
+    "poblacion": 44169,
+    "viviendas": 18183
   },
   {
     "codigo": "0913",
@@ -780,7 +866,8 @@
     "provincia": "Guayas",
     "region": "Costa",
     "area_km2": 193.62014367923368,
-    "poblacion": 18835
+    "poblacion": 18019,
+    "viviendas": 6783
   },
   {
     "codigo": "0914",
@@ -789,7 +876,8 @@
     "provincia": "Guayas",
     "region": "Costa",
     "area_km2": 935.4747604031629,
-    "poblacion": 53006
+    "poblacion": 52177,
+    "viviendas": 19503
   },
   {
     "codigo": "0916",
@@ -798,7 +886,8 @@
     "provincia": "Guayas",
     "region": "Costa",
     "area_km2": 359.0639294663643,
-    "poblacion": 105874
+    "poblacion": 98540,
+    "viviendas": 37375
   },
   {
     "codigo": "0918",
@@ -807,7 +896,8 @@
     "provincia": "Guayas",
     "region": "Costa",
     "area_km2": 357.8631643046485,
-    "poblacion": 45960
+    "poblacion": 43700,
+    "viviendas": 15393
   },
   {
     "codigo": "0919",
@@ -816,7 +906,8 @@
     "provincia": "Guayas",
     "region": "Costa",
     "area_km2": 393.5719703692555,
-    "poblacion": 67124
+    "poblacion": 61060,
+    "viviendas": 21775
   },
   {
     "codigo": "0920",
@@ -825,7 +916,8 @@
     "provincia": "Guayas",
     "region": "Costa",
     "area_km2": 509.5804100327538,
-    "poblacion": 80391
+    "poblacion": 72699,
+    "viviendas": 26931
   },
   {
     "codigo": "0921",
@@ -834,7 +926,8 @@
     "provincia": "Guayas",
     "region": "Costa",
     "area_km2": 268.4221383382697,
-    "poblacion": 61648
+    "poblacion": 58768,
+    "viviendas": 28654
   },
   {
     "codigo": "0922",
@@ -843,7 +936,8 @@
     "provincia": "Guayas",
     "region": "Costa",
     "area_km2": 291.60595291236973,
-    "poblacion": 33095
+    "poblacion": 29427,
+    "viviendas": 11694
   },
   {
     "codigo": "0923",
@@ -852,7 +946,8 @@
     "provincia": "Guayas",
     "region": "Costa",
     "area_km2": 254.41025786758968,
-    "poblacion": 13363
+    "poblacion": 13183,
+    "viviendas": 5375
   },
   {
     "codigo": "0924",
@@ -861,7 +956,8 @@
     "provincia": "Guayas",
     "region": "Costa",
     "area_km2": 66.88525207002469,
-    "poblacion": 24937
+    "poblacion": 22254,
+    "viviendas": 7784
   },
   {
     "codigo": "0925",
@@ -870,7 +966,8 @@
     "provincia": "Guayas",
     "region": "Costa",
     "area_km2": 136.81324650437733,
-    "poblacion": 27271
+    "poblacion": 23850,
+    "viviendas": 7727
   },
   {
     "codigo": "0927",
@@ -879,7 +976,8 @@
     "provincia": "Guayas",
     "region": "Costa",
     "area_km2": 153.23521328217453,
-    "poblacion": 13493
+    "poblacion": 11810,
+    "viviendas": 5242
   },
   {
     "codigo": "0928",
@@ -888,7 +986,8 @@
     "provincia": "Guayas",
     "region": "Costa",
     "area_km2": 487.7554719668409,
-    "poblacion": 15032
+    "poblacion": 14305,
+    "viviendas": 5345
   },
   {
     "codigo": "1001",
@@ -897,7 +996,8 @@
     "provincia": "Imbabura",
     "region": "Sierra",
     "area_km2": 1103.827186423547,
-    "poblacion": 226636
+    "poblacion": 217469,
+    "viviendas": 83755
   },
   {
     "codigo": "1002",
@@ -906,7 +1006,8 @@
     "provincia": "Imbabura",
     "region": "Sierra",
     "area_km2": 81.92856678342743,
-    "poblacion": 55737
+    "poblacion": 53771,
+    "viviendas": 17330
   },
   {
     "codigo": "1003",
@@ -915,7 +1016,8 @@
     "provincia": "Imbabura",
     "region": "Sierra",
     "area_km2": 1685.4344824987058,
-    "poblacion": 45014
+    "poblacion": 53001,
+    "viviendas": 19147
   },
   {
     "codigo": "1004",
@@ -924,7 +1026,8 @@
     "provincia": "Imbabura",
     "region": "Sierra",
     "area_km2": 497.2714691412743,
-    "poblacion": 128763
+    "poblacion": 114303,
+    "viviendas": 40322
   },
   {
     "codigo": "1005",
@@ -933,7 +1036,8 @@
     "provincia": "Imbabura",
     "region": "Sierra",
     "area_km2": 442.46952360827083,
-    "poblacion": 13448
+    "poblacion": 13366,
+    "viviendas": 6039
   },
   {
     "codigo": "1006",
@@ -942,7 +1046,8 @@
     "provincia": "Imbabura",
     "region": "Sierra",
     "area_km2": 766.1996752443611,
-    "poblacion": 17877
+    "poblacion": 17969,
+    "viviendas": 7290
   },
   {
     "codigo": "1101",
@@ -951,7 +1056,8 @@
     "provincia": "Loja",
     "region": "Sierra",
     "area_km2": 1894.6900626117817,
-    "poblacion": 281552
+    "poblacion": 250028,
+    "viviendas": 100249
   },
   {
     "codigo": "1102",
@@ -960,7 +1066,8 @@
     "provincia": "Loja",
     "region": "Sierra",
     "area_km2": 840.7629408793484,
-    "poblacion": 29995
+    "poblacion": 26042,
+    "viviendas": 10732
   },
   {
     "codigo": "1103",
@@ -969,7 +1076,8 @@
     "provincia": "Loja",
     "region": "Sierra",
     "area_km2": 653.1744296675467,
-    "poblacion": 36744
+    "poblacion": 35240,
+    "viviendas": 14238
   },
   {
     "codigo": "1104",
@@ -978,7 +1086,8 @@
     "provincia": "Loja",
     "region": "Sierra",
     "area_km2": 521.6054296437277,
-    "poblacion": 16460
+    "poblacion": 14379,
+    "viviendas": 5286
   },
   {
     "codigo": "1105",
@@ -987,7 +1096,8 @@
     "provincia": "Loja",
     "region": "Sierra",
     "area_km2": 313.60695110911496,
-    "poblacion": 6664
+    "poblacion": 6857,
+    "viviendas": 3388
   },
   {
     "codigo": "1106",
@@ -996,7 +1106,8 @@
     "provincia": "Loja",
     "region": "Sierra",
     "area_km2": 515.5714048374359,
-    "poblacion": 14336
+    "poblacion": 14119,
+    "viviendas": 5471
   },
   {
     "codigo": "1107",
@@ -1005,7 +1116,8 @@
     "provincia": "Loja",
     "region": "Sierra",
     "area_km2": 698.7344977589419,
-    "poblacion": 10977
+    "poblacion": 12247,
+    "viviendas": 5861
   },
   {
     "codigo": "1108",
@@ -1014,7 +1126,8 @@
     "provincia": "Loja",
     "region": "Sierra",
     "area_km2": 577.478014823037,
-    "poblacion": 20585
+    "poblacion": 18215,
+    "viviendas": 6904
   },
   {
     "codigo": "1109",
@@ -1023,7 +1136,8 @@
     "provincia": "Loja",
     "region": "Sierra",
     "area_km2": 1156.4310528916194,
-    "poblacion": 23721
+    "poblacion": 22841,
+    "viviendas": 10419
   },
   {
     "codigo": "1110",
@@ -1032,7 +1146,8 @@
     "provincia": "Loja",
     "region": "Sierra",
     "area_km2": 637.4139038953921,
-    "poblacion": 16135
+    "poblacion": 16257,
+    "viviendas": 6514
   },
   {
     "codigo": "1111",
@@ -1041,7 +1156,8 @@
     "provincia": "Loja",
     "region": "Sierra",
     "area_km2": 1082.1406863383231,
-    "poblacion": 34115
+    "poblacion": 29111,
+    "viviendas": 14001
   },
   {
     "codigo": "1112",
@@ -1050,7 +1166,8 @@
     "provincia": "Loja",
     "region": "Sierra",
     "area_km2": 411.7698091446693,
-    "poblacion": 7182
+    "poblacion": 6970,
+    "viviendas": 2758
   },
   {
     "codigo": "1113",
@@ -1059,7 +1176,8 @@
     "provincia": "Loja",
     "region": "Sierra",
     "area_km2": 1213.6167071155755,
-    "poblacion": 14629
+    "poblacion": 14571,
+    "viviendas": 5775
   },
   {
     "codigo": "1114",
@@ -1068,7 +1186,8 @@
     "provincia": "Loja",
     "region": "Sierra",
     "area_km2": 202.33830470588228,
-    "poblacion": 10795
+    "poblacion": 10409,
+    "viviendas": 3569
   },
   {
     "codigo": "1115",
@@ -1077,7 +1196,8 @@
     "provincia": "Loja",
     "region": "Sierra",
     "area_km2": 236.07386492551,
-    "poblacion": 4237
+    "poblacion": 3971,
+    "viviendas": 1681
   },
   {
     "codigo": "1116",
@@ -1086,7 +1206,8 @@
     "provincia": "Loja",
     "region": "Sierra",
     "area_km2": 112.29694315049133,
-    "poblacion": 4230
+    "poblacion": 4164,
+    "viviendas": 2151
   },
   {
     "codigo": "1201",
@@ -1095,7 +1216,8 @@
     "provincia": "Los Rios",
     "region": "Costa",
     "area_km2": 1086.8142486201527,
-    "poblacion": 178853
+    "poblacion": 178509,
+    "viviendas": 68070
   },
   {
     "codigo": "1202",
@@ -1104,7 +1226,8 @@
     "provincia": "Los Rios",
     "region": "Costa",
     "area_km2": 517.162824197997,
-    "poblacion": 44201
+    "poblacion": 45296,
+    "viviendas": 15926
   },
   {
     "codigo": "1203",
@@ -1113,7 +1236,8 @@
     "provincia": "Los Rios",
     "region": "Costa",
     "area_km2": 363.1975363703607,
-    "poblacion": 29383
+    "poblacion": 28354,
+    "viviendas": 11332
   },
   {
     "codigo": "1204",
@@ -1122,7 +1246,8 @@
     "provincia": "Los Rios",
     "region": "Costa",
     "area_km2": 335.52945979579135,
-    "poblacion": 45847
+    "poblacion": 40961,
+    "viviendas": 14458
   },
   {
     "codigo": "1205",
@@ -1131,7 +1256,8 @@
     "provincia": "Los Rios",
     "region": "Costa",
     "area_km2": 304.66323452209866,
-    "poblacion": 219271
+    "poblacion": 206008,
+    "viviendas": 78638
   },
   {
     "codigo": "1206",
@@ -1140,7 +1266,8 @@
     "provincia": "Los Rios",
     "region": "Costa",
     "area_km2": 378.4990588592987,
-    "poblacion": 33236
+    "poblacion": 33151,
+    "viviendas": 12299
   },
   {
     "codigo": "1207",
@@ -1149,7 +1276,8 @@
     "provincia": "Los Rios",
     "region": "Costa",
     "area_km2": 531.3090568679901,
-    "poblacion": 76632
+    "poblacion": 73211,
+    "viviendas": 28548
   },
   {
     "codigo": "1208",
@@ -1158,7 +1286,8 @@
     "provincia": "Los Rios",
     "region": "Costa",
     "area_km2": 696.7065792996725,
-    "poblacion": 84043
+    "poblacion": 80909,
+    "viviendas": 29229
   },
   {
     "codigo": "1209",
@@ -1167,7 +1296,8 @@
     "provincia": "Los Rios",
     "region": "Costa",
     "area_km2": 579.7571270390386,
-    "poblacion": 24009
+    "poblacion": 24838,
+    "viviendas": 9016
   },
   {
     "codigo": "1210",
@@ -1176,7 +1306,8 @@
     "provincia": "Los Rios",
     "region": "Costa",
     "area_km2": 581.3216750749082,
-    "poblacion": 86172
+    "poblacion": 74410,
+    "viviendas": 27049
   },
   {
     "codigo": "1211",
@@ -1185,7 +1316,8 @@
     "provincia": "Los Rios",
     "region": "Costa",
     "area_km2": 977.8576660523833,
-    "poblacion": 56171
+    "poblacion": 51509,
+    "viviendas": 18682
   },
   {
     "codigo": "1212",
@@ -1194,7 +1326,8 @@
     "provincia": "Los Rios",
     "region": "Costa",
     "area_km2": 568.0773834773333,
-    "poblacion": 44170
+    "poblacion": 42026,
+    "viviendas": 16243
   },
   {
     "codigo": "1213",
@@ -1203,7 +1336,8 @@
     "provincia": "Los Rios",
     "region": "Costa",
     "area_km2": 282.9758590527203,
-    "poblacion": 20955
+    "poblacion": 19470,
+    "viviendas": 7919
   },
   {
     "codigo": "1301",
@@ -1212,7 +1346,8 @@
     "provincia": "Manabi",
     "region": "Costa",
     "area_km2": 962.4225669375443,
-    "poblacion": 328427
+    "poblacion": 322925,
+    "viviendas": 117803
   },
   {
     "codigo": "1302",
@@ -1221,7 +1356,8 @@
     "provincia": "Manabi",
     "region": "Costa",
     "area_km2": 538.506367008877,
-    "poblacion": 46347
+    "poblacion": 41827,
+    "viviendas": 15922
   },
   {
     "codigo": "1303",
@@ -1230,7 +1366,8 @@
     "provincia": "Manabi",
     "region": "Costa",
     "area_km2": 3055.9424782895703,
-    "poblacion": 132829
+    "poblacion": 128166,
+    "viviendas": 48714
   },
   {
     "codigo": "1304",
@@ -1239,7 +1376,8 @@
     "provincia": "Manabi",
     "region": "Costa",
     "area_km2": 1267.035622355489,
-    "poblacion": 114245
+    "poblacion": 120936,
+    "viviendas": 44882
   },
   {
     "codigo": "1305",
@@ -1248,7 +1386,8 @@
     "provincia": "Manabi",
     "region": "Costa",
     "area_km2": 1347.400039424425,
-    "poblacion": 24029
+    "poblacion": 26415,
+    "viviendas": 10514
   },
   {
     "codigo": "1306",
@@ -1257,7 +1396,8 @@
     "provincia": "Manabi",
     "region": "Costa",
     "area_km2": 1469.0585662525978,
-    "poblacion": 75752
+    "poblacion": 78117,
+    "viviendas": 29759
   },
   {
     "codigo": "1307",
@@ -1266,7 +1406,8 @@
     "provincia": "Manabi",
     "region": "Costa",
     "area_km2": 246.28908439961722,
-    "poblacion": 19033
+    "poblacion": 22324,
+    "viviendas": 7773
   },
   {
     "codigo": "1308",
@@ -1275,7 +1416,8 @@
     "provincia": "Manabi",
     "region": "Costa",
     "area_km2": 292.23106684840604,
-    "poblacion": 269984
+    "poblacion": 271145,
+    "viviendas": 102144
   },
   {
     "codigo": "1309",
@@ -1284,7 +1426,8 @@
     "provincia": "Manabi",
     "region": "Costa",
     "area_km2": 752.2251082140043,
-    "poblacion": 111437
+    "poblacion": 99937,
+    "viviendas": 36924
   },
   {
     "codigo": "1310",
@@ -1293,7 +1436,8 @@
     "provincia": "Manabi",
     "region": "Costa",
     "area_km2": 1089.6901228838926,
-    "poblacion": 37529
+    "poblacion": 41879,
+    "viviendas": 16934
   },
   {
     "codigo": "1311",
@@ -1302,7 +1446,8 @@
     "provincia": "Manabi",
     "region": "Costa",
     "area_km2": 1075.603906863286,
-    "poblacion": 29906
+    "poblacion": 30380,
+    "viviendas": 11109
   },
   {
     "codigo": "1312",
@@ -1311,7 +1456,8 @@
     "provincia": "Manabi",
     "region": "Costa",
     "area_km2": 279.97583677697475,
-    "poblacion": 38007
+    "poblacion": 42688,
+    "viviendas": 14527
   },
   {
     "codigo": "1313",
@@ -1320,7 +1466,8 @@
     "provincia": "Manabi",
     "region": "Costa",
     "area_km2": 1026.8919031007358,
-    "poblacion": 48766
+    "poblacion": 51462,
+    "viviendas": 17521
   },
   {
     "codigo": "1314",
@@ -1329,7 +1476,8 @@
     "provincia": "Manabi",
     "region": "Costa",
     "area_km2": 677.1569450106866,
-    "poblacion": 63527
+    "poblacion": 62841,
+    "viviendas": 26059
   },
   {
     "codigo": "1315",
@@ -1338,7 +1486,8 @@
     "provincia": "Manabi",
     "region": "Costa",
     "area_km2": 376.2874018057155,
-    "poblacion": 43057
+    "poblacion": 42853,
+    "viviendas": 15301
   },
   {
     "codigo": "1316",
@@ -1347,7 +1496,8 @@
     "provincia": "Manabi",
     "region": "Costa",
     "area_km2": 525.696765620508,
-    "poblacion": 28828
+    "poblacion": 31473,
+    "viviendas": 12039
   },
   {
     "codigo": "1317",
@@ -1356,7 +1506,8 @@
     "provincia": "Manabi",
     "region": "Costa",
     "area_km2": 1904.9821274160802,
-    "poblacion": 64753
+    "poblacion": 70408,
+    "viviendas": 25553
   },
   {
     "codigo": "1318",
@@ -1365,7 +1516,8 @@
     "provincia": "Manabi",
     "region": "Costa",
     "area_km2": 253.64183192679255,
-    "poblacion": 10336
+    "poblacion": 10090,
+    "viviendas": 4022
   },
   {
     "codigo": "1319",
@@ -1374,7 +1526,8 @@
     "provincia": "Manabi",
     "region": "Costa",
     "area_km2": 430.77903863743103,
-    "poblacion": 25275
+    "poblacion": 25630,
+    "viviendas": 8863
   },
   {
     "codigo": "1320",
@@ -1383,7 +1536,8 @@
     "provincia": "Manabi",
     "region": "Costa",
     "area_km2": 579.2378888459965,
-    "poblacion": 26615
+    "poblacion": 16588,
+    "viviendas": 6507
   },
   {
     "codigo": "1321",
@@ -1392,7 +1546,8 @@
     "provincia": "Manabi",
     "region": "Costa",
     "area_km2": 97.3014686166484,
-    "poblacion": 29403
+    "poblacion": 29759,
+    "viviendas": 9554
   },
   {
     "codigo": "1322",
@@ -1401,7 +1556,8 @@
     "provincia": "Manabi",
     "region": "Costa",
     "area_km2": 709.2705712477656,
-    "poblacion": 25277
+    "poblacion": 24997,
+    "viviendas": 10721
   },
   {
     "codigo": "1401",
@@ -1410,7 +1566,8 @@
     "provincia": "Morona Santiago",
     "region": "Amazonía",
     "area_km2": 4647.069512043575,
-    "poblacion": 60194
+    "poblacion": 54935,
+    "viviendas": 21916
   },
   {
     "codigo": "1402",
@@ -1419,7 +1576,8 @@
     "provincia": "Morona Santiago",
     "region": "Amazonía",
     "area_km2": 2189.4552894877784,
-    "poblacion": 19921
+    "poblacion": 21892,
+    "viviendas": 9942
   },
   {
     "codigo": "1403",
@@ -1428,7 +1586,8 @@
     "provincia": "Morona Santiago",
     "region": "Amazonía",
     "area_km2": 1803.4718197148318,
-    "poblacion": 10498
+    "poblacion": 9602,
+    "viviendas": 4391
   },
   {
     "codigo": "1404",
@@ -1437,7 +1596,8 @@
     "provincia": "Morona Santiago",
     "region": "Amazonía",
     "area_km2": 1453.9337437034526,
-    "poblacion": 7852
+    "poblacion": 11882,
+    "viviendas": 4900
   },
   {
     "codigo": "1405",
@@ -1446,7 +1606,8 @@
     "provincia": "Morona Santiago",
     "region": "Amazonía",
     "area_km2": 1415.9207388407094,
-    "poblacion": 11328
+    "poblacion": 9755,
+    "viviendas": 4292
   },
   {
     "codigo": "1406",
@@ -1455,7 +1616,8 @@
     "provincia": "Morona Santiago",
     "region": "Amazonía",
     "area_km2": 891.9007359632003,
-    "poblacion": 24473
+    "poblacion": 23504,
+    "viviendas": 9525
   },
   {
     "codigo": "1407",
@@ -1464,7 +1626,8 @@
     "provincia": "Morona Santiago",
     "region": "Amazonía",
     "area_km2": 663.25407944115,
-    "poblacion": 12802
+    "poblacion": 10830,
+    "viviendas": 3731
   },
   {
     "codigo": "1408",
@@ -1473,7 +1636,8 @@
     "provincia": "Morona Santiago",
     "region": "Amazonía",
     "area_km2": 1049.0412297273422,
-    "poblacion": 5115
+    "poblacion": 4372,
+    "viviendas": 1818
   },
   {
     "codigo": "1409",
@@ -1482,7 +1646,8 @@
     "provincia": "Morona Santiago",
     "region": "Amazonía",
     "area_km2": 6140.839875545555,
-    "poblacion": 27680
+    "poblacion": 26700,
+    "viviendas": 8296
   },
   {
     "codigo": "1410",
@@ -1491,7 +1656,8 @@
     "provincia": "Morona Santiago",
     "region": "Amazonía",
     "area_km2": 1169.2934223850336,
-    "poblacion": 7865
+    "poblacion": 7484,
+    "viviendas": 2624
   },
   {
     "codigo": "1411",
@@ -1500,7 +1666,8 @@
     "provincia": "Morona Santiago",
     "region": "Amazonía",
     "area_km2": 1387.2696628125593,
-    "poblacion": 2995
+    "poblacion": 2267,
+    "viviendas": 928
   },
   {
     "codigo": "1412",
@@ -1509,7 +1676,8 @@
     "provincia": "Morona Santiago",
     "region": "Amazonía",
     "area_km2": 1169.5531387106362,
-    "poblacion": 11415
+    "poblacion": 9285,
+    "viviendas": 3616
   },
   {
     "codigo": "1413",
@@ -1518,7 +1686,8 @@
     "provincia": "Morona Santiago",
     "region": "Amazonía",
     "area_km2": 2246.35,
-    "poblacion": 18647
+    "poblacion": null,
+    "viviendas": null
   },
   {
     "codigo": "1501",
@@ -1527,7 +1696,8 @@
     "provincia": "Napo",
     "region": "Amazonía",
     "area_km2": 3912.8125951398565,
-    "poblacion": 81463
+    "poblacion": 80816,
+    "viviendas": 28806
   },
   {
     "codigo": "1503",
@@ -1536,7 +1706,8 @@
     "provincia": "Napo",
     "region": "Amazonía",
     "area_km2": 3021.7938724155215,
-    "poblacion": 34060
+    "poblacion": 30488,
+    "viviendas": 10013
   },
   {
     "codigo": "1504",
@@ -1545,7 +1716,8 @@
     "provincia": "Napo",
     "region": "Amazonía",
     "area_km2": 3492.2212012643968,
-    "poblacion": 10421
+    "poblacion": 9252,
+    "viviendas": 4245
   },
   {
     "codigo": "1507",
@@ -1554,7 +1726,8 @@
     "provincia": "Napo",
     "region": "Amazonía",
     "area_km2": 1585.2425852206247,
-    "poblacion": 6970
+    "poblacion": 6472,
+    "viviendas": 2846
   },
   {
     "codigo": "1509",
@@ -1563,7 +1736,8 @@
     "provincia": "Napo",
     "region": "Amazonía",
     "area_km2": 501.2034760169897,
-    "poblacion": 4576
+    "poblacion": 4647,
+    "viviendas": 1811
   },
   {
     "codigo": "1601",
@@ -1572,7 +1746,8 @@
     "provincia": "Pastaza",
     "region": "Amazonía",
     "area_km2": 19835.161185403067,
-    "poblacion": 87042
+    "poblacion": 82754,
+    "viviendas": 33668
   },
   {
     "codigo": "1602",
@@ -1581,7 +1756,8 @@
     "provincia": "Pastaza",
     "region": "Amazonía",
     "area_km2": 525.9336837685161,
-    "poblacion": 18142
+    "poblacion": 15087,
+    "viviendas": 6835
   },
   {
     "codigo": "1603",
@@ -1590,7 +1766,8 @@
     "provincia": "Pastaza",
     "region": "Amazonía",
     "area_km2": 312.527155663155,
-    "poblacion": 4239
+    "poblacion": 4521,
+    "viviendas": 1826
   },
   {
     "codigo": "1604",
@@ -1599,7 +1776,8 @@
     "provincia": "Pastaza",
     "region": "Amazonía",
     "area_km2": 8821.736767199483,
-    "poblacion": 8341
+    "poblacion": 9553,
+    "viviendas": 2841
   },
   {
     "codigo": "1701",
@@ -1608,7 +1786,8 @@
     "provincia": "Pichincha",
     "region": "Sierra",
     "area_km2": 4210.913423132275,
-    "poblacion": 2853320
+    "poblacion": 2679722,
+    "viviendas": 1094746
   },
   {
     "codigo": "1702",
@@ -1617,7 +1796,8 @@
     "provincia": "Pichincha",
     "region": "Sierra",
     "area_km2": 1192.733015779704,
-    "poblacion": 110505
+    "poblacion": 105267,
+    "viviendas": 37301
   },
   {
     "codigo": "1703",
@@ -1626,7 +1806,8 @@
     "provincia": "Pichincha",
     "region": "Sierra",
     "area_km2": 1483.4283219492363,
-    "poblacion": 111433
+    "poblacion": 101894,
+    "viviendas": 38487
   },
   {
     "codigo": "1704",
@@ -1635,7 +1816,8 @@
     "provincia": "Pichincha",
     "region": "Sierra",
     "area_km2": 337.81113414056085,
-    "poblacion": 44534
+    "poblacion": 40483,
+    "viviendas": 14398
   },
   {
     "codigo": "1705",
@@ -1644,7 +1826,8 @@
     "provincia": "Pichincha",
     "region": "Sierra",
     "area_km2": 135.43117739147297,
-    "poblacion": 119002
+    "poblacion": 107904,
+    "viviendas": 40750
   },
   {
     "codigo": "1707",
@@ -1653,7 +1836,8 @@
     "provincia": "Pichincha",
     "region": "Sierra",
     "area_km2": 850.196087710585,
-    "poblacion": 30984
+    "poblacion": 13661,
+    "viviendas": 5629
   },
   {
     "codigo": "1708",
@@ -1662,7 +1846,8 @@
     "provincia": "Pichincha",
     "region": "Sierra",
     "area_km2": 623.1107893769664,
-    "poblacion": 17688
+    "poblacion": 15475,
+    "viviendas": 6908
   },
   {
     "codigo": "1709",
@@ -1671,7 +1856,8 @@
     "provincia": "Pichincha",
     "region": "Sierra",
     "area_km2": 694.5902376610577,
-    "poblacion": 25522
+    "poblacion": 25067,
+    "viviendas": 10596
   },
   {
     "codigo": "1801",
@@ -1680,7 +1866,8 @@
     "provincia": "Tungurahua",
     "region": "Sierra",
     "area_km2": 1017.5753819362278,
-    "poblacion": 396043
+    "poblacion": 370664,
+    "viviendas": 154175
   },
   {
     "codigo": "1802",
@@ -1689,7 +1876,8 @@
     "provincia": "Tungurahua",
     "region": "Sierra",
     "area_km2": 1064.4071321532083,
-    "poblacion": 25710
+    "poblacion": 21908,
+    "viviendas": 11021
   },
   {
     "codigo": "1803",
@@ -1698,7 +1886,8 @@
     "provincia": "Tungurahua",
     "region": "Sierra",
     "area_km2": 18.77566879755283,
-    "poblacion": 10183
+    "poblacion": 10433,
+    "viviendas": 4264
   },
   {
     "codigo": "1804",
@@ -1707,7 +1896,8 @@
     "provincia": "Tungurahua",
     "region": "Sierra",
     "area_km2": 85.77950312407282,
-    "poblacion": 7463
+    "poblacion": 7260,
+    "viviendas": 3179
   },
   {
     "codigo": "1805",
@@ -1716,7 +1906,8 @@
     "provincia": "Tungurahua",
     "region": "Sierra",
     "area_km2": 315.36029429500735,
-    "poblacion": 16180
+    "poblacion": 13879,
+    "viviendas": 6429
   },
   {
     "codigo": "1806",
@@ -1725,7 +1916,8 @@
     "provincia": "Tungurahua",
     "region": "Sierra",
     "area_km2": 173.63548253895357,
-    "poblacion": 20974
+    "poblacion": 19084,
+    "viviendas": 8594
   },
   {
     "codigo": "1807",
@@ -1734,7 +1926,8 @@
     "provincia": "Tungurahua",
     "region": "Sierra",
     "area_km2": 201.55076255078987,
-    "poblacion": 68370
+    "poblacion": 63897,
+    "viviendas": 24918
   },
   {
     "codigo": "1808",
@@ -1743,7 +1936,8 @@
     "provincia": "Tungurahua",
     "region": "Sierra",
     "area_km2": 445.8348303770756,
-    "poblacion": 44244
+    "poblacion": 42497,
+    "viviendas": 18732
   },
   {
     "codigo": "1809",
@@ -1752,7 +1946,8 @@
     "provincia": "Tungurahua",
     "region": "Sierra",
     "area_km2": 59.0803815553652,
-    "poblacion": 14645
+    "poblacion": 13910,
+    "viviendas": 5429
   },
   {
     "codigo": "1901",
@@ -1761,7 +1956,8 @@
     "provincia": "Zamora Chinchipe",
     "region": "Amazonía",
     "area_km2": 1898.698665782089,
-    "poblacion": 33638
+    "poblacion": 30186,
+    "viviendas": 13480
   },
   {
     "codigo": "1902",
@@ -1770,7 +1966,8 @@
     "provincia": "Zamora Chinchipe",
     "region": "Amazonía",
     "area_km2": 1150.2125764663956,
-    "poblacion": 10902
+    "poblacion": 10337,
+    "viviendas": 4759
   },
   {
     "codigo": "1903",
@@ -1779,7 +1976,8 @@
     "provincia": "Zamora Chinchipe",
     "region": "Amazonía",
     "area_km2": 2018.9556656563552,
-    "poblacion": 8286
+    "poblacion": 6429,
+    "viviendas": 2406
   },
   {
     "codigo": "1904",
@@ -1788,7 +1986,8 @@
     "provincia": "Zamora Chinchipe",
     "region": "Amazonía",
     "area_km2": 1253.745186832776,
-    "poblacion": 7288
+    "poblacion": 6391,
+    "viviendas": 3356
   },
   {
     "codigo": "1905",
@@ -1797,7 +1996,8 @@
     "provincia": "Zamora Chinchipe",
     "region": "Amazonía",
     "area_km2": 1015.0191731887671,
-    "poblacion": 27323
+    "poblacion": 23370,
+    "viviendas": 9506
   },
   {
     "codigo": "1906",
@@ -1806,7 +2006,8 @@
     "provincia": "Zamora Chinchipe",
     "region": "Amazonía",
     "area_km2": 631.0890768093899,
-    "poblacion": 11230
+    "poblacion": 12768,
+    "viviendas": 5642
   },
   {
     "codigo": "1907",
@@ -1815,7 +2016,8 @@
     "provincia": "Zamora Chinchipe",
     "region": "Amazonía",
     "area_km2": 261.4581144011866,
-    "poblacion": 8535
+    "poblacion": 7882,
+    "viviendas": 2885
   },
   {
     "codigo": "1908",
@@ -1824,7 +2026,8 @@
     "provincia": "Zamora Chinchipe",
     "region": "Amazonía",
     "area_km2": 1991.5408883893094,
-    "poblacion": 10400
+    "poblacion": 8873,
+    "viviendas": 3878
   },
   {
     "codigo": "1909",
@@ -1833,7 +2036,8 @@
     "provincia": "Zamora Chinchipe",
     "region": "Amazonía",
     "area_km2": 339.2056404199334,
-    "poblacion": 6195
+    "poblacion": 4737,
+    "viviendas": 1894
   },
   {
     "codigo": "2001",
@@ -1842,7 +2046,8 @@
     "provincia": "Galapagos",
     "region": "Región Insular",
     "area_km2": 824.5447664396377,
-    "poblacion": 9938
+    "poblacion": 8300,
+    "viviendas": 4196
   },
   {
     "codigo": "2002",
@@ -1851,7 +2056,8 @@
     "provincia": "Galapagos",
     "region": "Región Insular",
     "area_km2": 5355.7752210782655,
-    "poblacion": 3170
+    "poblacion": 3050,
+    "viviendas": 1579
   },
   {
     "codigo": "2003",
@@ -1860,7 +2066,8 @@
     "provincia": "Galapagos",
     "region": "Región Insular",
     "area_km2": 1808.2143598800815,
-    "poblacion": 20899
+    "poblacion": 17233,
+    "viviendas": 8068
   },
   {
     "codigo": "2101",
@@ -1869,7 +2076,8 @@
     "provincia": "Sucumbios",
     "region": "Amazonía",
     "area_km2": 3142.5396583890656,
-    "poblacion": 123045
+    "poblacion": 105044,
+    "viviendas": 42671
   },
   {
     "codigo": "2102",
@@ -1878,7 +2086,8 @@
     "provincia": "Sucumbios",
     "region": "Amazonía",
     "area_km2": 2228.061408555964,
-    "poblacion": 10222
+    "poblacion": 10356,
+    "viviendas": 4173
   },
   {
     "codigo": "2103",
@@ -1887,7 +2096,8 @@
     "provincia": "Sucumbios",
     "region": "Amazonía",
     "area_km2": 3525.627345918645,
-    "poblacion": 16652
+    "poblacion": 9018,
+    "viviendas": 3559
   },
   {
     "codigo": "2104",
@@ -1896,7 +2106,8 @@
     "provincia": "Sucumbios",
     "region": "Amazonía",
     "area_km2": 2519.090828549237,
-    "poblacion": 59632
+    "poblacion": 50826,
+    "viviendas": 19714
   },
   {
     "codigo": "2105",
@@ -1905,7 +2116,8 @@
     "provincia": "Sucumbios",
     "region": "Amazonía",
     "area_km2": 1514.38521984639,
-    "poblacion": 3885
+    "poblacion": 3174,
+    "viviendas": 1431
   },
   {
     "codigo": "2106",
@@ -1914,7 +2126,8 @@
     "provincia": "Sucumbios",
     "region": "Amazonía",
     "area_km2": 1247.928896842363,
-    "poblacion": 16420
+    "poblacion": 11744,
+    "viviendas": 4549
   },
   {
     "codigo": "2107",
@@ -1923,7 +2136,8 @@
     "provincia": "Sucumbios",
     "region": "Amazonía",
     "area_km2": 3872.430191709943,
-    "poblacion": 7240
+    "poblacion": 8852,
+    "viviendas": 3484
   },
   {
     "codigo": "2201",
@@ -1932,7 +2146,8 @@
     "provincia": "Orellana",
     "region": "Amazonía",
     "area_km2": 7046.177316403927,
-    "poblacion": 96388
+    "poblacion": 95130,
+    "viviendas": 37350
   },
   {
     "codigo": "2202",
@@ -1941,7 +2156,8 @@
     "provincia": "Orellana",
     "region": "Amazonía",
     "area_km2": 11161.561052542082,
-    "poblacion": 3619
+    "poblacion": 6872,
+    "viviendas": 1947
   },
   {
     "codigo": "2203",
@@ -1950,7 +2166,8 @@
     "provincia": "Orellana",
     "region": "Amazonía",
     "area_km2": 1196.8656298282926,
-    "poblacion": 39923
+    "poblacion": 52444,
+    "viviendas": 20537
   },
   {
     "codigo": "2204",
@@ -1959,7 +2176,8 @@
     "provincia": "Orellana",
     "region": "Amazonía",
     "area_km2": 2143.696918637266,
-    "poblacion": 25098
+    "poblacion": 27720,
+    "viviendas": 9567
   },
   {
     "codigo": "2301",
@@ -1968,7 +2186,8 @@
     "provincia": "Santo Domingo De Los Tsachilas",
     "region": "Costa",
     "area_km2": 3445.3604661673467,
-    "poblacion": 470624
+    "poblacion": 441583,
+    "viviendas": 172174
   },
   {
     "codigo": "2401",
@@ -1977,7 +2196,8 @@
     "provincia": "Santa Elena",
     "region": "Costa",
     "area_km2": 3604.208592556383,
-    "poblacion": 194371
+    "poblacion": 186687,
+    "viviendas": 70154
   },
   {
     "codigo": "2402",
@@ -1986,7 +2206,8 @@
     "provincia": "Santa Elena",
     "region": "Costa",
     "area_km2": 25.174983069708475,
-    "poblacion": 120728
+    "poblacion": 112247,
+    "viviendas": 37477
   },
   {
     "codigo": "2403",
@@ -1995,7 +2216,8 @@
     "provincia": "Santa Elena",
     "region": "Costa",
     "area_km2": 70.30579378967643,
-    "poblacion": 97677
+    "poblacion": 86801,
+    "viviendas": 37490
   },
   {
     "codigo": "9001",
@@ -2004,7 +2226,8 @@
     "provincia": "Zona No Delimitada",
     "region": "Sierra",
     "area_km2": 127.91810383653106,
-    "poblacion": null
+    "poblacion": null,
+    "viviendas": null
   },
   {
     "codigo": "9003",
@@ -2013,7 +2236,8 @@
     "provincia": "Zona No Delimitada",
     "region": "Costa",
     "area_km2": 482.96728050840517,
-    "poblacion": null
+    "poblacion": null,
+    "viviendas": null
   },
   {
     "codigo": "9004",
@@ -2022,7 +2246,8 @@
     "provincia": "Zona No Delimitada",
     "region": "Sierra",
     "area_km2": 170.1631455813902,
-    "poblacion": null
+    "poblacion": null,
+    "viviendas": null
   },
   {
     "codigo": "9006",
@@ -2031,6 +2256,7 @@
     "provincia": "Zona No Delimitada",
     "region": "Sierra",
     "area_km2": null,
-    "poblacion": null
+    "poblacion": null,
+    "viviendas": null
   }
 ]

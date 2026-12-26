@@ -20,17 +20,12 @@ _CENTROIDES_PATH = _DATA_DIR / "cantones_centroides.json"
 # parroquias_urbanas.json was built from.
 CLASIFICADOR_ANIO = 2026
 
-# `poblacion` is the TOTPOP field of the ArcGIS layer scripts/fetch_cantones.py
-# reads. The layer's own description says it is total population "hasta el año
-# 2021" joined from ArcGIS Living Atlas (Esri), over canton limits of 2012, so
-# it is not an INEC census count. Sevilla Don Bosco is not in that layer.
+# Loaded by scripts/fetch_censo_cantones.py.
 POBLACION_NOTA = (
-    "`poblacion` no es un censo del INEC: es la población total hasta 2021 de ArcGIS Living "
-    "Atlas (Esri), tomada de la capa Cantones_del_Ecuador, con límites cantonales de 2012 "
-    "(Morona aún incluye Sevilla Don Bosco). La cifra de Sevilla Don Bosco (1413) no viene de "
-    "esa capa y su año y fuente se desconocen. Para cifras oficiales usa el censo del INEC."
+    "`poblacion` y `viviendas` son del Censo 2022 del INEC (VIII de Población y VII de Vivienda), "
+    "con los límites cantonales de ese año: Morona aún incluye Sevilla Don Bosco. "
+    "Fuente: https://www.censoecuador.gob.ec/resultados-censo/"
 )
-_SIN_FUENTE_POBLACION = "1413"
 
 
 @lru_cache(maxsize=1)
@@ -118,11 +113,6 @@ def _matches_query(q: str, codigo: str, *nombres: str) -> bool:
             q in _strip(n).split() for n in nombres
         )
     return any(q in _strip(texto) for texto in (codigo, *nombres))
-
-
-def poblacion_etiqueta(codigo: str) -> str:
-    """What a canton's `poblacion` is, short enough to sit next to the number."""
-    return "año y fuente desconocidos" if codigo == _SIN_FUENTE_POBLACION else "Esri, hasta 2021"
 
 
 def find_provincias(

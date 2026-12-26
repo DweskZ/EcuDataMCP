@@ -11,6 +11,7 @@ from typing import Any
 import httpx
 
 from helpers import env_config
+from helpers.acronyms import buyer_name
 from helpers.cache import TtlCache, sercop_search_cache
 from helpers.ecuador_time import ECUADOR_TZ
 from helpers.http_client import RateLimitedError, get_with_retry, new_client
@@ -197,7 +198,7 @@ async def search_contracts(
                 "page": max(page, 1),
             }
             if buyer.strip():
-                params["buyer"] = buyer.strip()
+                params["buyer"] = buyer_name(buyer)
             if supplier.strip():
                 params["supplier"] = supplier.strip()
 
@@ -262,6 +263,7 @@ _SUMMARY_DEADLINE_SECONDS = 150.0
 _summary_rows_cache = TtlCache(ttl_seconds=900.0, max_entries=32)
 _SUMMARY_TOP_BUYERS = 10
 _SUMMARY_TOP_SUPPLIERS = 10
+_SUMMARY_TOP_PROCESSES = 5
 
 
 def row_buyer(row: dict[str, Any]) -> str:
@@ -306,6 +308,23 @@ def _ranked(groups: dict[str, dict[str, Any]], top: int, label: str) -> list[dic
     return rows[:top]
 
 
+def _largest(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The processes with the largest budget or amount, whichever is higher."""
+    largest: list[dict[str, Any]] = [
+        {
+            "ocid": row.get("ocid"),
+            "descripcion": str(row.get("description") or "")[:160],
+            "tipo": row.get("internal_type") or row.get("method"),
+            "fecha": str(row.get("date") or "")[:10],
+            "presupuesto": _money(row.get("budget")),
+            "monto": _money(row.get("amount")),
+        }
+        for row in rows
+    ]
+    largest.sort(key=lambda r: -max(r["presupuesto"] or 0, r["monto"] or 0))
+    return largest[:_SUMMARY_TOP_PROCESSES]
+
+
 def summarize_rows(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Group search_ocds rows by exact buyer name and total them.
 
@@ -329,8 +348,10 @@ def summarize_rows(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
                 "_meses": {},
                 "_proveedores": {},
                 "_fechas": [],
+                "_filas": [],
             },
         )
+        b["_filas"].append(row)
         amount = _money(row.get("amount"))
         budget = _money(row.get("budget"))
         b["procesos"] += 1
@@ -367,6 +388,7 @@ def summarize_rows(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
                     for m, g in sorted(meses.items())
                 ],
                 "proveedores": _ranked(b.pop("_proveedores"), _SUMMARY_TOP_SUPPLIERS, "proveedor"),
+                "procesos_mayores": _largest(b.pop("_filas")),
                 "primera_fecha": fechas[0] if fechas else None,
                 "ultima_fecha": fechas[-1] if fechas else None,
             }
@@ -389,14 +411,19 @@ async def summarize_buyer(
     buyer: str,
     year: int,
     query: str = "",
+    desde: str = "",
+    hasta: str = "",
     max_pages: int = SUMMARY_MAX_PAGES,
     max_requests: int | None = None,
 ) -> dict[str, Any]:
     """Collect one buyer's search_ocds rows and summarize them.
 
-    The API needs a search keyword of at least 3 characters; the buyer
-    keyword doubles as it unless ``query`` narrows the topic. ``buyer`` is a
-    keyword, so several institutions can match: each is summarized on its own.
+    ``search`` goes empty unless ``query`` narrows the topic: the API accepts
+    that next to a buyer, and repeating the buyer there drops every process
+    that does not name it in its own text (58 of the IESS's 1,798 in 2025).
+    ``buyer`` is a keyword, so several institutions can match: each is
+    summarized on its own. ``desde``/``hasta`` (YYYY-MM-DD) keep the processes
+    of those dates once collected, since the API only filters by year.
 
     search_ocds has no stable ordering: the same ``page`` returns a different
     set of rows on each call (``sort``/``order`` are ignored), so one pass
@@ -410,7 +437,8 @@ async def summarize_buyer(
     buyer = (buyer or "").strip()
     if len(buyer) < 3:
         raise ValueError("comprador debe tener al menos 3 caracteres")
-    search = (query or "").strip() or buyer
+    search = (query or "").strip()
+    name = buyer_name(buyer)
     budget = max_requests if max_requests is not None else max_pages * _SUMMARY_SWEEPS
 
     by_key: dict[str, dict[str, Any]] = {}
@@ -438,7 +466,7 @@ async def summarize_buyer(
             return _require_search_page(
                 await _get_json(
                     _sercop_url("search_ocds"),
-                    params={"year": year, "search": search, "page": page, "buyer": buyer},
+                    params={"year": year, "search": search, "page": page, "buyer": name},
                     session=session,
                 )
             )
@@ -504,14 +532,20 @@ async def summarize_buyer(
     if by_key:
         _summary_rows_cache.set(memo_key, dict(by_key))
     rows = _stable_rows(by_key)
-    compradores = summarize_rows(rows)
+    in_dates = [
+        r for r in rows if (desde or "0") <= str(r.get("date") or "")[:10] <= (hasta or "9")
+    ]
+    compradores = summarize_rows(in_dates)
     complete = len(rows) >= total and not (pages > max_pages)
     return {
         "comprador": buyer,
         "query": search,
         "year": year,
+        "desde": desde,
+        "hasta": hasta,
         "total_en_fuente": total,
         "procesos_leidos": len(rows),
+        "procesos_en_fechas": len(in_dates),
         "parcial": not complete,
         "paginas_fallidas": sorted(failed),
         "solicitudes": requests_made,

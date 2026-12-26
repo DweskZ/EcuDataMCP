@@ -48,6 +48,7 @@ import asyncio
 import logging
 import re
 from datetime import UTC, datetime
+from email.utils import parsedate_to_datetime
 from html import unescape
 from typing import Any
 from urllib.parse import unquote
@@ -56,8 +57,9 @@ import httpx
 
 from helpers.cache import TtlCache
 from helpers.csv_reader import download_bytes
-from helpers.http_client import base_client
+from helpers.http_client import base_client, retry
 from helpers.logging import MAIN_LOGGER_NAME
+from helpers.text_utils import SPANISH_MONTHS_FULL
 from helpers.text_utils import strip_accents as _strip_accents
 
 logger = logging.getLogger(MAIN_LOGGER_NAME)
@@ -879,7 +881,155 @@ async def search_publicaciones(query: str = "", limit: int = 20, offset: int = 0
     }
     if ignored:
         result["palabras_ignoradas"] = ignored
+    if offset == 0 and ("reess" in tokens or {"seguridad", "social"} <= set(tokens)):
+        reess = await _reess_unpublished()
+        years = {t for t in tokens if _YEAR_RE.fullmatch(t)}
+        months = {SPANISH_MONTHS_FULL[t] for t in tokens if t in SPANISH_MONTHS_FULL}
+        reess["meses"] = [
+            m
+            for m in reess["meses"]
+            if (not years or str(m["anio"]) in years) and (not months or m["mes"] in months)
+        ]
+        if reess["meses"] or "aviso" in reess:
+            result["sin_publicacion"] = reess
     return result
+
+
+# -- REESS months on the server without a post of their own ------------------
+#
+# INEC uploads each month's REESS files weeks or months before it publishes the
+# post that links them. Their names are stable, so the months after the last
+# published one are checked with HEAD (the databases weigh ~400 MB).
+
+_REESS_DIR = (
+    _SITE_PREFIX
+    + "documentos/web-inec/Estadisticas_Economicas/Estadistica_empleo_seguridad_social/"
+)
+_REESS_MONTH_RE = re.compile(rf"reess\W+({'|'.join(SPANISH_MONTHS_FULL)})\W+(20\d\d)")
+_REESS_YEAR_PAGE_RE = re.compile(r"registro de empleo en la seguridad social (20\d\d)")
+_REESS_KINDS = ("Boletin_REESS", "Tabulados_Excel", "BDD_PROVISIONALES")
+_MONTH_NAMES = {n: name for name, n in SPANISH_MONTHS_FULL.items() if name != "setiembre"}
+_reess_cache = TtlCache(ttl_seconds=21600.0, max_entries=4)
+
+
+def _reess_urls(year: int, month: int) -> list[str]:
+    # January 2026 is "1_2026_...", January 2025 and 2024 "01_...".
+    prefixes = ("01", "1") if month == 1 else (f"{month:02d}",)
+    names = [
+        f"{p}_{year}_{kind}"
+        for p in prefixes
+        for kind in ("Boletin_REESS.pdf", "REESS_Tabulados_Excel.zip")
+    ]
+    # The provisional database covers the 11 months that end in this one.
+    start_year, start_month = divmod(year * 12 + month - 11, 12)
+    names.append(
+        f"{start_year}{start_month + 1:02d}_{year}{month:02d}_REESS_MENSUAL_BDD_PROVISIONALES.zip"
+    )
+    return [f"{_REESS_DIR}{year}/{_MONTH_NAMES[month]}/{name}" for name in names]
+
+
+async def _head_file(url: str, session: httpx.AsyncClient) -> dict[str, Any] | None:
+    """The file at `url`, None when the server answers 404; anything else raises."""
+    resp = await retry(lambda: session.head(url), attempts=2)
+    if resp.status_code == 404:
+        return None
+    # A block or maintenance page can answer 200 with HTML.
+    if resp.status_code != 200 or "text/html" in resp.headers.get("content-type", ""):
+        raise ValueError(f"HTTP {resp.status_code} sin el archivo")
+    modified = resp.headers.get("last-modified")
+    size = resp.headers.get("content-length")
+    return {
+        "label": _label_from_url(url),
+        "url": url,
+        "format": url.rsplit(".", 1)[-1].upper(),
+        "ultima_modificacion": (
+            parsedate_to_datetime(modified).date().isoformat() if modified else None
+        ),
+        "tamano_bytes": int(size) if size else None,
+    }
+
+
+async def _reess_unpublished() -> dict[str, Any]:
+    """REESS months after the last published one whose files are on the server.
+
+    Stops at the first month with no file. A failed check is not a missing
+    month: it stops there too, but says so in `aviso` and is not cached.
+    """
+    async with base_client(_API_BASE, timeout=25.0) as session:
+        posts = await _fetch_token_posts("reess", session, asyncio.Semaphore(_PUB_CONCURRENCY))
+        titles = [_strip_accents(unescape(p["title"]["rendered"])) for p in posts]
+        published = [
+            (int(m[2]), SPANISH_MONTHS_FULL[m[1]]) for m in map(_REESS_MONTH_RE.search, titles) if m
+        ]
+        result: dict[str, Any] = {
+            "estado": "en el servidor, sin publicación propia",
+            "meses": [],
+        }
+        if not published:
+            result["aviso"] = (
+                "No se reconoció el último mes publicado del REESS, así que no se buscaron "
+                "archivos de meses posteriores."
+            )
+            return result
+        last = max(published)
+        cached = _reess_cache.get(last)
+        if cached is not None:
+            return dict(cached)
+
+        now = datetime.now(UTC)
+        year, month = last
+        while (year, month) < (now.year, now.month):
+            year, month = (year + 1, 1) if month == 12 else (year, month + 1)
+            checks = await asyncio.gather(
+                *(_head_file(url, session) for url in _reess_urls(year, month)),
+                return_exceptions=True,
+            )
+            errors = [c for c in checks if isinstance(c, BaseException)]
+            if errors:
+                result["aviso"] = (
+                    f"No se pudo comprobar el REESS de {_MONTH_NAMES[month]} de {year} en el "
+                    f"servidor del INEC ({type(errors[0]).__name__}: {errors[0]}): puede haber "
+                    "archivos de ese mes o de meses posteriores. Reintenta en unos minutos."
+                )
+                return result
+            files = [c for c in checks if isinstance(c, dict)]
+            if not files:
+                break
+            result["meses"].append(
+                {
+                    "anio": year,
+                    "mes": month,
+                    "periodo": f"{_MONTH_NAMES[month]} de {year}",
+                    "archivos": files,
+                    "no_encontrados": [
+                        k for k in _REESS_KINDS if not any(k in f["url"] for f in files)
+                    ],
+                }
+            )
+    _reess_cache.set(last, result)
+    return dict(result)
+
+
+def unpublished_lines(result: dict[str, Any]) -> list[str]:
+    """Text of a result's `sin_publicacion`, for the two publication tools."""
+    reess = result.get("sin_publicacion")
+    if not reess:
+        return []
+    lines = []
+    if reess["meses"]:
+        lines.append(f"REESS {reess['estado']}:")
+    for m in reess["meses"]:
+        lines.append(f"- {m['periodo']}")
+        for f in m["archivos"]:
+            size = f"{f['tamano_bytes'] / 1e6:.1f} MB" if f["tamano_bytes"] else "tamaño no dado"
+            date = f["ultima_modificacion"] or "no la da el servidor"
+            lines.append(f"  {f['label']} [{f['format']}, {size}] · Última modificación: {date}")
+            lines.append(f"  {f['url']}")
+        if m["no_encontrados"]:
+            lines.append(f"  No están en el servidor: {', '.join(m['no_encontrados'])}")
+    if "aviso" in reess:
+        lines.append(f"Aviso: {reess['aviso']}")
+    return [*lines, ""]
 
 
 def _extract_files_from_html(html: str) -> list[dict[str, str]]:
@@ -895,6 +1045,10 @@ async def get_publicacion_files(post: int | str) -> dict[str, Any]:
     file links, by numeric id (from search_publicaciones's "id" field) or
     by its full ecuadorencifras.gob.ec URL.
 
+    Yearly pages ("Registro de Empleo en la Seguridad Social 2026") hold no
+    files, only links to the monthly posts: for a page without files, the files
+    come from the posts it links to, each with its `publicacion`.
+
     Args:
         post: A post id from search_publicaciones, or a post URL on
             ecuadorencifras.gob.ec.
@@ -909,21 +1063,58 @@ async def get_publicacion_files(post: int | str) -> dict[str, Any]:
         cache_key = post
         lookup = {"include": post}
 
-    cached = _publicacion_files_cache.get(cache_key)
-    if cached is not None:
-        return cached
+    result = _publicacion_files_cache.get(cache_key)
+    if result is None:
+        async with base_client(_API_BASE, timeout=25.0) as session:
+            matches, _ = await _get_api_json("posts", lookup, session=session)
+            if not matches:
+                raise ValueError(f"No se encontró la publicación '{post}' en Ecuador en Cifras")
+            data = matches[0]
+            html = data.get("content", {}).get("rendered", "")
+            result = {
+                **_summarize_post(data, await _fetch_categories()),
+                "archivos": _extract_files_from_html(html),
+            }
+            if not result["archivos"]:
+                result.update(await _linked_posts_files(html, session))
+        _publicacion_files_cache.set(cache_key, result)
 
-    async with base_client(_API_BASE, timeout=25.0) as session:
-        matches, _ = await _get_api_json("posts", lookup, session=session)
-        if not matches:
-            raise ValueError(f"No se encontró la publicación '{post}' en Ecuador en Cifras")
-        data = matches[0]
-        categories = await _fetch_categories()
+    year = _REESS_YEAR_PAGE_RE.search(_strip_accents(result["titulo"]))
+    # With its 12 months linked, a yearly page has nothing left to look for.
+    if year and len(result.get("publicaciones_enlazadas", [])) < 12:
+        reess = await _reess_unpublished()
+        reess["meses"] = [m for m in reess["meses"] if m["anio"] == int(year[1])]
+        if reess["meses"] or "aviso" in reess:
+            return {**result, "sin_publicacion": reess}
+    return result
 
-    summary = _summarize_post(data, categories)
-    result = {
-        **summary,
-        "archivos": _extract_files_from_html(data.get("content", {}).get("rendered", "")),
+
+async def _linked_posts_files(html: str, session: httpx.AsyncClient) -> dict[str, Any]:
+    """Files of the INEC posts a page links to, for a page with none of its own."""
+    urls = {
+        _slug(url): url
+        for url in _ANY_LINK_RE.findall(html)
+        if "/documentos/" not in url and "/wp-content/" not in url
     }
-    _publicacion_files_cache.set(cache_key, result)
+    if not urls:
+        return {}
+    posts, _ = await _get_api_json(
+        "posts", {"slug": ",".join(urls), "per_page": 100}, session=session
+    )
+    files: dict[str, dict[str, str]] = {}
+    for p in posts:
+        title = unescape(p["title"]["rendered"]).strip()
+        for f in _extract_files_from_html(p["content"]["rendered"]):
+            files.setdefault(f["url"], {**f, "publicacion": title})
+    linked = [
+        {"id": p["id"], "titulo": unescape(p["title"]["rendered"]).strip(), "url": p["link"]}
+        for p in posts
+    ]
+    result: dict[str, Any] = {
+        "archivos": list(files.values()),
+        "publicaciones_enlazadas": linked,
+    }
+    unread = [u for slug, u in urls.items() if slug not in {_slug(p["url"]) for p in linked}]
+    if unread:
+        result["enlaces_sin_revisar"] = unread
     return result

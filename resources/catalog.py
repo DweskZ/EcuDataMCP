@@ -231,6 +231,7 @@ def _all_fuentes() -> dict:
                 "tools": [
                     "search_indicadores_bce",
                     "get_indicador_bce",
+                    "get_salario_basico",
                     "audit_bce_catalog",
                     "compare_bce_sources",
                     "search_bce_iem",
@@ -256,9 +257,10 @@ def _all_fuentes() -> dict:
             },
             {
                 "id": "petroecuador",
-                "nombre": "EP Petroecuador (Cifras Institucionales)",
+                "nombre": "EP Petroecuador (Cifras Institucionales y precios de combustibles en terminal desde 2018)",
                 "base": "https://www.eppetroecuador.ec/",
                 "tools": [
+                    "get_precios_combustibles",
                     "list_archivo_secciones",
                     "get_archivo_seccion",
                     "read_pdf",
@@ -492,9 +494,9 @@ def _all_fuentes() -> dict:
             },
             {
                 "id": "mef",
-                "nombre": "MEF / SENAE (operaciones fiscales, tributos recaudados y boletín de deuda pública)",
+                "nombre": "MEF / SENAE (operaciones fiscales, tributos recaudados, boletín de deuda pública y proforma del Presupuesto General del Estado)",
                 "base": "https://www.economicoproductivo.gob.ec/",
-                "tools": ["search_archivos"],
+                "tools": ["search_archivos", "get_proforma_pge"],
             },
             {
                 "id": "senescyt",
@@ -536,7 +538,7 @@ def _all_fuentes() -> dict:
             {
                 "id": "msp",
                 "nombre": (
-                    "MSP (gacetas epidemiológicas, precios techo de medicamentos, capas ArcGIS: "
+                    "MSP (gacetas epidemiológicas, datos abiertos de servicios y vacunas, precios techo de medicamentos, capas ArcGIS: "
                     "establecimientos de la red pública, indicadores de salud sexual y "
                     "reproductiva, atenciones y egresos)"
                 ),
@@ -610,10 +612,22 @@ def _all_fuentes() -> dict:
                 "tools": ["search_archivos"],
             },
             {
+                "id": "eeq",
+                "nombre": "EEQ — Empresa Eléctrica Quito (rendición de cuentas 2013-2025; transparencia mensual 2015-2023: presupuesto, contratación, metas, planes, auditorías y crédito)",
+                "base": "https://www.eeq.com.ec/",
+                "tools": ["search_archivos"],
+            },
+            {
                 "id": "observatorio_habitat",
                 "nombre": "Observatorio del Hábitat de Quito (vivienda, servicios, ingreso y expansión urbana del DMQ vs Ecuador, con error estándar)",
                 "base": "https://geoquito.quito.gob.ec/observatorio_habitat/",
                 "tools": ["get_observatorio_habitat"],
+            },
+            {
+                "id": "asamblea_proyectos_ley",
+                "nombre": "Asamblea Nacional (proyectos de ley presentados desde 2009: fase y documentos)",
+                "base": "https://leyes.asambleanacional.gob.ec/",
+                "tools": ["search_proyectos_ley", "get_proyecto_ley_documentos"],
             },
             {
                 "id": "fcd_observatorio_legislativo",

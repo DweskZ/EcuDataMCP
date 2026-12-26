@@ -1,6 +1,6 @@
 # Herramientas disponibles
 
-Referencia detallada de las 98 herramientas MCP del perfil público (por defecto)
+Referencia detallada de las 103 herramientas MCP del perfil público (por defecto)
 de EcuDataMCP, más 2 herramientas de mantenimiento (`audit_bce_catalog` y
 `compare_bce_sources`) que solo se registran con otro `MCP_PROFILE`. Casi todas
 aceptan `format="json"` además de texto.
@@ -10,7 +10,7 @@ aceptan `format="json"` además de texto.
 | Tool | Descripción |
 |------|-------------|
 | `search_ecuador` | Busca a la vez en datasets, orgs, trámites, regulaciones, contratos y riesgos. |
-| `lookup_ubicacion` | Provincias, cantones y parroquias (código INEC, región, población). |
+| `lookup_ubicacion` | Provincias, cantones y parroquias (código INEC, región; población y viviendas del Censo 2022 por cantón). |
 
 ## Datos Abiertos
 
@@ -53,6 +53,7 @@ Los tools CKAN genéricos aceptan `source="nacional"` (default), `source="cuenca
 |------|-------------|
 | `search_indicadores_bce` | Buscar en el catálogo estadístico del Banco Central del Ecuador (monetario/financiero, finanzas públicas, sector externo, sector real). |
 | `get_indicador_bce` | Serie de tiempo de un indicador por id_grupo: período, frecuencia y unidad configurables (defaults según el grupo). |
+| `get_salario_basico` | Salario básico unificado en USD por mes, por año desde 2005, con el mes en que empezó a regir y el enlace al BCE. |
 
 ## Compañías (Supercías)
 
@@ -73,7 +74,7 @@ Los tools CKAN genéricos aceptan `source="nacional"` (default), `source="cuenca
 | `get_regulacion_info` | Detalle de una regulación + enlace al PDF. |
 | `search_contratos` | Buscar procedimientos de contratación pública (SERCOP/OCDS). |
 | `get_contrato_info` | Expediente OCDS: comprador, licitación, adjudicaciones, contratos. |
-| `get_resumen_compras` | Resumen de las compras de un comprador en un año: procesos, monto total, por tipo de procedimiento, por mes y principales proveedores (hasta 300 procesos, o el año completo del archivo de Open Contracting si se armó con `scripts/build_sercop_db.py`; marca `parcial` lo que falte). |
+| `get_resumen_compras` | Resumen de las compras de un comprador en un año: procesos, monto total, por tipo de procedimiento, por mes, principales proveedores y procesos mayores, con fechas `desde`/`hasta` (hasta 300 procesos, o el año completo del archivo de Open Contracting si se armó con `scripts/build_sercop_db.py`; marca `parcial` lo que falte). |
 
 ## Riesgos y sismos
 
@@ -143,6 +144,7 @@ Los tools CKAN genéricos aceptan `source="nacional"` (default), `source="cuenca
 | `get_contraloria_informe` | Descarga y previsualiza un documento de la Contraloría (Datos Abiertos o Plan Anual de Control). |
 | `list_archivo_secciones` (`fuente="petroecuador"`) | Las 8 secciones de "Cifras Institucionales" de EP Petroecuador (informes estadísticos, producción, precios, refinación). |
 | `get_archivo_seccion` (`fuente="petroecuador"`) | Enlaces PDF de una sección de EP Petroecuador; el contenido se lee con `read_pdf`. |
+| `get_precios_combustibles` | Precios de combustibles en terminal de EP Petroecuador por producto y sector, vigentes o por `anio` y `mes` desde 2018. No es el precio al público de la gasolinera. |
 | `search_siniestros_ant` | Siniestros de tránsito (registros de la ANT): publicaciones trimestrales del INEC con microdatos y datasets CKAN. |
 | `get_archivo_seccion` (`fuente="energia"`) | Lista los PDF/XLSX de una sección del Ministerio de Ambiente y Energía: estadística de hidrocarburos, minería o Balance Energético Nacional. |
 | `get_archivo_seccion` (`fuente="sipa"`) | Lista los enlaces de descarga directa publicados en un módulo de estadísticas de SIPA. |
@@ -183,7 +185,7 @@ Los tools CKAN genéricos aceptan `source="nacional"` (default), `source="cuenca
 | `read_zip_member` | Lee como tabla un archivo (CSV/TSV/TXT, XLSX/XLS/XLSB/ODS) dentro de un .zip remoto, bajando solo los bytes de ese miembro vía HTTP Range. Un CSV/TSV/TXT de cualquier tamaño se lee desde su inicio (baja a lo más 5 MB y marca `truncated`; para totales sobre un CSV entero, `aggregate_csv`); las hojas de cálculo y los .zip internos se abren completos y pueden pesar hasta 20 MB. Detecta el encabezado bajo el bloque de título de los tabulados y omite columnas vacías. `sheet` elige la hoja por nombre o número y la respuesta lista todas; `inner_member` lee un archivo dentro de un .zip que está dentro del .zip; con `member=''` lee una hoja de cálculo publicada directamente en la URL (hasta 20 MB). |
 | `aggregate_csv` | Agrupa y suma un CSV/TSV/TXT completo desde una URL (hasta 30 MB, no solo su inicio; o un CSV dentro de un .zip con `member`, hasta 2 GB descomprimido): `group_by`, `sum_columns`, filtros exactos (`filters_json`), orden y `limit`. Lee coma decimal, delimitador `\|`, `;`, coma o tabulador y BOM, y ajusta la codificación (UTF-8 o Windows 1252); las columnas se nombran sin importar mayúsculas ni tildes. Suma con precisión decimal exacta y cuenta aparte las celdas vacías y no numéricas. Pensado para los CSV de ventas del SRI (`sri_ventas_AAAA.csv`, ~5,5 MB cada uno): ventas y compras por provincia, cantón y sector. Con `member` lee un CSV dentro de un .zip mientras lo descomprime, sin guardar sus filas: sirve el RUC de Pichincha del SRI (156 MB comprimido, 740 MB de texto). Las hojas de cálculo van por `read_zip_member`. |
 | `get_download_script` | Para un archivo demasiado grande para el MCP (más de 5 MB, o un CSV completo dentro de un .zip): lee solo metadatos (tamaño en las cabeceras y, para un .zip, la lista de archivos vía HTTP Range) y devuelve un script listo en R o Python (`language`) que lo baja a `data/raw/`, extrae el archivo de datos (`member`, o el CSV elegido como en `preview_resource_data`), borra el .zip y lo lee: R con readr (adivina separador y codificación) o readxl, Python con polars (UTF-8 o Windows-1252, separador detectado). Acepta `url` o `resource_id` de CKAN. Pensado para los `balances_*` de Supercías y los microdatos del INEC. |
-| `read_pdf` | Extrae texto de un documento PDF en una URL directa. |
+| `read_pdf` | Extrae texto de un PDF en una URL directa (hasta 50 MB); con `query` devuelve las páginas donde aparece un texto. |
 
 ## SEPS y economía popular
 
@@ -197,6 +199,7 @@ Los tools CKAN genéricos aceptan `source="nacional"` (default), `source="cuenca
 | Tool | Descripción |
 |------|-------------|
 | `get_iess_archivos` | Documentos de una colección del IESS. Los boletines y estudios actuariales llegan a 2024: para afiliados recientes, `query_sut_indicador(fuente="iess")`. |
+| `get_proforma_pge` | Documentos de la proforma del Presupuesto General del Estado, 2012 en adelante, por sección y con enlace directo. Es la propuesta enviada a la Asamblea, no el presupuesto aprobado. |
 | `get_certificado_cumplimiento_patronal` | Verifica si un empleador (RUC) o una persona (cédula) está al día en sus aportes al IESS (certificado de cumplimiento de obligaciones patronales). No es un conteo de empleados. |
 
 ## INEVAL: evaluación educativa
@@ -220,6 +223,8 @@ Datos de sociedad civil: los mantiene la Fundación Ciudadanía y Desarrollo, no
 | Tool | Descripción |
 |------|-------------|
 | `search_votaciones_asamblea` | Votaciones del Pleno desde mayo de 2025 (405 al 2026-12-15): busca por texto, `anio`, `tema` (tipo, tema, subtema o categoría) y `estado` (Aprobado/Rechazado, cargado en menos de la mitad). Con `votacion_id`, el voto de cada uno de los 151 asambleístas (SI, NO, AB, BL, AU, y si votó el suplente) y los totales por partido. |
+| `search_proyectos_ley` | Proyectos de ley presentados en la Asamblea Nacional desde 2009, por texto, fechas, fase o número de trámite. |
+| `get_proyecto_ley_documentos` | Documentos de un proyecto de ley (texto presentado, informes de debate, votaciones, texto aprobado) con enlace directo. |
 | `list_asambleistas` | Los 151 asambleístas en funciones: partido, bancada, género, tipo de circunscripción y provincia o distrito del exterior, comisiones y suplente; filtra por nombre, `organizacion`, `circunscripcion` y `comision`. A cerca de un tercio le falta la provincia o la comisión en los datos de FCD. |
 | `search_proyectos_concejo` | Proyectos de ordenanza y de resolución de los concejos de Quito, Guayaquil y Cuenca según Ojo al Concejo (FCD): nombre, proponente, fecha de presentación y etapa, con conteo por etapa; filtra por `query`, `estado`, `proponente` y `anio`. Quito es el más completo (199 ordenanzas de 2023-05 a 2025-04 y 97 resoluciones); Guayaquil y Cuenca solo ordenanzas, casi sin fecha. El sitio no se actualiza desde mayo de 2025. |
 | `get_banderas_rojas` | Banderas rojas de contratostransparentes.ec (FCD) sobre el OCDS de SERCOP: puntajes de 0 a 1 (1 es mejor) en competitividad, trazabilidad, transparencia y temporalidad, más unos 20 indicadores por procedimiento. Sin `anio`, los CSV anuales 2015-2024 con URL y tamaño, las categorías y el diccionario. Con `anio=2024` (solo 2024-01-02 a 2024-03-06) filtra por `entidad`, `proveedor`, `ocid`, `bandera` y `puntaje_max`, con el peor puntaje primero. Los años 2015-2023 pesan 104-232 MB: devuelve una muestra y remite a `get_download_script`. |
@@ -266,6 +271,8 @@ Datos de sociedad civil: los mantiene la Fundación Ciudadanía y Desarrollo, no
 | `search_archivos` (`fuente="iic_quito"`) | Estudios y boletines del Instituto de Investigaciones de la Ciudad (Municipio de Quito) sobre el DMQ: mercado laboral, pobreza, vivienda, ENIGHUR, censo. |
 | `search_archivos` (`fuente="quito_como_vamos"`) | Bases por persona de la encuesta de percepción de Quito Cómo Vamos (2020-2024), sus informes, los informes de calidad de vida y las fichas por tema. |
 | `search_archivos` (`fuente="epmmop"`) | Archivos mensuales de transparencia de la EPMMOP desde 2011 (presupuesto, contratación, metas, planes, convenios, auditorías, crédito). El tema y el año van en `query`; el sitio no responde desde algunas redes fuera de Ecuador. |
+| `search_archivos` (`fuente="eeq"`) | Empresa Eléctrica Quito: rendición de cuentas 2013-2025 y transparencia mensual 2015-2023. |
+| `search_archivos` (`fuente="msp_datos"`) | Tablas anuales de conteos del Ministerio de Salud, 2020-2024: vacunas, laboratorio e imagen, cirugías, nutrición y emergencias. Se leen con `read_zip_member` (`member=""`). |
 | `search_archivos` (`fuente="salarios"`) | Tablas de salarios mínimos sectoriales de Ecuador. |
 | `search_archivos` (`fuente="senescyt"`) | Reportes del SIAU de SENESCYT: estadísticas de educación superior y CTI. |
 | `list_archivo_secciones` (`fuente="senescyt"`) | Categorías de la Biblioteca de Educación Superior (MINEDEC/SENESCYT). |

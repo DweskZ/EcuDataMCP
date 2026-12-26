@@ -163,7 +163,6 @@ async def test_lookup_says_where_the_population_comes_from():
     data, text = await _lookup(nivel="canton", canton="Cuenca")
     _, sevilla = await _lookup(nivel="canton", canton="1413")
 
-    assert "no es un censo del INEC" in data["poblacion_nota"]
-    assert "(Esri, hasta 2021)" in text
-    assert "no es un censo del INEC" in text
-    assert "(año y fuente desconocidos)" in sevilla
+    assert "Censo 2022 del INEC" in data["poblacion_nota"]
+    assert "596,101 habitantes y 242,491 viviendas, Censo 2022" in text
+    assert "habitantes" not in sevilla

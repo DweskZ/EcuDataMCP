@@ -27,8 +27,9 @@ from helpers.mcp_server import param_descriptions, strip_schema_titles
 # search_proyectos_concejo (Ojo al Concejo, 95 tools), and to 120k with
 # get_banderas_rojas (96 tools), to 122k with
 # search_funcionarios_patrimonio (97 tools), and to 124k with
-# get_observatorio_judicial (98 tools).
-TOOLS_LIST_BUDGET_CHARS = 124_000
+# get_observatorio_judicial (98 tools). Raised to 130k with bills of the
+# Assembly, the budget proforma, fuel prices and the basic wage (103 tools).
+TOOLS_LIST_BUDGET_CHARS = 130_000
 DESCRIPTION_MAX_CHARS = 350
 
 

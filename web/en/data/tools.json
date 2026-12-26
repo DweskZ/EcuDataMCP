@@ -4,7 +4,7 @@
     "tools": [
       {
         "name": "search_ecuador",
-        "description": "Searches datasets, orgs, procedures, regulations, contracts, and risk events all at once.",
+        "description": "Searches datasets, organizations, procedures, regulations, contracts and risk events at once, and names the tool that holds a figure.",
         "params": [
           {
             "name": "query",
@@ -25,11 +25,11 @@
             "description": "Output format: `text` (default) or `json`."
           }
         ],
-        "long_description": "Unified search across Ecuador open data, trámites, regulations, contracts and risk events. Use this as the first step for broad questions. Then drill down with get_dataset_info, query_resource_data, get_tramite_info, get_regulacion_info, get_contrato_info or search_eventos_riesgo."
+        "long_description": "Unified search across Ecuador open data, trámites, regulations, contracts and risk events. Use this as the first step for broad questions. Then drill down with get_dataset_info, query_resource_data, get_tramite_info, get_regulacion_info, get_contrato_info or search_eventos_riesgo. When the question asks for a figure (inflation, jobs, GDP, taxes, companies), it first says which tool has it and how to call it."
       },
       {
         "name": "lookup_ubicacion",
-        "description": "Provinces, cantons, and parishes (INEC code, region, population).",
+        "description": "Provinces, cantons and parishes (INEC code, region; 2022 census population and dwellings).",
         "params": [
           {
             "name": "query",
@@ -636,6 +636,25 @@
           }
         ],
         "long_description": "Time series data for one Banco Central del Ecuador (BCE) indicator group. Use search_indicadores_bce first to find the id_grupo. Frequency and unit vary by group (e.g. \"Mensual\"/\"Millones de USD\" for money supply, \"Trimestral\"/\"Porcentaje\" for GDP growth) — omit them to get the group's default, or check the error message for the valid options if you guess wrong."
+      },
+      {
+        "name": "get_salario_basico",
+        "description": "National basic wage (SBU) in USD per month, by year since 2005, with the month it took effect and its link.",
+        "params": [
+          {
+            "name": "anio",
+            "type": "int",
+            "default": "0",
+            "description": "One year; 0 returns them all."
+          },
+          {
+            "name": "format",
+            "type": "Literal['text', 'json']",
+            "default": "'text'",
+            "description": "text | json"
+          }
+        ],
+        "long_description": "Reads the central bank's monthly series, which cites the Labour Ministry. The 13th and 14th salaries are not included. If the series does not reach the year asked for, it says so and shows the decreed value apart. For minimum wages by sector use search_archivos(fuente=\"salarios\")."
       }
     ]
   },
@@ -995,7 +1014,19 @@
             "name": "query",
             "type": "str",
             "default": "''",
-            "description": "Optional topic keyword (min 3 characters); empty uses the buyer keyword."
+            "description": "Optional topic keyword (min 3 characters)."
+          },
+          {
+            "name": "desde",
+            "type": "str",
+            "default": "''",
+            "description": "First process date, YYYY-MM-DD, inside the year."
+          },
+          {
+            "name": "hasta",
+            "type": "str",
+            "default": "''",
+            "description": "Last process date, YYYY-MM-DD, inside the year."
           },
           {
             "name": "format",
@@ -1004,7 +1035,7 @@
             "description": "text | json"
           }
         ],
-        "long_description": "Summarizes the public procurement of one buyer (institution) in a year, from SERCOP's OCDS open data. It pages through the same search search_contratos uses, filtered by buyer, and totals what it reads: number of processes, total amount (the OCDS amount, awarded or estimated value) and budget, by procedure type, by month and by supplier, with first and last dates. The buyer is a keyword, so several institutions can match (\"agua\" brings every water utility): each is summarized separately, largest amount first, top 10. Reads up to 300 processes (30 pages); past that the summary is marked partial with total_en_fuente. Processes without an amount are counted but add nothing (procesos_con_monto), and a page that fails is listed in paginas_fallidas. For one process's full record use get_contrato_info. If the operator built Open Contracting's yearly file, it is used with no process cap and the months it lacks are named."
+        "long_description": "Summarizes the public procurement of one buyer (institution) in a year, from SERCOP's OCDS open data. It pages through the same search search_contratos uses, filtered by buyer, and totals what it reads: number of processes, total amount (the OCDS amount, awarded or estimated value) and budget, by procedure type, by month and by supplier, with first and last dates. The buyer is a keyword, so several institutions can match (\"agua\" brings every water utility): each is summarized separately, largest amount first, top 10. Reads up to 300 processes (30 pages); past that the summary is marked partial with total_en_fuente. Processes without an amount are counted but add nothing (procesos_con_monto), and a page that fails is listed in paginas_fallidas. For one process's full record use get_contrato_info. If the operator built Open Contracting's yearly file, it is used with no process cap and the months it lacks are named. Includes each buyer's five largest processes."
       }
     ]
   },
@@ -1501,7 +1532,7 @@
             "description": "Output format: `text` (default) or `json`."
           }
         ],
-        "long_description": "Lists the BCE's publication pages for one catalog: indices (sector bulletins, price and confidence indices, FX, balance of payments; some back to 2004) or cuentas_nacionales (annual, quarterly, regional accounts, input-output, IMAEC). Next: get_bce_pagina_archivos(pagina_id)."
+        "long_description": "Lists the BCE's publication pages for one catalog: indices (sector bulletins, price and confidence indices, FX, balance of payments; some back to 2004) or cuentas_nacionales (annual, quarterly, regional accounts, input-output, IMAEC). Next: get_bce_pagina_archivos(pagina_id). The series catalog holds long series as files: external debt since 1938, reserves since 1927, direct investment, loan amounts and rates by entity, oil."
       },
       {
         "name": "get_bce_pagina_archivos",
@@ -2341,7 +2372,7 @@
       },
       {
         "name": "read_pdf",
-        "description": "Extract text from a PDF document at a direct URL.",
+        "description": "Extract text from a PDF at a direct URL, or find the pages where a text appears.",
         "params": [
           {
             "name": "url",
@@ -2356,13 +2387,19 @@
             "description": "Page range, 1-indexed (e.g. \"3\", \"1-5\", \"1,4,9\"). Empty means the whole document, still capped at 20 pages per call."
           },
           {
+            "name": "query",
+            "type": "str",
+            "default": "''",
+            "description": "Word or exact phrase to find; returns page numbers with an excerpt instead of the text."
+          },
+          {
             "name": "format",
             "type": "Literal['text', 'json']",
             "default": "'text'",
             "description": "text | json"
           }
         ],
-        "long_description": "Extract text from a PDF document at a direct URL. Useful for PDFs linked from other tools' results, e.g. get_regulacion_info's Registro Oficial file, or a dataset resource that turned out to be a PDF bulletin instead of a tabular file. No OCR: a scanned PDF with no embedded text layer will come back empty. Max download size: 5 MB (larger files return an explicit error instead of a partial read -- PDFs can't be parsed from a truncated download); max 20 pages extracted per call (call again with a different `pages` range for the rest)."
+        "long_description": "Extract text from a PDF document at a direct URL. Useful for PDFs linked from other tools' results, e.g. get_regulacion_info's Registro Oficial file, or a dataset resource that turned out to be a PDF bulletin instead of a tabular file. No OCR: a scanned PDF with no embedded text layer will come back empty. Max download size: 50 MB (larger files return an explicit error instead of a partial read -- PDFs can't be parsed from a truncated download); max 20 pages extracted per call (call again with a different `pages` range for the rest). In a long document, find the page with `query` first, then read it with `pages`."
       }
     ]
   },
@@ -2966,7 +3003,32 @@
             "description": "Output format: `text` (default) or `json`."
           }
         ],
-        "long_description": "Searches one institution's catalog of published files and returns direct links (title, URL, format), not contents. Sources: sri_datasets, sri_recaudacion, mef, senae, censo, minedec, senescyt, msp, cnig, trabajo_boletin, salarios, arcotel_boletines and arcotel_mensuales. Source censo (censoecuador.gob.ec): ~100 files with `tipo` tabulado, microdatos, diccionario or documento; the results tabulados by theme (population, housing, household) as XLSX or CSV-in-ZIP — the household ICT one (cellphone, internet, computer, tablet by province and cantón) comes up with query \"internet\" or \"tic\" —, the microdata bases by cantón, sector and city block (CSV, SPSS, REDATAM) and the dictionaries. Download with download_resource or read_pdf (5 MB cap). Source turismo: the monthly tourism figures bulletins (November 2025 on), now published by the Ministry of Production; PDF only, read_pdf extracts the tables. Source fedexpor: FEDEXPOR's monthly Expordata foreign-trade report from January 2026, on Google Drive (~30 MB, over read_pdf's cap; descarga_directa is the direct link). Source aeade: AEADE's monthly vehicle-sales bulletins (tipo boletin_ventas) and sector yearbooks (tipo anuario). New sources: arcotel_series (the newest XLSX of each of ARCOTEL's 25 statistical series, each with full history), msp_precios (medicine ceiling prices, every revision since 2016), mit_vias (MIT's daily state-road status report) and minedec_bases (AMIE registers by school year 2009-2010 to 2024-2025, start and end cuts, XLSX and CSV, plus thematic files). Source sni_evaluaciones: the SNI evaluation bank, 108 reports 2011-2026 evaluating public programs and projects (PDF; a few .rar or .zip), each with `categoria` (sector), `entidad_ejecutora`, `entidad_evaluadora`, evaluation `tipo`, `anio` and `objetivo`; read_pdf reads them. Source mef_deuda: the MEF monthly public-debt bulletin, still published (the CKAN copy stopped in 2021); per month an XLSX workbook (`tipo` base_datos: balances, disbursements, amortizations, interest and arrears of external and internal debt, in thousands of USD; read it sheet by sheet with read_zip_member) and a PPTX deck (`tipo` presentacion), with `periodo` (YYYY-MM) and upload `fecha`; a revised month has two files of the same tipo and the later `fecha` is the revision. Source iic_quito: about 70 studies and bulletins from the Quito municipality's Instituto de Investigaciones de la Ciudad on the metropolitan district since 2023 (`tipo` boletin, estudio or anexo; upload `fecha`): labour market, NBI poverty, housing, ENIGHUR for the DMQ, census, urban expansion, Quiteñas en cifras. They are the institute's analysis and cite their sources (INEC's ENEMDU for the labour bulletin); the server sends PDFs at 10-23 KB/s, so read_pdf may time out. Source quito_como_vamos: the respondent-level databases of the Quito Cómo Vamos perception survey 2020-2024 (`tipo` base_encuesta, one ZIP per year, about 1,000 interviews per round; read with list_zip_contents and read_zip_member), its reports, the quality-of-life reports since 2020 and the topic fact sheets; it measures perception, not administrative records. Source epmmop: monthly transparency files of Quito's mobility and public-works company since 2011 (`categoria` presupuesto, contratacion, metas, planes, convenios, auditorias or credito; `tipo` datos, diccionario, metadatos or documento), CSV since September 2023 and PDF before; put topic and year in query (\"presupuesto 2026\"), and with no year only the latest is searched. The site does not answer some networks outside Ecuador."
+        "long_description": "Searches one institution's catalog of published files and returns direct links (title, URL, format), not contents. Sources: sri_datasets, sri_recaudacion, mef, senae, censo, minedec, senescyt, msp, cnig, trabajo_boletin, salarios, arcotel_boletines and arcotel_mensuales. Source censo (censoecuador.gob.ec): ~100 files with `tipo` tabulado, microdatos, diccionario or documento; the results tabulados by theme (population, housing, household) as XLSX or CSV-in-ZIP — the household ICT one (cellphone, internet, computer, tablet by province and cantón) comes up with query \"internet\" or \"tic\" —, the microdata bases by cantón, sector and city block (CSV, SPSS, REDATAM) and the dictionaries. Download with download_resource or read_pdf (5 MB cap). Source turismo: the monthly tourism figures bulletins (November 2025 on), now published by the Ministry of Production; PDF only, read_pdf extracts the tables. Source fedexpor: FEDEXPOR's monthly Expordata foreign-trade report from January 2026, on Google Drive (~30 MB, over read_pdf's cap; descarga_directa is the direct link). Source aeade: AEADE's monthly vehicle-sales bulletins (tipo boletin_ventas) and sector yearbooks (tipo anuario). New sources: arcotel_series (the newest XLSX of each of ARCOTEL's 25 statistical series, each with full history), msp_precios (medicine ceiling prices, every revision since 2016), mit_vias (MIT's daily state-road status report) and minedec_bases (AMIE registers by school year 2009-2010 to 2024-2025, start and end cuts, XLSX and CSV, plus thematic files). Source sni_evaluaciones: the SNI evaluation bank, 108 reports 2011-2026 evaluating public programs and projects (PDF; a few .rar or .zip), each with `categoria` (sector), `entidad_ejecutora`, `entidad_evaluadora`, evaluation `tipo`, `anio` and `objetivo`; read_pdf reads them. Source mef_deuda: the MEF monthly public-debt bulletin, still published (the CKAN copy stopped in 2021); per month an XLSX workbook (`tipo` base_datos: balances, disbursements, amortizations, interest and arrears of external and internal debt, in thousands of USD; read it sheet by sheet with read_zip_member) and a PPTX deck (`tipo` presentacion), with `periodo` (YYYY-MM) and upload `fecha`; a revised month has two files of the same tipo and the later `fecha` is the revision. Source iic_quito: about 70 studies and bulletins from the Quito municipality's Instituto de Investigaciones de la Ciudad on the metropolitan district since 2023 (`tipo` boletin, estudio or anexo; upload `fecha`): labour market, NBI poverty, housing, ENIGHUR for the DMQ, census, urban expansion, Quiteñas en cifras. They are the institute's analysis and cite their sources (INEC's ENEMDU for the labour bulletin); the server sends PDFs at 10-23 KB/s, so read_pdf may time out. Source quito_como_vamos: the respondent-level databases of the Quito Cómo Vamos perception survey 2020-2024 (`tipo` base_encuesta, one ZIP per year, about 1,000 interviews per round; read with list_zip_contents and read_zip_member), its reports, the quality-of-life reports since 2020 and the topic fact sheets; it measures perception, not administrative records. Source epmmop: monthly transparency files of Quito's mobility and public-works company since 2011 (`categoria` presupuesto, contratacion, metas, planes, convenios, auditorias or credito; `tipo` datos, diccionario, metadatos or documento), CSV since September 2023 and PDF before; put topic and year in query (\"presupuesto 2026\"), and with no year only the latest is searched. The site does not answer some networks outside Ecuador. Source eeq: Empresa Eléctrica Quito's accountability reports 2013-2025 and monthly transparency files 2015-2023. Source msp_datos: Ministry of Health yearly counts 2020-2024 (vaccines, laboratory, surgery, nutrition, emergencies); answers only from Ecuador."
+      },
+      {
+        "name": "get_proforma_pge",
+        "description": "Documents of one year's state budget proposal (proforma), 2012 on, with section and direct link.",
+        "params": [
+          {
+            "name": "anio",
+            "type": "int | None",
+            "default": "None",
+            "description": "Fiscal year of the budget; without it, the newest."
+          },
+          {
+            "name": "query",
+            "type": "str",
+            "default": "''",
+            "description": "Words in the title, section or submission, e.g. gastos por entidad."
+          },
+          {
+            "name": "format",
+            "type": "Literal['text', 'json']",
+            "default": "'text'",
+            "description": "text | json"
+          }
+        ],
+        "long_description": "Lists the documents the finance ministry publishes for each budget proposal sent to the Assembly. Titles repeat between sections (\"Por Entidad\" is under both income and spending): check `seccion`. It is the submitted proposal, not the approved or codified budget. Read the PDFs with read_pdf."
       },
       {
         "name": "list_archivo_secciones",
@@ -3011,6 +3073,37 @@
           }
         ],
         "long_description": "Lists the files in one section returned by list_archivo_secciones. Each file has title, URL and format, plus source-specific context (group, period, subgroup, description). Returns links, not contents; download large files directly (the preview and download tools cap at 5 MB)."
+      },
+      {
+        "name": "get_precios_combustibles",
+        "description": "Fuel prices at EP Petroecuador terminals by product and sector, with unit, VAT and validity. In force, or by month since 2018.",
+        "params": [
+          {
+            "name": "anio",
+            "type": "int | None",
+            "default": "None",
+            "description": "Year of the history, 2018 on; also give mes or query."
+          },
+          {
+            "name": "mes",
+            "type": "int | None",
+            "default": "None",
+            "description": "Month (1-12) the price takes effect."
+          },
+          {
+            "name": "query",
+            "type": "str",
+            "default": "''",
+            "description": "Words in the product or sector, e.g. extra automotriz."
+          },
+          {
+            "name": "format",
+            "type": "Literal['text', 'json']",
+            "default": "'text'",
+            "description": "text | json"
+          }
+        ],
+        "long_description": "Reads the price PDFs EP Petroecuador publishes and returns each price with product, sector, unit, VAT included, validity dates and document. These are terminal prices for distributors, not the pump price. Some monthly documents leave products out and the answer says so."
       },
       {
         "name": "list_catalogo",
@@ -3126,13 +3219,25 @@
             "description": "Spatial filter in degrees, longitude first: box \"lon_min,lat_min,lon_max,lat_max\", or on ArcGIS \"lon,lat,radio_km\" (up to 200 km)."
           },
           {
+            "name": "geometria",
+            "type": "bool",
+            "default": "False",
+            "description": "ArcGIS sources only: return the shapes as GeoJSON."
+          },
+          {
+            "name": "simplificar_m",
+            "type": "float",
+            "default": "0",
+            "description": "With geometria: tolerance in metres to simplify; 0 leaves them as published."
+          },
+          {
             "name": "format",
             "type": "Literal['text', 'json']",
             "default": "'text'",
             "description": "Output format: `text` (default) or `json`."
           }
         ],
-        "long_description": "Fetches the attributes of a layer from search_capas_geo, geometry coordinates dropped. For inamhi and mag it is a WFS GetFeature sample with no filters; layers without WFS return an error. For arconel, celec, msp and guayaquil it is an ArcGIS REST query: `filtro` is a SQL where clause on the layer's fields (listed in `campos`), e.g. \"Anio = 2024 AND IdMes = 4\" or \"Empresa LIKE 'CNEL%'\"; `total_features_en_capa` counts the rows matching it and `hay_mas` says whether to page on with `offset`. Dates come back as ISO dates. For igm the sample carries attributes only (DescribeFeatureType then GetFeature with propertyName), no geometry: one province weighs ~1.5 MB. zona limits the result to a box or a radius; sums count whole shapes."
+        "long_description": "Fetches the attributes of a layer from search_capas_geo, geometry coordinates dropped. For inamhi and mag it is a WFS GetFeature sample with no filters; layers without WFS return an error. For arconel, celec, msp and guayaquil it is an ArcGIS REST query: `filtro` is a SQL where clause on the layer's fields (listed in `campos`), e.g. \"Anio = 2024 AND IdMes = 4\" or \"Empresa LIKE 'CNEL%'\"; `total_features_en_capa` counts the rows matching it and `hay_mas` says whether to page on with `offset`. Dates come back as ISO dates. For igm the sample carries attributes only (DescribeFeatureType then GetFeature with propertyName), no geometry: one province weighs ~1.5 MB. zona limits the result to a box or a radius; sums count whole shapes. With `geometria` (ArcGIS sources) it returns the shapes as GeoJSON in WGS84, up to 100 KB per response; `simplificar_m` simplifies them."
       }
     ]
   },
@@ -3193,6 +3298,74 @@
           }
         ],
         "long_description": "Plenary votes of the Asamblea Nacional in the 2025-2029 period (405 from 2025-05-14 to 2026-05-21, checked 2026-12-15) as recorded by the Fundación Ciudadanía y Desarrollo's Observatorio Legislativo. This is civil-society data: FCD transcribes the votes and the primary source is the Asamblea's voting system. Without `votacion_id` it searches the votes, newest first, with date, session, number, short name, motion text, type, topic, subtopic, categories, outcome and link; `estado` (Aprobado/Rechazado) is filled in for fewer than half. With `votacion_id` it returns that vote's 151 rows: legislator, party, vote (SI, NO, AB abstention, BL blank, AU absent) and whether the alternate voted, plus totals by vote and by party."
+      },
+      {
+        "name": "search_proyectos_ley",
+        "description": "Bills filed in the National Assembly since 2009 (official source), by text, dates, phase or procedure number.",
+        "params": [
+          {
+            "name": "query",
+            "type": "str",
+            "default": "''",
+            "description": "Words in the bill's name or its proposer, e.g. alivio financiero."
+          },
+          {
+            "name": "desde",
+            "type": "str",
+            "default": "''",
+            "description": "First filing date, YYYY-MM-DD."
+          },
+          {
+            "name": "hasta",
+            "type": "str",
+            "default": "''",
+            "description": "Last filing date, YYYY-MM-DD."
+          },
+          {
+            "name": "fase",
+            "type": "str",
+            "default": "''",
+            "description": "Words in the last recorded phase, e.g. segundo debate, archivado."
+          },
+          {
+            "name": "tramite",
+            "type": "str",
+            "default": "''",
+            "description": "Procedure number, e.g. 489211."
+          },
+          {
+            "name": "limit",
+            "type": "int",
+            "default": "20",
+            "description": "Bills to return (max 100)."
+          },
+          {
+            "name": "format",
+            "type": "Literal['text', 'json']",
+            "default": "'text'",
+            "description": "text | json"
+          }
+        ],
+        "long_description": "Searches the National Assembly's public bill search (leyes.asambleanacional.gob.ec), newest first, with proposer, date, committee and phase. The phase is the last one the Assembly recorded and may be out of date. Next: get_proyecto_ley_documentos(id_proyecto)."
+      },
+      {
+        "name": "get_proyecto_ley_documentos",
+        "description": "Files of one bill with direct links: text filed, debate reports, votes, approved text and Registro Oficial.",
+        "params": [
+          {
+            "name": "id_proyecto",
+            "type": "str",
+            "default": null,
+            "description": "Id from search_proyectos_ley, e.g. ppless2-1155."
+          },
+          {
+            "name": "format",
+            "type": "Literal['text', 'json']",
+            "default": "'text'",
+            "description": "text | json"
+          }
+        ],
+        "long_description": "Lists the files the Assembly publishes for one bill, by phase. Read the PDFs with read_pdf and the .zip files with list_zip_contents. A second-debate report is neither the text approved by the full Assembly nor the one in the Registro Oficial. Bills in the older system give only the phase and file name."
       },
       {
         "name": "list_asambleistas",

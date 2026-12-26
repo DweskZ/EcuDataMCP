@@ -12,6 +12,7 @@ import httpx
 import pytest
 from mcp.server.mcpserver import MCPServer
 
+from helpers.geo_proxy import hidden_tools
 from helpers.sources import sercop_bulk, sercop_bulk_build, sercop_client
 from tools.get_resumen_compras import register_get_resumen_compras_tool
 
@@ -234,7 +235,7 @@ async def test_the_live_search_answers_when_the_file_cannot(build, monkeypatch, 
         conn.close()
     calls = []
 
-    async def live(buyer, year, query=""):
+    async def live(buyer, year, query="", desde="", hasta=""):
         calls.append((buyer, year, query))
         return {
             "comprador": buyer,
@@ -274,3 +275,34 @@ def test_download_keeps_the_gzip_and_returns_the_file_date(httpx_mock, tmp_path)
 
     assert sercop_bulk_build.download(2021, tmp_path / "f.gz") == "2026-11-09"
     assert (tmp_path / "f.gz").read_bytes() == body
+
+
+async def test_dates_narrow_the_summary_and_the_largest_process_is_listed(build):
+    build(
+        [
+            *_filler(),
+            _release("MC-1", 3, [_award(1, 900)]),
+            _release("MC-2", 7, [_award(2, 10)]),
+            # The largest budget, not awarded yet.
+            _release("LICO-3", 8, planning={"budget": {"amount": _usd(5000)}}),
+        ]
+    )
+
+    summary = sercop_bulk.summarize_buyer(RUC, 2021, "2021-07-01", "2021-08-31")
+    [buyer] = summary["compradores"]
+    assert (buyer["procesos"], buyer["monto_total"]) == (2, 10)
+    assert [p["ocid"] for p in buyer["procesos_mayores"]] == [
+        "ocds-5wno2w-LICO-3",
+        "ocds-5wno2w-MC-2",
+    ]
+    assert "en esas fechas" in await _call(comprador=RUC, desde="2021-01-01", hasta="2021-01-31")
+
+
+def test_a_host_that_cannot_reach_sercop_offers_the_summary_once_a_file_is_built(
+    build, monkeypatch
+):
+    monkeypatch.setenv("ECUADOR_MCP_HIDE_GEOBLOCKED", "1")
+    assert "get_resumen_compras" in hidden_tools()
+    build([*_filler()])
+    assert "get_resumen_compras" not in hidden_tools()
+    assert "search_contratos" in hidden_tools()

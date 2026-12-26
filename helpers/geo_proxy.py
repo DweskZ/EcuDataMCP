@@ -13,6 +13,7 @@ import re
 from urllib.parse import urlsplit
 
 from helpers import routing
+from helpers.paths import data_dir
 
 # Confirmed blocked from Render's network on 2026-09-30 (CKAN 403, ANDA 403,
 # ARCONEL reportes 504) or documented in docs/RESEARCH.md. www.gob.ec (reset)
@@ -52,6 +53,9 @@ _DEFAULT_GEO_HOSTS = (
     # loads in under a second from a connection in Ecuador (2026-12-23). Render
     # reaches it (2026-12-25), so routing sends the VM's calls there.
     "epmmop.quito.gob.ec",
+    # Answers from Ecuador; times out on connect from Render and the Bogotá VM
+    # (2026-12-26).
+    "almacenamiento.msp.gob.ec",
 )
 
 
@@ -141,12 +145,16 @@ def explicit_hidden_tools() -> frozenset[str]:
 
 def hidden_tools() -> frozenset[str]:
     hidden = explicit_hidden_tools()
+    blocked = GEOBLOCKED_TOOLS
+    if any(data_dir().glob("sercop_ocds_*.sqlite3")):
+        # The yearly file answers without reaching SERCOP (sercop_bulk.py).
+        blocked = blocked - {"get_resumen_compras"}
     if hide_geoblocked():
-        return hidden | GEOBLOCKED_TOOLS
+        return hidden | blocked
     if routing.is_active():
         # Every origin was measured: a blocked tool that no route lists (the
         # infoMIES pair) cannot work anywhere, so it is not offered.
-        return hidden | (GEOBLOCKED_TOOLS - routing.ROUTES.keys())
+        return hidden | (blocked - routing.ROUTES.keys())
     return hidden
 
 

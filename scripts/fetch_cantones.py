@@ -19,7 +19,7 @@ BASE = (
     "https://services7.arcgis.com/iFGeGXTAJXnjq0YN/arcgis/rest/services/"
     "Cantones_del_Ecuador/FeatureServer/0/query"
 )
-FIELDS = "DPA_CANTON,DPA_DESCAN,DPA_PROVIN,DPA_DESPRO,REN_REGION,AREA_KM2,TOTPOP"
+FIELDS = "DPA_CANTON,DPA_DESCAN,DPA_PROVIN,DPA_DESPRO,REN_REGION,AREA_KM2"
 
 
 def _title(value: str | None) -> str:
@@ -59,7 +59,6 @@ def main() -> None:
                         "provincia": _title(attrs.get("DPA_DESPRO")),
                         "region": (attrs.get("REN_REGION") or "").strip().title(),
                         "area_km2": attrs.get("AREA_KM2"),
-                        "poblacion": attrs.get("TOTPOP"),
                     }
                 )
             print(f"batch={len(feats)} total={len(cantones)}")

@@ -24,6 +24,17 @@ _ACRONYM_EXPANSIONS: dict[str, str] = {
     "sgr": "servicio nacional de gestion de riesgos y emergencias",
 }
 
+# How SERCOP's buyer field spells institutions people name by their acronym. The
+# source compares accents, so only the unaccented part of the name is used. On
+# 2026-12-26 "IESS" found 455 processes of 2025, mostly clinics, and the full
+# name 1,798; "EPMAPS" found 8 of 2026, of another company, and this one 287.
+_BUYER_NAMES: dict[str, str] = {
+    "iess": "instituto ecuatoriano de seguridad social",
+    "epmaps": "metropolitana de agua potable",
+    "epmmop": "metropolitana de movilidad",
+    "celec": "corporacion electrica del ecuador",
+}
+
 _WORD_RE = re.compile(r"\w+", re.UNICODE)
 
 
@@ -45,3 +56,8 @@ def expand_acronyms(query: str) -> str:
     if not expansions:
         return query
     return f"{query} {' '.join(expansions)}"
+
+
+def buyer_name(buyer: str) -> str:
+    """The registered name to search for when the buyer is given as an acronym."""
+    return _BUYER_NAMES.get(buyer.strip().lower(), buyer.strip())

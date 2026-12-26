@@ -387,8 +387,10 @@ def _mock_token_search(httpx_mock, token, posts):
 @pytest.fixture(autouse=True)
 def _clear_pub_token_cache():
     inec_client._pub_token_cache.clear()
+    inec_client._reess_cache.clear()
     yield
     inec_client._pub_token_cache.clear()
+    inec_client._reess_cache.clear()
 
 
 @pytest.mark.asyncio
@@ -931,3 +933,111 @@ async def test_search_topics_births_and_short_words(monkeypatch):
     ]
     assert await names("natalidad") == ["Nacidos Vivos y Defunciones Fetales"]
     assert len(await names("")) == len(topics)
+
+
+# -- REESS: yearly index page and months without a publication ----------------
+
+
+def _reess_post(pid, slug, title, content=""):
+    return {
+        **_wp_post(pid, title, "2026-07-29"),
+        "link": _BASE + slug + "/",
+        "content": {"rendered": content},
+    }
+
+
+def _mock_reess_month(httpx_mock, year, month, status=200):
+    for url in inec_client._reess_urls(year, month):
+        httpx_mock.add_response(
+            method="HEAD",
+            url=url,
+            status_code=status,
+            headers={"Last-Modified": "Mon, 13 Jul 2026 14:03:39 GMT", "Content-Length": "2000"},
+        )
+
+
+def _mock_reess_yearly_page(httpx_mock):
+    april = inec_client._REESS_DIR + "2026/abril/04_2026_Boletin_REESS.pdf"
+    httpx_mock.add_response(
+        url=f"{_API_BASE}/posts?slug=reess-2026",
+        json=[
+            _reess_post(
+                1,
+                "reess-2026",
+                "Registro de Empleo en la Seguridad Social 2026",
+                f'<a href="{_BASE}reess-abril-2026/">Abril</a>',
+            )
+        ],
+    )
+    httpx_mock.add_response(
+        url=f"{_API_BASE}/posts?slug=reess-abril-2026&per_page=100",
+        json=[
+            _reess_post(
+                2, "reess-abril-2026", "REESS &#8211; abril 2026", f'<a href="{april}">b</a>'
+            )
+        ],
+    )
+    _mock_categories(httpx_mock)
+    _mock_token_search(httpx_mock, "reess", [_wp_post(2, "REESS &#8211; abril 2026", "2026-07-29")])
+    return april
+
+
+def test_reess_urls_follow_the_inec_names():
+    names = [u.rsplit("/", 1)[-1] for u in inec_client._reess_urls(2026, 4)]
+    assert names == [
+        "04_2026_Boletin_REESS.pdf",
+        "04_2026_REESS_Tabulados_Excel.zip",
+        "202506_202604_REESS_MENSUAL_BDD_PROVISIONALES.zip",
+    ]
+    january = [u.rsplit("/", 1)[-1] for u in inec_client._reess_urls(2026, 1)]
+    assert {"01_2026_Boletin_REESS.pdf", "1_2026_Boletin_REESS.pdf"} <= set(january)
+    assert january[-1] == "202503_202601_REESS_MENSUAL_BDD_PROVISIONALES.zip"
+
+
+@pytest.mark.asyncio
+async def test_yearly_page_lists_linked_files_and_unpublished_months(httpx_mock):
+    april = _mock_reess_yearly_page(httpx_mock)
+    _mock_reess_month(httpx_mock, 2026, 5)
+    _mock_reess_month(httpx_mock, 2026, 6, status=404)
+
+    # The second call must come from the caches: every mock answers only once.
+    for _ in range(2):
+        result = await inec_client.get_publicacion_files(_BASE + "reess-2026/")
+
+    assert [(f["url"], f["publicacion"]) for f in result["archivos"]] == [
+        (april, "REESS – abril 2026")
+    ]
+    unpublished = result["sin_publicacion"]
+    assert [m["periodo"] for m in unpublished["meses"]] == ["mayo de 2026"]
+    assert unpublished["meses"][0]["archivos"][0]["ultima_modificacion"] == "2026-07-13"
+    assert "aviso" not in unpublished
+
+
+@pytest.mark.asyncio
+async def test_reess_failed_check_is_a_warning_not_a_missing_month(httpx_mock):
+    _mock_reess_yearly_page(httpx_mock)
+    _mock_reess_month(httpx_mock, 2026, 5)
+    _mock_reess_month(httpx_mock, 2026, 6, status=503)
+
+    result = await inec_client.get_publicacion_files(_BASE + "reess-2026/")
+
+    unpublished = result["sin_publicacion"]
+    assert [m["mes"] for m in unpublished["meses"]] == [5]
+    assert "junio de 2026" in unpublished["aviso"]
+    assert "HTTP 503" in unpublished["aviso"]
+    assert inec_client._reess_cache.get((2026, 4)) is None
+
+
+@pytest.mark.asyncio
+async def test_search_reess_returns_only_the_unpublished_month_asked_for(httpx_mock):
+    published = [_wp_post(2, "REESS – abril 2026", "2026-07-29")]
+    _mock_categories(httpx_mock)
+    _mock_token_search(httpx_mock, "reess", published)
+    _mock_token_search(httpx_mock, "junio", [])
+    _mock_reess_month(httpx_mock, 2026, 5)
+    _mock_reess_month(httpx_mock, 2026, 6)
+    _mock_reess_month(httpx_mock, 2026, 7, status=404)
+
+    result = await inec_client.search_publicaciones(query="REESS junio")
+
+    assert [m["periodo"] for m in result["sin_publicacion"]["meses"]] == ["junio de 2026"]
