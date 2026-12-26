@@ -105,7 +105,7 @@ def _country_code(value: str, name: str) -> str:
     if _CODE.match(text):
         return str(int(text))
     raise ValueError(
-        f"`{name}` debe ser un código numérico M49 (ej. 842) o ISO3 de la lista: "
+        f"`{name}` debe ser un código numérico de Comtrade (ej. 842) o ISO3 de la lista: "
         f"{', '.join(k for k in PAISES if k != 'MUNDO')}."
     )
 
@@ -185,4 +185,11 @@ async def get_comercio(
     }
     if rows:
         _data_cache.set(cache_key, result)
+    else:
+        result["nota"] = (
+            "Sin registros no significa que no haya comercio: el período puede no estar "
+            "publicado o el código de país puede no ser el de Comtrade, que para algunos países "
+            "no es el numérico habitual (EE. UU. es 842, no 840; Francia 251, no 250; India 699, "
+            "no 356)."
+        )
     return result

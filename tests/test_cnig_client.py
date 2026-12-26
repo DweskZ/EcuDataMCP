@@ -97,12 +97,12 @@ async def test_search_femicidios_filters_by_victimario_query(httpx_mock):
 
 
 @pytest.mark.asyncio
-async def test_empty_scrape_result_is_not_cached(httpx_mock):
+async def test_a_page_without_files_is_a_failure_and_is_not_cached(httpx_mock):
     httpx_mock.add_response(url=cnig_client._PAGE_URL, html=_EMPTY_PAGE_HTML)
     httpx_mock.add_response(url=cnig_client._PAGE_URL, html=_PAGE_HTML)
 
-    first = await cnig_client.search_femicidios()
-    assert first["total_en_pagina"] == 0
+    with pytest.raises(ValueError, match="no significa que no haya archivos"):
+        await cnig_client.search_femicidios("femicidio")
 
     second = await cnig_client.search_femicidios()
     assert second["total_en_pagina"] == 3

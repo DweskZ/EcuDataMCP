@@ -208,8 +208,8 @@ def register_geoportal_tools(mcp: MCPServer) -> None:
 
         Args:
             fuente: inamhi, mag, igm, arconel, celec, msp, guayaquil, quito, ambato or riobamba.
-            query: Free text matched (accent-insensitive) against the layer's
-                id, name, title or abstract. Empty returns all layers.
+            query: Words (accent-insensitive), all of which must appear in the
+                layer's id, name, title or abstract. Empty returns all layers.
             solo_wfs: Only return layers with WFS (attribute data). Ignored
                 for the ArcGIS sources.
             categoria: mag: one of its 8 categories. igm: scale (nacional, 50k
@@ -234,7 +234,7 @@ def register_geoportal_tools(mcp: MCPServer) -> None:
                 parts.append(f"⚠ {data['aviso']}")
             parts.append("")
             if not capas:
-                parts.append("Sin resultados.")
+                parts.append("Sin resultados. Con `query` vacío se listan todas las capas.")
             for c in capas:
                 if c.get("tipo_servicio"):
                     tag = c["tipo_servicio"]
@@ -316,6 +316,7 @@ def register_geoportal_tools(mcp: MCPServer) -> None:
             count: Features to fetch: 1-20 for inamhi/mag/igm, 1-500 for
                 the ArcGIS sources (default 5).
             filtro: ArcGIS sources only: SQL where clause; empty for all rows.
+                Names can be copied from a result with their accents.
             offset: ArcGIS sources only: rows (or groups) to skip when paging.
             agrupar: ArcGIS sources only: comma-separated fields to group by;
                 without `sumar` each group is only counted.

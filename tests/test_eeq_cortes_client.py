@@ -148,3 +148,14 @@ async def test_concurrent_cache_misses_parse_pdf_once(monkeypatch):
 
     assert calls == {"download": 1, "parse": 1}
     assert client._fill_locks == {}
+
+
+async def test_search_says_when_the_live_period_is_missing(httpx_mock):
+    httpx_mock.add_response(url=_search_url(1), text="<html>0 resultados</html>")
+    httpx_mock.add_response(url=_search_url(1), text=_SEARCH_PAGE)
+
+    sin_vivo = await client.search_eeq_cortes("diciembre de 2024")
+    assert sin_vivo["nota"].startswith("La búsqueda del sitio de EEQ no devolvió horarios")
+    assert client.COBERTURA in sin_vivo["nota"]
+
+    assert (await client.search_eeq_cortes())["nota"] == client.COBERTURA

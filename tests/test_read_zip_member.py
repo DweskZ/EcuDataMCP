@@ -196,6 +196,17 @@ async def test_matches_case_insensitively_and_by_basename(httpx_mock):
     assert by_case["member_name"] == by_basename["member_name"] == "Carpeta/T1_I1.CSV"
 
 
+async def test_a_folder_the_caller_wrote_must_match(httpx_mock):
+    # "2020/enemdu.csv" used to return the rows of 2019/enemdu.csv.
+    _serve(httpx_mock, _make_zip({"datos/2019/enemdu.csv": b"anio\n2019\n"}))
+
+    with pytest.raises(ValueError, match=r"No hay ningún archivo '2020/enemdu\.csv'"):
+        await read_zip_member(URL, "2020/enemdu.csv")
+    result = await read_zip_member(URL, "2019/enemdu.csv")
+
+    assert result["member_name"] == "datos/2019/enemdu.csv"
+
+
 async def test_not_found_suggests_close_names(httpx_mock):
     _serve(httpx_mock, _make_zip({"T1_i1.csv": b"a\n1\n", "T1_i2.csv": b"a\n1\n"}))
 
@@ -695,6 +706,11 @@ async def test_reads_a_file_inside_a_nested_zip(httpx_mock):
     assert result["member_name"] == "DECON_02_IPC.zip/DECON_02/IPC_Nacional.csv"
     assert result["headers"] == ["producto", "índice"]
     assert result["rows"] == [["Arroz", "107.42"]]
+
+    again = await read_zip_member(URL, "DECON_02_IPC.zip", inner_member=result["member_name"])
+    assert again["member_name"] == result["member_name"]
+    with pytest.raises(ValueError, match="No hay ningún archivo"):
+        await read_zip_member(URL, "DECON_02_IPC.zip", inner_member="DECON_03/IPC_Nacional.csv")
 
 
 async def test_a_nested_zip_without_inner_member_lists_its_files(httpx_mock):

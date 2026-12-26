@@ -39,6 +39,7 @@ from __future__ import annotations
 
 import logging
 import re
+from html import unescape
 from html.parser import HTMLParser
 from typing import Any
 
@@ -129,7 +130,20 @@ def _field_key(label: str) -> str | None:
     }.get(normalized)
 
 
+# "No se encontró información" and close variants, on the accent-free page
+# text. A generic "la página no existe" must not match.
+_NOT_FOUND_RE = re.compile(
+    r"no (se encontr\w+|existen?|hay|registra) (informacion|datos|registros|resultados"
+    r"|(el |un )?contribuyente)|\bruc\b[^.]{0,60}\bno (existe|se encuentra|esta registrado)"
+)
+
+
 def _parse_info_page(html: str, ruc: str) -> dict[str, Any] | None:
+    """The taxpayer's record, or None when the SRI says it has none.
+
+    Raises ValueError on a page that is neither (maintenance, new layout):
+    that says nothing about whether the RUC exists.
+    """
     parser = _TableRowsParser()
     parser.feed(html)
     data: dict[str, Any] = {"ruc": ruc}
@@ -141,7 +155,14 @@ def _parse_info_page(html: str, ruc: str) -> dict[str, Any] | None:
             data[key] = row[1] or None
 
     if not data.get("razon_social"):
-        return None
+        # The record's own row with an empty value is the empty form.
+        text = _clean_text(re.sub(r"<[^>]+>", " ", unescape(html)))
+        if "razon_social" in data or _NOT_FOUND_RE.search(_strip(text)):
+            return None
+        raise ValueError(
+            "el SRI respondió con una página que no se reconoce (mantenimiento o cambio de "
+            "diseño); esto no indica si el RUC existe. Reintenta más tarde"
+        )
     data["ruc"] = data.get("ruc") or ruc
     return data
 
@@ -171,11 +192,26 @@ def _validate_ruc(ruc: str) -> str:
     return value
 
 
+def _raise_for_status(response: httpx.Response, url: str) -> None:
+    """`response.raise_for_status()` with the URL's query left out of the message.
+
+    httpx quotes the full URL, and the query holds a RUC (a person's cédula)
+    or a name that would end up in the server log. The rest of the wording
+    stays: helpers/smoke_status.py reads it.
+    """
+    try:
+        response.raise_for_status()
+    except httpx.HTTPStatusError as exc:
+        raise httpx.HTTPStatusError(
+            str(exc).replace(str(response.url), url), request=exc.request, response=response
+        ) from None
+
+
 async def _fetch_page(url: str, ruc: str) -> str:
     async def attempt() -> str:
         async with base_client(url, follow_redirects=True, timeout=SLOW_HOST_TIMEOUT) as session:
             response = await session.get(url, params={"ruc": ruc})
-            response.raise_for_status()
+            _raise_for_status(response, url)
             return response.text
 
     return await retry_on_timeout(attempt, url)
@@ -211,14 +247,28 @@ async def get_ruc_info(ruc: str, include_establecimientos: bool = True) -> dict[
             # missing instead of discarding it.
             if isinstance(exc, httpx.HTTPStatusError) and exc.response.status_code < 500:
                 raise
-            logger.warning("Establecimientos no disponibles para %s: %s", ruc, exc)
+            # No RUC here: a person's RUC contains their cédula.
+            status = exc.response.status_code if isinstance(exc, httpx.HTTPStatusError) else "-"
+            logger.warning(
+                "Establecimientos del SRI no disponibles: %s (HTTP %s)", type(exc).__name__, status
+            )
             data["establecimientos_no_disponibles"] = (
                 "La página de establecimientos del SRI no respondió "
                 f"({type(exc).__name__}); la ficha del RUC sí. Reintenta más tarde "
                 "o consulta los establecimientos en srienlinea.sri.gob.ec."
             )
         else:
-            data["establecimientos"] = _parse_establishments_page(establishments_html)
+            establecimientos = _parse_establishments_page(establishments_html)
+            if establecimientos or "establecimiento" in _strip(establishments_html):
+                data["establecimientos"] = establecimientos
+            else:
+                # Not the establishments page (maintenance, new layout): "none
+                # registered" would be a claim the SRI did not make.
+                data["establecimientos_no_disponibles"] = (
+                    "La página de establecimientos del SRI respondió con un contenido que no se "
+                    "reconoce; la ficha del RUC sí se leyó. Reintenta más tarde o consulta los "
+                    "establecimientos en srienlinea.sri.gob.ec."
+                )
 
     return data
 
@@ -229,7 +279,7 @@ async def _fetch_catastro_json(path: str, params: list[tuple[str, str]]) -> Any:
     async def attempt() -> httpx.Response:
         async with base_client(url, follow_redirects=True, timeout=SLOW_HOST_TIMEOUT) as session:
             response = await session.get(url, params=params)
-            response.raise_for_status()
+            _raise_for_status(response, url)
             return response
 
     response = await retry_on_timeout(attempt, url)

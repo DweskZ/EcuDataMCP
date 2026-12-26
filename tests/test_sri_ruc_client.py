@@ -1,8 +1,13 @@
+import contextlib
+import logging
+
 import httpx
 import pytest
 from mcp.server.mcpserver import MCPServer
+from mcp.server.mcpserver.exceptions import ToolError
 
 from helpers.sources import sri_ruc_client
+from tools.get_sri_ruc_info import register_get_sri_ruc_info_tool
 from tools.search_sri_ruc import register_search_sri_ruc_tool
 
 _INFO_HTML = """
@@ -107,7 +112,7 @@ async def test_get_ruc_info_still_raises_on_a_client_error_from_establishments(
         status_code=404,
     )
 
-    with pytest.raises(httpx.HTTPStatusError):
+    with pytest.raises(httpx.HTTPStatusError, match=r"'404 Not Found' for url '[^?]+jspa'"):
         await sri_ruc_client.get_ruc_info("1700000000001")
 
 
@@ -314,3 +319,72 @@ async def test_search_tool_text_shows_the_sri_warning_flags(httpx_mock):
     lines = result.content[0].text.splitlines()
     assert any("0791842165001" in x and "fantasma: SI" in x for x in lines)
     assert any("1790016919001" in x and "transacciones inexistentes: NO" in x for x in lines)
+
+
+_MAINTENANCE = "<html><body><p>Sitio en mantenimiento. La página no existe.</p></body></html>"
+
+
+@pytest.mark.asyncio
+async def test_an_unrecognised_registry_page_is_not_reported_as_no_taxpayer(httpx_mock):
+    httpx_mock.add_response(html=_MAINTENANCE)
+
+    with pytest.raises(ValueError, match="no indica si el RUC existe"):
+        await sri_ruc_client.get_ruc_info("1700000000001")
+
+
+@pytest.mark.asyncio
+async def test_the_empty_form_of_the_record_means_no_taxpayer(httpx_mock):
+    httpx_mock.add_response(html=_INFO_HTML.replace("PERSONA DE PRUEBA", ""))
+
+    assert await sri_ruc_client.get_ruc_info("1700000000001") is None
+
+
+@pytest.mark.asyncio
+async def test_an_unrecognised_establishments_page_is_not_reported_as_none(httpx_mock):
+    httpx_mock.add_response(html=_INFO_HTML)
+    httpx_mock.add_response(html=_MAINTENANCE)
+
+    result = await sri_ruc_client.get_ruc_info("1700000000001")
+
+    assert "establecimientos" not in result
+    assert "no se reconoce" in result["establecimientos_no_disponibles"]
+
+
+def _logged(caplog) -> str:
+    # With tracebacks, as the server's handler writes them.
+    formatter = logging.Formatter()
+    return "\n".join(formatter.format(r) for r in caplog.records)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "responses",
+    [
+        [{"html": _INFO_HTML}, {"status_code": 500}],  # establishments page down
+        [{"status_code": 503}],  # registry page down
+        [{"html": "No se encontró información"}],  # no such taxpayer
+    ],
+)
+async def test_the_ruc_never_reaches_the_log(httpx_mock, caplog, responses):
+    for response in responses:
+        httpx_mock.add_response(**response)
+    mcp = MCPServer("test")
+    register_get_sri_ruc_info_tool(mcp)
+
+    with caplog.at_level(logging.INFO, logger="ecuador_mcp"), contextlib.suppress(ToolError):
+        await mcp.call_tool("get_sri_ruc_info", {"ruc": "1700000000001"})
+
+    assert _logged(caplog)
+    assert "1700000000001" not in _logged(caplog)
+
+
+@pytest.mark.asyncio
+async def test_a_searched_name_never_reaches_the_log(httpx_mock, caplog):
+    httpx_mock.add_response(status_code=500)
+    mcp = MCPServer("test")
+    register_search_sri_ruc_tool(mcp)
+
+    with caplog.at_level(logging.INFO, logger="ecuador_mcp"), pytest.raises(ToolError):
+        await mcp.call_tool("search_sri_ruc", {"razon_social": "NOMBREINVENTADO"})
+
+    assert "NOMBREINVENTADO" not in _logged(caplog)

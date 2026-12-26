@@ -1,5 +1,3 @@
-import logging
-
 import pytest
 
 from helpers.sources import sri_client
@@ -100,28 +98,24 @@ _EMPTY_HTML = "<html><body><p>Sitio en mantenimiento.</p></body></html>"
 
 
 @pytest.mark.asyncio
-async def test_empty_datasets_parse_is_not_cached_and_warns(httpx_mock, caplog):
+async def test_a_datasets_page_without_files_is_an_error_and_is_not_cached(httpx_mock):
     httpx_mock.add_response(url=sri_client.SRI_DATASETS_URL, html=_EMPTY_HTML)
     httpx_mock.add_response(url=sri_client.SRI_DATASETS_URL, html=_DATASETS_HTML)
 
-    with caplog.at_level(logging.WARNING):
-        first = await sri_client.search_files()
-    assert first["total"] == 0
-    assert any("datasets del SRI" in r.getMessage() for r in caplog.records)
+    with pytest.raises(ValueError, match="datasets del SRI.*no trae la lista"):
+        await sri_client.search_files("ventas")
 
     second = await sri_client.search_files()
     assert second["total"] == 1
 
 
 @pytest.mark.asyncio
-async def test_empty_estadisticas_parse_is_not_cached_and_warns(httpx_mock, caplog):
+async def test_an_estadisticas_page_without_files_is_an_error_and_is_not_cached(httpx_mock):
     httpx_mock.add_response(url=sri_client.SRI_ESTADISTICAS_URL, html=_EMPTY_HTML)
     httpx_mock.add_response(url=sri_client.SRI_ESTADISTICAS_URL, html=_ESTADISTICAS_HTML)
 
-    with caplog.at_level(logging.WARNING):
-        first = await sri_client.search_estadisticas_recaudacion()
-    assert first["total"] == 0
-    assert any("Estadísticas de Recaudación" in r.getMessage() for r in caplog.records)
+    with pytest.raises(ValueError, match="Estadísticas de Recaudación.*no trae la lista"):
+        await sri_client.search_estadisticas_recaudacion()
 
     second = await sri_client.search_estadisticas_recaudacion()
     assert second["total"] == 4

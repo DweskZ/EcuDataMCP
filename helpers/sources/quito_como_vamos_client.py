@@ -111,15 +111,17 @@ def parse_fichas(page: str) -> list[dict[str, Any]]:
     for url in _pdf_links(page, _FICHAS_URL):
         name = url.rsplit("/", 1)[-1][: -len(".pdf")]
         # "05_Fact_Seguridad", "10Factsheet_Economia2025": number, label, topic, year.
+        year = re.search(r"20[12]\d$", name)
         topic = re.sub(r"^\d*_?Fact(sheet)?_|20\d\d$", "", name)
         topic = re.sub(r"(?<=[a-z])(?=[A-Z])", " ", topic).replace("_", " ")
         uploaded = re.search(r"/uploads/(20\d\d)/", url)
         items.append(
             {
-                "titulo": f"Datos al Paso: {topic}",
+                "titulo": f"Datos al Paso: {topic}" + (f" {year[0]}" if year else ""),
                 "url": url,
                 "formato": "PDF",
                 "tipo": "ficha",
+                "anio": int(year[0]) if year else None,
                 # The year the sheet was uploaded, not the year of its figures.
                 "publicado": int(uploaded[1]) if uploaded else None,
             }

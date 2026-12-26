@@ -190,3 +190,37 @@ async def test_empty_upcoming_search_says_where_the_calendar_ends(httpx_mock):
 
     assert result.structured_content["calendario_hasta"] == _LATER_ISO
     assert f"llega hasta {_LATER_ISO}" in result.content[0].text
+
+
+@pytest.mark.asyncio
+async def test_rejection_notice_is_an_error_not_an_empty_page(httpx_mock):
+    httpx_mock.add_response(
+        url=bce_calendario_client._CSV_URL,
+        html="<html><body>Por políticas de seguridad del BCE el requerimiento de despliegue "
+        "del url fue rechazado.</body></html>",
+    )
+
+    with pytest.raises(ValueError, match="política de seguridad"):
+        await bce_calendario_client.search_calendario()
+
+
+@pytest.mark.asyncio
+async def test_tool_text_reports_unreadable_file_and_next_offset(httpx_mock):
+    from mcp.server.mcpserver import MCPServer
+
+    from tools.search_bce_calendario import register_search_bce_calendario_tool
+
+    httpx_mock.add_response(url=bce_calendario_client._CSV_URL, content=_HEADER.encode("utf-8"))
+    httpx_mock.add_response(url=bce_calendario_client._CSV_URL, content=_CSV_BYTES)
+    mcp = MCPServer("test")
+    register_search_bce_calendario_tool(mcp)
+    search = mcp._tool_manager.get_tool("search_bce_calendario").fn
+
+    empty = await search()
+    assert "no trae ninguna entrada legible" in empty.content[0].text
+
+    first = await search(limit=2)
+    assert "aviso" not in first.structured_content
+    assert "Mostrando 2 de 3; siguiente offset=2." in first.content[0].text
+    last = await search(limit=2, offset=2)
+    assert "siguiente offset" not in last.content[0].text

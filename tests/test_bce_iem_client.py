@@ -1433,3 +1433,140 @@ def test_long_table_partial_year_row_does_not_continue_an_annual_block():
         "",
         "",
     ]
+
+
+_LONG_HEADER = ["Período", None, "Exportaciones", "Importaciones"]
+
+
+def _two_year_rows(second_year: object) -> list[list]:
+    return [
+        _LONG_HEADER,
+        ["2024", "Noviembre", 10, 1],
+        [None, "Diciembre", 11, 1],
+        [second_year, "Enero", 12, 1],
+        [None, "Febrero", 13, 1],
+        ["2026", "Enero", 14, 1],
+    ]
+
+
+@pytest.mark.parametrize("label", ["2025 (prev.)", "2025 (1)(2)", "2025*", "2025 (1, 2)", "2025¹"])
+def test_long_table_reads_a_year_with_footnote_marks(label):
+    rows = _two_year_rows(label)
+    table = bce_iem_client._extract_long_table(_sheet(rows), "2025", "2025", 20)
+
+    assert [row[-2:] for row in table["filas"]] == [["12", "1"], ["13", "1"]]
+    assert all(row[0].startswith("2025") for row in table["filas"])
+    assert "filas_sin_periodo" not in table
+
+
+@pytest.mark.parametrize("label", ["20251", 20251, "2025 1/", "2025p"])
+def test_long_table_unreadable_year_never_inherits_the_previous_one(label):
+    table = bce_iem_client._extract_long_table(_sheet(_two_year_rows(label)), "", "", 20)
+
+    assert [row[-2] for row in table["filas"]] == ["10", "11", "14"]
+    assert table["filas_sin_periodo"] == 2
+    assert "no se pudo leer" in table["aviso_periodos"]
+    assert str(label) in table["aviso_periodos"]
+
+
+def test_long_table_reads_quarters_labelled_with_roman_numerals():
+    rows = [
+        _LONG_HEADER,
+        ["2024", "I", 1, 1],
+        [None, "II", 2, 1],
+        [None, "III", 3, 1],
+        [None, "IV", 4, 1],
+        ["2025", "I", 5, 1],
+    ]
+    table = bce_iem_client._extract_long_table(_sheet(rows), "2024-07", "2024-12", 20)
+
+    assert [row[-2] for row in table["filas"]] == ["3", "4"]
+
+
+def test_long_table_keeps_a_month_with_a_footnote_mark():
+    rows = [
+        _LONG_HEADER,
+        ["2026", "Enero", 1, 1],
+        [None, "Febrero (p)", 2, 1],
+        [None, "Marzo (p)", 3, 1],
+    ]
+    table = bce_iem_client._extract_long_table(_sheet(rows), "", "", 20)
+
+    assert [row[-2] for row in table["filas"]] == ["1", "2", "3"]
+    assert table["filas"][2][0] == "2026 Marzo (p)"
+
+
+def test_wide_series_with_a_marked_year_reads_its_months():
+    rows = [
+        ["Período", "2025", None, "2026 (prev.)", None],
+        [None, "Nov.", "Dic.", "Ene.", "Feb."],
+        ["Total", 1.5, 2.5, 3.5, 4.5],
+    ]
+    table = bce_iem_client._extract_wide_series(_sheet(rows), "2026-02", "2026-02", 20)
+
+    assert len(table["periodos"]) == 1
+    assert table["bloques"][0]["series"][0]["valores"] == {"2026-02": 4.5}
+
+
+def test_wide_series_does_not_return_january_as_the_whole_year():
+    # The last header is not a period, so the months row cannot be read: the
+    # January column must not be served as "2026".
+    rows = [
+        ["Período", "2025", None, "2026", None, "Ene-Feb 2026"],
+        [None, "Nov.", "Dic.", "Ene.", "Feb."],
+        ["Total", 1.5, 2.5, 3.5, 4.5, 9.9],
+    ]
+    table = bce_iem_client._extract_wide_series(_sheet(rows), "2026", "2026", 20)
+
+    assert table is None or "2026" not in table["periodos"]
+
+
+def test_preview_states_how_many_columns_were_cut():
+    sheet = bce_iem_client._inspect_worksheet_rows([list(range(1, 42)), [1, 2]], 20)
+    assert sheet["truncada"] is True
+    assert (sheet["columnas_mostradas"], sheet["columnas_totales"]) == (30, 41)
+
+    whole = bce_iem_client._inspect_worksheet_rows([list(range(1, 31))], 20)
+    assert whole["truncada"] is False
+    assert "columnas_totales" not in whole
+
+
+@pytest.mark.asyncio
+async def test_failed_bulletins_are_not_counted_as_having_no_tables(httpx_mock):
+    from mcp.server.mcpserver import MCPServer
+
+    from tools.search_bce_iem import register_search_bce_iem_tool
+
+    httpx_mock.add_response(url=bce_iem_client.IEM_INDEX_URL, html=_INDEX_HTML)
+    httpx_mock.add_response(url=bce_iem_client.IEM_LATEST_PUBLICATIONS_URL, html="")
+    httpx_mock.add_response(url=bce_iem_client.IEM_ARCHIVE_URL, html="")
+    httpx_mock.add_response(url=_NEW_BULLETIN_URL, html=_BULLETIN_HTML)
+    httpx_mock.add_exception(url=_OLD_BULLETIN_URL, exception=Exception("boom"), is_reusable=True)
+
+    mcp = MCPServer("test")
+    register_search_bce_iem_tool(mcp)
+    result = await mcp._tool_manager.get_tool("search_bce_iem").fn(query="PIB", historico=True)
+
+    data = result.structured_content
+    assert data["boletines_sin_tablas"] == 0
+    assert data["boletines_fallidos"] == [2091]
+    assert "No se pudieron leer 1 boletines: No. 2091" in result.content[0].text
+
+
+@pytest.mark.asyncio
+async def test_preview_says_the_date_filter_was_not_applied(httpx_mock):
+    workbook = openpyxl.Workbook()
+    workbook.active.append(["Entidad", "Dirección"])
+    workbook.active.append(["Banco", "Quito"])
+    stream = io.BytesIO()
+    workbook.save(stream)
+    httpx_mock.add_response(url=bce_iem_client.IEM_INDEX_URL, html=_INDEX_HTML)
+    httpx_mock.add_response(url=bce_iem_client.IEM_LATEST_PUBLICATIONS_URL, html="")
+    httpx_mock.add_response(url=bce_iem_client.IEM_ARCHIVE_URL, html="")
+    httpx_mock.add_response(url=_NEW_BULLETIN_URL, html=_BULLETIN_HTML)
+    httpx_mock.add_response(url=_PIB_TABLE_URL, content=stream.getvalue())
+
+    filtered = await bce_iem_client.get_table("iem-431-e", desde="2025", hasta="2025")
+
+    assert filtered["formato"] == "vista"
+    assert "No se aplicó desde/hasta" in filtered["aviso_periodos"]

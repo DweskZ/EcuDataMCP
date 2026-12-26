@@ -218,7 +218,8 @@ async def get_indicador(
     1960 or up to the current year."""
     if not _INDICATOR_ID.match(indicador):
         raise ValueError(f"Código de indicador inválido: {indicador!r}")
-    if not _COUNTRY_ID.match(pais):
+    # "ALL" fits the pattern too, and the API takes it as every country; this reads one.
+    if not _COUNTRY_ID.match(pais) or pais.upper() == "ALL":
         raise ValueError(f"Código de país inválido: {pais!r} (usa ISO3, p. ej. ECU)")
     # The API only takes a closed `date=YYYY:YYYY` range, so close an open one.
     if desde is not None and hasta is None:

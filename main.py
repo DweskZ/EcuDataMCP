@@ -63,9 +63,12 @@ Convenciones comunes a los tools (no se repiten en cada descripción):
 - `source` en los tools CKAN: `nacional` (datosabiertos.gob.ec, default),
   `cuenca` y `latacunga` (portales municipales) o `iadb` (BID; regional,
   no solo Ecuador).
-- Los tools que "devuelven enlaces" no traen el contenido: descarga la URL
-  directamente o usa `download_resource`/`read_pdf`/`preview_resource_data`
-  (tope de 5 MB).
+- Los tools que "devuelven enlaces" no traen el contenido. Con la URL usa
+  `read_pdf` (PDF), `aggregate_csv` (totales de un CSV/TXT), `read_zip_member`
+  (hoja de cálculo o CSV con member='', o un archivo de un ZIP listado con
+  `list_zip_contents`) o `get_download_script` (lo demás).
+  `download_resource` y `preview_resource_data` solo aceptan un
+  `resource_id` de CKAN, no una URL.
 - La descripción de cada tool es un resumen; la referencia completa
   (alcance, parámetros, límites de la fuente) está en el recurso
   `ecuador://herramientas/{nombre}`.

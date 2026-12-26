@@ -13,6 +13,7 @@ from helpers import env_config
 from helpers.geo_proxy import proxy_for
 from helpers.http_client import retry
 from helpers.logging import MAIN_LOGGER_NAME
+from helpers.text_match import _STOPWORDS
 from helpers.text_utils import strip_accents as _strip
 
 logger = logging.getLogger(MAIN_LOGGER_NAME)
@@ -212,19 +213,40 @@ async def list_instituciones(
     return []
 
 
+# A word, or a code joined by dashes, dots or slashes ("MDT-2019-003").
+_PALABRA_RE = re.compile(r"\w+(?:[-./]\w+)*")
+
+
+def _word_patterns(query: str) -> list[re.Pattern[str]]:
+    """One pattern per word of `query`, without its punctuation or connectors.
+
+    They match at the start of a word: "ruc" must not match "estructura", nor
+    "ant" "importante".
+    """
+    words = [w for w in _PALABRA_RE.findall(_strip(query)) if len(w) >= 2]
+    words = [w for w in words if w not in _STOPWORDS] or words
+    return [re.compile(r"(?<!\w)" + re.escape(w)) for w in words]
+
+
 _MAX_PAGINAS_INSTITUCIONES = 3  # ~1500 institutions
 
 
 async def find_institucion(query: str, session: httpx.AsyncClient | None = None) -> dict[str, Any]:
     """
     Find institutions matching a query by searching through the first
-    pages of the listing. Searches in name, siglas (acronym), and
-    description.
+    pages of the listing. Every word must start a word of the name, siglas
+    (acronym) or description. An exact acronym comes first, then matches in
+    the name or siglas, then those that need the description.
 
     Returns {"resultados": [...], "paginas_leidas": n, "hay_mas": bool};
     `hay_mas` is True when the page cap was reached with every page still
     full, i.e. unread pages may hold more matches.
     """
+    patterns = _word_patterns(query)
+    if not patterns:
+        return {"resultados": [], "paginas_leidas": 0, "hay_mas": False}
+    siglas_buscadas = _strip(query).strip(" ¿?¡!.,;:\"'()")
+
     own = session is None
     if own:
         transport = httpx.AsyncHTTPTransport(
@@ -233,8 +255,8 @@ async def find_institucion(query: str, session: httpx.AsyncClient | None = None)
         session = httpx.AsyncClient(headers=_HEADERS, transport=transport, follow_redirects=True)
     assert session is not None
     try:
-        query_lower = _strip(query).lower()
-        matches: list[dict[str, Any]] = []
+        ranked: list[tuple[int, dict[str, Any]]] = []
+        hay_mas = False
         paginas_leidas = 0
         for page in range(_MAX_PAGINAS_INSTITUCIONES):
             items = await list_instituciones(page=page, session=session)
@@ -242,16 +264,24 @@ async def find_institucion(query: str, session: httpx.AsyncClient | None = None)
                 break
             paginas_leidas += 1
             for inst in items:
-                name = _strip(inst.get("institucion", "")).lower()
-                siglas = _strip(inst.get("siglas", "")).lower()
-                desc = _strip(inst.get("descripcion", "")).lower()
-                if query_lower in name or query_lower in siglas or query_lower in desc:
-                    matches.append(inst)
+                siglas = _strip(inst.get("siglas", "")).strip()
+                nombre = f"{_strip(inst.get('institucion', ''))} | {siglas}"
+                texto = f"{nombre} | {_strip(inst.get('descripcion', ''))}"
+                if siglas and siglas == siglas_buscadas:
+                    ranked.append((0, inst))
+                elif all(p.search(nombre) for p in patterns):
+                    ranked.append((1, inst))
+                elif all(p.search(texto) for p in patterns):
+                    ranked.append((2, inst))
         else:
             # Never saw an empty page: the listing may continue past the cap.
             hay_mas = True
-            return {"resultados": matches, "paginas_leidas": paginas_leidas, "hay_mas": hay_mas}
-        return {"resultados": matches, "paginas_leidas": paginas_leidas, "hay_mas": False}
+        ranked.sort(key=lambda r: r[0])
+        return {
+            "resultados": [inst for _, inst in ranked],
+            "paginas_leidas": paginas_leidas,
+            "hay_mas": hay_mas,
+        }
     finally:
         if own:
             await session.aclose()
@@ -334,11 +364,9 @@ async def find_regulaciones(
     `hay_mas` is True when `max_pages` was reached with every page still
     full, i.e. unread pages may hold more matches.
     """
-    words = [_strip(w) for w in query.split() if len(w) >= 2]
-    if not words:
+    patterns = _word_patterns(query)
+    if not patterns:
         return {"resultados": [], "paginas_leidas": 0, "hay_mas": False}
-    # At the start of a word: "ruc" must not match "estructura".
-    patterns = [re.compile(r"(?<!\w)" + re.escape(w)) for w in words]
 
     own = session is None
     if own:

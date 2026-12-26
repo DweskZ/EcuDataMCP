@@ -23,7 +23,9 @@ _DISPLAY_FIELDS = (
     ("n_empleados", "Empleados"),
     ("liquidez_corriente", "Liquidez corriente"),
     ("roe", "ROE"),
+    ("roe_con_signo", "ROE con signo"),
     ("roa", "ROA"),
+    ("roa_con_signo", "ROA con signo"),
     ("end_patrimonial", "Endeudamiento patrimonial"),
 )
 
@@ -53,8 +55,9 @@ def register_get_financials_tool(mcp: MCPServer) -> None:
         ratios (liquidity, leverage, profitability) per fiscal year, most
         recent first. Covers every fiscal year Supercías publishes, 2008 to
         the latest (`metadatos.base_local.anios_disponibles` lists them; the
-        latest may still be incomplete). Ratios start in 2018 and CIIU in
-        2009; earlier years only have revenue, assets, equity, profit, income
+        latest may still be incomplete). Ratios start in 2018 (profitability,
+        margin and turnover ones in 2019: their 2018 values are filler, shown as
+        null) and CIIU in 2009; earlier years only have revenue, assets, equity, profit, income
         tax and employees. A year with no financial statement shows as such,
         with null amounts (the source fills them with 0).
         Ratios Supercías could not calculate are empty (null), not 0. Each
@@ -66,6 +69,9 @@ def register_get_financials_tool(mcp: MCPServer) -> None:
         and total income of 2014) has null instead of its 0, listed in
         `valores_desconocidos`; impossible or wrong-signed values are kept and
         explained in `valores_dudosos`.
+        Supercías publishes roe, roa, rent_neta_ventas and rent_neta_activo
+        without sign, so a loss reads as a gain: use `roe_con_signo` and the
+        other `*_con_signo` fields, which are also what `cuartiles_sector` compares.
         margen_operacional, per_med_cobranza and per_med_pago have no
         consistent scale in the source; read them with caution.
         If a RUC maps to several companies, the error lists their expedientes.

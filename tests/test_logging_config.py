@@ -1,4 +1,5 @@
 import logging
+import logging.config
 
 import pytest
 
@@ -50,3 +51,29 @@ def test_request_urls_are_only_logged_in_debug(monkeypatch, value, expected):
         assert client_logger.level == expected
     finally:
         client_logger.setLevel(before)
+
+
+def test_every_logger_masks_identity_numbers_and_tracebacks(monkeypatch, capsys):
+    # The MCP SDK logs each failed tool's message, and clients log their own
+    # tracebacks: only the handler sees them all.
+    monkeypatch.setattr(logging.root, "handlers", [])
+    monkeypatch.setattr(logging.root, "level", logging.INFO)
+    setup_logging()
+    try:
+        raise ValueError("falló https://x.example/a?ruc=0000000000001")
+    except ValueError as exc:
+        logging.getLogger("otra.libreria").exception("RUC %s", "0000000000001")
+        logging.getLogger("mcp.server").info("Tool %r failed: %r", "t", str(exc))
+
+    err = capsys.readouterr().err
+    assert "0000000000001" not in err
+    assert "Traceback" in err and "Tool 't' failed" in err
+
+
+def test_uvicorn_lines_are_masked_too():
+    formatter = logging.config.DictConfigurator(uvicorn_logging_config()).configure_formatter(
+        uvicorn_logging_config()["formatters"]["default"]
+    )
+    record = logging.LogRecord("uvicorn.error", 40, "", 0, "ruc 0000000000001", (), None)
+    line = formatter.format(record)
+    assert line.endswith("| uvicorn | ERROR | ruc ***")

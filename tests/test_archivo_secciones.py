@@ -178,3 +178,27 @@ async def test_get_text_shows_size_and_modified_date(monkeypatch, mcp):
     assert "- Acciones [XLSX, 1.4 MB, modificado 2026-10-08]" in text
     assert "- Resultados / Primera Vuelta [DESCONOCIDO, 18.12 MB]" in text
     assert "- Sin datos [PDF]" in text
+
+
+async def test_text_prints_a_spanish_date_whole_and_an_iso_one_to_the_day(monkeypatch):
+    async def fake_get(seccion):
+        archivos = [
+            {"titulo": "A", "url": "https://a", "formato": "ZIP", "modificado": m}
+            for m in ("21 septiembre, 2022", "2026-05-14T10:00:00+00:00")
+        ]
+        return {
+            "seccion": seccion,
+            "nombre": "Indicadores",
+            "url": "https://x",
+            "archivos": archivos,
+        }
+
+    monkeypatch.setitem(archivo_secciones._GETTERS, "superbancos", fake_get)
+    mcp = MCPServer("test")
+    archivo_secciones.register_archivo_secciones_tools(mcp)
+
+    result = await mcp.call_tool("get_archivo_seccion", {"fuente": "superbancos", "seccion": "x"})
+
+    text = result.content[0].text
+    assert "modificado 21 septiembre, 2022]" in text
+    assert "modificado 2026-05-14]" in text

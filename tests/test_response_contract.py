@@ -102,6 +102,19 @@ def test_hay_mas_without_total_and_no_paging_keys():
     assert derive_pagination({"rows": [1, 2]}) is None
 
 
+def test_notes_and_headers_are_not_the_page():
+    notas = ["una nota bastante más larga que la fila"] * 3
+    small = derive_pagination({"offset": 0, "total": 3, "proyectos": [{"id": 1}], "notas": notas})
+    past = derive_pagination({"offset": 3, "total": 3, "proyectos": [], "notas": notas})
+    empty = derive_pagination(
+        {"offset": 0, "total": 0, "headers": ["a", "b", "c"], "rows": 0, "records": []}
+    )
+
+    assert (small["devueltas"], small["siguiente"]) == (1, {"offset": 1})
+    assert (past["devueltas"], past["hay_mas"]) == (0, False)
+    assert (empty["devueltas"], empty["hay_mas"]) == (0, False)
+
+
 # -- resource links -----------------------------------------------------------
 
 

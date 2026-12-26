@@ -2,6 +2,31 @@
 
 ## Unreleased
 
+- **Fixes from a third review of the whole code** (2026-12-25)
+  - Security: `/mcp%0A` reached the tools without `MCP_AUTH_TOKEN`. Any path that is not
+    exactly `/mcp` or `/mcp/` now answers 404. RUCs, cédulas and searched names no longer
+    reach the server log.
+  - Supercías: ROE, ROA and margins come from the published amounts with their sign (the
+    source drops it), the 2018 filler ratios are no longer shown, and a net profit the
+    source has wrong (thousands of companies in 2017 and 2019 to 2021) does not enter the
+    ratios or the order.
+  - A source that is down, blocked or changed its page is now an error or a warning, not
+    "sin resultados": BCE, IESS, INEC, SRI, SERCOP, SEPS, Superbancos, CNE, SENESCYT, the
+    Assembly, IGM, MAG, SIPA, the aeronautical charts and others.
+  - Superbancos changed its file browser and most of its sections came out empty or
+    short with no warning (`boletines_financieros` 13 files instead of 228). Its folders
+    are read again.
+  - `aggregate_csv` refuses a column name that fits several columns (it could add
+    `VENTAS %` instead of `VENTAS`). ODS cells give the stored number. Previews name the
+    sheet, member and columns they leave out.
+  - IEM tables: a year or month with a footnote mark is read, and a row whose period cannot
+    be read is left out and counted, never dated by the row above.
+  - Searches match words in any order in the map layers, vehicle sales, exports, gob.ec
+    institutions and the epidemiological series; "TIC" and three-letter country codes no
+    longer match inside other words.
+  - Download scripts keep leading zeros, accents in files over 10,000 lines (R) and ZIP
+    members with accents.
+  - Site: `down` and `bundled` are new source statuses.
 - **EPMMOP from the hosted Bogotá copy** (2026-12-25): it cannot open that site, so it now
   forwards `search_archivos(fuente="epmmop")` to Render, which can. Other sources still run
   where they are called. `/health` lists these in `forwarded_values`.

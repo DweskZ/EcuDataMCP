@@ -34,6 +34,7 @@ from __future__ import annotations
 import calendar
 import json
 import logging
+import re
 from datetime import date, timedelta
 from typing import Any
 from urllib.parse import urlencode
@@ -103,10 +104,16 @@ def _en_ecuador(latitud: float, longitud: float) -> bool:
     return -6.0 <= latitud <= 2.0 and -92.5 <= longitud <= -75.0
 
 
+# Two digits per month and day: without hyphens "2024-1-1" reads as 2024-11.
+_DATE_RE = re.compile(r"\d{4}(-?\d{2}(-?\d{2})?)?")
+
+
 def parse_date(value: str, *, end: bool) -> date:
     """AAAA, AAAA-MM or AAAA-MM-DD to a date; a year or month expands to its last day when `end`."""
     text = value.strip().replace("-", "")
     try:
+        if not _DATE_RE.fullmatch(value.strip()):
+            raise ValueError(value)
         year = int(text[:4])
         if len(text) == 4:
             month = 12 if end else 1
@@ -114,10 +121,8 @@ def parse_date(value: str, *, end: bool) -> date:
         elif len(text) == 6:
             month = int(text[4:6])
             day = calendar.monthrange(year, month)[1] if end else 1
-        elif len(text) == 8:
-            month, day = int(text[4:6]), int(text[6:8])
         else:
-            raise ValueError(value)
+            month, day = int(text[4:6]), int(text[6:8])
         return date(year, month, day)
     except ValueError as exc:
         raise ValueError(f"Fecha '{value}' no válida; usa AAAA, AAAA-MM o AAAA-MM-DD.") from exc

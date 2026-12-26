@@ -192,3 +192,40 @@ async def test_investigate_dataset_bounds_content_type_sniffs(monkeypatch):
     assert result.structured_content["error"] == "sin_recurso_previsualizable"
     assert len(sniffed) == investigate_dataset_module._MAX_SNIFFED_RESOURCES
     assert max_in_flight <= investigate_dataset_module._SNIFF_CONCURRENCY
+
+
+async def test_investigate_dataset_says_which_sheet_and_files_are_not_shown(monkeypatch):
+    # One sheet of a workbook, or one file of a .zip, used to pass for the whole resource.
+    async def fake_search_datasets(query, rows=1, source="nacional", session=None):
+        return {"count": 1, "results": [{"id": "ds1"}]}
+
+    async def fake_get_dataset(dataset_id, source="nacional", session=None):
+        res = {"id": "r1", "name": "Datos", "format": "ZIP", "url": "https://x/datos.zip"}
+        return {"id": "ds1", "name": "ds1", "title": "Datos", "resources": [res]}
+
+    async def fake_preview_zip(url, max_rows=20, session=None):
+        return {
+            "headers": ["anio"],
+            "rows": [["2015"]],
+            "total_rows_in_preview": 1,
+            "format": "zip",
+            "sheet": "2015",
+            "sheets": ["2015", "2025"],
+            "member_name": "2015.csv",
+            "other_members": ["2025.csv"],
+        }
+
+    monkeypatch.setattr(ckan_client, "search_datasets", fake_search_datasets)
+    monkeypatch.setattr(ckan_client, "get_dataset", fake_get_dataset)
+    monkeypatch.setitem(PREVIEW_DISPATCH, "ZIP", fake_preview_zip)
+
+    fn = _make_tool()
+    data = (await fn(query="datos", format="json")).structured_content
+    text = (await fn(query="datos")).content[0].text
+
+    assert data["sheets"] == ["2015", "2025"]
+    assert data["member_name"] == "2015.csv"
+    assert data["other_members"] == ["2025.csv"]
+    assert "El libro tiene 2 hojas y esta es solo una: 2015; 2025" in text
+    assert "Archivo interno: 2015.csv" in text
+    assert "1 archivo(s) de datos más, que no se muestran: 2025.csv" in text

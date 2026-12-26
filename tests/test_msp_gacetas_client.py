@@ -226,3 +226,46 @@ async def test_unknown_year_is_still_found_by_upload_year(httpx_mock):
 
     assert [a["anio"] for a in result["archivos"]] == [None]
     assert "1 archivo(s) el año epidemiológico no es seguro" in result["nota"]
+
+
+def _pagina(slug: str, *pdfs: str) -> tuple[dict, str]:
+    url = f"https://www.salud.gob.ec/{slug}/"
+    base = "https://www.salud.gob.ec/wp-content/uploads"
+    return {"slug": slug, "link": url}, "".join(f'<a href="{base}/{p}.pdf">x</a>' for p in pdfs)
+
+
+_ARCHIVO = [
+    _pagina("gacetas-vectoriales-2019", "2019/10/ETV_Gaceta_41", "2019/10/ETV_Gaceta_42"),
+    _pagina("gacetas-epidemiologicas-gaceta-general-2019", "2019/03/General-SE-10"),
+    _pagina("gacetas-epidemiologicas-gaceta-general-2022", "2022/03/General-SE-11"),
+    _pagina("gacetas-desnutricion-2016", "2016/05/DNT-SE-12"),
+    _pagina("gacetas-muerte-materna-2024", "2024/02/MM-SE-4"),
+]
+
+
+@pytest.mark.parametrize(
+    ("query", "titulos"),
+    [
+        # A year is not the name of a series, although some names carry one.
+        ("2019", {"ETV_Gaceta_41", "ETV_Gaceta_42", "General-SE-10"}),
+        ("general 2022", {"General-SE-11"}),
+        ("desnutricion 2016", {"DNT-SE-12"}),
+        ("gaceta 2019", {"ETV_Gaceta_41", "ETV_Gaceta_42", "General-SE-10"}),
+        ("gacetas vectoriales 2019 semana 42", {"ETV_Gaceta_42"}),
+        ("muerte materna de 2024", {"MM-SE-4"}),
+        ("muerte_materna", {"MM-SE-4"}),
+        # A whole number: not the 4 of 42 or 2024.
+        ("semana 4", {"MM-SE-4"}),
+        ("vectoriales 2030", set()),
+    ],
+)
+async def test_years_and_generic_words_in_the_query(httpx_mock, query, titulos):
+    httpx_mock.add_response(
+        url=_WP_URL, json=[p for p, _ in _ARCHIVO], headers={"X-WP-TotalPages": "1"}
+    )
+    for pagina, html in _ARCHIVO:
+        httpx_mock.add_response(url=pagina["link"], text=html, is_optional=True)
+
+    result = await client.search_gacetas(query)
+
+    assert {a["titulo"] for a in result["archivos"]} == titulos

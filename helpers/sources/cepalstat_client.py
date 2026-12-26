@@ -268,7 +268,9 @@ def _find_pais_member(dimensions: list[dict[str, Any]], pais: str) -> dict[str, 
     1. exact (accent-insensitive) full name, name before the parenthetical
        ("Bolivia" -> "Bolivia (Estado Plurinacional de)") or the
        parenthetical itself ("MERCOSUR");
-    2. an ISO3 code ("BOL");
+    2. an ISO3 code ("BOL"). Any three letters stop here: as a fragment of
+       a name, a code finds another country ("CAN" is in "Republica
+       DominiCANa", "CHE" in "Republica CHEca");
     3. the single partial match among real countries; aggregates (regional
        groupings, "A, B y C" lists) are considered only when no country
        matches, i.e. when they are named explicitly.
@@ -292,11 +294,9 @@ def _find_pais_member(dimensions: list[dict[str, Any]], pais: str) -> dict[str, 
     found = exact(q)
     if found is not None:
         return found
-    iso = _ISO3_TO_NAME.get(q.upper()) if len(q) == 3 and q.isalpha() else None
-    if iso is not None:
-        found = exact(iso)
-        if found is not None:
-            return found
+    if len(q) == 3 and q.isalpha():
+        iso = _ISO3_TO_NAME.get(q.upper())
+        return exact(iso) if iso is not None else None
     partial = [m for m in members if q in _pais_names(m)[0]]
     countries = [m for m in partial if not _is_aggregate(m)]
     candidates = countries or partial
@@ -427,7 +427,8 @@ async def _resolve_pais(indicator_id: int, pais: str, lang: str) -> dict[str, An
     if member is None:
         raise ValueError(
             f"El indicador {indicator_id} sí se desagrega por país, pero '{pais}' no está "
-            "entre sus países. Revisa el nombre."
+            "entre sus países. Revisa el nombre; si usaste un código, escribe el nombre "
+            "completo del país."
         )
     return member
 

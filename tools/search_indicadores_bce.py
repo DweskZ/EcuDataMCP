@@ -77,8 +77,23 @@ def register_search_indicadores_bce_tool(mcp: MCPServer) -> None:
                 ),
                 "",
             ]
+            no_leidos = data.get("grupos_no_leidos")
+            if no_leidos:
+                grupos = no_leidos["grupos"]
+                parts.insert(
+                    1,
+                    f"⚠ Búsqueda incompleta: no se pudieron leer las series de "
+                    f"{no_leidos['total']} grupo(s) del BCE ("
+                    + "; ".join(f"{g['id_grupo']}: {g['descripcion']}" for g in grupos[:10])
+                    + ("; …" if len(grupos) > 10 else "")
+                    + "). Reintenta en unos minutos.",
+                )
             if not indicadores:
-                parts.append("Sin resultados.")
+                parts.append(
+                    "Sin resultados en los grupos que se pudieron leer."
+                    if no_leidos
+                    else "Sin resultados."
+                )
                 return "\n".join(parts)
             for i, ind in enumerate(indicadores, 1):
                 parts.append(f"{i}. {ind.get('descripcion')}")

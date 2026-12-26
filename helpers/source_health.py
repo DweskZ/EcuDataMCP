@@ -132,7 +132,8 @@ async def probe(source: Source, client: httpx.AsyncClient | None = None) -> Resu
     error: BaseException | None = None
 
     async def attempt(session: httpx.AsyncClient) -> int:
-        async with session.stream("GET", source.url) as response:
+        # Per request: with_tls_fallback opens its retry client with httpx's 5 s.
+        async with session.stream("GET", source.url, timeout=PROBE_TIMEOUT) as response:
             return response.status_code
 
     started = time.monotonic()

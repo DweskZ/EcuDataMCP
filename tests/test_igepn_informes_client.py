@@ -201,3 +201,35 @@ async def test_igepn_still_fails_when_bundle_cannot_verify(httpx_mock, monkeypat
     httpx_mock.add_exception(_certificate_error(), method="GET")
     with pytest.raises(httpx.ConnectError, match="unable to get local issuer certificate"):
         await c.search_informes(grupo="sismico", anio=2022)
+
+
+_JSF_ERROR = (
+    "<?xml version='1.0' encoding='UTF-8'?><partial-response><error><error-name>"
+    "class javax.faces.application.ViewExpiredException</error-name></error></partial-response>"
+)
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        _JSF_ERROR,
+        "<html><body>Sitio en mantenimiento</body></html>",
+        # Rows are there, but with labels the parser does not know.
+        _TWO_ROWS_XML.replace("Nombre:", "Informe:"),
+    ],
+)
+async def test_a_reply_that_is_not_a_result_list_is_a_failure(httpx_mock, body):
+    httpx_mock.add_response(method="GET", html=_INITIAL_HTML, is_reusable=True)
+    httpx_mock.add_response(method="POST", text=body, is_reusable=True)
+
+    with pytest.raises(ValueError, match="no significa que no haya informes"):
+        await c.search_informes(anio=2022)
+    with pytest.raises(ValueError, match="no significa que no haya informes"):
+        await c.download_informe("Informe Diario 2022-071", anio=2022)
+
+
+async def test_an_empty_result_list_is_a_normal_empty_answer(httpx_mock):
+    httpx_mock.add_response(method="GET", html=_INITIAL_HTML)
+    httpx_mock.add_response(method="POST", text=_partial_response(""))
+
+    assert (await c.search_informes(anio=2022))["total_en_pagina"] == 0

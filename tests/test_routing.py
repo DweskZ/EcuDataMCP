@@ -7,7 +7,11 @@ from mcp.server.mcpserver.exceptions import ToolError
 from mcp_types import CallToolResult, TextContent
 
 from helpers import routing, source_health
+from helpers.cache import TtlCache
 from helpers.geo_proxy import GEOBLOCKED_TOOLS, hidden_tools
+from helpers.sources import supercias_client
+from tools.get_auditor_info import register_get_auditor_info_tool
+from tools.search_auditores import register_search_auditores_tool
 
 PEERS = "oracle=https://oracle.example/mcp,render=https://render.example/mcp"
 
@@ -548,6 +552,42 @@ async def test_a_local_connection_failure_moves_on_to_the_peer(monkeypatch):
     assert result.content[0].text.startswith("del par")
     with pytest.raises(ToolError, match="no existe"):
         await routing.route("search_auditores", {}, not_found, call_peer=call_peer)
+
+
+@pytest.mark.parametrize(
+    ("tool", "register", "arguments"),
+    [
+        ("search_auditores", register_search_auditores_tool, {"query": "auditora"}),
+        ("get_auditor_info", register_get_auditor_info_tool, {"identificacion": "0000000000001"}),
+    ],
+)
+async def test_a_connection_error_wrapped_twice_still_moves_on(
+    monkeypatch, tool, register, arguments
+):
+    # The Supercías client turns the timeout into a RuntimeError of its own.
+    _route_as(monkeypatch, "oracle")
+    _plan_is(monkeypatch, ["oracle", "render"])
+    sent = []
+
+    async def unreachable(*args, **kwargs):
+        raise httpx.ConnectTimeout("sin respuesta")
+
+    async def call_peer(url, name, arguments):
+        sent.append(name)
+        return _result("del par", metadatos={})
+
+    monkeypatch.setattr(supercias_client, "_download_once", unreachable)
+    monkeypatch.setattr(
+        supercias_client, "_auditores_cache", TtlCache(ttl_seconds=60.0, max_entries=1)
+    )
+    mcp = MCPServer("test")
+    register(mcp)
+    local = mcp._tool_manager.get_tool(tool).fn
+
+    result = await routing.route(tool, arguments, local, call_peer=call_peer)
+
+    assert sent == [tool]
+    assert result.content[0].text.startswith("del par")
 
 
 # -- routes by parameter value ----------------------------------------------

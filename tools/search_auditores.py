@@ -36,8 +36,8 @@ def register_search_auditores_tool(mcp: MCPServer) -> None:
         cached up to 6h server-side.
 
         Args:
-            query: Free text matched against auditor name or identificación
-                (RUC/cédula), accent-insensitive
+            query: identificación (RUC/cédula), or words of the auditor name: all
+                must appear, in any order (accents and dots are ignored)
             provincia: Optional province filter, e.g. "PICHINCHA" (substring match)
             limit: Max results (default 20, max 100)
             offset: Pagination offset over the matched set

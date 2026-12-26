@@ -248,3 +248,41 @@ async def test_slow_process_does_not_block_another(monkeypatch):
     assert not slow.done()
     release.set()
     assert (await slow)["archivos"][0]["titulo"] == "1"
+
+
+_CHALLENGE_HTML = "<html><head><title>Un momento</title></head><body>Incapsula</body></html>"
+
+
+@pytest.mark.asyncio
+async def test_challenge_page_in_a_subcategory_is_a_failed_category(httpx_mock):
+    httpx_mock.add_response(url=cne_client._PAGE_URL, html=_PAGE_HTML)
+    httpx_mock.add_response(url=_listsub("8325"), html=_PROCESO_HTML)
+    httpx_mock.add_response(url=_listsub("8328"), html=_REGISTRO_HTML)
+    httpx_mock.add_response(url=_listsub("8329"), html=_CHALLENGE_HTML)
+
+    result = await cne_client.get_proceso_archivos("8325")
+
+    assert result["categorias_fallidas"] == ["Resultados"] and result["parcial"] is True
+    assert cne_client._files_cache.get("8325") is None
+
+
+@pytest.mark.asyncio
+async def test_challenge_page_for_the_whole_process_raises(httpx_mock):
+    httpx_mock.add_response(url=cne_client._PAGE_URL, html=_PAGE_HTML)
+    httpx_mock.add_response(url=_listsub("8325"), html=_CHALLENGE_HTML)
+
+    with pytest.raises(ValueError, match="no es el listado"):
+        await cne_client.get_proceso_archivos("8325")
+
+
+@pytest.mark.asyncio
+async def test_category_without_files_is_empty_not_failed(httpx_mock):
+    vacia = '<div id="accordion-8329"></div><ul class="list-group"></ul>'
+    httpx_mock.add_response(url=cne_client._PAGE_URL, html=_PAGE_HTML)
+    httpx_mock.add_response(url=_listsub("8325"), html=_PROCESO_HTML)
+    httpx_mock.add_response(url=_listsub("8328"), html=_REGISTRO_HTML)
+    httpx_mock.add_response(url=_listsub("8329"), html=vacia)
+
+    result = await cne_client.get_proceso_archivos("8325")
+
+    assert result["parcial"] is False and len(result["archivos"]) == 1

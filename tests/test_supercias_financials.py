@@ -34,6 +34,14 @@ def _build_db(path) -> None:
             (2008, 5, 1, 107, None, None, 600.0, 2500.0, None),
         ],
     )
+    # Equity of 1,000 and the profit that gives the ratio above.
+    for column in ("ingresos_totales", "utilidad_an_imp", "utilidad_ejercicio", "utilidad_neta"):
+        conn.execute(f"ALTER TABLE ranking ADD COLUMN {column} REAL")
+        source = "ingresos_ventas" if column == "ingresos_totales" else "roe * 1000"
+        conn.execute(f"UPDATE ranking SET {column} = {source}")
+    conn.execute("ALTER TABLE ranking ADD COLUMN impuesto_renta REAL")
+    conn.execute("ALTER TABLE ranking ADD COLUMN patrimonio REAL")
+    conn.execute("UPDATE ranking SET patrimonio = 1000")
     conn.execute("CREATE TABLE companias (expediente INTEGER, ruc TEXT, nombre TEXT)")
     conn.executemany(
         "INSERT INTO companias VALUES (?, ?, ?)",
@@ -52,9 +60,11 @@ def _build_db(path) -> None:
     conn.executemany(
         "INSERT INTO cuartiles_sector VALUES (?, ?, ?, ?, ?, ?, ?)",
         [
-            (2025, "C", "roe", 40, 0.02, 0.07, 0.15),
+            # Absolute values, as databases built before the signed ratios have.
+            (2025, "C", "roe", 40, 0.5, 0.6, 0.7),
+            (2025, "C", "roe_con_signo", 40, 0.02, 0.07, 0.15),
             (2025, "C", "margen_operacional", 12, -20.0, 2.0, 70.0),
-            (2024, "C", "roe", 38, 0.01, 0.06, 0.14),
+            (2024, "C", "roe_con_signo", 38, 0.01, 0.06, 0.14),
         ],
     )
     conn.execute(f"PRAGMA user_version = {supercias_financials.SCHEMA_VERSION}")
@@ -487,7 +497,8 @@ async def test_get_sector_benchmark(db_path):
     benchmark = await supercias_financials.get_sector_benchmark(2025, "c")
     assert benchmark is not None
     assert benchmark["descripcion"] == "Manufactura"
-    assert benchmark["indicadores"]["roe"] == {
+    assert "roe" not in benchmark["indicadores"]
+    assert benchmark["indicadores"]["roe_con_signo"] == {
         "n": 40,
         "p25": 0.02,
         "mediana": 0.07,
@@ -667,7 +678,7 @@ async def test_search_ranking_older_year(db_path):
 
 async def test_search_ranking_recent_year_has_no_coverage_note(db_path):
     result = await supercias_financials.search_ranking(anio=2025)
-    assert "notas" not in result
+    assert result["notas"] == [supercias_financials.calidad.UNSIGNED_RATIOS_NOTE]
 
 
 async def test_search_ranking_unloaded_year_lists_available_years(db_path, no_real_build):
@@ -992,24 +1003,25 @@ async def test_get_financials_includes_sector_quartiles(db_path):
 
     by_year = {y["anio"]: y for y in result["years"]}
     assert by_year[2025]["cuartiles_sector"] == {
-        "roe": {"n": 40, "p25": 0.02, "mediana": 0.07, "p75": 0.15}
+        "roe_con_signo": {"n": 40, "p25": 0.02, "mediana": 0.07, "p75": 0.15}
     }
-    assert by_year[2024]["cuartiles_sector"]["roe"]["mediana"] == 0.06
+    assert by_year[2024]["cuartiles_sector"]["roe_con_signo"]["mediana"] == 0.06
 
 
 async def test_get_financials_tool_text_shows_sector_quartiles(db_path):
     result = await _tool("get_financials")(expediente_or_ruc="1", anio=2025)
-    assert "ROE: 0.1 (sector C: p25 0.02 · mediana 0.07 · p75 0.15, n=40)" in (
+    assert "ROE con signo: 0.1 (sector C: p25 0.02 · mediana 0.07 · p75 0.15, n=40)" in (
         result.content[0].text
     )
 
 
 async def test_search_ranking_with_sector_returns_quartiles(db_path):
     result = await supercias_financials.search_ranking(anio=2025, ciiu_n1="C")
-    assert result["cuartiles_sector"]["roe"]["mediana"] == 0.07
+    assert result["cuartiles_sector"]["roe_con_signo"]["mediana"] == 0.07
+    assert "roe" not in result["cuartiles_sector"]
 
     text = (await _tool("search_ranking")(anio=2025, ciiu_n1="C")).content[0].text
-    assert "Sector — ROE: p25 0.02 · mediana 0.07 · p75 0.15 (n=40)" in text
+    assert "Sector — ROE con signo: p25 0.02 · mediana 0.07 · p75 0.15 (n=40)" in text
 
 
 async def test_search_ranking_flags_unreliable_ratio(db_path):
@@ -1020,7 +1032,7 @@ async def test_search_ranking_flags_unreliable_ratio(db_path):
     conn.close()
 
     result = await supercias_financials.search_ranking(anio=2025, order_by="roe")
-    assert "notas" not in result
+    assert supercias_financials.UNRELIABLE_RATIOS_NOTE not in result["notas"]
     result = await supercias_financials.search_ranking(anio=2025, order_by="margen_operacional")
     assert supercias_financials.UNRELIABLE_RATIOS_NOTE in result["notas"]
 

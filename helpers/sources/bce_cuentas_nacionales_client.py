@@ -53,6 +53,7 @@ from urllib.parse import urljoin
 from helpers.cache import TtlCache
 from helpers.csv_reader import download_bytes
 from helpers.logging import MAIN_LOGGER_NAME
+from helpers.sources.bce_client import raise_if_rejected
 from helpers.text_utils import strip_accents as _strip
 
 logger = logging.getLogger(MAIN_LOGGER_NAME)
@@ -229,6 +230,7 @@ async def _fetch_pagina(pagina: dict[str, str]) -> dict[str, Any] | str:
         if truncated:
             logger.warning("La página de Cuentas Nacionales %s superó el límite de descarga", url)
             return url
+        raise_if_rejected(content)
         html_text = content.decode("utf-8", errors="replace")
     except Exception as exc:
         logger.warning("No se pudo leer la página de Cuentas Nacionales %s: %s", url, exc)
@@ -246,7 +248,10 @@ async def _fetch_pagina(pagina: dict[str, str]) -> dict[str, Any] | str:
 
 
 async def _fetch_catalog() -> tuple[list[dict[str, Any]], list[str]]:
-    """The catalog plus the URLs of pages that failed to download."""
+    """The catalog plus the URLs of pages that failed to download.
+
+    Every page listing no file at all is reported as a failure of all of them.
+    """
     cached = _catalog_cache.get("catalog")
     if cached is not None:
         return cached, []
@@ -275,6 +280,13 @@ async def _fetch_catalog() -> tuple[list[dict[str, Any]], list[str]]:
             and any(entry["total_archivos"] > 0 for entry in catalog)
         ):
             _catalog_cache.set("catalog", catalog)
+        if not catalog:
+            raise ValueError(
+                "No se pudo leer ninguna página de Cuentas Nacionales del BCE; "
+                "reintenta en unos minutos"
+            )
+        if not any(entry["total_archivos"] > 0 for entry in catalog):
+            paginas_fallidas += [entry["url"] for entry in catalog]
         return catalog, paginas_fallidas
 
 

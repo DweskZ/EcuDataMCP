@@ -52,7 +52,8 @@ def register_get_bce_iem_table_tool(mcp: MCPServer) -> None:
         those series: a unit or a section name. unidad_tabla is the unit line
         printed under the sheet's title ("Miles de USD"), null when the sheet
         states none; encabezado_hoja has every line above the table. Footnotes
-        are not returned. Always includes the BCE file
+        are not returned. aviso_periodos reports rows left out because their
+        period could not be read, or a preview desde/hasta did not filter. Always includes the BCE file
         and bulletin URLs for verification. Pass boletin_numero to retrieve
         a historical version returned by search_bce_iem(historico=true).
 
@@ -84,6 +85,8 @@ def register_get_bce_iem_table_tool(mcp: MCPServer) -> None:
             ]
             if data.get("aviso_boletin"):
                 parts.append("Aviso: " + data["aviso_boletin"])
+            if data.get("aviso_periodos"):
+                parts.append("Aviso: " + data["aviso_periodos"])
             if data["formato"] != "vista":
                 parts.append(
                     "Unidad (según la hoja): "
@@ -127,7 +130,12 @@ def register_get_bce_iem_table_tool(mcp: MCPServer) -> None:
                 parts.append(f"Hoja: {sheet['nombre']}")
                 for row in sheet["vista"]:
                     parts.append(" | ".join(row))
-                if sheet["truncada"]:
+                if sheet.get("columnas_totales"):
+                    parts.append(
+                        f"[Vista truncada: {sheet['columnas_mostradas']} de "
+                        f"{sheet['columnas_totales']} columnas; las demás están en el archivo]"
+                    )
+                elif sheet["truncada"]:
                     parts.append("[Vista truncada]")
                 parts.append("")
             return "\n".join(parts)

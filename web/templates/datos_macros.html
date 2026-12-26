@@ -44,6 +44,7 @@
 <h3>{{ title }}</h3>
 <p class="dato-date">{{ region }}</p>
 {% if n %}
+{% if n.avisos %}
 <ul class="notice-list">
 {% for a in n.avisos %}
 {% if a.titulo is defined %}
@@ -53,6 +54,9 @@
 {% endif %}
 {% endfor %}
 </ul>
+{% else %}
+<p class="dato-missing">{{ t.sin_avisos }}</p>
+{% endif %}
 {{ provenance(n, t) }}
 {% else %}
 <p class="dato-missing">{{ t.sin_dato }}</p>

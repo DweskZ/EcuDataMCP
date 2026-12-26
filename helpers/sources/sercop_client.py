@@ -61,7 +61,8 @@ async def _get_json(
         )
     assert session is not None
     try:
-        logger.debug("SERCOP GET %s params=%s", url, params)
+        # Names only: a search or supplier can be a RUC.
+        logger.debug("SERCOP GET %s params=%s", url, sorted(params or {}))
         try:
             resp = await get_with_retry(session, url, params=params, attempts=_MAX_RETRIES)
         except RateLimitedError as exc:
@@ -88,10 +89,12 @@ async def _get_json(
             ) from exc
         try:
             resp.raise_for_status()
-        except httpx.HTTPStatusError as exc:
+        except httpx.HTTPStatusError:
+            # `from None`: httpx's message quotes the URL with its query, which
+            # can carry a RUC, and the traceback goes to the server log.
             raise SercopResponseError(
                 f"SERCOP devolvió HTTP {resp.status_code}; no se pudieron obtener los datos."
-            ) from exc
+            ) from None
         content_type = resp.headers.get("content-type", "").split(";", 1)[0].strip().lower()
         if content_type != "application/json" and not content_type.endswith("+json"):
             redirected = " tras una redirección" if resp.history else ""
@@ -108,6 +111,20 @@ async def _get_json(
     finally:
         if own:
             await session.aclose()
+
+
+def _require_search_page(result: Any) -> dict[str, Any]:
+    """A search_ocds page, or an error: any other JSON is not "0 results"."""
+    if (
+        not isinstance(result, dict)
+        or not isinstance(result.get("data"), list)
+        or not all(isinstance(row, dict) for row in result["data"])
+    ):
+        raise SercopResponseError(
+            "SERCOP devolvió una respuesta de búsqueda con estructura inesperada; "
+            "no se pudieron obtener los contratos."
+        )
+    return result
 
 
 async def search_contracts(
@@ -132,6 +149,8 @@ async def search_contracts(
         raise ValueError("search debe tener al menos 3 caracteres")
 
     start_year = year or datetime.now(_ECUADOR_TZ).year
+    if start_year < 2015:
+        raise ValueError("SERCOP publica datos OCDS desde 2015")
     if fallback_years > 0 and page > 1:
         # An empty page 2 means the year ran out of pages, not that it has no
         # contracts: falling back from it would jump into another year's page 2.
@@ -182,16 +201,9 @@ async def search_contracts(
             if supplier.strip():
                 params["supplier"] = supplier.strip()
 
-            result = await _get_json(_sercop_url("search_ocds"), params=params, session=session)
-            if (
-                not isinstance(result, dict)
-                or not isinstance(result.get("data"), list)
-                or not all(isinstance(row, dict) for row in result["data"])
-            ):
-                raise SercopResponseError(
-                    "SERCOP devolvió una respuesta de búsqueda con estructura inesperada; "
-                    "no se pudieron obtener los contratos."
-                )
+            result = _require_search_page(
+                await _get_json(_sercop_url("search_ocds"), params=params, session=session)
+            )
             last = result
             last["_resolved_year"] = y
             if result.get("data"):
@@ -409,11 +421,10 @@ async def summarize_buyer(
     semaphore = asyncio.Semaphore(_SUMMARY_CONCURRENCY)
 
     def absorb(result: dict[str, Any]) -> None:
-        for row in result.get("data") or []:
-            if isinstance(row, dict):
-                key = _row_key(row)
-                if key:
-                    by_key.setdefault(key, row)
+        for row in result["data"]:
+            key = _row_key(row)
+            if key:
+                by_key.setdefault(key, row)
 
     # Same read budget as _get_json: a search takes 24-45 s on a slow day.
     session = new_client(
@@ -424,17 +435,22 @@ async def summarize_buyer(
     try:
 
         async def fetch(page: int) -> dict[str, Any]:
-            return await _get_json(
-                _sercop_url("search_ocds"),
-                params={"year": year, "search": search, "page": page, "buyer": buyer},
-                session=session,
+            return _require_search_page(
+                await _get_json(
+                    _sercop_url("search_ocds"),
+                    params={"year": year, "search": search, "page": page, "buyer": buyer},
+                    session=session,
+                )
             )
 
         first = await fetch(1)
         requests_made = 1
-        if not isinstance(first, dict):
-            first = {}
-        total = int(first.get("total") or 0)
+        if first.get("total") is None:
+            raise SercopResponseError(
+                "SERCOP devolvió una respuesta sin el total de procesos (estructura "
+                "inesperada); no se pudo calcular el resumen."
+            )
+        total = int(first["total"])
         pages = int(first.get("pages") or 0)
         absorb(first)
         memo_key = (search.lower(), year, buyer.lower(), total)

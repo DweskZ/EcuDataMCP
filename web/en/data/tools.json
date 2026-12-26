@@ -769,7 +769,7 @@
             "description": "Output format: `text` (default) or `json`."
           }
         ],
-        "long_description": "Rank/filter Supercías companies by financial indicators for a fiscal year. Filter by year and/or CIIU level-1 economic activity (single letter, e.g. \"C\" for manufacturing), sorted by any indicator column (defaults to the dataset's own precomputed posicion_general). Each result includes the company's nombre/ruc alongside its financials. Covers every fiscal year Supercías publishes, 2008 to the latest (metadatos.base_local.anios_disponibles lists them). Older years carry fewer columns: financial ratios start in 2018 and CIIU in 2009, so sorting by a ratio or filtering by ciiu_n1 in a year without them returns an error that says so. 2008-2018 also include unranked companies (no financial statement that year), listed after the ranked ones. Use get_financials for one company's full detail, or get_compania_info for legal/registry data (address, legal representative, etc.). With agrupar it returns the sum, median and number of companies (with value, without, at 0 and excluded) by year, CIIU, province or size. Amounts the source carries as 0 in 2010, 2011 and 2014 come back as unknown."
+        "long_description": "Rank/filter Supercías companies by financial indicators for a fiscal year. Filter by year and/or CIIU level-1 economic activity (single letter, e.g. \"C\" for manufacturing), sorted by any indicator column (defaults to the dataset's own precomputed posicion_general). Each result includes the company's nombre/ruc alongside its financials. Covers every fiscal year Supercías publishes, 2008 to the latest (metadatos.base_local.anios_disponibles lists them). Older years carry fewer columns: financial ratios start in 2018 (profitability, margin and turnover ones in 2019) and CIIU in 2009, so sorting by a ratio or filtering by ciiu_n1 in a year without them returns an error that says so. 2008-2018 also include unranked companies (no financial statement that year), listed after the ranked ones. Use get_financials for one company's full detail, or get_compania_info for legal/registry data (address, legal representative, etc.). With agrupar it returns the sum, median and number of companies (with value, without, at 0 and excluded) by year, CIIU, province or size. Amounts the source carries as 0 in 2010, 2011 and 2014 come back as unknown. Supercías publishes ROE, ROA and net margins without sign: sorting uses the signed value, given in roe_con_signo and the like."
       },
       {
         "name": "get_financials",
@@ -806,7 +806,7 @@
             "description": "Output format: `text` (default) or `json`."
           }
         ],
-        "long_description": "Get a company's financial history from Supercías balance-sheet filings. Returns revenue, assets, equity, profit, employee count and financial ratios (liquidity, leverage, profitability) per fiscal year, most recent first. Covers every fiscal year Supercías publishes, 2008 to the latest (metadatos.base_local.anios_disponibles lists them; the latest may still be incomplete). Ratios start in 2018 and CIIU in 2009; earlier years only have revenue, assets, equity, profit, income tax and employees. A year with no financial statement is flagged as such. Complements get_compania_info, which has legal/registry data but no financials."
+        "long_description": "Get a company's financial history from Supercías balance-sheet filings. Returns revenue, assets, equity, profit, employee count and financial ratios (liquidity, leverage, profitability) per fiscal year, most recent first. Covers every fiscal year Supercías publishes, 2008 to the latest (metadatos.base_local.anios_disponibles lists them; the latest may still be incomplete). Ratios start in 2018 (profitability, margin and turnover ones in 2019) and CIIU in 2009. Supercías publishes ROE, ROA and net margins without sign: roe_con_signo and the like add it. Earlier years only have revenue, assets, equity, profit, income tax and employees. A year with no financial statement is flagged as such. Complements get_compania_info, which has legal/registry data but no financials."
       },
       {
         "name": "search_auditores",
@@ -1013,7 +1013,7 @@
     "tools": [
       {
         "name": "search_eventos_riesgo",
-        "description": "COE emergency/risk events (landslides, floods, etc.).",
+        "description": "COE emergency/risk events (landslides, floods, etc.). Not answering at present: the SGR server is out of service.",
         "params": [
           {
             "name": "query",
@@ -1062,7 +1062,7 @@
       },
       {
         "name": "list_sat_tsunami",
-        "description": "Tsunami early-warning stations.",
+        "description": "Tsunami early-warning stations. Not answering at present: the SGR server is out of service.",
         "params": [
           {
             "name": "limit",
@@ -1790,7 +1790,7 @@
             "description": "text | json"
           }
         ],
-        "long_description": "Fetch one tablero (tab) of CENACE's live grid-operations snapshot (Ecuador's national electricity operator) — generation mix and demand, always as-of-now. Tableros: - produccion_tiempo_real: current instant. - demanda_tiempo_real: current instant, plus a per-distributor (empresa eléctrica/CNEL) MW breakdown. - operativa_diaria: yesterday's full day total. - acumulada_mensual: month-to-date total (MWh). - acumulada_anual: year-to-date total (GWh). Each returns \"resumen\" (produccion total/exportación/importación/ hidráulica/térmica/renovable no convencional, or the demand equivalent). There is no historical query here — CENACE's page has no date picker, only these 5 as-of-now views."
+        "long_description": "Fetch one tablero (tab) of CENACE's live grid-operations snapshot (Ecuador's national electricity operator) — generation mix and demand, always as-of-now. Tableros: - produccion_tiempo_real: energy produced since midnight (MWh), not the power being generated now. - demanda_tiempo_real: demand right now (MW), plus a per-distributor (empresa eléctrica/CNEL) MW breakdown. - operativa_diaria: total of the last closed day (MWh), one or two days back; `periodo` has the date. - acumulada_mensual: month-to-date total (MWh). - acumulada_anual: year-to-date total (GWh). Each returns `unidad` (MW, MWh or GWh) and \"resumen\" (produccion total/exportación/importación/ hidráulica/térmica/renovable no convencional, or the demand equivalent). There is no historical query here — CENACE's page has no date picker, only these 5 as-of-now views."
       },
       {
         "name": "get_cenace_boletin",
@@ -1926,7 +1926,7 @@
             "description": "text | json"
           }
         ],
-        "long_description": "Run a live query against one SUT Power BI dashboard's underlying data model — any combination of its fields, e.g. month AND industry together for \"contratos\" (a real monthly time series since 2015 by CIIU industry, province, gender, contract status — none of this is in the ministerio-del-trabajo CKAN datasets, which are a single current-snapshot stock count with no time dimension). Get valid campos from get_sut_indicador_schema(indicador) first — an unrecognized field name raises an error naming the tool to call instead of guessing. filtros only accepts plain-column fields (not \"[medida]\"/hierarchy-level fields) and matches exact text equality, e.g. {\"public contratos.Estado contrato\": \"Vigente\"}. Rows can run into the thousands for a wide breakdown (e.g. every month x every industry) — narrow with filtros or fewer campos rather than raising limite past what's actually needed; format \"json\" is exact but still subject to the same limite cap. fuente=\"judicatura\" queries the Consejo de la Judicatura dashboards (e.g. hearings by year and province: campos \"CUB EST_CUB_AUDIENCIAS.Periodo [Año]\" and \"CUB EST_CUB_AUDIENCIAS.Contador [suma]\"). With fuente cfn it queries the CFN report, e.g. guarantees by province with fields \"Garantias FNG.nombre_provincia\" and \"Medidas FNG.Monto Garantizado (USD) [medida]\". With fuente iess it queries the IESS active affiliates by month, up to the previous month: afiliados_activos with fields \"CALENDARIO.Fecha\" and \"Medidas.Número Afiliados [medida]\", or afiliados_activos_cantonal (since 2018). Always include the month: without it the measure adds up every month."
+        "long_description": "Run a live query against one SUT Power BI dashboard's underlying data model — any combination of its fields, e.g. start date AND industry together for \"contratos\" (by CIIU industry, province, gender, contract status — none of this is in the ministerio-del-trabajo CKAN datasets, which are a single current-snapshot stock count with no time dimension). Its date, \"public contratos.fecha_inicio_new\", is daily: add up the days for a month. The first one, 2015-12-31, holds 3.45 million contracts (apparently all the earlier ones), and \"Calendario_.Mes\" merges the same month of every year. Get valid campos from get_sut_indicador_schema(indicador) first — an unrecognized field name raises an error naming the tool to call instead of guessing. filtros only accepts plain-column fields (not \"[medida]\"/hierarchy-level fields) and matches exact text equality, e.g. {\"public contratos.Estado contrato\": \"Vigente\"}. Rows can run into the thousands for a wide breakdown (e.g. every month x every industry) — narrow with filtros or fewer campos rather than raising limite past what's actually needed; format \"json\" is exact but still subject to the same limite cap. fuente=\"judicatura\" queries the Consejo de la Judicatura dashboards (e.g. hearings by year and province: campos \"CUB EST_CUB_AUDIENCIAS.Periodo [Año]\" and \"CUB EST_CUB_AUDIENCIAS.Contador [suma]\"). With fuente cfn it queries the CFN report, e.g. guarantees by province with fields \"Garantias FNG.nombre_provincia\" and \"Medidas FNG.Monto Garantizado (USD) [medida]\". With fuente iess it queries the IESS active affiliates by month, up to the previous month: afiliados_activos with fields \"CALENDARIO.Fecha\" and \"Medidas.Número Afiliados [medida]\", or afiliados_activos_cantonal (since 2018). Always include the month: without it the measure adds up every month."
       },
       {
         "name": "search_informes_igepn",

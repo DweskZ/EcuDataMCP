@@ -9,6 +9,7 @@ same file-listing shape; `fuente` now picks the institution instead (the same pa
 `source=` on the CKAN tools). The per-source clients are unchanged.
 """
 
+import re
 from typing import Annotated, Any, Literal
 
 from mcp.server.mcpserver import MCPServer
@@ -150,6 +151,7 @@ async def _get_seccion(fuente: str, seccion: str) -> dict[str, Any]:
         "nombre": result.get("nombre"),
         "url": result.get("url") or result.get("url_fuente"),
         "descripcion": result.get("descripcion") or None,
+        **({"aviso": result["aviso"]} if result.get("aviso") else {}),
         "total": len(archivos),
         "archivos": archivos,
     }
@@ -344,11 +346,12 @@ def register_archivo_secciones_tools(mcp: MCPServer) -> None:
           trading files and bvq cotizaciones are rebuilt each trading day;
           dividends, bulletins and some emisiones files are older). bvq
           titles come from file names (the page's buttons have no text).
-          bvg workbooks fail in preview_resource_data (invalid stylesheet
+          bvg workbooks fail in read_zip_member (invalid stylesheet
           for openpyxl): download the URL instead.
 
-        Files are often several MB: download the URL directly instead of
-        using preview_resource_data or download_resource (5 MB cap).
+        Files are often several MB: use read_pdf, aggregate_csv,
+        read_zip_member (member='' for a single spreadsheet) or
+        get_download_script with the URL, or download it directly.
 
         Args:
             fuente: One of arcsa, superbancos, seps, ineval, sgr, senescyt,
@@ -367,6 +370,8 @@ def register_archivo_secciones_tools(mcp: MCPServer) -> None:
                 parts.append(f"URL: {data['url']}")
             if data.get("descripcion"):
                 parts.append(data["descripcion"])
+            if data.get("aviso"):
+                parts.append(f"⚠ {data['aviso']}")
             parts.append("")
             archivos = data["archivos"]
             if not archivos:
@@ -390,7 +395,11 @@ def register_archivo_secciones_tools(mcp: MCPServer) -> None:
                 if a.get("tamano_bytes"):
                     detalle.append(f"{a['tamano_bytes'] / 1_048_576:.1f} MB")
                 if a.get("modificado"):
-                    detalle.append(f"modificado {a['modificado'][:10]}")
+                    # ISO timestamps to the day; Superbancos sends "21 septiembre, 2022".
+                    modificado = str(a["modificado"])
+                    if re.match(r"\d{4}-\d{2}-\d{2}", modificado):
+                        modificado = modificado[:10]
+                    detalle.append(f"modificado {modificado}")
                 parts.append(f"- {etiqueta} [{', '.join(detalle)}]")
                 if a.get("descripcion"):
                     parts.append(f"   {a['descripcion']}")

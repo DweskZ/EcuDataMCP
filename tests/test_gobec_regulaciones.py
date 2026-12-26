@@ -339,3 +339,74 @@ async def test_find_regulaciones_matches_at_the_start_of_a_word(httpx_mock):
     busqueda = await gobec_client.find_regulaciones("RUC", max_pages=1)
 
     assert [r["regulacion_id"] for r in busqueda["resultados"]] == ["2"]
+
+
+@pytest.mark.parametrize("query", ["¿datos personales?", "ley, datos", "«Datos» de personales"])
+async def test_find_regulaciones_ignores_punctuation(httpx_mock, query):
+    httpx_mock.add_response(
+        url="https://www.gob.ec/api/v1/regulaciones?page=0",
+        json=[
+            {"regulacion_id": "1", "regulacion": "Ley de datos personales"},
+            {"regulacion_id": "2", "regulacion": "Reglamento de tránsito"},
+        ],
+    )
+
+    busqueda = await gobec_client.find_regulaciones(query, max_pages=1)
+
+    assert [r["regulacion_id"] for r in busqueda["resultados"]] == ["1"]
+
+
+async def test_find_regulaciones_keeps_codes_whole(httpx_mock):
+    httpx_mock.add_response(
+        url="https://www.gob.ec/api/v1/regulaciones?page=0",
+        json=[
+            {"regulacion_id": "1", "regulacion": "Acuerdo MDT-2019-003"},
+            {"regulacion_id": "2", "regulacion": "Acuerdo MDT-2020-003 que reforma el de 2019"},
+        ],
+    )
+
+    busqueda = await gobec_client.find_regulaciones("MDT-2019-003", max_pages=1)
+
+    assert [r["regulacion_id"] for r in busqueda["resultados"]] == ["1"]
+
+
+@pytest.mark.parametrize(
+    ("query", "ids"),
+    [
+        # Acronym first; "importantes" and "garantizar" are not the ANT.
+        ("ANT", ["48", "7"]),
+        ("ministerio salud", ["9"]),
+        ("ministerio de salud", ["9"]),
+        # In the name before in the description.
+        ("tránsito", ["48", "7"]),
+    ],
+)
+async def test_find_institucion_matches_words_and_ranks(httpx_mock, query, ids):
+    httpx_mock.add_response(
+        url="https://www.gob.ec/api/v1/instituciones?page=0",
+        json=[
+            {
+                "institucion_id": "1",
+                "institucion": "GAD Uno",
+                "siglas": None,
+                "descripcion": "Garantizar servicios importantes mediante la planificación",
+            },
+            {
+                "institucion_id": "7",
+                "institucion": "GAD Dos",
+                "siglas": "GD",
+                "descripcion": "Delegado de la ANT para el tránsito",
+            },
+            {
+                "institucion_id": "48",
+                "institucion": "Agencia Nacional de Tránsito",
+                "siglas": "ANT",
+            },
+            {"institucion_id": "9", "institucion": "Ministerio de Salud Pública", "siglas": "MSP"},
+        ],
+    )
+    httpx_mock.add_response(url="https://www.gob.ec/api/v1/instituciones?page=1", json=[])
+
+    busqueda = await gobec_client.find_institucion(query)
+
+    assert [i["institucion_id"] for i in busqueda["resultados"]] == ids

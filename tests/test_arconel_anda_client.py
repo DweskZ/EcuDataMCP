@@ -159,3 +159,20 @@ def test_list_archivos_covers_the_14_files():
 
     assert result["total"] == 14
     assert {a["formulario"] for a in result["archivos"]} >= {"INF-020", "TRA-060", "TRA-040"}
+
+
+@pytest.mark.parametrize(
+    "mes", ["1", "01", "ene", "ENE.", "Enero", "2024-01", "2024-1", "enero 2024", "enero de 2024"]
+)
+def test_every_accepted_form_of_january_gives_the_same_rows(mes):
+    assert asyncio.run(client.query_archivo("cobertura", mes=mes))["total"] == 3
+
+
+@pytest.mark.parametrize("mes", ["january", "13", "0", "2023-01", "enero 2023", "1er mes"])
+def test_an_unrecognised_month_is_an_error_not_zero_rows(mes):
+    with pytest.raises(ValueError, match="no reconocido"):
+        asyncio.run(client.query_archivo("cobertura", mes=mes))
+
+
+def test_a_month_without_rows_stays_an_empty_result():
+    assert asyncio.run(client.query_archivo("cobertura", mes="dic"))["total"] == 0

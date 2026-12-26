@@ -246,6 +246,7 @@ async def test_get_sitrep_archivos_parses_pdfs_and_tags_grupo(httpx_mock):
 
     # The unrelated cross-domain cookie-consent link must not leak in.
     assert "Acuerdo No. 012-2019" not in archivos
+    assert "aviso" not in result
 
 
 @pytest.mark.asyncio
@@ -371,3 +372,30 @@ def test_event_lock_pool_is_bounded():
     for i in range(500):
         client._event_lock_for(f"https://gestionderiesgos.gob.ec/e{i}/")
     assert len(client._event_locks) <= client._EVENT_LOCK_POOL_SIZE
+
+
+async def test_sitrep_event_with_nested_tags_keeps_groups_and_declares_lost_links(httpx_mock):
+    # Synthetic markup, after how the same site's index page varies.
+    evento_url = "https://www.gestionderiesgos.gob.ec/evento-prueba/"
+    up = "https://www.gestionderiesgos.gob.ec/wp-content/uploads/2026/01"
+    httpx_mock.add_response(
+        url=evento_url,
+        html=f"""
+<strong>SITREP PROVINCIALES – AZUAY:</strong><a href="{up}/1.pdf">No. 1</a>
+<strong><span>SITREP PROVINCIALES – GUAYAS:</span></strong><a href="{up}/2.pdf">No. 2</a>
+<a href="{up}/3.pdf"><strong>No. 3</strong></a>
+<a target="_blank" href="{up}/4.pdf">No. 4</a>
+<a href="{up}/5.pdf"><img src="x.png"/></a>
+<a href="https://www.gobiernoelectronico.gob.ec/wp-content/uploads/2019/07/a.pdf">Acuerdo</a>
+""",
+    )
+
+    result = await client.get_sitrep_archivos(evento_url)
+
+    assert [(a["titulo"], a["grupo"][-7:]) for a in result["archivos"]] == [
+        ("No. 1", " AZUAY:"),
+        ("No. 2", "GUAYAS:"),
+        ("No. 3", "GUAYAS:"),
+        ("No. 4", "GUAYAS:"),
+    ]
+    assert "1 enlace(s) a PDF" in result["aviso"]

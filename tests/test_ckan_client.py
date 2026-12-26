@@ -295,6 +295,8 @@ async def test_national_403_points_at_the_portals_that_still_answer(httpx_mock):
     text = str(excinfo.value)
     assert "(datosabiertos.gob.ec) rechazó la conexión (403)" in text
     assert "source='iadb', 'latacunga' o 'cuenca'" in text
+    # An exit elsewhere in the region gets the same 403.
+    assert "salida en Ecuador" in text and "Latinoamérica" not in text
     # The smoke run keys on this wording to report the source as degraded.
     assert degraded_source(text) == "datos_abiertos_ckan"
 
@@ -342,3 +344,26 @@ async def test_acronyms_are_not_expanded_on_the_regional_portal(httpx_mock):
     _mock_counts(httpx_mock, "data.iadb.org", {"sri": 15})
 
     assert (await ckan_client.search_datasets(query="sri", source="iadb"))["count"] == 15
+
+
+async def test_organization_by_uuid_lists_its_datasets_by_slug(httpx_mock):
+    base = "https://www.datosabiertos.gob.ec/api/3/action"
+    httpx_mock.add_response(
+        url=f"{base}/organization_show?id=uuid-1",
+        json={"success": True, "result": {"id": "uuid-1", "name": "sri", "package_count": 1}},
+    )
+    httpx_mock.add_response(
+        url=httpx.URL(
+            f"{base}/package_search",
+            params={
+                "fq": 'organization:"sri"',
+                "rows": 1000,
+                "sort": "metadata_modified desc",
+            },
+        ),
+        json={"success": True, "result": {"count": 1, "results": [{"name": "ruc"}]}},
+    )
+
+    org = await ckan_client.get_organization("uuid-1")
+
+    assert [p["name"] for p in org["packages"]] == ["ruc"]

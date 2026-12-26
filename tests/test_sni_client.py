@@ -123,3 +123,17 @@ async def test_catalog_is_served_stale_when_the_site_goes_down(httpx_mock):
     result = await sni_client.search_evaluaciones("bono")
 
     assert [e["nro"] for e in result["archivos"]] == [50]
+
+
+async def test_page_without_the_table_is_an_error_or_the_saved_copy(httpx_mock):
+    httpx_mock.add_response(url=sni_client._PAGE_URL, html="<html>Mantenimiento</html>")
+    with pytest.raises(ValueError, match="no trae la tabla"):
+        await sni_client.search_evaluaciones("bono")
+
+    entries = sni_client.parse_evaluaciones(_PAGE.encode())
+    sni_client._cache._store["evaluaciones"] = (time.time() - 1, entries)
+    httpx_mock.add_response(url=sni_client._PAGE_URL, html="<html>Mantenimiento</html>")
+
+    result = await sni_client.search_evaluaciones("bono")
+
+    assert [e["nro"] for e in result["archivos"]] == [50]

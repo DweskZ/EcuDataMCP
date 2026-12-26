@@ -216,3 +216,26 @@ async def test_concurrent_cache_misses_parse_pdf_once(monkeypatch):
 
     assert calls == {"download": 1, "parse": 1}
     assert client._fill_locks == {}
+
+
+async def test_search_matches_year_month_and_iso_date(httpx_mock):
+    httpx_mock.add_response(url=_media_url("Cortes"), json=_CORTES_MEDIA_JSON)
+    httpx_mock.add_response(url=_media_url("desconexion"), json=_DESCONEXION_MEDIA_JSON)
+
+    abril = await client.search_centrosur_cortes(query="2024-04")
+    dia = await client.search_centrosur_cortes(query="2023-12-14")
+
+    assert abril["total"] == 1 + 5
+    assert {(a["anio"], a["mes"]) for a in abril["archivos"]} == {("2024", "04")}
+    assert dia["total"] == 4
+    assert abril["nota"] == client.COBERTURA
+
+
+async def test_search_says_when_the_media_library_is_empty(httpx_mock):
+    httpx_mock.add_response(url=_media_url("Cortes"), json=_EMPTY_MEDIA_JSON)
+    httpx_mock.add_response(url=_media_url("desconexion"), json=_EMPTY_MEDIA_JSON)
+
+    result = await client.search_centrosur_cortes(query="septiembre")
+
+    assert result["total"] == 0
+    assert "no devolvió archivos en este momento" in result["nota"]

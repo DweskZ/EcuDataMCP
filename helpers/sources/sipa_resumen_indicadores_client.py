@@ -155,6 +155,13 @@ async def get_resumen_indicadores(anio: int) -> dict[str, Any]:
 
         meses = _parse_meses(html)
         anios_disponibles = _parse_anios_disponibles(html)
+        if not meses and not anios_disponibles:
+            # A year still without months keeps the "Año 2018 / ..." navigation.
+            raise ValueError(
+                "La página de Resumen de Indicadores de SIPA no tiene el formato esperado "
+                "(mantenimiento o cambio del sitio). Esto no significa que no haya informes: "
+                f"reintenta luego o revisa {url}"
+            )
         result = {
             "anio": anio,
             "url": url,
@@ -163,10 +170,8 @@ async def get_resumen_indicadores(anio: int) -> dict[str, Any]:
         }
         if meses:
             # Same "don't cache an apparently-broken/empty scrape" rationale
-            # as helpers/sources/sipa_client.py / helpers/sources/contraloria_client.py — an
-            # empty result is indistinguishable from a transient failure, or
-            # (for the current year before its first month is published) not
-            # yet real content, and should self-correct on the next call
-            # instead of being pinned for the full TTL.
+            # as helpers/sources/contraloria_client.py — a year without its first
+            # month should self-correct on the next call instead of being
+            # pinned for the full TTL.
             _page_cache.set(anio, result)
         return result

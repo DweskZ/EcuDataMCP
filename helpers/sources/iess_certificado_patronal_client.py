@@ -188,7 +188,8 @@ def _clean(value: str | None) -> str | None:
 
 
 def _parse_certificado_text(text: str, identificacion: str) -> dict[str, Any]:
-    match = _CERT_TEXT_RE.search(text)
+    # A line wrap can fall inside any of the sentence's fixed phrases.
+    match = _CERT_TEXT_RE.search(_clean(text) or "")
     emitido_m = _EMITIDO_RE.search(text)
     validez_m = _VALIDEZ_RE.search(text)
 

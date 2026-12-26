@@ -36,6 +36,7 @@ from urllib.parse import urljoin, urlsplit
 from helpers.cache import TtlCache
 from helpers.csv_reader import download_bytes
 from helpers.logging import MAIN_LOGGER_NAME
+from helpers.sources.bce_client import raise_if_rejected
 from helpers.text_utils import month_number
 from helpers.text_utils import strip_accents as _strip
 
@@ -144,6 +145,7 @@ async def _fetch_publicaciones() -> list[dict[str, Any]]:
         content, truncated = await download_bytes(_PAGE_URL)
         if truncated:
             raise ValueError(f"La página de {_PAGE_URL} superó el límite de descarga.")
+        raise_if_rejected(content)
         html = content.decode("utf-8", errors="replace")
 
         items = _parse_publicaciones(html)
@@ -184,6 +186,8 @@ async def search_publicaciones(query: str = "", formato: str = "") -> dict[str, 
     return {
         "total": len(matched),
         "total_en_pagina": len(items),
+        # The page always lists ~30 entries: none at all means it was not recognized.
+        "paginas_fallidas": [] if items else [_PAGE_URL],
         "source": _SOURCE_NAME,
         "url_fuente": _PAGE_URL,
         "publicaciones": matched,

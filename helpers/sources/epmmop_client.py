@@ -197,15 +197,29 @@ async def _page(url: str) -> str:
     return raw.decode("utf-8", errors="replace")
 
 
+def _unrecognised(path: str) -> ValueError:
+    """A 200 page without its file list is a failure, not "no files"."""
+    return ValueError(
+        f"La página {_SITE}/{path}/ no trae la lista de archivos (mantenimiento o cambio de "
+        "diseño). Reintenta más tarde."
+    )
+
+
 async def _fetch_table(anio: int, mes: int | None) -> list[dict[str, Any]]:
     path = f"lotaip-{_MES_NOMBRE[mes]}-{anio}" if mes else f"transparencia-{anio}"
-    return parse_table(await _page(f"{_SITE}/{path}/"), anio, mes)
+    page = await _page(f"{_SITE}/{path}/")
+    if not _ROW_RE.search(page):
+        raise _unrecognised(path)
+    return parse_table(page, anio, mes)
 
 
 async def _fetch_library(tema: str, anio: int, mes: int) -> list[dict[str, Any]]:
-    page = await _page(f"{_SITE}/{_TEMAS[tema][0]}-{_MES_NOMBRE[mes]}-{anio}/")
+    path = f"{_TEMAS[tema][0]}-{_MES_NOMBRE[mes]}-{anio}"
+    blocks = _LIBRARY_RE.findall(await _page(f"{_SITE}/{path}/"))
+    if not blocks:
+        raise _unrecognised(path)
     out = []
-    for embedded in _LIBRARY_RE.findall(page):
+    for embedded in blocks:
         request = json.loads(html.unescape(embedded))["request"]
         request["pagination"] = {"current": 1, "limit": 100}
         raw, _ = await post_json_bytes(_LIBRARY_URL, request)
@@ -240,6 +254,10 @@ async def _published_months(anio: int) -> list[int]:
             # July 2025 is linked as "/lotaip-julio/", without its year.
             if year in ("", str(anio)) and name in SPANISH_MONTHS_FULL
         }
+        # Only the running year can have a page with no month linked yet, and
+        # that page still names the section.
+        if not found and (anio < _today().year or "transparencia" not in page.lower()):
+            raise _unrecognised(f"transparencia-{anio}")
         return sorted(found)
 
     try:
@@ -354,7 +372,10 @@ async def search_archivos(query: str = "") -> dict[str, Any]:
             f"quedaron {len(omitted)} sin leer: nombra el tema o el mes para verlas."
         )
     if failures:
-        nota += f" {len(failures)} página(s) del sitio no respondieron: la lista está incompleta."
+        nota += (
+            f" {len(failures)} página(s) del sitio no respondieron o no se pudieron leer: la "
+            "lista está incompleta."
+        )
     return {
         "source": "EPMMOP, Empresa Pública Metropolitana de Movilidad y Obras Públicas (Quito)",
         "url_fuente": f"{_SITE}/",

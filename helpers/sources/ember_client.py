@@ -193,7 +193,7 @@ def _url(metric: str, source: str, freq: str, iso3: str) -> str:
 
 async def _monthly_by_source(
     metric: str, source: str, iso3: str
-) -> tuple[list[str], list[dict[str, Any]], str]:
+) -> tuple[list[str], list[dict[str, Any]], list[str]]:
     """Join the single-source monthly series into one row per month."""
     single = "per_capita" if metric == "by_source_per_capita" else "generation"
     members = _GROUP_MEMBERS[source]
@@ -209,7 +209,28 @@ async def _monthly_by_source(
                 r["periodo"], {"periodo": r["periodo"], "entidad": r["entidad"], "valores": {}}
             )
             entry["valores"].update(r["valores"])
-    return columns, [merged[k] for k in sorted(merged)], urls[0]
+    # A source with no series for the country (coal, nuclear) is null, not absent.
+    for entry in merged.values():
+        entry["valores"] = {c: entry["valores"].get(c) for c in columns}
+    return columns, [merged[k] for k in sorted(merged)], urls
+
+
+def _nota(metric: str, freq: str, columns: list[str], rows: list[dict[str, Any]]) -> str | None:
+    """What a reader could get wrong: rounded monthly TWh and columns without data."""
+    notas = []
+    valores = [v for r in rows for v in r["valores"].values() if isinstance(v, float)]
+    en_twh = freq == "monthly" and metric in ("generation", "by_source")
+    if en_twh and valores and all(round(v, 2) == v for v in valores):
+        notas.append(
+            "La fuente da los valores mensuales con dos decimales (0,01 TWh = 10 GWh): un 0.0 puede ser "
+            "una generación menor que unos 5 GWh, no ausencia de generación, y sumar los meses de "
+            "una fuente pequeña (solar, eólica) no da su total anual. Para esas, usa "
+            'fuente="irena" (GWh, anual).'
+        )
+    vacias = [c for c in columns if rows and all(r["valores"].get(c) is None for r in rows)]
+    if vacias:
+        notas.append(f"Sin datos en la fuente para estos periodos: {', '.join(vacias)}.")
+    return " ".join(notas) or None
 
 
 async def get_serie(
@@ -226,10 +247,10 @@ async def get_serie(
         raise ValueError("frecuencia debe ser A (anual) o M (mensual).")
     iso3 = (pais or "ECU").strip().upper()
     if freq == "monthly" and metric in ("by_source", "by_source_per_capita"):
-        columns, rows, url = await _monthly_by_source(metric, source, iso3)
+        columns, rows, urls = await _monthly_by_source(metric, source, iso3)
     else:
-        url = _url(metric, source, freq, iso3)
-        _period, columns, rows = parse_csv(await _fetch(url))
+        urls = [_url(metric, source, freq, iso3)]
+        _period, columns, rows = parse_csv(await _fetch(urls[0]))
     if desde:
         rows = [r for r in rows if r["periodo"] >= desde[: len(r["periodo"])]]
     if hasta:
@@ -246,7 +267,10 @@ async def get_serie(
         "registros": rows,
         "source": "Ember (Yearly/Monthly Electricity Data), vía Our World in Data",
         "url_fuente": _PAGE,
-        "url_consulta": url,
+        # An assembled view has no single query: one URL per source instead.
+        "url_consulta": urls[0] if len(urls) == 1 else None,
+        "urls_consulta": urls,
+        "nota": _nota(metric, freq, columns, rows),
         "licencia": "CC BY 4.0",
     }
 

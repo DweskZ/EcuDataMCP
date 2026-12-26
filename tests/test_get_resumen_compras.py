@@ -276,3 +276,32 @@ def test_summarize_rows_accepts_the_other_field_names():
 
     assert result["comprador"] == "GAD DEMO"
     assert result["proveedores"][0]["proveedor"] == "ACME"
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [{"error": "Servicio no disponible"}, [], {"total": 0, "data": None}, {"data": []}],
+)
+async def test_a_malformed_answer_is_an_error_not_zero_purchases(httpx_mock, payload):
+    httpx_mock.add_response(json=payload)
+    with pytest.raises(sercop_client.SercopResponseError, match="estructura inesperada"):
+        await sercop_client.summarize_buyer("GAD QUITO", 2025)
+
+
+async def test_a_buyer_without_purchases_is_a_normal_empty_summary(httpx_mock):
+    httpx_mock.add_response(json={"total": 0, "page": "1", "pages": 0, "data": []})
+    result = await sercop_client.summarize_buyer("GAD QUITO", 2025)
+    assert (result["procesos_leidos"], result["parcial"]) == (0, False)
+
+
+async def test_a_malformed_later_page_is_listed_as_failed(monkeypatch):
+    async def fake_get_json(url, params=None, session=None):
+        if params["page"] == 1:
+            rows = [{"ocid": f"o{i}", "buyer": "GAD QUITO", "amount": 1} for i in range(10)]
+            return {"total": 20, "pages": 2, "data": rows}
+        return {"error": "Servicio no disponible"}
+
+    monkeypatch.setattr(sercop_client, "_get_json", fake_get_json)
+    result = await sercop_client.summarize_buyer("GAD QUITO", 2025, max_requests=4)
+    assert result["paginas_fallidas"] == [2]
+    assert result["parcial"] is True

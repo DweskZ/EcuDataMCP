@@ -93,7 +93,10 @@ async def _rows(dataset: str) -> list[dict[str, Any]]:
     try:
         raw, _ = await download_bytes(f"{SITE}/api/{endpoint}")
         data = json.loads(raw.decode("utf-8", errors="replace"))
-        rows = clean_rows(data.get(key, []) if isinstance(data, dict) else [], dataset)
+        filas = data.get(key) if isinstance(data, dict) else None
+        if filas is None:
+            raise ValueError(f"La API de {SITE} no respondió el dataset '{dataset}'.")
+        rows = clean_rows(filas, dataset)
     except Exception as exc:
         stale = _cache.serve_stale(dataset, exc)
         if stale is None:

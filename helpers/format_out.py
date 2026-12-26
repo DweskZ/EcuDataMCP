@@ -148,6 +148,31 @@ def _int(value: Any) -> int | None:
     return value if isinstance(value, int) and not isinstance(value, bool) else None
 
 
+# Lists that go along with a page of results and are never the page itself.
+_AUXILIARY_LIST_KEYS = frozenset(
+    {
+        "notas",
+        "errores",
+        "headers",
+        "columnas",
+        "campos",
+        "preamble",
+        "sheets",
+        "agrupar",
+        "sumar",
+        "dropped_columns",
+        "converted_decimal_columns",
+    }
+)
+
+
+def _page_row_count(payload: dict[str, Any]) -> int:
+    """Rows on this page: an empty one counts 0, whatever notes come with it."""
+    lists = {k: v for k, v in payload.items() if k not in _AUXILIARY_LIST_KEYS}
+    key = _main_list_key(lists)
+    return len(payload[key]) if key else 0
+
+
 def derive_pagination(payload: dict[str, Any]) -> dict[str, Any] | None:
     """Describe where the next page is, in one shape for every tool.
 
@@ -155,8 +180,7 @@ def derive_pagination(payload: dict[str, Any]) -> dict[str, Any] | None:
     page count (or a total and ``page_size``). Only what the payload states
     is used; nothing is guessed, and ``None`` means the payload does not say.
     """
-    key = _main_list_key(payload)
-    count = len(payload[key]) if key else 0
+    count = _page_row_count(payload)
     total = next(
         (_int(payload.get(k)) for k in _TOTAL_KEYS if _int(payload.get(k)) is not None), None
     )

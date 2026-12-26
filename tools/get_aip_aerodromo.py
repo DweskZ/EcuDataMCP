@@ -38,8 +38,10 @@ def register_get_aip_aerodromo_tool(mcp: MCPServer) -> None:
         obstacles, meteorological info supplied, runway physical
         characteristics, declared distances, lighting, radio navigation
         aids, local traffic regulations, noise abatement, flight
-        procedures, and supplementary information. Use list_aip_aerodromos
-        to see which designators are published.
+        procedures, and supplementary information. Only numbered fields are
+        read: a section with column tables (one row per runway or frequency)
+        or free text carries an `aviso`, and its content is in the source
+        page. Use list_aip_aerodromos to see which designators are published.
 
         Args:
             designador: ICAO code of the aerodrome/helipad, e.g. SEQM
@@ -53,12 +55,17 @@ def register_get_aip_aerodromo_tool(mcp: MCPServer) -> None:
 
         def to_text(data: dict) -> str:
             nombre = f" — {data['nombre']}" if data.get("nombre") else ""
-            parts = [f"AIP AD 2 — {data['designador']}{nombre}", ""]
+            parts = [f"AIP AD 2 — {data['designador']}{nombre}"]
+            if data.get("aviso"):
+                parts.append(f"⚠ {data['aviso']}")
+            parts.append("")
             for s in data.get("secciones") or []:
                 parts.append(s["titulo"])
                 for c in s.get("campos") or []:
                     if c["valor"]:
                         parts.append(f"   {c['etiqueta']}: {c['valor']}")
+                if s.get("aviso"):
+                    parts.append(f"   ⚠ {s['aviso']}")
                 parts.append("")
             parts.append(f"Fuente: {data.get('url_fuente')}")
             return "\n".join(parts)

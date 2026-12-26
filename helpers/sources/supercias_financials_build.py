@@ -74,6 +74,7 @@ import httpx
 from helpers.csv_reader import _EU_DECIMAL_RE, _convert_eu_decimal
 from helpers.geo_proxy import proxy_for, unreachable_hint
 from helpers.sources import supercias_financials
+from helpers.sources import supercias_financials_calidad as calidad
 from helpers.sources.supercias_financials import BUILD_TIMEOUT_SECONDS, SCHEMA_VERSION
 from helpers.tls import legacy_cipher_context
 from helpers.user_agent import USER_AGENT
@@ -451,7 +452,8 @@ def _build_sector_quartiles(conn: sqlite3.Connection) -> None:
     current ratio 23.7 against a median of 1.48, gross margin -1,245 against
     0.41). Runs after _null_uncalculated_ratios, so 0 placeholders don't
     count as filings. A single scan grouped by year and sector; each group
-    (at most ~35k filings) is sorted in memory.
+    (at most ~35k filings) is sorted in memory. The ratios published without
+    sign go in signed, and those of a year of filler are left out.
     """
     conn.execute("DROP TABLE IF EXISTS cuartiles_sector")
     conn.execute(
@@ -461,15 +463,31 @@ def _build_sector_quartiles(conn: sqlite3.Connection) -> None:
     present = _ranking_columns(conn)
     ratios = [col for col in supercias_financials.RATIO_COLUMNS if col in present]
     rows: list[tuple] = []
-    if ratios and "ciiu_n1" in present:
+    selected: dict[str, str] = {}
+    if "ciiu_n1" in present:
+        signable = present >= {*calidad.SIGNED_INPUTS}
+        selected = {r: f"r.{r}" for r in ratios if r not in calidad.UNSIGNED_RATIOS}
+        if signable:
+            selected |= {
+                calidad.signed_name(r): calidad.signed_ratio_sql(r)
+                for r in ratios
+                if r in calidad.UNSIGNED_RATIOS
+            }
+    if selected:
         cur = conn.execute(
-            f"SELECT anio, ciiu_n1, {', '.join(ratios)} FROM ranking "
-            f"WHERE ciiu_n1 IS NOT NULL AND COALESCE({', '.join(ratios)}, NULL) "
-            "IS NOT NULL ORDER BY anio, ciiu_n1"
+            f"SELECT r.anio, r.ciiu_n1, {', '.join(selected.values())} FROM ranking r "
+            "JOIN (SELECT anio, max(MAX(ingresos_ventas), MAX(activos)) AS tope "
+            "FROM ranking GROUP BY anio) t ON t.anio = r.anio "
+            f"WHERE r.ciiu_n1 IS NOT NULL AND COALESCE({', '.join(f'r.{r}' for r in ratios)}, NULL) "
+            "IS NOT NULL ORDER BY r.anio, r.ciiu_n1"
         )
         for (anio, ciiu_n1), group in itertools.groupby(cur, key=lambda r: r[:2]):
             filings = list(group)
-            for i, col in enumerate(ratios, start=2):
+            for i, col in enumerate(selected, start=2):
+                if anio == calidad.PLACEHOLDER_YEAR and col in calidad.PLACEHOLDER_RATIOS:
+                    continue
+                if col not in ratios and not calidad.signed_benchmark_years([anio]):
+                    continue
                 values = sorted(r[i] for r in filings if r[i] is not None)
                 if len(values) < _MIN_SECTOR_FILINGS:
                     continue

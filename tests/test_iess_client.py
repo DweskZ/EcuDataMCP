@@ -475,7 +475,9 @@ async def test_audit_link_that_failed_is_flagged_and_not_cached(httpx_mock):
     from tools.get_iess_archivos import register_get_iess_archivos_tool
 
     detail_url = iess_client._aud_year_detail_url("25751514", "140340")
-    httpx_mock.add_response(url=iess_client._AUD_LIST_URL, html=_AUD_INDEX_HTML)
+    # The folder fixture holds one document, so the index must announce one.
+    index = _AUD_INDEX_HTML.replace(">9</a>", ">1</a>")
+    httpx_mock.add_response(url=iess_client._AUD_LIST_URL, html=index)
     for _ in range(2):
         httpx_mock.add_response(
             url=iess_client._aud_year_folder_url("25751514"), html=_AUD_2024_HTML
@@ -512,3 +514,67 @@ async def test_boletin_link_that_failed_is_not_cached(httpx_mock):
     assert "1 documento(s)" in (await iess_client.list_boletines())["aviso"]
     recuperado = await iess_client.list_boletines()
     assert "aviso" not in recuperado and all(b["url"] for b in recuperado["boletines"])
+
+
+# --- A page that loads without its listing is a failure, not an empty archive
+
+_F5_HTML = "<html><script>var f5_cspm={}</script></html>"
+
+
+@pytest.mark.asyncio
+async def test_a_block_page_is_not_an_empty_archive(httpx_mock):
+    httpx_mock.add_response(url=iess_client._BOL_LIST_URL, html=_F5_HTML)
+    httpx_mock.add_response(url=iess_client._ACT_INDEX_URL, html=_F5_HTML)
+    httpx_mock.add_response(url=iess_client._AUD_LIST_URL, html=_F5_HTML)
+
+    with pytest.raises(ValueError, match="sin el listado de Boletines"):
+        await iess_client.list_boletines()
+    with pytest.raises(ValueError, match="sin el listado de Estudios Actuariales"):
+        await iess_client.list_estudios_actuariales()
+    with pytest.raises(ValueError, match="sin el listado de Informes de Auditoría"):
+        await iess_client.list_auditoria_anios()
+
+
+@pytest.mark.asyncio
+async def test_boletines_second_page_blocked_is_an_error_not_a_short_list(httpx_mock):
+    httpx_mock.add_response(url=iess_client._BOL_LIST_URL, html=_BOL_PAGE1_HTML)
+    httpx_mock.add_response(url=_BOL_PAGE2_URL, html=_F5_HTML)
+
+    with pytest.raises(ValueError, match="sin el listado de Boletines"):
+        await iess_client.list_boletines()
+
+
+@pytest.mark.asyncio
+async def test_actuariales_year_page_without_documents_counts_as_not_read(httpx_mock):
+    httpx_mock.add_response(url=iess_client._ACT_INDEX_URL, html=_ACT_INDEX_HTML)
+    httpx_mock.add_response(url=_ACT_2010_URL, html=_ACT_2010_HTML)
+    httpx_mock.add_response(url=_ACT_2018_URL, html=_F5_HTML)
+
+    result = await iess_client.list_estudios_actuariales()
+
+    assert result["anios_no_leidos"] == [2018]
+    assert iess_client._actuariales_cache.get("actuariales") is None
+
+
+@pytest.mark.asyncio
+async def test_audit_folder_blocked_raises_when_the_index_announces_documents(httpx_mock):
+    httpx_mock.add_response(url=iess_client._AUD_LIST_URL, html=_AUD_INDEX_HTML)
+    httpx_mock.add_response(url=iess_client._aud_year_folder_url("25751514"), html=_F5_HTML)
+
+    with pytest.raises(ValueError, match="Informes de Auditoría de 2024"):
+        await iess_client.get_auditoria_documentos(2024)
+
+
+@pytest.mark.asyncio
+async def test_audit_folder_read_in_part_is_flagged_and_not_cached(httpx_mock):
+    httpx_mock.add_response(url=iess_client._AUD_LIST_URL, html=_AUD_INDEX_HTML)
+    httpx_mock.add_response(url=iess_client._aud_year_folder_url("25751514"), html=_AUD_2024_HTML)
+    httpx_mock.add_response(
+        url=iess_client._aud_year_detail_url("25751514", "140340"),
+        html=_AUD_2024_DOC_DETAIL_HTML,
+    )
+
+    result = await iess_client.get_auditoria_documentos(2024)
+
+    assert "indica 9 documentos" in result["aviso"] and "leer 1." in result["aviso"]
+    assert iess_client._auditoria_docs_cache.get("2024") is None

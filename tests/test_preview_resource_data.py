@@ -454,3 +454,19 @@ async def test_other_sheets_and_files_are_disclosed_in_the_text(monkeypatch):
     assert result.structured_content["sheets"] == ["2023", "2024"]
     assert "El libro tiene 2 hojas y esta es solo una: 2023; 2024" in text
     assert "1 archivo(s) de datos más, que no se muestran: otro.csv" in text
+
+
+async def test_the_text_names_the_json_list_shown_and_the_cut_cells(monkeypatch, httpx_mock):
+    async def fake_get_resource(resource_id, source="nacional", session=None):
+        return {"url": "https://www.datosabiertos.gob.ec/api.json", "format": "JSON", "name": "API"}
+
+    monkeypatch.setattr(ckan_client, "get_resource", fake_get_resource)
+    httpx_mock.add_response(json={"total": 900, "data": [{"id": 1, "texto": "a" * 300}] * 2})
+
+    result = await _make_tool()(resource_id="abc123")
+    text = result.content[0].text
+
+    assert "Lista mostrada: 'data' (otras claves del JSON: total=900)" in text
+    assert "Registros totales (en archivo): 2" in text
+    assert "celdas recortadas" in text
+    assert result.structured_content["cut_columns"] == ["texto"]

@@ -105,6 +105,21 @@ def _matches_filter(value: str, nombre: str, codigo: str) -> bool:
     return value in _strip(f"{nombre} {codigo}")
 
 
+def _matches_query(q: str, codigo: str, *nombres: str) -> bool:
+    """Match free text against a code and names; `q` is already accent-stripped.
+
+    A number is an INEC code, compared from its start: "09" is Guayas with its
+    cantons and parishes, not 0109 or 0609. Codes have an even length, so an
+    odd one lost its leading zero ("901" is 0901). In names it must be a whole
+    word ("24 de Mayo").
+    """
+    if q.isdigit():
+        return codigo.startswith(q.zfill(len(q) + len(q) % 2)) or any(
+            q in _strip(n).split() for n in nombres
+        )
+    return any(q in _strip(texto) for texto in (codigo, *nombres))
+
+
 def poblacion_etiqueta(codigo: str) -> str:
     """What a canton's `poblacion` is, short enough to sit next to the number."""
     return "año y fuente desconocidos" if codigo == _SIN_FUENTE_POBLACION else "Esri, hasta 2021"
@@ -129,15 +144,9 @@ def find_provincias(
             continue
         if con_canton is not None and p.get("codigo") not in con_canton:
             continue
-        if not q:
-            out.append(p)
-            continue
-        fields = (
-            _strip(p.get("codigo", "")),
-            _strip(p.get("nombre", "")),
-            _strip(p.get("capital", "")),
-        )
-        if any(q == f or q in f for f in fields):
+        if not q or _matches_query(
+            q, p.get("codigo", ""), p.get("nombre", ""), p.get("capital", "")
+        ):
             out.append(p)
     return out
 
@@ -161,15 +170,9 @@ def find_cantones(
             continue
         if cn and not _matches_filter(cn, c.get("nombre", ""), c.get("codigo", "")):
             continue
-        if not q:
-            out.append(c)
-            continue
-        fields = (
-            _strip(c.get("codigo", "")),
-            _strip(c.get("nombre", "")),
-            _strip(c.get("provincia", "")),
-        )
-        if any(q == f or q in f for f in fields):
+        if not q or _matches_query(
+            q, c.get("codigo", ""), c.get("nombre", ""), c.get("provincia", "")
+        ):
             out.append(c)
     return out
 
@@ -189,16 +192,13 @@ def find_parroquias(
             continue
         if c and not _matches_filter(c, row.get("canton", ""), row.get("canton_codigo", "")):
             continue
-        if not q:
-            out.append(row)
-            continue
-        fields = (
-            _strip(row.get("codigo", "")),
-            _strip(row.get("nombre", "")),
-            _strip(row.get("canton", "")),
-            _strip(row.get("provincia", "")),
-        )
-        if any(q == f or q in f for f in fields):
+        if not q or _matches_query(
+            q,
+            row.get("codigo", ""),
+            row.get("nombre", ""),
+            row.get("canton", ""),
+            row.get("provincia", ""),
+        ):
             out.append(row)
     return out
 
@@ -217,15 +217,13 @@ def find_parroquias_urbanas(
             continue
         if c and not _matches_filter(c, row["canton"], row["canton_codigo"]):
             continue
-        if q:
-            fields = (
-                _strip(row["codigo_parroquia_urbana"]),
-                _strip(row["nombre"]),
-                _strip(row["parroquia"]),
-                _strip(row["canton"]),
-                _strip(row["provincia"]),
-            )
-            if not any(q == f or q in f for f in fields):
-                continue
-        out.append(row)
+        if not q or _matches_query(
+            q,
+            row["codigo_parroquia_urbana"],
+            row["nombre"],
+            row["parroquia"],
+            row["canton"],
+            row["provincia"],
+        ):
+            out.append(row)
     return out

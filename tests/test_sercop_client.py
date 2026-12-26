@@ -1,6 +1,9 @@
+import logging
+
 import httpx
 import pytest
 from mcp.server.mcpserver import MCPServer
+from mcp.server.mcpserver.exceptions import ToolError
 
 from helpers import http_client
 from helpers.cache import TtlCache
@@ -264,3 +267,25 @@ async def test_search_tool_text_reads_both_field_names_and_the_amount(monkeypatc
     assert "USD 1,500.50" in text
     # Paging a source without a stable order must carry its warning.
     assert "filas distintas" in text and result.structured_content["nota"]
+
+
+async def test_a_year_before_the_data_starts_is_an_error(httpx_mock):
+    with pytest.raises(ValueError, match="desde 2015"):
+        await sercop_client.search_contracts("hospital", 2014)
+    assert httpx_mock.get_requests() == []
+
+
+async def test_a_supplier_ruc_never_reaches_the_log(httpx_mock, caplog):
+    httpx_mock.add_response(status_code=404)
+    mcp = MCPServer("test")
+    register_search_contratos_tool(mcp)
+
+    with caplog.at_level("DEBUG", logger="ecuador_mcp"), pytest.raises(ToolError):
+        await mcp.call_tool(
+            "search_contratos",
+            {"query": "hospital", "year": 2024, "supplier": "1700000000001"},
+        )
+
+    logged = "\n".join(logging.Formatter().format(r) for r in caplog.records)
+    assert "SERCOP GET" in logged
+    assert "1700000000001" not in logged

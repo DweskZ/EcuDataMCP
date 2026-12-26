@@ -1,6 +1,7 @@
 import pytest
 
 from helpers.sources import cepalstat_client as client
+from tools import get_cepalstat_indicador as tool
 
 # Trimmed but structurally faithful excerpts of the real
 # api-cepalstat.cepal.org responses (confirmed live 2026-09-10):
@@ -478,3 +479,29 @@ def test_float32_noise_is_removed_and_real_decimals_are_kept():
     assert client._unwiden(48) == 48
     assert client._unwiden(18103660.123) == 18103660.123
     assert client._unwiden(None) is None
+
+
+_LATAM = ["Ecuador", "República Dominicana", "Guayana Francesa", "República Checa"]
+
+
+@pytest.mark.parametrize("pais", ["CAN", "FRA", "CHE", "che", "EST"])
+async def test_iso3_code_without_a_member_is_never_another_country(httpx_mock, pais):
+    # "CAN" is inside "Republica DominiCANa" and "EST" inside "Bolivia (ESTado ...)".
+    nombres = [*_LATAM, "Bolivia (Estado Plurinacional de)"]
+    dims = [{"name": "País", "members": [{"name": n, "id": i} for i, n in enumerate(nombres)]}]
+    httpx_mock.add_response(
+        url=f"{client._BASE}/indicator/7/dimensions?lang=es", json=_body(dimensions=dims)
+    )
+
+    with pytest.raises(ValueError, match="no está entre sus países"):
+        await client.get_indicador(7, pais=pais)
+
+
+def test_text_cut_keeps_the_latest_years_before_the_projections():
+    filas = [{"valor": y, "Años": str(y), "proyeccion": True} for y in range(2100, 2026, -1)]
+    filas += [{"valor": y, "Años": str(y)} for y in range(1900, 2027)]
+
+    visibles = tool._filas_visibles(filas)
+
+    assert [r["valor"] for r in visibles] == list(range(1927, 2027))
+    assert tool._filas_visibles(filas[:100]) == filas[:100]

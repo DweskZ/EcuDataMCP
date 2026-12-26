@@ -198,3 +198,11 @@ async def test_search_archivos_lists_the_source_and_filters_by_format(monkeypatc
     assert result["fuente"] == "mef_deuda"
     assert {a["formato"] for a in result["archivos"]} == {"XLSX"}
     assert result["archivos"][0]["titulo"] == "BOLETIN ABRIL 2026 final"
+
+
+@pytest.mark.parametrize("status", [200, 400])
+async def test_an_api_error_on_the_first_page_is_not_an_empty_catalog(httpx_mock, status):
+    httpx_mock.add_response(status_code=status, json={"code": "rest_invalid_param"})
+
+    with pytest.raises((httpx.HTTPStatusError, ValueError)):
+        await mef_deuda_client.search_boletines()

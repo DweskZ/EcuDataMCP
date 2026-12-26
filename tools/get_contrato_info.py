@@ -27,6 +27,14 @@ _MAX_SUPPLIERS = 5
 _TEXT_ITEMS = 5
 _TEXT_SUPPLIERS = 3
 
+# Measured on the 2026 bulk file: see helpers/sources/sercop_bulk_build.py.
+_NOTA_CONTRATOS = (
+    "El monto de los contratos (`contracts[].value`) no es confiable: la fuente trae errores de "
+    "digitación (en el archivo anual de 2026 hay una adjudicación de USD 15.000 con un contrato "
+    "de 180.000.000). Usa el monto adjudicado (`awards[].value`) y verifica el del contrato en "
+    "el expediente del portal."
+)
+
 
 def _conteo(shown: int, total: int) -> str:
     return str(total) if shown >= total else f"mostrando {shown} de {total}"
@@ -53,6 +61,8 @@ def register_get_contrato_info_tool(mcp: MCPServer) -> None:
         contracts and 5 suppliers per award (5, 5 and 3 in text);
         `total_adjudicaciones`, `total_contratos` and each award's
         `total_proveedores` give the full counts, so do not add up a cut list.
+        Contract amounts (`contracts[].value`) have known typing errors in the
+        source: quote the award amount and check the contract in the file.
 
         Args:
             ocid: Open Contracting ID, e.g. "ocds-5wno2w-001-LICO-GPLR-2020-2805"
@@ -135,6 +145,8 @@ def register_get_contrato_info_tool(mcp: MCPServer) -> None:
             "tags": tags,
             "date": release.get("date"),
         }
+        if any((c["value"] or {}).get("amount") is not None for c in payload["contracts"]):
+            payload["nota"] = _NOTA_CONTRATOS
 
         def to_text(data: dict) -> str:
             parts = [
@@ -200,6 +212,8 @@ def register_get_contrato_info_tool(mcp: MCPServer) -> None:
                         parts.append(
                             f"   Monto: {_money(cval.get('amount'), cval.get('currency', 'USD'))}"
                         )
+                if data.get("nota"):
+                    parts.append(f"Nota: {data['nota']}")
             if data.get("tags"):
                 parts.append("")
                 parts.append(f"Etapas OCDS: {', '.join(data['tags'])}")

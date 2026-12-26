@@ -53,6 +53,7 @@ from urllib.parse import urljoin, urlsplit
 from helpers.cache import TtlCache
 from helpers.csv_reader import download_bytes
 from helpers.logging import MAIN_LOGGER_NAME
+from helpers.sources.bce_client import raise_if_rejected
 from helpers.text_utils import month_number
 from helpers.text_utils import strip_accents as _strip
 
@@ -278,6 +279,7 @@ async def _discover_paginas() -> list[dict[str, str]]:
     content, truncated = await download_bytes(_SITEMAP_URL)
     if truncated:
         raise ValueError(f"El sitemap de {_SITEMAP_URL} superó el límite de descarga.")
+    raise_if_rejected(content)
     xml = content.decode("utf-8", errors="replace")
     entries = {m.group("url"): m.group("lastmod") for m in _SITEMAP_ENTRY_RE.finditer(xml)}
 
@@ -298,12 +300,23 @@ async def _discover_paginas() -> list[dict[str, str]]:
 async def _fetch_catalog() -> tuple[list[dict[str, Any]], list[str]]:
     """Fresh fetch, or the last good copy when the source fails (see TtlCache.serve_stale)."""
     try:
-        return await _fetch_catalog_fresh()
+        catalog, paginas_fallidas = await _fetch_catalog_fresh()
+        if catalog:
+            return catalog, paginas_fallidas
+        if paginas_fallidas:
+            raise ValueError(
+                "No se pudo leer ninguna página de índices del BCE; reintenta en unos minutos"
+            )
     except Exception as exc:
         stale = _catalog_cache.serve_stale("catalog", exc)
         if stale is None:
             raise
         return stale, []
+    # Everything answered and nothing was recognized: the site changed.
+    stale = _catalog_cache.serve_stale(
+        "catalog", ValueError("Ninguna página de índices del BCE tiene el formato conocido")
+    )
+    return (stale, []) if stale is not None else ([], [_SITEMAP_URL])
 
 
 async def _fetch_catalog_fresh() -> tuple[list[dict[str, Any]], list[str]]:
@@ -337,6 +350,7 @@ async def _fetch_catalog_fresh() -> tuple[list[dict[str, Any]], list[str]]:
                             candidato["url"],
                         )
                         return None, candidato["url"]
+                    raise_if_rejected(content)
                     html = content.decode("utf-8", errors="replace")
                     parsed = _parse_pagina(candidato["url"], html)
                     if parsed is not None:

@@ -80,7 +80,7 @@ def register_get_estadistica_electrica_tool(mcp: MCPServer) -> None:
             provincia: Province (cobertura, luminarias).
             canton: Canton (cobertura, luminarias).
             parroquia: Parish (cobertura only).
-            mes: Month, e.g. "ene" or "enero".
+            mes: Month: "ene", "enero", 1-12 or "2024-01"; anything else is an error.
             limit: Rows per page (default 50, max 500).
             offset: Rows to skip.
             format: text | json

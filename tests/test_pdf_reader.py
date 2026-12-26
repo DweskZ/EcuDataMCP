@@ -1,9 +1,15 @@
+import io
 import socket
 
 import pytest
 
 from helpers.csv_reader import MAX_DOWNLOAD_BYTES
-from helpers.pdf_reader import MAX_PAGES_PER_CALL, _parse_pages, read_pdf
+from helpers.pdf_reader import (
+    MAX_PAGES_PER_CALL,
+    _parse_pages,
+    extract_text_from_bytes,
+    read_pdf,
+)
 
 
 def _make_pdf(pages_text: list[str]) -> bytes:
@@ -194,3 +200,29 @@ def test_parse_pages_clamps_huge_range():
 def test_parse_pages_past_the_end_is_an_error_with_the_page_count():
     with pytest.raises(ValueError, match="tiene 3 página"):
         _parse_pages("50", total_pages=3)
+
+
+# -- encrypted PDFs ------------------------------------------------------
+
+
+def _encrypt(raw: bytes, user_password: str) -> bytes:
+    from pypdf import PdfReader, PdfWriter
+
+    writer = PdfWriter(clone_from=PdfReader(io.BytesIO(raw)))
+    writer.encrypt(user_password=user_password, owner_password="prueba", algorithm="RC4-128")
+    out = io.BytesIO()
+    writer.write(out)
+    return out.getvalue()
+
+
+def test_a_pdf_with_only_print_restrictions_is_read():
+    raw = _encrypt(_make_pdf(["Hola mundo"]), user_password="")
+
+    assert extract_text_from_bytes(raw)["pages"] == [{"page": 1, "text": "Hola mundo"}]
+
+
+def test_a_pdf_with_a_user_password_is_reported_as_protected():
+    raw = _encrypt(_make_pdf(["Hola mundo"]), user_password="sintetica")
+
+    with pytest.raises(ValueError, match="protegido con contraseña"):
+        extract_text_from_bytes(raw)

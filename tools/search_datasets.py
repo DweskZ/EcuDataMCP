@@ -138,6 +138,12 @@ def register_search_datasets_tool(mcp: MCPServer) -> None:
         def to_text(data: dict) -> str:
             rows = data.get("results") or []
             if not rows:
+                if data["total"] > 0:
+                    tema = f" para: '{data['query']}'" if data["query"] else ""
+                    return (
+                        f"No hay datasets en la página {data['page']}{tema} "
+                        f"(hay {data['total']} en total)."
+                    )
                 if data["recent"] and not data["query"]:
                     return "No se encontraron datasets recientes."
                 return f"No se encontraron datasets para: '{data['query']}'"

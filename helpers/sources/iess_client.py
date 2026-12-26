@@ -144,6 +144,15 @@ def _new_session() -> httpx.AsyncClient:
     return base_client(_BASE)
 
 
+def _pagina_no_reconocida(coleccion: str) -> ValueError:
+    """The three archives are known to hold documents, so a page without any is
+    a block page, a maintenance page or changed markup, not an empty archive."""
+    return ValueError(
+        f"El IESS devolvió una página sin el listado de {coleccion} (bloqueo, mantenimiento o "
+        "cambio del sitio). No significa que no haya documentos: reintenta en unos minutos."
+    )
+
+
 # --- Shared: Liferay document detail page -> real download link ---
 
 # Matches the "Descargar" action on a document_library_display detail page.
@@ -266,7 +275,10 @@ async def _fetch_boletines() -> list[dict[str, Any]]:
 
             seen: dict[str, str] = {}
             for page_html in htmls:
-                for m in _BOL_ROW_RE.finditer(page_html):
+                rows = list(_BOL_ROW_RE.finditer(page_html))
+                if not rows:
+                    raise _pagina_no_reconocida("Boletines Estadísticos")
+                for m in rows:
                     seen.setdefault(m.group("doc_id"), _clean(m.group("title")))
 
             boletines = [
@@ -277,7 +289,7 @@ async def _fetch_boletines() -> list[dict[str, Any]]:
                 boletines, lambda e: _bol_detail_url(e["id"]), session
             )
 
-        if boletines and completo:
+        if completo:
             _boletines_cache.set("boletines", boletines)
         return boletines
 
@@ -386,6 +398,8 @@ async def _fetch_actuariales() -> tuple[dict[int, list[dict[str, Any]]], list[in
             year_urls = {
                 int(m.group("anio")): m.group("url") for m in _ACT_YEAR_LINK_RE.finditer(index_html)
             }
+            if not year_urls:
+                raise _pagina_no_reconocida("Estudios Actuariales")
 
             pages = await asyncio.gather(
                 *(_fetch_text(url, session) for url in year_urls.values()),
@@ -403,10 +417,20 @@ async def _fetch_actuariales() -> tuple[dict[int, list[dict[str, Any]]], list[in
                     )
                     fallidos.append(anio)
                     continue
-                por_anio[anio] = _parse_actuariales_year_page(page, anio)
+                documentos = _parse_actuariales_year_page(page, anio)
+                if not documentos:
+                    logger.warning("Página de Estudios Actuariales %s sin documentos", anio)
+                    fallidos.append(anio)
+                    continue
+                por_anio[anio] = documentos
 
+        if not por_anio:
+            raise ValueError(
+                "No se pudo leer ninguna página de Estudios Actuariales del IESS. "
+                "Reintenta en unos minutos."
+            )
         # A partial set is not cached: it would deny for hours a year that exists.
-        if por_anio and not fallidos:
+        if not fallidos:
             _actuariales_cache.set("actuariales", por_anio)
         return por_anio, sorted(fallidos)
 
@@ -541,10 +565,11 @@ async def _fetch_auditoria_anios() -> list[dict[str, Any]]:
                     break
                 page += 1
 
+        if not seen:
+            raise _pagina_no_reconocida("Informes de Auditoría")
         anios = list(seen.values())
         anios.sort(key=lambda a: a["anio"])
-        if anios:
-            _auditoria_anios_cache.set("anios", anios)
+        _auditoria_anios_cache.set("anios", anios)
         return anios
 
 
@@ -599,13 +624,9 @@ async def get_auditoria_documentos(anio: int, query: str = "") -> dict[str, Any]
             cached = _auditoria_docs_cache.get(cache_key)
             if cached is None:
                 cached, completo = await _resolve_auditoria_anio(match)
-                if cached and completo:
-                    _auditoria_docs_cache.set(cache_key, cached)
-                elif match["total_documentos"] == 0:
-                    # A genuinely empty year (e.g. 2026, not yet populated)
-                    # is a valid, cacheable result -- only a *failed* scrape
-                    # (total_documentos > 0 but nothing parsed) should be
-                    # retried on the next call rather than cached as empty.
+                # A genuinely empty year (e.g. 2026, not yet populated) is a
+                # valid, cacheable result; a folder read only in part is not.
+                if completo and len(cached) >= match["total_documentos"]:
                     _auditoria_docs_cache.set(cache_key, cached)
 
     q = _strip(query)
@@ -614,13 +635,20 @@ async def get_auditoria_documentos(anio: int, query: str = "") -> dict[str, Any]
         for d in cached
         if not q or q in _strip(d["titulo"]) or q in _strip(d.get("descripcion") or "")
     ]
+    avisos = list(_aviso_sin_enlace(documentos).values())
+    if len(cached) < match["total_documentos"]:
+        avisos.insert(
+            0,
+            f"Lista incompleta: el IESS indica {match['total_documentos']} documentos en esta "
+            f"carpeta y solo se pudieron leer {len(cached)}. Reintenta en unos minutos.",
+        )
     return {
         "anio": anio,
         "total": len(documentos),
         "total_en_carpeta": len(cached),
         "source": "IESS — Informes de Auditoría, iess.gob.ec",
         "url_fuente": _aud_year_folder_url(match["folder_id"]),
-        **_aviso_sin_enlace(documentos),
+        **({"aviso": " ".join(avisos)} if avisos else {}),
         "documentos": documentos,
     }
 
@@ -662,6 +690,8 @@ async def _resolve_auditoria_anio(anio_info: dict[str, Any]) -> tuple[list[dict[
                     "descripcion": _clean(m.group("descripcion")) if m.group("descripcion") else "",
                 }
 
+        if not seen:
+            raise _pagina_no_reconocida(f"Informes de Auditoría de {anio_info['anio']}")
         documentos = list(seen.values())
         completo = await _resolve_detail_links(
             documentos,

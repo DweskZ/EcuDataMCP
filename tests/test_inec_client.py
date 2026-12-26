@@ -2,6 +2,7 @@ import asyncio
 
 import pytest
 
+from helpers.cache import TtlCache
 from helpers.sources import inec_client
 from helpers.user_agent import USER_AGENT
 
@@ -113,21 +114,47 @@ async def test_search_topics_dedupes_repeated_menu_entries(httpx_mock):
 
 
 @pytest.mark.asyncio
-async def test_fetch_topics_tolerates_one_seed_failing(httpx_mock):
-    httpx_mock.add_response(url=_IPC_SEED, html=_MENU_HTML)
-    httpx_mock.add_response(url=_ENEMDU_SEED, status_code=500, content=b"boom")
+async def test_search_topics_tolerates_one_seed_failing_and_says_so(httpx_mock):
+    from mcp.server.mcpserver import MCPServer
 
-    topics = await inec_client._fetch_topics()
+    from tools.search_inec_estadisticas import register_search_inec_estadisticas_tool
+
+    for _ in range(2):
+        httpx_mock.add_response(url=_IPC_SEED, html=_MENU_HTML)
+        httpx_mock.add_response(url=_ENEMDU_SEED, status_code=500, content=b"boom")
+    server = MCPServer("test")
+    register_search_inec_estadisticas_tool(server)
 
     # The working seed's topics still come through.
-    assert any(t["url"].endswith("pobreza2/") for t in topics)
+    result = await inec_client.search_topics("pobreza")
+    assert result["total"] == 1
+    assert "no se pudo cargar" in result["aviso"]
+
+    vacio = await server.call_tool("search_inec_estadisticas", {"query": "enemdu trimestral"})
+    assert "Aviso: Una parte del menú" in vacio.content[0].text
+    assert "de la parte cargada" in vacio.structured_content["sugerencia"]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("falla", [{"status_code": 503}, {"html": "<html>mantenimiento</html>"}])
+async def test_a_failed_seed_uses_the_last_complete_menu(httpx_mock, monkeypatch, falla):
+    guardado = TtlCache(ttl_seconds=0.0, max_entries=1)
+    guardado.set("topics", [{"nombre": "ENEMDU Trimestral", "url": _BASE + "enemdu-trimestral/"}])
+    monkeypatch.setattr(inec_client, "_topics_cache", guardado)
+    httpx_mock.add_response(url=_IPC_SEED, html=_MENU_HTML)
+    httpx_mock.add_response(url=_ENEMDU_SEED, **falla)
+
+    result = await inec_client.search_topics("enemdu trimestral")
+
+    assert result["total"] == 1
+    assert "aviso" not in result
 
 
 @pytest.mark.asyncio
 async def test_fetch_topics_does_not_cache_partial_scrape(httpx_mock):
     httpx_mock.add_response(url=_IPC_SEED, html=_MENU_HTML)
     httpx_mock.add_response(url=_ENEMDU_SEED, status_code=500, content=b"boom")
-    await inec_client._fetch_topics()
+    await inec_client.search_topics()
 
     httpx_mock.add_response(url=_IPC_SEED, html=_MENU_HTML)
     httpx_mock.add_response(url=_ENEMDU_SEED, html=_ENEMDU_MENU_HTML)
@@ -272,6 +299,7 @@ async def test_get_topic_files_related_page_failure_is_skipped(httpx_mock):
 
     assert [f["url"].rsplit("/", 1)[-1] for f in result["archivos"]] == ["OK.zip"]
     assert result["paginas_relacionadas"] == [ok]
+    assert "Lista incompleta" in result["aviso"] and bad in result["aviso"]
 
 
 @pytest.mark.asyncio
@@ -609,9 +637,9 @@ async def test_get_topic_files_does_not_cache_failed_related_pages(httpx_mock):
     httpx_mock.add_response(url=_HUB_URL, html=_hub_page("endi_desnutricion_bad"))
     httpx_mock.add_response(url=bad, status_code=500, content=b"boom")
 
-    first = await inec_client.get_topic_files(_HUB_URL)
+    with pytest.raises(ValueError, match="endi_desnutricion_bad"):
+        await inec_client.get_topic_files(_HUB_URL)
 
-    assert first["archivos"] == []
     assert inec_client._topic_files_cache.get(_HUB_URL) is None
 
 
@@ -849,3 +877,57 @@ async def test_search_topics_matches_words_aliases_and_flags_frozen_pages(monkey
 def test_a_projection_covers_the_years_after_2039(name, years):
     url = f"https://www.ecuadorencifras.gob.ec/documentos/{name}"
     assert inec_client._period_from_url(url)[:2] == years
+
+
+@pytest.mark.asyncio
+async def test_a_topic_page_without_files_or_failures_stays_empty(httpx_mock):
+    httpx_mock.add_response(url=_HUB_URL, html="<html><title>Tema</title></html>")
+
+    result = await inec_client.get_topic_files(_HUB_URL)
+
+    assert result["archivos"] == [] and "aviso" not in result
+
+
+@pytest.mark.asyncio
+async def test_a_menu_entry_that_is_a_pdf_is_its_own_file(httpx_mock):
+    # No HTTP response is registered: the file is not downloaded.
+    url = _BASE + "documentos/web-inec/EMPLEO/202106_Nota_tecnica_ENEMDU.pdf"
+
+    result = await inec_client.get_topic_files(url)
+
+    assert [(f["url"], f["format"], f["year"]) for f in result["archivos"]] == [(url, "PDF", 2021)]
+
+
+@pytest.mark.asyncio
+async def test_search_topics_births_and_short_words(monkeypatch):
+    topics = [
+        {"nombre": "Justicia y crimen", "url": _BASE + "justicia-y-crimen/"},
+        {"nombre": "Estadísticas sectoriales", "url": _BASE + "estadisticas-sectoriales/"},
+        {
+            "nombre": "Sociedad de la información - TIC",
+            "url": _BASE + "sociedad-de-la-informacion/",
+        },
+        {
+            "nombre": "Nacidos Vivos y Defunciones Fetales",
+            "url": _BASE + "nacidos-vivos-y-defunciones-fetales/",
+        },
+        *inec_client._EXTRA_TOPICS,
+    ]
+
+    async def fake():
+        return topics
+
+    monkeypatch.setattr(inec_client, "_fetch_topics", fake)
+
+    async def names(query):
+        return [t["nombre"] for t in (await inec_client.search_topics(query))["temas"]]
+
+    assert await names("TIC") == ["Sociedad de la información - TIC"]
+    # The current topic goes before the hand-added 2017 and 2018 pages.
+    assert await names("nacimientos") == [
+        "Nacidos Vivos y Defunciones Fetales",
+        "Nacimientos y defunciones 2017",
+        "Nacimientos y defunciones 2018",
+    ]
+    assert await names("natalidad") == ["Nacidos Vivos y Defunciones Fetales"]
+    assert len(await names("")) == len(topics)

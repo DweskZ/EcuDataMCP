@@ -1,7 +1,9 @@
 import inspect
 import logging
 import os
+import re
 import time
+import traceback
 from collections.abc import Callable
 from functools import wraps
 from typing import Any
@@ -14,6 +16,29 @@ MAIN_LOGGER_NAME = "ecuador_mcp"
 logger = logging.getLogger(MAIN_LOGGER_NAME)
 
 
+# A cédula has 10 digits and a RUC 13. Longer runs count too: "%20" before the
+# number in an encoded URL glues two more digits to it.
+_IDENTITY_NUMBER_RE = re.compile(r"\d{10,}|\d{9}-\d")
+_URL_QUERY_RE = re.compile(r"(https?://[^\s'\"<>?]+)\?[^\s'\"<>]+")
+
+
+def mask_identifiers(text: str) -> str:
+    """Hide identity numbers and the query string of URLs in a log line."""
+    return _IDENTITY_NUMBER_RE.sub("***", _URL_QUERY_RE.sub(r"\1?***", text))
+
+
+class MaskingFormatter(logging.Formatter):
+    """Formatter that masks the finished line, traceback included.
+
+    Error messages quote the URL that failed, and libraries log them too (the
+    MCP SDK writes each failed tool's message at INFO), so masking at the
+    handler is the only place that covers every logger.
+    """
+
+    def format(self, record: logging.LogRecord) -> str:
+        return mask_identifiers(super().format(record))
+
+
 def log_level() -> int:
     """The LOG_LEVEL env var as a stdlib level; INFO when unset or unknown."""
     level_name = os.getenv("LOG_LEVEL", "INFO").upper()
@@ -22,11 +47,13 @@ def log_level() -> int:
 
 def setup_logging() -> None:
     level = log_level()
-    logging.basicConfig(
-        level=level,
-        format="%(asctime)s | %(name)s | %(levelname)s | %(message)s",
-        datefmt="%Y-%m-%d %H:%M:%S",
+    handler = logging.StreamHandler()
+    handler.setFormatter(
+        MaskingFormatter(
+            "%(asctime)s | %(name)s | %(levelname)s | %(message)s", datefmt="%Y-%m-%d %H:%M:%S"
+        )
     )
+    logging.basicConfig(level=level, handlers=[handler])
     logger.setLevel(level)
     # At INFO they log every request URL, and some carry a RUC or a search term.
     if level > logging.DEBUG:
@@ -53,6 +80,7 @@ def uvicorn_logging_config() -> dict[str, Any]:
         "disable_existing_loggers": False,
         "formatters": {
             "default": {
+                "class": "helpers.logging.MaskingFormatter",
                 "format": "%(asctime)s | uvicorn | %(levelname)s | %(message)s",
                 "datefmt": "%Y-%m-%d %H:%M:%S",
             },
@@ -88,12 +116,36 @@ def _elapsed_ms(started: float) -> float:
 
 
 _SENSITIVE_KEYS = frozenset(
-    {"identificacion", "ruc", "cedula", "query", "q", "token", "supplier", "buyer"}
+    {
+        "identificacion",
+        "ruc",
+        "cedula",
+        "expediente_or_ruc",
+        "razon_social",
+        "proveedor",
+        "query",
+        "q",
+        "token",
+        "supplier",
+        "buyer",
+    }
 )
+# Shorter values would blank out unrelated parts of a traceback.
+_MIN_MASKED_CHARS = 4
 
 
 def _redact(params: dict[str, Any]) -> dict[str, Any]:
     return {k: "***" if k.lower() in _SENSITIVE_KEYS else v for k, v in params.items()}
+
+
+def _masked_traceback(params: dict[str, Any]) -> str:
+    """The current traceback without the call's sensitive values."""
+    text = traceback.format_exc().rstrip()
+    for key, value in params.items():
+        value = value.strip() if isinstance(value, str) else ""
+        if key.lower() in _SENSITIVE_KEYS and len(value) >= _MIN_MASKED_CHARS:
+            text = re.sub(re.escape(value), "***", text, flags=re.IGNORECASE)
+    return mask_identifiers(text)
 
 
 def _name_silent_cause(exc: Exception) -> Exception | None:
@@ -133,7 +185,7 @@ def log_tool(func: Callable[..., Any]) -> Callable[..., Any]:
             result = await func(*args, **kwargs)
         except Exception as exc:
             usage.record(tool_name, ok=False, duration_ms=_elapsed_ms(started))
-            logger.exception("Tool %s failed", tool_name)
+            logger.error("Tool %s failed\n%s", tool_name, _masked_traceback(kwargs))
             named = _name_silent_cause(exc)
             if named is not None:
                 raise named from exc.__cause__

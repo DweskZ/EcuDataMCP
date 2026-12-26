@@ -178,3 +178,37 @@ async def test_get_archivo_not_found_mentions_incomplete_catalog(httpx_mock):
 
     with pytest.raises(ValueError, match="catálogo quedó incompleto"):
         await bce_cuentas_nacionales_client.get_archivo(_CNA_PAGE["pagina_id"])
+
+
+@pytest.mark.asyncio
+async def test_rejected_page_is_reported_in_the_tool_text(httpx_mock):
+    from mcp.server.mcpserver import MCPServer
+
+    from tools.bce_paginas import register_bce_paginas_tools
+
+    httpx_mock.add_response(
+        url=_CNA_URL,
+        html="<html><body>Por políticas de seguridad del BCE el requerimiento de despliegue "
+        "del url fue rechazado.</body></html>",
+    )
+    httpx_mock.add_response(url=_MEI_URL, html=_MEI_HTML)
+    mcp = MCPServer("test")
+    register_bce_paginas_tools(mcp)
+
+    result = await mcp._tool_manager.get_tool("search_bce_paginas").fn(
+        catalogo="cuentas_nacionales", query="cuadros"
+    )
+
+    assert result.structured_content["paginas_fallidas"] == [_CNA_URL]
+    text = result.content[0].text
+    assert "Catálogo incompleto" in text
+    assert "Sin resultados en las páginas que respondieron." in text
+
+
+@pytest.mark.asyncio
+async def test_every_page_failing_is_an_error(httpx_mock):
+    httpx_mock.add_exception(url=_CNA_URL, exception=Exception("boom"))
+    httpx_mock.add_exception(url=_MEI_URL, exception=Exception("boom"))
+
+    with pytest.raises(ValueError, match="No se pudo leer ninguna página"):
+        await bce_cuentas_nacionales_client.search_cuentas_nacionales()

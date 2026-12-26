@@ -267,7 +267,8 @@ UNRELIABLE_RATIOS_NOTE = (
 )
 COLUMN_COVERAGE_NOTE = (
     "Supercías publica el CIIU desde 2009, el tamaño, los ingresos totales y las "
-    "utilidades del ejercicio y neta desde 2010, y los ratios desde 2018."
+    "utilidades del ejercicio y neta desde 2010, y los ratios desde 2018 (los de "
+    "rentabilidad, margen y rotación, desde 2019)."
 )
 # Ratios compared against the sector in get_financials (one entry per year).
 COMPARISON_COLUMNS = (
@@ -276,9 +277,14 @@ COMPARISON_COLUMNS = (
     "end_activo",
     "end_patrimonial",
     "margen_bruto",
-    "rent_neta_ventas",
-    "roe",
-    "roa",
+    calidad.signed_name("rent_neta_ventas"),
+    calidad.signed_name("roe"),
+    calidad.signed_name("roa"),
+)
+# Ratios with quartiles: the ones published without sign go in signed.
+QUARTILE_COLUMNS = (
+    *(col for col in RATIO_COLUMNS if col not in calidad.UNSIGNED_RATIOS),
+    *map(calidad.signed_name, calidad.UNSIGNED_RATIOS),
 )
 
 # Qualified with the "r." alias used in search_ranking's JOIN query, so an
@@ -1170,6 +1176,10 @@ def _query_search_ranking(
                 "anteriores ordena por posicion_general, ingresos_ventas, "
                 "activos, patrimonio, utilidad_an_imp o n_empleados."
             )
+        if anio == calidad.PLACEHOLDER_YEAR and order_by in calidad.PLACEHOLDER_RATIOS:
+            raise ValueError(
+                f"order_by='{order_by}' no sirve en {anio}. {calidad.PLACEHOLDER_NOTE}"
+            )
         if anio is not None and ciiu_n1 and not _year_has_data(conn, anio, "ciiu_n1"):
             raise ValueError(
                 f"ciiu_n1 no está disponible para {anio}: Supercías publica la "
@@ -1222,19 +1232,31 @@ def _query_search_ranking(
             sort_key = calidad.value_sql(order_by)
         # A 0 in a year the source never loaded is unknown, not the lowest value.
         facts = calidad.year_facts(conn)
+        tope = facts.largest.get(anio) if anio is not None else None
         order_not_loaded = facts.is_unknown(order_by, anio, 0)
         if order_not_loaded:
             sort_key = f"nullif({sort_key}, 0)"
+        # A loss published as a gain must not head a profitability ranking, so
+        # these go by the value with its sign; one that cannot be known, last.
+        unsigned = order_by in calidad.UNSIGNED_RATIOS
+        unreliable = unsigned or order_by in ("utilidad_neta", "utilidad_an_imp")
+        if unsigned:
+            sort_key = calidad.signed_ratio_sql(order_by)
+        elif unreliable:
+            sort_key = (
+                f"CASE WHEN {calidad.missing_zero_sql(order_by)} "
+                f"OR {calidad.wrong_sign_sql(order_by)} THEN NULL ELSE {sort_key} END"
+            )
         cur = conn.execute(
             f"""
             SELECT r.*, c.ruc AS ruc, c.nombre AS nombre
-            FROM ranking r
+            FROM ranking r CROSS JOIN (SELECT ? AS tope) t
             LEFT JOIN companias c ON c.expediente = r.expediente
             {where}
             ORDER BY {sort_key} IS NULL, {sort_key} {direction}
             LIMIT ? OFFSET ?
             """,
-            (*params, limit, offset),
+            (tope, *params, limit, offset),
         )
         rows = [_ranking_row_to_dict(r) for r in cur.fetchall()]
         for company in rows:
@@ -1250,6 +1272,19 @@ def _query_search_ranking(
                 "las demás no tienen un valor utilizable y van al final, sin dato. No es un "
                 "ranking completo."
             )
+        elif unreliable:
+            unranked = conn.execute(
+                f"SELECT SUM({calidad.value_sql(order_by)} IS NOT NULL AND ({sort_key}) IS NULL) "
+                f"FROM ranking r CROSS JOIN (SELECT ? AS tope) t {where}",
+                (tope, *params),
+            ).fetchone()[0]
+            if unsigned:
+                notas.append(f"El orden usa {calidad.signed_name(order_by)}, no {order_by}.")
+            if unranked:
+                notas.append(
+                    f"{unranked} de {total} compañías van al final porque su {order_by} no es "
+                    "fiable (ver valores_dudosos y valores_desconocidos)."
+                )
         notas += calidad.row_notes(rows)
         if anio is not None and not _year_has_data(conn, anio, "roe"):
             notas.append(
@@ -1259,9 +1294,16 @@ def _query_search_ranking(
             )
         if order_by in UNRELIABLE_RATIOS:
             notas.append(UNRELIABLE_RATIOS_NOTE)
+        if order_by in calidad.BREAK_COLUMNS and calidad.BREAK_NOTE not in notas:
+            notas.append(calidad.BREAK_NOTE)
         cuartiles = None
         if anio is not None and ciiu_n1 and _has_quartiles(conn):
             cuartiles = _sector_quartiles(conn, anio, ciiu_n1) or None
+            if (
+                set(cuartiles or ()) & set(calidad.BREAK_COLUMNS)
+                and calidad.BREAK_NOTE not in notas
+            ):
+                notas.append(calidad.BREAK_NOTE)
         return anio, total, rows, notas, cuartiles, filtros
     finally:
         conn.close()
@@ -1279,9 +1321,15 @@ def _sector_quartiles(
     conn: sqlite3.Connection,
     anio: int,
     ciiu_n1: str,
-    columns: tuple[str, ...] = RATIO_COLUMNS,
+    columns: tuple[str, ...] = QUARTILE_COLUMNS,
 ) -> dict[str, dict[str, Any]]:
-    """{indicador: {n, p25, mediana, p75}} for one fiscal year and sector."""
+    """{indicador: {n, p25, mediana, p75}} for one fiscal year and sector.
+
+    `columns` never names a ratio published without sign: databases built before
+    the signed ones hold quartiles of absolute values, which are left out.
+    """
+    if anio == calidad.PLACEHOLDER_YEAR:
+        columns = tuple(c for c in columns if c not in calidad.PLACEHOLDER_RATIOS)
     placeholders = ", ".join("?" for _ in columns)
     cur = conn.execute(
         "SELECT indicador, n, p25, mediana, p75 FROM cuartiles_sector "
@@ -1315,7 +1363,7 @@ def _query_sector_benchmark(anio: int, ciiu_n1: str) -> dict[str, Any] | None:
             "ciiu_n1": sector,
             "descripcion": row["descripcion"] if row else None,
             "indicadores": indicadores,
-            "nota": UNRELIABLE_RATIOS_NOTE,
+            "nota": f"{UNRELIABLE_RATIOS_NOTE} {calidad.BREAK_NOTE}",
         }
     finally:
         conn.close()

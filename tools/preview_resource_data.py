@@ -251,6 +251,9 @@ def register_preview_resource_data_tool(mcp: MCPServer) -> None:
             "member_name": result.get("member_name"),
             "other_members": result.get("other_members") or [],
             "total_records": result.get("total_records"),
+            "records_key": result.get("records_key"),
+            "other_keys": result.get("other_keys"),
+            "cut_columns": result.get("cut_columns"),
             "dropped_columns": result.get("dropped_columns"),
             "converted_decimal_columns": result.get("converted_decimal_columns"),
             "sniffed_content_type": sniffed,
@@ -297,10 +300,19 @@ def register_preview_resource_data_tool(mcp: MCPServer) -> None:
                         else ""
                     )
                 )
+            if data.get("records_key"):
+                others = "; ".join(f"{k}={v}" for k, v in (data.get("other_keys") or {}).items())
+                parts.append(
+                    f"Lista mostrada: '{data['records_key']}'"
+                    + (f" (otras claves del JSON: {others})" if others else "")
+                )
             if data.get("total_records") is not None:
                 parts.append(f"Registros totales (en archivo): {data['total_records']}")
             if data.get("truncated"):
-                parts.append("⚠ Archivo truncado (excede 5 MB o tiene más filas)")
+                parts.append(
+                    "⚠ Archivo truncado (excede 5 MB, tiene más filas o hay celdas "
+                    "recortadas, marcadas con …)"
+                )
             if data.get("dropped_columns"):
                 parts.append(
                     "⚠ Columnas de geometría omitidas (WKT): " + ", ".join(data["dropped_columns"])

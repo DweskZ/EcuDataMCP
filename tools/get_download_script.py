@@ -117,9 +117,11 @@ def _header(comment: str, file_name: str, url: str, size_bytes: int | None) -> l
 _R_NUMBER_NOTATION = """\
 # Los portales mezclan 1234.5, 1.234,5 y 1,234.5. Se lee todo como texto y cada
 # columna se convierte solo si su notación es clara; readr leería "12,5" como 125.
+# Una columna con ceros a la izquierda ("0101") es un código y queda como texto.
 
 number_notation <- function(values) {
   values <- trimws(values[!is.na(values)])
+  if (any(grepl("^-?0[0-9]+$", values))) return("codigo")
   if (!any(grepl("[.,]", values)) || !all(grepl("^-?[0-9.,]+$", values))) return("otra")
   coma_decimal <- all(grepl("^-?([0-9]+|[1-9][0-9]{0,2}([.][0-9]{3})+)(,[0-9]+)?$", values))
   punto_decimal <- all(grepl("^-?([0-9]+|[1-9][0-9]{0,2}(,[0-9]{3})+)([.][0-9]+)?$", values))
@@ -130,8 +132,11 @@ number_notation <- function(values) {
 }
 notation <- vapply(text_data, number_notation, character(1))
 
+# text_data ya está en UTF-8: type_convert() no lleva file_locale, que lo
+# recodificaría y dañaría las tildes.
+
 other <- notation == "otra"
-if (any(other)) text_data[other] <- type_convert(text_data[other], locale = file_locale)
+if (any(other)) text_data[other] <- type_convert(text_data[other])
 text_data[notation == "coma_decimal"] <- lapply(
   text_data[notation == "coma_decimal"],
   function(x) as.numeric(sub(",", ".", gsub(".", "", x, fixed = TRUE), fixed = TRUE))
@@ -150,11 +155,14 @@ if (any(notation == "ambigua")) {
 
 _PYTHON_NUMBER_NOTATION = r"""
 # Los portales mezclan 1234.5, 1.234,5 y 1,234.5. Cada columna se convierte solo
-# si su notación es clara; polars leería los miles de "1.250" como 1.25.
+# si su notación es clara; polars leería los miles de "1.250" como 1.25. Una columna
+# con ceros a la izquierda ("0101", un RUC) es un código y queda como texto.
 
 
 def number_notation(values):
     values = values.drop_nulls().str.strip_chars()
+    if values.str.contains(r"^-?0[0-9]+$").any():
+        return "codigo"
     if not values.str.contains(r"[.,]").any() or not values.str.contains(r"^-?[0-9.,]+$").all():
         return "otra"
     coma_decimal = values.str.contains(
@@ -193,6 +201,25 @@ if ambiguous:
 """
 
 
+# unzip() compares names byte by byte, so it misses the cp850 names that
+# Spanish-language Windows writes (see remote_zip._decode_zip_name).
+_R_EXTRACT_ACCENTED_MEMBER = """\
+# Windows en español guarda las tildes de los nombres en la página de códigos 850 y
+# unzip() no los encuentra: se ubica el archivo en la lista y se copia por bloques.
+
+entries <- unzip(file_path, list = TRUE)$Name
+entry <- entries[entries %in% member | iconv(entries, "CP850", "UTF-8") %in% member][1]
+dir.create(dirname(member_path), recursive = TRUE, showWarnings = FALSE)
+entry_connection <- unz(file_path, entry, open = "rb")
+output_connection <- file(member_path, "wb")
+while (length(block <- readBin(entry_connection, "raw", 1e7)) > 0) {
+  writeBin(block, output_connection)
+}
+close(entry_connection)
+close(output_connection)
+"""
+
+
 def build_r_script(
     url: str, file_name: str, ext: str, member: str | None, size_bytes: int | None
 ) -> str:
@@ -226,17 +253,23 @@ def build_r_script(
     if is_zip:
         lines.append("")
         if member:
+            lines.append("member_path <- file.path(extract_dir, member)")
+            if member.isascii():
+                lines.append("unzip(file_path, files = member, exdir = extract_dir)")
+            else:
+                lines += _R_EXTRACT_ACCENTED_MEMBER.splitlines()
             lines += [
-                "unzip(file_path, files = member, exdir = extract_dir)",
-                "file.remove(file_path)",
-                "member_path <- file.path(extract_dir, member)",
+                "",
+                "# unzip() solo advierte si falla: el .zip se borra cuando el archivo ya existe.",
+                "",
+                "if (isTRUE(file.size(member_path) > 0)) file.remove(file_path)",
             ]
         else:
             lines += [
                 "# El .zip no trae un CSV ni una hoja de cálculo; se extrae completo.",
                 "",
-                "unzip(file_path, exdir = extract_dir)",
-                "file.remove(file_path)",
+                "extracted <- unzip(file_path, exdir = extract_dir)",
+                "if (length(extracted) > 0) file.remove(file_path)",
             ]
     data_path = "member_path" if is_zip else "file_path"
     obj = _object_name(data_file or file_name)
@@ -244,11 +277,18 @@ def build_r_script(
     if reads_text:
         lines += [
             "",
-            "# guess_encoding() distingue UTF-8 de Latin-1 (UTF-8 si no adivina nada).",
+            "# Los portales publican en UTF-8 o Windows-1252. Se revisan todas las líneas:",
+            "# guess_encoding() mira solo las primeras 10.000 y daría ASCII si la primera",
+            "# tilde viene después, así que se usa solo para reconocer UTF-16.",
             "# El separador sale del encabezado: el que adivina read_delim() falla con",
             "# archivos en Latin-1.",
             "",
-            f'file_encoding <- c(guess_encoding({data_path})$encoding, "UTF-8")[1]',
+            f'data_connection <- file({data_path}, "rb")',
+            "is_utf8 <- all(validUTF8(readLines(data_connection, warn = FALSE)))",
+            "close(data_connection)",
+            f'guessed <- c(guess_encoding({data_path})$encoding, "")[1]',
+            'file_encoding <- if (is_utf8) "UTF-8" else "windows-1252"',
+            'if (str_detect(guessed, "^UTF-(16|32)")) file_encoding <- guessed',
             "file_locale <- locale(encoding = file_encoding)",
             f"header_line <- read_lines({data_path}, n_max = 1, locale = file_locale)",
             'delimiters <- c(",", ";", "\\t", "|")',
@@ -312,8 +352,16 @@ def build_python_script(
     if is_zip:
         lines.append("")
         if member:
+            encoding = ""
+            if not member.isascii():
+                encoding = ', metadata_encoding="cp850"'
+                lines += [
+                    "# Windows en español guarda las tildes de los nombres en la página de",
+                    "# códigos 850. metadata_encoding necesita Python 3.11 o posterior.",
+                    "",
+                ]
             lines += [
-                "with zipfile.ZipFile(file_path) as archive:",
+                f"with zipfile.ZipFile(file_path{encoding}) as archive:",
                 "    member_path = Path(archive.extract(member, extract_dir))",
                 "file_path.unlink()",
             ]
@@ -397,9 +445,9 @@ def register_get_download_script_tool(mcp: MCPServer) -> None:
         for a .zip, the member list via HTTP Range (list_zip_contents) -- and
         returns a script to run locally. The script downloads the file to
         data/raw/, extracts the data member and deletes the .zip, then reads
-        it: R with readr (separator and encoding guessed) or readxl; Python
-        with polars (encoding UTF-8 or Windows-1252, separator sniffed). Both
-        convert "7.760,2" and "7,760.2" when a column's notation is clear and
+        it: R with readr or readxl; Python with polars (encoding UTF-8 or
+        Windows-1252 after checking the whole file, separator sniffed). Both
+        keep a column of codes with leading zeros as text, convert "7.760,2" and "7,760.2" when a column's notation is clear and
         leave an ambiguous one ("1.250") as text, with a warning. A
         file that is not a CSV/TSV/TXT or XLSX/XLS is only downloaded.
 

@@ -347,9 +347,10 @@ async def route(
                 return await _run_local(local, arguments)
             except ToolError as exc:
                 # The source did not answer from here; another origin may reach it.
-                if name == candidates[-1] or not isinstance(exc.__cause__, httpx.TransportError):
+                transport_error = _transport_cause(exc)
+                if name == candidates[-1] or transport_error is None:
                     raise
-                failures.append(f"{name} ({type(exc.__cause__).__name__})")
+                failures.append(f"{name} ({type(transport_error).__name__})")
                 continue
         try:
             result = await call_peer(peers[name], tool, arguments)
@@ -374,6 +375,14 @@ async def route(
 def last_orders() -> dict[str, list[str]]:
     """The origins each routed tool tried on its last call, best first."""
     return dict(sorted(_last_order.items()))
+
+
+def _transport_cause(exc: BaseException) -> httpx.TransportError | None:
+    """The connection error behind ``exc``; some clients wrap it more than once."""
+    cause = exc.__cause__
+    while cause is not None and not isinstance(cause, httpx.TransportError):
+        cause = cause.__cause__
+    return cause
 
 
 def _leaf_exception(exc: BaseException) -> BaseException:

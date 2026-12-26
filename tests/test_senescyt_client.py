@@ -147,12 +147,12 @@ async def test_search_estadisticas_filters_by_query_accent_insensitive(httpx_moc
 
 
 @pytest.mark.asyncio
-async def test_empty_scrape_result_is_not_cached(httpx_mock):
+async def test_empty_scrape_raises_and_is_not_cached(httpx_mock):
     httpx_mock.add_response(url=senescyt_client._PAGE_URL, html=_EMPTY_PAGE_HTML)
     httpx_mock.add_response(url=senescyt_client._PAGE_URL, html=_PAGE_HTML)
 
-    first = await senescyt_client.search_estadisticas()
-    assert first["total_en_pagina"] == 0
+    with pytest.raises(ValueError, match="no trae archivos"):
+        await senescyt_client.search_estadisticas()
 
     second = await senescyt_client.search_estadisticas()
     assert second["total_en_pagina"] == 6

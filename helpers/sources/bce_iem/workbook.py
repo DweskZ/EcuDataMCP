@@ -17,22 +17,32 @@ def load_workbook(*args: Any, **kwargs: Any) -> Any:
     return _load_workbook(*args, **kwargs)
 
 
+# Columns per row in a preview.
+_MAX_PREVIEW_COLUMNS = 30
+
+
 def _inspect_worksheet_rows(rows_iterable: Any, max_rows: int) -> dict[str, Any]:
     """Shared row-collection logic behind _inspect_xlsx/_inspect_legacy_xls."""
     rows: list[list[str]] = []
     nonempty_total = 0
+    width = 0
     for row in rows_iterable:
         rendered = _trim_trailing_blanks([_cell(value) for value in row])
         if not any(rendered):
             continue
         nonempty_total += 1
         if len(rows) < max_rows:
-            rows.append(rendered[:30])
-    return {
+            rows.append(rendered[:_MAX_PREVIEW_COLUMNS])
+            width = max(width, len(rendered))
+    preview: dict[str, Any] = {
         "vista": rows,
         "filas_mostradas": len(rows),
-        "truncada": nonempty_total > len(rows),
+        "truncada": nonempty_total > len(rows) or width > _MAX_PREVIEW_COLUMNS,
     }
+    if width > _MAX_PREVIEW_COLUMNS:
+        preview["columnas_totales"] = width
+        preview["columnas_mostradas"] = _MAX_PREVIEW_COLUMNS
+    return preview
 
 
 def _inspect_xlsx(raw: bytes, max_rows: int) -> dict[str, Any]:
