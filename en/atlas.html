@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Reference – EcuDataMCP</title>
-<meta name="description" content="EcuDataMCP&#39;s 98 tools, with a full description and a direct link to each one.">
+<meta name="description" content="EcuDataMCP&#39;s 103 tools, with a full description and a direct link to each one.">
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
 <link rel="canonical" href="https://dweskz.github.io/EcuDataMCP/en/atlas.html">
 <link rel="alternate" hreflang="es" href="https://dweskz.github.io/EcuDataMCP/atlas.html">
 <link rel="alternate" hreflang="en" href="https://dweskz.github.io/EcuDataMCP/en/atlas.html">
 <link rel="alternate" hreflang="x-default" href="https://dweskz.github.io/EcuDataMCP/atlas.html">
 <meta property="og:title" content="Reference – EcuDataMCP">
-<meta property="og:description" content="EcuDataMCP&#39;s 98 tools, with a full description and a direct link to each one.">
+<meta property="og:description" content="EcuDataMCP&#39;s 103 tools, with a full description and a direct link to each one.">
 <meta property="og:url" content="https://dweskz.github.io/EcuDataMCP/en/atlas.html">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="en_US">
@@ -77,13 +77,13 @@
 <section class="landing hero">
 <div class="container-page">
 <p class="kicker">Reference</p>
-<h1>All <span class="accent">98 tools</span>, one by one.</h1>
+<h1>All <span class="accent">103 tools</span>, one by one.</h1>
 <p class="hero-sub">Find a tool by name, source, or task. Open only the group and detail you need.</p>
 <div class="atlas-filter-wrap">
 <input type="text" id="atlas-filter" class="atlas-filter" placeholder="Filter by name or keyword…" autocomplete="off">
 </div>
 <div class="atlas-toolbar" aria-live="polite">
-<p id="atlas-result-count">98 tools · open a group to see its details.</p>
+<p id="atlas-result-count">103 tools · open a group to see its details.</p>
 <div class="atlas-actions">
 <button type="button" data-atlas-action="open">Expand groups</button>
 <button type="button" data-atlas-action="close">Collapse groups</button>
@@ -102,13 +102,13 @@
 </summary>
 <div class="atlas-category-tools">
 
-<details class="atlas-tool" id="tool-search_ecuador" data-search="search_ecuador searches datasets, orgs, procedures, regulations, contracts, and risk events all at once. unified search across ecuador open data, trámites, regulations, contracts and risk events. use this as the first step for broad questions. then drill down with get_dataset_info, query_resource_data, get_tramite_info, get_regulacion_info, get_contrato_info or search_eventos_riesgo. query search terms in spanish (e.g. &quot;salud&quot;, &quot;ruc&quot;, &quot;medicinas&quot;) limit max results per section (default 5, max 10) format output format: `text` (default) or `json`.">
+<details class="atlas-tool" id="tool-search_ecuador" data-search="search_ecuador searches datasets, organizations, procedures, regulations, contracts and risk events at once, and names the tool that holds a figure. unified search across ecuador open data, trámites, regulations, contracts and risk events. use this as the first step for broad questions. then drill down with get_dataset_info, query_resource_data, get_tramite_info, get_regulacion_info, get_contrato_info or search_eventos_riesgo. when the question asks for a figure (inflation, jobs, gdp, taxes, companies), it first says which tool has it and how to call it. query search terms in spanish (e.g. &quot;salud&quot;, &quot;ruc&quot;, &quot;medicinas&quot;) limit max results per section (default 5, max 10) format output format: `text` (default) or `json`.">
 <summary class="atlas-tool-summary">
 <code class="atlas-tool-name">search_ecuador</code>
-<span class="atlas-tool-desc">Searches datasets, orgs, procedures, regulations, contracts, and risk events all at once.</span>
+<span class="atlas-tool-desc">Searches datasets, organizations, procedures, regulations, contracts and risk events at once, and names the tool that holds a figure.</span>
 </summary>
 <div class="atlas-tool-body">
-<p class="atlas-tool-long">Unified search across Ecuador open data, trámites, regulations, contracts and risk events. Use this as the first step for broad questions. Then drill down with get_dataset_info, query_resource_data, get_tramite_info, get_regulacion_info, get_contrato_info or search_eventos_riesgo.</p>
+<p class="atlas-tool-long">Unified search across Ecuador open data, trámites, regulations, contracts and risk events. Use this as the first step for broad questions. Then drill down with get_dataset_info, query_resource_data, get_tramite_info, get_regulacion_info, get_contrato_info or search_eventos_riesgo. When the question asks for a figure (inflation, jobs, GDP, taxes, companies), it first says which tool has it and how to call it.</p>
 
 <table class="atlas-params">
 <thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>Description</th></tr></thead>
@@ -126,10 +126,10 @@
 </div>
 </details>
 
-<details class="atlas-tool" id="tool-lookup_ubicacion" data-search="lookup_ubicacion provinces, cantons, and parishes (inec code, region, population). look up ecuador dpa geography: provinces, cantons and parroquias (inec codes). - nivel='provincia' | 'canton' | 'parroquia' | 'auto' - for parroquias, filter with canton= and/or provincia= (recommended) query name or code (e.g. &quot;pichincha&quot;, &quot;cuenca&quot;, &quot;tumbaco&quot;, &quot;170150&quot;) region optional natural region for provinces/cantons provincia optional province filter canton optional canton filter (useful for parroquias) nivel auto | provincia | canton | parroquia format output format: `text` (default) or `json`.">
+<details class="atlas-tool" id="tool-lookup_ubicacion" data-search="lookup_ubicacion provinces, cantons and parishes (inec code, region; 2022 census population and dwellings). look up ecuador dpa geography: provinces, cantons and parroquias (inec codes). - nivel='provincia' | 'canton' | 'parroquia' | 'auto' - for parroquias, filter with canton= and/or provincia= (recommended) query name or code (e.g. &quot;pichincha&quot;, &quot;cuenca&quot;, &quot;tumbaco&quot;, &quot;170150&quot;) region optional natural region for provinces/cantons provincia optional province filter canton optional canton filter (useful for parroquias) nivel auto | provincia | canton | parroquia format output format: `text` (default) or `json`.">
 <summary class="atlas-tool-summary">
 <code class="atlas-tool-name">lookup_ubicacion</code>
-<span class="atlas-tool-desc">Provinces, cantons, and parishes (INEC code, region, population).</span>
+<span class="atlas-tool-desc">Provinces, cantons and parishes (INEC code, region; 2022 census population and dwellings).</span>
 </summary>
 <div class="atlas-tool-body">
 <p class="atlas-tool-long">Look up Ecuador DPA geography: provinces, cantons and parroquias (INEC codes). - nivel=&#39;provincia&#39; | &#39;canton&#39; | &#39;parroquia&#39; | &#39;auto&#39; - For parroquias, filter with canton= and/or provincia= (recommended)</p>
@@ -621,7 +621,7 @@
 
 <details class="atlas-category">
 <summary class="atlas-category-summary">
-<span class="atlas-category-title">Macroeconomics (BCE)<span class="tag">2</span></span>
+<span class="atlas-category-title">Macroeconomics (BCE)<span class="tag">3</span></span>
 <span class="atlas-category-action">Show</span>
 </summary>
 <div class="atlas-category-tools">
@@ -675,6 +675,28 @@
 <tr><td><code>unidad</code></td><td><code>str</code></td><td><code>empty</code></td><td>Varies by group (e.g. &#34;Millones de USD&#34;, &#34;Indice&#34;, &#34;Porcentaje&#34;). Defaults to the first one available for the chosen frequency.</td></tr>
 
 <tr><td><code>format</code></td><td><code>Literal[&#39;text&#39;, &#39;json&#39;]</code></td><td><code>text</code></td><td>Output format: `text` (default) or `json`.</td></tr>
+
+</tbody>
+</table>
+
+</div>
+</details>
+
+<details class="atlas-tool" id="tool-get_salario_basico" data-search="get_salario_basico national basic wage (sbu) in usd per month, by year since 2005, with the month it took effect and its link. reads the central bank's monthly series, which cites the labour ministry. the 13th and 14th salaries are not included. if the series does not reach the year asked for, it says so and shows the decreed value apart. for minimum wages by sector use search_archivos(fuente=&quot;salarios&quot;). anio one year; 0 returns them all. format text | json">
+<summary class="atlas-tool-summary">
+<code class="atlas-tool-name">get_salario_basico</code>
+<span class="atlas-tool-desc">National basic wage (SBU) in USD per month, by year since 2005, with the month it took effect and its link.</span>
+</summary>
+<div class="atlas-tool-body">
+<p class="atlas-tool-long">Reads the central bank&#39;s monthly series, which cites the Labour Ministry. The 13th and 14th salaries are not included. If the series does not reach the year asked for, it says so and shows the decreed value apart. For minimum wages by sector use search_archivos(fuente=&#34;salarios&#34;).</p>
+
+<table class="atlas-params">
+<thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>Description</th></tr></thead>
+<tbody>
+
+<tr><td><code>anio</code></td><td><code>int</code></td><td><code>0</code></td><td>One year; 0 returns them all.</td></tr>
+
+<tr><td><code>format</code></td><td><code>Literal[&#39;text&#39;, &#39;json&#39;]</code></td><td><code>text</code></td><td>text | json</td></tr>
 
 </tbody>
 </table>
@@ -968,13 +990,13 @@
 </div>
 </details>
 
-<details class="atlas-tool" id="tool-get_resumen_compras" data-search="get_resumen_compras summarizes one buyer's public procurement in a year: processes, amount, procedure types, months and suppliers. summarizes the public procurement of one buyer (institution) in a year, from sercop's ocds open data. it pages through the same search search_contratos uses, filtered by buyer, and totals what it reads: number of processes, total amount (the ocds amount, awarded or estimated value) and budget, by procedure type, by month and by supplier, with first and last dates. the buyer is a keyword, so several institutions can match (&quot;agua&quot; brings every water utility): each is summarized separately, largest amount first, top 10. reads up to 300 processes (30 pages); past that the summary is marked partial with total_en_fuente. processes without an amount are counted but add nothing (procesos_con_monto), and a page that fails is listed in paginas_fallidas. for one process's full record use get_contrato_info. if the operator built open contracting's yearly file, it is used with no process cap and the months it lacks are named. comprador buyer or institution keyword, min 3 characters (e.g. &quot;municipio de quito&quot;, &quot;iess&quot;). year year of the processes (2015 on). 0 = current year. query optional topic keyword (min 3 characters); empty uses the buyer keyword. format text | json">
+<details class="atlas-tool" id="tool-get_resumen_compras" data-search="get_resumen_compras summarizes one buyer's public procurement in a year: processes, amount, procedure types, months and suppliers. summarizes the public procurement of one buyer (institution) in a year, from sercop's ocds open data. it pages through the same search search_contratos uses, filtered by buyer, and totals what it reads: number of processes, total amount (the ocds amount, awarded or estimated value) and budget, by procedure type, by month and by supplier, with first and last dates. the buyer is a keyword, so several institutions can match (&quot;agua&quot; brings every water utility): each is summarized separately, largest amount first, top 10. reads up to 300 processes (30 pages); past that the summary is marked partial with total_en_fuente. processes without an amount are counted but add nothing (procesos_con_monto), and a page that fails is listed in paginas_fallidas. for one process's full record use get_contrato_info. if the operator built open contracting's yearly file, it is used with no process cap and the months it lacks are named. includes each buyer's five largest processes. comprador buyer or institution keyword, min 3 characters (e.g. &quot;municipio de quito&quot;, &quot;iess&quot;). year year of the processes (2015 on). 0 = current year. query optional topic keyword (min 3 characters). desde first process date, yyyy-mm-dd, inside the year. hasta last process date, yyyy-mm-dd, inside the year. format text | json">
 <summary class="atlas-tool-summary">
 <code class="atlas-tool-name">get_resumen_compras</code>
 <span class="atlas-tool-desc">Summarizes one buyer&#39;s public procurement in a year: processes, amount, procedure types, months and suppliers.</span>
 </summary>
 <div class="atlas-tool-body">
-<p class="atlas-tool-long">Summarizes the public procurement of one buyer (institution) in a year, from SERCOP&#39;s OCDS open data. It pages through the same search search_contratos uses, filtered by buyer, and totals what it reads: number of processes, total amount (the OCDS amount, awarded or estimated value) and budget, by procedure type, by month and by supplier, with first and last dates. The buyer is a keyword, so several institutions can match (&#34;agua&#34; brings every water utility): each is summarized separately, largest amount first, top 10. Reads up to 300 processes (30 pages); past that the summary is marked partial with total_en_fuente. Processes without an amount are counted but add nothing (procesos_con_monto), and a page that fails is listed in paginas_fallidas. For one process&#39;s full record use get_contrato_info. If the operator built Open Contracting&#39;s yearly file, it is used with no process cap and the months it lacks are named.</p>
+<p class="atlas-tool-long">Summarizes the public procurement of one buyer (institution) in a year, from SERCOP&#39;s OCDS open data. It pages through the same search search_contratos uses, filtered by buyer, and totals what it reads: number of processes, total amount (the OCDS amount, awarded or estimated value) and budget, by procedure type, by month and by supplier, with first and last dates. The buyer is a keyword, so several institutions can match (&#34;agua&#34; brings every water utility): each is summarized separately, largest amount first, top 10. Reads up to 300 processes (30 pages); past that the summary is marked partial with total_en_fuente. Processes without an amount are counted but add nothing (procesos_con_monto), and a page that fails is listed in paginas_fallidas. For one process&#39;s full record use get_contrato_info. If the operator built Open Contracting&#39;s yearly file, it is used with no process cap and the months it lacks are named. Includes each buyer&#39;s five largest processes.</p>
 
 <table class="atlas-params">
 <thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>Description</th></tr></thead>
@@ -984,7 +1006,11 @@
 
 <tr><td><code>year</code></td><td><code>int</code></td><td><code>0</code></td><td>Year of the processes (2015 on). 0 = current year.</td></tr>
 
-<tr><td><code>query</code></td><td><code>str</code></td><td><code>empty</code></td><td>Optional topic keyword (min 3 characters); empty uses the buyer keyword.</td></tr>
+<tr><td><code>query</code></td><td><code>str</code></td><td><code>empty</code></td><td>Optional topic keyword (min 3 characters).</td></tr>
+
+<tr><td><code>desde</code></td><td><code>str</code></td><td><code>empty</code></td><td>First process date, YYYY-MM-DD, inside the year.</td></tr>
+
+<tr><td><code>hasta</code></td><td><code>str</code></td><td><code>empty</code></td><td>Last process date, YYYY-MM-DD, inside the year.</td></tr>
 
 <tr><td><code>format</code></td><td><code>Literal[&#39;text&#39;, &#39;json&#39;]</code></td><td><code>text</code></td><td>text | json</td></tr>
 
@@ -1380,13 +1406,13 @@
 </div>
 </details>
 
-<details class="atlas-tool" id="tool-search_bce_paginas" data-search="search_bce_paginas bce publication pages with file archives: indices or national accounts. lists the bce's publication pages for one catalog: indices (sector bulletins, price and confidence indices, fx, balance of payments; some back to 2004) or cuentas_nacionales (annual, quarterly, regional accounts, input-output, imaec). next: get_bce_pagina_archivos(pagina_id). catalogo indices or cuentas_nacionales. query free text matched (accent-insensitive) against the page's title, category or id. empty returns all pages. format output format: `text` (default) or `json`.">
+<details class="atlas-tool" id="tool-search_bce_paginas" data-search="search_bce_paginas bce publication pages with file archives: indices or national accounts. lists the bce's publication pages for one catalog: indices (sector bulletins, price and confidence indices, fx, balance of payments; some back to 2004) or cuentas_nacionales (annual, quarterly, regional accounts, input-output, imaec). next: get_bce_pagina_archivos(pagina_id). the series catalog holds long series as files: external debt since 1938, reserves since 1927, direct investment, loan amounts and rates by entity, oil. catalogo indices or cuentas_nacionales. query free text matched (accent-insensitive) against the page's title, category or id. empty returns all pages. format output format: `text` (default) or `json`.">
 <summary class="atlas-tool-summary">
 <code class="atlas-tool-name">search_bce_paginas</code>
 <span class="atlas-tool-desc">BCE publication pages with file archives: indices or national accounts.</span>
 </summary>
 <div class="atlas-tool-body">
-<p class="atlas-tool-long">Lists the BCE&#39;s publication pages for one catalog: indices (sector bulletins, price and confidence indices, FX, balance of payments; some back to 2004) or cuentas_nacionales (annual, quarterly, regional accounts, input-output, IMAEC). Next: get_bce_pagina_archivos(pagina_id).</p>
+<p class="atlas-tool-long">Lists the BCE&#39;s publication pages for one catalog: indices (sector bulletins, price and confidence indices, FX, balance of payments; some back to 2004) or cuentas_nacionales (annual, quarterly, regional accounts, input-output, IMAEC). Next: get_bce_pagina_archivos(pagina_id). The series catalog holds long series as files: external debt since 1938, reserves since 1927, direct investment, loan amounts and rates by entity, oil.</p>
 
 <table class="atlas-params">
 <thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>Description</th></tr></thead>
@@ -2122,13 +2148,13 @@
 </div>
 </details>
 
-<details class="atlas-tool" id="tool-read_pdf" data-search="read_pdf extract text from a pdf document at a direct url. extract text from a pdf document at a direct url. useful for pdfs linked from other tools' results, e.g. get_regulacion_info's registro oficial file, or a dataset resource that turned out to be a pdf bulletin instead of a tabular file. no ocr: a scanned pdf with no embedded text layer will come back empty. max download size: 5 mb (larger files return an explicit error instead of a partial read -- pdfs can't be parsed from a truncated download); max 20 pages extracted per call (call again with a different `pages` range for the rest). url direct url to the pdf file pages page range, 1-indexed (e.g. &quot;3&quot;, &quot;1-5&quot;, &quot;1,4,9&quot;). empty means the whole document, still capped at 20 pages per call. format text | json">
+<details class="atlas-tool" id="tool-read_pdf" data-search="read_pdf extract text from a pdf at a direct url, or find the pages where a text appears. extract text from a pdf document at a direct url. useful for pdfs linked from other tools' results, e.g. get_regulacion_info's registro oficial file, or a dataset resource that turned out to be a pdf bulletin instead of a tabular file. no ocr: a scanned pdf with no embedded text layer will come back empty. max download size: 50 mb (larger files return an explicit error instead of a partial read -- pdfs can't be parsed from a truncated download); max 20 pages extracted per call (call again with a different `pages` range for the rest). in a long document, find the page with `query` first, then read it with `pages`. url direct url to the pdf file pages page range, 1-indexed (e.g. &quot;3&quot;, &quot;1-5&quot;, &quot;1,4,9&quot;). empty means the whole document, still capped at 20 pages per call. query word or exact phrase to find; returns page numbers with an excerpt instead of the text. format text | json">
 <summary class="atlas-tool-summary">
 <code class="atlas-tool-name">read_pdf</code>
-<span class="atlas-tool-desc">Extract text from a PDF document at a direct URL.</span>
+<span class="atlas-tool-desc">Extract text from a PDF at a direct URL, or find the pages where a text appears.</span>
 </summary>
 <div class="atlas-tool-body">
-<p class="atlas-tool-long">Extract text from a PDF document at a direct URL. Useful for PDFs linked from other tools&#39; results, e.g. get_regulacion_info&#39;s Registro Oficial file, or a dataset resource that turned out to be a PDF bulletin instead of a tabular file. No OCR: a scanned PDF with no embedded text layer will come back empty. Max download size: 5 MB (larger files return an explicit error instead of a partial read -- PDFs can&#39;t be parsed from a truncated download); max 20 pages extracted per call (call again with a different `pages` range for the rest).</p>
+<p class="atlas-tool-long">Extract text from a PDF document at a direct URL. Useful for PDFs linked from other tools&#39; results, e.g. get_regulacion_info&#39;s Registro Oficial file, or a dataset resource that turned out to be a PDF bulletin instead of a tabular file. No OCR: a scanned PDF with no embedded text layer will come back empty. Max download size: 50 MB (larger files return an explicit error instead of a partial read -- PDFs can&#39;t be parsed from a truncated download); max 20 pages extracted per call (call again with a different `pages` range for the rest). In a long document, find the page with `query` first, then read it with `pages`.</p>
 
 <table class="atlas-params">
 <thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>Description</th></tr></thead>
@@ -2137,6 +2163,8 @@
 <tr><td><code>url</code></td><td><code>str</code></td><td><code>required</code></td><td>Direct URL to the PDF file</td></tr>
 
 <tr><td><code>pages</code></td><td><code>str</code></td><td><code>empty</code></td><td>Page range, 1-indexed (e.g. &#34;3&#34;, &#34;1-5&#34;, &#34;1,4,9&#34;). Empty means the whole document, still capped at 20 pages per call.</td></tr>
+
+<tr><td><code>query</code></td><td><code>str</code></td><td><code>empty</code></td><td>Word or exact phrase to find; returns page numbers with an excerpt instead of the text.</td></tr>
 
 <tr><td><code>format</code></td><td><code>Literal[&#39;text&#39;, &#39;json&#39;]</code></td><td><code>text</code></td><td>text | json</td></tr>
 
@@ -2589,18 +2617,18 @@
 
 <details class="atlas-category">
 <summary class="atlas-category-summary">
-<span class="atlas-category-title">Institutional file archives<span class="tag">4</span></span>
+<span class="atlas-category-title">Institutional file archives<span class="tag">6</span></span>
 <span class="atlas-category-action">Show</span>
 </summary>
 <div class="atlas-category-tools">
 
-<details class="atlas-tool" id="tool-search_archivos" data-search="search_archivos file links published by one institution (sri, mef, senae, inec, minedec, etc.). searches one institution's catalog of published files and returns direct links (title, url, format), not contents. sources: sri_datasets, sri_recaudacion, mef, senae, censo, minedec, senescyt, msp, cnig, trabajo_boletin, salarios, arcotel_boletines and arcotel_mensuales. source censo (censoecuador.gob.ec): ~100 files with `tipo` tabulado, microdatos, diccionario or documento; the results tabulados by theme (population, housing, household) as xlsx or csv-in-zip — the household ict one (cellphone, internet, computer, tablet by province and cantón) comes up with query &quot;internet&quot; or &quot;tic&quot; —, the microdata bases by cantón, sector and city block (csv, spss, redatam) and the dictionaries. download with download_resource or read_pdf (5 mb cap). source turismo: the monthly tourism figures bulletins (november 2025 on), now published by the ministry of production; pdf only, read_pdf extracts the tables. source fedexpor: fedexpor's monthly expordata foreign-trade report from january 2026, on google drive (~30 mb, over read_pdf's cap; descarga_directa is the direct link). source aeade: aeade's monthly vehicle-sales bulletins (tipo boletin_ventas) and sector yearbooks (tipo anuario). new sources: arcotel_series (the newest xlsx of each of arcotel's 25 statistical series, each with full history), msp_precios (medicine ceiling prices, every revision since 2016), mit_vias (mit's daily state-road status report) and minedec_bases (amie registers by school year 2009-2010 to 2024-2025, start and end cuts, xlsx and csv, plus thematic files). source sni_evaluaciones: the sni evaluation bank, 108 reports 2011-2026 evaluating public programs and projects (pdf; a few .rar or .zip), each with `categoria` (sector), `entidad_ejecutora`, `entidad_evaluadora`, evaluation `tipo`, `anio` and `objetivo`; read_pdf reads them. source mef_deuda: the mef monthly public-debt bulletin, still published (the ckan copy stopped in 2021); per month an xlsx workbook (`tipo` base_datos: balances, disbursements, amortizations, interest and arrears of external and internal debt, in thousands of usd; read it sheet by sheet with read_zip_member) and a pptx deck (`tipo` presentacion), with `periodo` (yyyy-mm) and upload `fecha`; a revised month has two files of the same tipo and the later `fecha` is the revision. source iic_quito: about 70 studies and bulletins from the quito municipality's instituto de investigaciones de la ciudad on the metropolitan district since 2023 (`tipo` boletin, estudio or anexo; upload `fecha`): labour market, nbi poverty, housing, enighur for the dmq, census, urban expansion, quiteñas en cifras. they are the institute's analysis and cite their sources (inec's enemdu for the labour bulletin); the server sends pdfs at 10-23 kb/s, so read_pdf may time out. source quito_como_vamos: the respondent-level databases of the quito cómo vamos perception survey 2020-2024 (`tipo` base_encuesta, one zip per year, about 1,000 interviews per round; read with list_zip_contents and read_zip_member), its reports, the quality-of-life reports since 2020 and the topic fact sheets; it measures perception, not administrative records. source epmmop: monthly transparency files of quito's mobility and public-works company since 2011 (`categoria` presupuesto, contratacion, metas, planes, convenios, auditorias or credito; `tipo` datos, diccionario, metadatos or documento), csv since september 2023 and pdf before; put topic and year in query (&quot;presupuesto 2026&quot;), and with no year only the latest is searched. the site does not answer some networks outside ecuador. fuente catalog to search; see the list of sources. query free text matched (accent-insensitive) against each file's title and source fields. empty returns all files. limit max files returned (1-100, default 50). offset pagination offset over the matched files. formato optional exact file format (pdf, xlsx, csv, zip...); not for sri_datasets, sri_recaudacion or censo. format output format: `text` (default) or `json`.">
+<details class="atlas-tool" id="tool-search_archivos" data-search="search_archivos file links published by one institution (sri, mef, senae, inec, minedec, etc.). searches one institution's catalog of published files and returns direct links (title, url, format), not contents. sources: sri_datasets, sri_recaudacion, mef, senae, censo, minedec, senescyt, msp, cnig, trabajo_boletin, salarios, arcotel_boletines and arcotel_mensuales. source censo (censoecuador.gob.ec): ~100 files with `tipo` tabulado, microdatos, diccionario or documento; the results tabulados by theme (population, housing, household) as xlsx or csv-in-zip — the household ict one (cellphone, internet, computer, tablet by province and cantón) comes up with query &quot;internet&quot; or &quot;tic&quot; —, the microdata bases by cantón, sector and city block (csv, spss, redatam) and the dictionaries. download with download_resource or read_pdf (5 mb cap). source turismo: the monthly tourism figures bulletins (november 2025 on), now published by the ministry of production; pdf only, read_pdf extracts the tables. source fedexpor: fedexpor's monthly expordata foreign-trade report from january 2026, on google drive (~30 mb, over read_pdf's cap; descarga_directa is the direct link). source aeade: aeade's monthly vehicle-sales bulletins (tipo boletin_ventas) and sector yearbooks (tipo anuario). new sources: arcotel_series (the newest xlsx of each of arcotel's 25 statistical series, each with full history), msp_precios (medicine ceiling prices, every revision since 2016), mit_vias (mit's daily state-road status report) and minedec_bases (amie registers by school year 2009-2010 to 2024-2025, start and end cuts, xlsx and csv, plus thematic files). source sni_evaluaciones: the sni evaluation bank, 108 reports 2011-2026 evaluating public programs and projects (pdf; a few .rar or .zip), each with `categoria` (sector), `entidad_ejecutora`, `entidad_evaluadora`, evaluation `tipo`, `anio` and `objetivo`; read_pdf reads them. source mef_deuda: the mef monthly public-debt bulletin, still published (the ckan copy stopped in 2021); per month an xlsx workbook (`tipo` base_datos: balances, disbursements, amortizations, interest and arrears of external and internal debt, in thousands of usd; read it sheet by sheet with read_zip_member) and a pptx deck (`tipo` presentacion), with `periodo` (yyyy-mm) and upload `fecha`; a revised month has two files of the same tipo and the later `fecha` is the revision. source iic_quito: about 70 studies and bulletins from the quito municipality's instituto de investigaciones de la ciudad on the metropolitan district since 2023 (`tipo` boletin, estudio or anexo; upload `fecha`): labour market, nbi poverty, housing, enighur for the dmq, census, urban expansion, quiteñas en cifras. they are the institute's analysis and cite their sources (inec's enemdu for the labour bulletin); the server sends pdfs at 10-23 kb/s, so read_pdf may time out. source quito_como_vamos: the respondent-level databases of the quito cómo vamos perception survey 2020-2024 (`tipo` base_encuesta, one zip per year, about 1,000 interviews per round; read with list_zip_contents and read_zip_member), its reports, the quality-of-life reports since 2020 and the topic fact sheets; it measures perception, not administrative records. source epmmop: monthly transparency files of quito's mobility and public-works company since 2011 (`categoria` presupuesto, contratacion, metas, planes, convenios, auditorias or credito; `tipo` datos, diccionario, metadatos or documento), csv since september 2023 and pdf before; put topic and year in query (&quot;presupuesto 2026&quot;), and with no year only the latest is searched. the site does not answer some networks outside ecuador. source eeq: empresa eléctrica quito's accountability reports 2013-2025 and monthly transparency files 2015-2023. source msp_datos: ministry of health yearly counts 2020-2024 (vaccines, laboratory, surgery, nutrition, emergencies); answers only from ecuador. fuente catalog to search; see the list of sources. query free text matched (accent-insensitive) against each file's title and source fields. empty returns all files. limit max files returned (1-100, default 50). offset pagination offset over the matched files. formato optional exact file format (pdf, xlsx, csv, zip...); not for sri_datasets, sri_recaudacion or censo. format output format: `text` (default) or `json`.">
 <summary class="atlas-tool-summary">
 <code class="atlas-tool-name">search_archivos</code>
 <span class="atlas-tool-desc">File links published by one institution (SRI, MEF, SENAE, INEC, MINEDEC, etc.).</span>
 </summary>
 <div class="atlas-tool-body">
-<p class="atlas-tool-long">Searches one institution&#39;s catalog of published files and returns direct links (title, URL, format), not contents. Sources: sri_datasets, sri_recaudacion, mef, senae, censo, minedec, senescyt, msp, cnig, trabajo_boletin, salarios, arcotel_boletines and arcotel_mensuales. Source censo (censoecuador.gob.ec): ~100 files with `tipo` tabulado, microdatos, diccionario or documento; the results tabulados by theme (population, housing, household) as XLSX or CSV-in-ZIP — the household ICT one (cellphone, internet, computer, tablet by province and cantón) comes up with query &#34;internet&#34; or &#34;tic&#34; —, the microdata bases by cantón, sector and city block (CSV, SPSS, REDATAM) and the dictionaries. Download with download_resource or read_pdf (5 MB cap). Source turismo: the monthly tourism figures bulletins (November 2025 on), now published by the Ministry of Production; PDF only, read_pdf extracts the tables. Source fedexpor: FEDEXPOR&#39;s monthly Expordata foreign-trade report from January 2026, on Google Drive (~30 MB, over read_pdf&#39;s cap; descarga_directa is the direct link). Source aeade: AEADE&#39;s monthly vehicle-sales bulletins (tipo boletin_ventas) and sector yearbooks (tipo anuario). New sources: arcotel_series (the newest XLSX of each of ARCOTEL&#39;s 25 statistical series, each with full history), msp_precios (medicine ceiling prices, every revision since 2016), mit_vias (MIT&#39;s daily state-road status report) and minedec_bases (AMIE registers by school year 2009-2010 to 2024-2025, start and end cuts, XLSX and CSV, plus thematic files). Source sni_evaluaciones: the SNI evaluation bank, 108 reports 2011-2026 evaluating public programs and projects (PDF; a few .rar or .zip), each with `categoria` (sector), `entidad_ejecutora`, `entidad_evaluadora`, evaluation `tipo`, `anio` and `objetivo`; read_pdf reads them. Source mef_deuda: the MEF monthly public-debt bulletin, still published (the CKAN copy stopped in 2021); per month an XLSX workbook (`tipo` base_datos: balances, disbursements, amortizations, interest and arrears of external and internal debt, in thousands of USD; read it sheet by sheet with read_zip_member) and a PPTX deck (`tipo` presentacion), with `periodo` (YYYY-MM) and upload `fecha`; a revised month has two files of the same tipo and the later `fecha` is the revision. Source iic_quito: about 70 studies and bulletins from the Quito municipality&#39;s Instituto de Investigaciones de la Ciudad on the metropolitan district since 2023 (`tipo` boletin, estudio or anexo; upload `fecha`): labour market, NBI poverty, housing, ENIGHUR for the DMQ, census, urban expansion, Quiteñas en cifras. They are the institute&#39;s analysis and cite their sources (INEC&#39;s ENEMDU for the labour bulletin); the server sends PDFs at 10-23 KB/s, so read_pdf may time out. Source quito_como_vamos: the respondent-level databases of the Quito Cómo Vamos perception survey 2020-2024 (`tipo` base_encuesta, one ZIP per year, about 1,000 interviews per round; read with list_zip_contents and read_zip_member), its reports, the quality-of-life reports since 2020 and the topic fact sheets; it measures perception, not administrative records. Source epmmop: monthly transparency files of Quito&#39;s mobility and public-works company since 2011 (`categoria` presupuesto, contratacion, metas, planes, convenios, auditorias or credito; `tipo` datos, diccionario, metadatos or documento), CSV since September 2023 and PDF before; put topic and year in query (&#34;presupuesto 2026&#34;), and with no year only the latest is searched. The site does not answer some networks outside Ecuador.</p>
+<p class="atlas-tool-long">Searches one institution&#39;s catalog of published files and returns direct links (title, URL, format), not contents. Sources: sri_datasets, sri_recaudacion, mef, senae, censo, minedec, senescyt, msp, cnig, trabajo_boletin, salarios, arcotel_boletines and arcotel_mensuales. Source censo (censoecuador.gob.ec): ~100 files with `tipo` tabulado, microdatos, diccionario or documento; the results tabulados by theme (population, housing, household) as XLSX or CSV-in-ZIP — the household ICT one (cellphone, internet, computer, tablet by province and cantón) comes up with query &#34;internet&#34; or &#34;tic&#34; —, the microdata bases by cantón, sector and city block (CSV, SPSS, REDATAM) and the dictionaries. Download with download_resource or read_pdf (5 MB cap). Source turismo: the monthly tourism figures bulletins (November 2025 on), now published by the Ministry of Production; PDF only, read_pdf extracts the tables. Source fedexpor: FEDEXPOR&#39;s monthly Expordata foreign-trade report from January 2026, on Google Drive (~30 MB, over read_pdf&#39;s cap; descarga_directa is the direct link). Source aeade: AEADE&#39;s monthly vehicle-sales bulletins (tipo boletin_ventas) and sector yearbooks (tipo anuario). New sources: arcotel_series (the newest XLSX of each of ARCOTEL&#39;s 25 statistical series, each with full history), msp_precios (medicine ceiling prices, every revision since 2016), mit_vias (MIT&#39;s daily state-road status report) and minedec_bases (AMIE registers by school year 2009-2010 to 2024-2025, start and end cuts, XLSX and CSV, plus thematic files). Source sni_evaluaciones: the SNI evaluation bank, 108 reports 2011-2026 evaluating public programs and projects (PDF; a few .rar or .zip), each with `categoria` (sector), `entidad_ejecutora`, `entidad_evaluadora`, evaluation `tipo`, `anio` and `objetivo`; read_pdf reads them. Source mef_deuda: the MEF monthly public-debt bulletin, still published (the CKAN copy stopped in 2021); per month an XLSX workbook (`tipo` base_datos: balances, disbursements, amortizations, interest and arrears of external and internal debt, in thousands of USD; read it sheet by sheet with read_zip_member) and a PPTX deck (`tipo` presentacion), with `periodo` (YYYY-MM) and upload `fecha`; a revised month has two files of the same tipo and the later `fecha` is the revision. Source iic_quito: about 70 studies and bulletins from the Quito municipality&#39;s Instituto de Investigaciones de la Ciudad on the metropolitan district since 2023 (`tipo` boletin, estudio or anexo; upload `fecha`): labour market, NBI poverty, housing, ENIGHUR for the DMQ, census, urban expansion, Quiteñas en cifras. They are the institute&#39;s analysis and cite their sources (INEC&#39;s ENEMDU for the labour bulletin); the server sends PDFs at 10-23 KB/s, so read_pdf may time out. Source quito_como_vamos: the respondent-level databases of the Quito Cómo Vamos perception survey 2020-2024 (`tipo` base_encuesta, one ZIP per year, about 1,000 interviews per round; read with list_zip_contents and read_zip_member), its reports, the quality-of-life reports since 2020 and the topic fact sheets; it measures perception, not administrative records. Source epmmop: monthly transparency files of Quito&#39;s mobility and public-works company since 2011 (`categoria` presupuesto, contratacion, metas, planes, convenios, auditorias or credito; `tipo` datos, diccionario, metadatos or documento), CSV since September 2023 and PDF before; put topic and year in query (&#34;presupuesto 2026&#34;), and with no year only the latest is searched. The site does not answer some networks outside Ecuador. Source eeq: Empresa Eléctrica Quito&#39;s accountability reports 2013-2025 and monthly transparency files 2015-2023. Source msp_datos: Ministry of Health yearly counts 2020-2024 (vaccines, laboratory, surgery, nutrition, emergencies); answers only from Ecuador.</p>
 
 <table class="atlas-params">
 <thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>Description</th></tr></thead>
@@ -2617,6 +2645,30 @@
 <tr><td><code>formato</code></td><td><code>str</code></td><td><code>empty</code></td><td>Optional exact file format (PDF, XLSX, CSV, ZIP...); not for sri_datasets, sri_recaudacion or censo.</td></tr>
 
 <tr><td><code>format</code></td><td><code>Literal[&#39;text&#39;, &#39;json&#39;]</code></td><td><code>text</code></td><td>Output format: `text` (default) or `json`.</td></tr>
+
+</tbody>
+</table>
+
+</div>
+</details>
+
+<details class="atlas-tool" id="tool-get_proforma_pge" data-search="get_proforma_pge documents of one year's state budget proposal (proforma), 2012 on, with section and direct link. lists the documents the finance ministry publishes for each budget proposal sent to the assembly. titles repeat between sections (&quot;por entidad&quot; is under both income and spending): check `seccion`. it is the submitted proposal, not the approved or codified budget. read the pdfs with read_pdf. anio fiscal year of the budget; without it, the newest. query words in the title, section or submission, e.g. gastos por entidad. format text | json">
+<summary class="atlas-tool-summary">
+<code class="atlas-tool-name">get_proforma_pge</code>
+<span class="atlas-tool-desc">Documents of one year&#39;s state budget proposal (proforma), 2012 on, with section and direct link.</span>
+</summary>
+<div class="atlas-tool-body">
+<p class="atlas-tool-long">Lists the documents the finance ministry publishes for each budget proposal sent to the Assembly. Titles repeat between sections (&#34;Por Entidad&#34; is under both income and spending): check `seccion`. It is the submitted proposal, not the approved or codified budget. Read the PDFs with read_pdf.</p>
+
+<table class="atlas-params">
+<thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>Description</th></tr></thead>
+<tbody>
+
+<tr><td><code>anio</code></td><td><code>int | None</code></td><td><code>none</code></td><td>Fiscal year of the budget; without it, the newest.</td></tr>
+
+<tr><td><code>query</code></td><td><code>str</code></td><td><code>empty</code></td><td>Words in the title, section or submission, e.g. gastos por entidad.</td></tr>
+
+<tr><td><code>format</code></td><td><code>Literal[&#39;text&#39;, &#39;json&#39;]</code></td><td><code>text</code></td><td>text | json</td></tr>
 
 </tbody>
 </table>
@@ -2663,6 +2715,32 @@
 <tr><td><code>seccion</code></td><td><code>str</code></td><td><code>required</code></td><td>A section `id` from list_archivo_secciones.</td></tr>
 
 <tr><td><code>format</code></td><td><code>Literal[&#39;text&#39;, &#39;json&#39;]</code></td><td><code>text</code></td><td>Output format: `text` (default) or `json`.</td></tr>
+
+</tbody>
+</table>
+
+</div>
+</details>
+
+<details class="atlas-tool" id="tool-get_precios_combustibles" data-search="get_precios_combustibles fuel prices at ep petroecuador terminals by product and sector, with unit, vat and validity. in force, or by month since 2018. reads the price pdfs ep petroecuador publishes and returns each price with product, sector, unit, vat included, validity dates and document. these are terminal prices for distributors, not the pump price. some monthly documents leave products out and the answer says so. anio year of the history, 2018 on; also give mes or query. mes month (1-12) the price takes effect. query words in the product or sector, e.g. extra automotriz. format text | json">
+<summary class="atlas-tool-summary">
+<code class="atlas-tool-name">get_precios_combustibles</code>
+<span class="atlas-tool-desc">Fuel prices at EP Petroecuador terminals by product and sector, with unit, VAT and validity. In force, or by month since 2018.</span>
+</summary>
+<div class="atlas-tool-body">
+<p class="atlas-tool-long">Reads the price PDFs EP Petroecuador publishes and returns each price with product, sector, unit, VAT included, validity dates and document. These are terminal prices for distributors, not the pump price. Some monthly documents leave products out and the answer says so.</p>
+
+<table class="atlas-params">
+<thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>Description</th></tr></thead>
+<tbody>
+
+<tr><td><code>anio</code></td><td><code>int | None</code></td><td><code>none</code></td><td>Year of the history, 2018 on; also give mes or query.</td></tr>
+
+<tr><td><code>mes</code></td><td><code>int | None</code></td><td><code>none</code></td><td>Month (1-12) the price takes effect.</td></tr>
+
+<tr><td><code>query</code></td><td><code>str</code></td><td><code>empty</code></td><td>Words in the product or sector, e.g. extra automotriz.</td></tr>
+
+<tr><td><code>format</code></td><td><code>Literal[&#39;text&#39;, &#39;json&#39;]</code></td><td><code>text</code></td><td>text | json</td></tr>
 
 </tbody>
 </table>
@@ -2730,13 +2808,13 @@
 </div>
 </details>
 
-<details class="atlas-tool" id="tool-get_capa_geo_datos" data-search="get_capa_geo_datos attributes of a geoportal layer: a sample of up to 20 features (wfs) or up to 500 filtered rows (arcgis). fetches the attributes of a layer from search_capas_geo, geometry coordinates dropped. for inamhi and mag it is a wfs getfeature sample with no filters; layers without wfs return an error. for arconel, celec, msp and guayaquil it is an arcgis rest query: `filtro` is a sql where clause on the layer's fields (listed in `campos`), e.g. &quot;anio = 2024 and idmes = 4&quot; or &quot;empresa like 'cnel%'&quot;; `total_features_en_capa` counts the rows matching it and `hay_mas` says whether to page on with `offset`. dates come back as iso dates. for igm the sample carries attributes only (describefeaturetype then getfeature with propertyname), no geometry: one province weighs ~1.5 mb. zona limits the result to a box or a radius; sums count whole shapes. fuente inamhi, mag, igm, arconel, celec, msp, guayaquil, quito, ambato or riobamba. capa the layer's `capa` from search_capas_geo (inamhi: &quot;geonode:...&quot; name; mag: &quot;categoria/store/name&quot;; arcgis: the short id, e.g. balance_energia). count features to fetch: 1-20 for inamhi/mag, 1-500 for the arcgis sources (arconel, celec, msp, guayaquil; default 5). filtro arcgis sources only: sql where clause; empty for all rows. offset arconel/celec only: rows to skip when paging. agrupar arcgis only: comma-separated fields to group by. sumar arcgis only: numeric fields summed on the server. zona spatial filter in degrees, longitude first: box &quot;lon_min,lat_min,lon_max,lat_max&quot;, or on arcgis &quot;lon,lat,radio_km&quot; (up to 200 km). format output format: `text` (default) or `json`.">
+<details class="atlas-tool" id="tool-get_capa_geo_datos" data-search="get_capa_geo_datos attributes of a geoportal layer: a sample of up to 20 features (wfs) or up to 500 filtered rows (arcgis). fetches the attributes of a layer from search_capas_geo, geometry coordinates dropped. for inamhi and mag it is a wfs getfeature sample with no filters; layers without wfs return an error. for arconel, celec, msp and guayaquil it is an arcgis rest query: `filtro` is a sql where clause on the layer's fields (listed in `campos`), e.g. &quot;anio = 2024 and idmes = 4&quot; or &quot;empresa like 'cnel%'&quot;; `total_features_en_capa` counts the rows matching it and `hay_mas` says whether to page on with `offset`. dates come back as iso dates. for igm the sample carries attributes only (describefeaturetype then getfeature with propertyname), no geometry: one province weighs ~1.5 mb. zona limits the result to a box or a radius; sums count whole shapes. with `geometria` (arcgis sources) it returns the shapes as geojson in wgs84, up to 100 kb per response; `simplificar_m` simplifies them. fuente inamhi, mag, igm, arconel, celec, msp, guayaquil, quito, ambato or riobamba. capa the layer's `capa` from search_capas_geo (inamhi: &quot;geonode:...&quot; name; mag: &quot;categoria/store/name&quot;; arcgis: the short id, e.g. balance_energia). count features to fetch: 1-20 for inamhi/mag, 1-500 for the arcgis sources (arconel, celec, msp, guayaquil; default 5). filtro arcgis sources only: sql where clause; empty for all rows. offset arconel/celec only: rows to skip when paging. agrupar arcgis only: comma-separated fields to group by. sumar arcgis only: numeric fields summed on the server. zona spatial filter in degrees, longitude first: box &quot;lon_min,lat_min,lon_max,lat_max&quot;, or on arcgis &quot;lon,lat,radio_km&quot; (up to 200 km). geometria arcgis sources only: return the shapes as geojson. simplificar_m with geometria: tolerance in metres to simplify; 0 leaves them as published. format output format: `text` (default) or `json`.">
 <summary class="atlas-tool-summary">
 <code class="atlas-tool-name">get_capa_geo_datos</code>
 <span class="atlas-tool-desc">Attributes of a geoportal layer: a sample of up to 20 features (WFS) or up to 500 filtered rows (ArcGIS).</span>
 </summary>
 <div class="atlas-tool-body">
-<p class="atlas-tool-long">Fetches the attributes of a layer from search_capas_geo, geometry coordinates dropped. For inamhi and mag it is a WFS GetFeature sample with no filters; layers without WFS return an error. For arconel, celec, msp and guayaquil it is an ArcGIS REST query: `filtro` is a SQL where clause on the layer&#39;s fields (listed in `campos`), e.g. &#34;Anio = 2024 AND IdMes = 4&#34; or &#34;Empresa LIKE &#39;CNEL%&#39;&#34;; `total_features_en_capa` counts the rows matching it and `hay_mas` says whether to page on with `offset`. Dates come back as ISO dates. For igm the sample carries attributes only (DescribeFeatureType then GetFeature with propertyName), no geometry: one province weighs ~1.5 MB. zona limits the result to a box or a radius; sums count whole shapes.</p>
+<p class="atlas-tool-long">Fetches the attributes of a layer from search_capas_geo, geometry coordinates dropped. For inamhi and mag it is a WFS GetFeature sample with no filters; layers without WFS return an error. For arconel, celec, msp and guayaquil it is an ArcGIS REST query: `filtro` is a SQL where clause on the layer&#39;s fields (listed in `campos`), e.g. &#34;Anio = 2024 AND IdMes = 4&#34; or &#34;Empresa LIKE &#39;CNEL%&#39;&#34;; `total_features_en_capa` counts the rows matching it and `hay_mas` says whether to page on with `offset`. Dates come back as ISO dates. For igm the sample carries attributes only (DescribeFeatureType then GetFeature with propertyName), no geometry: one province weighs ~1.5 MB. zona limits the result to a box or a radius; sums count whole shapes. With `geometria` (ArcGIS sources) it returns the shapes as GeoJSON in WGS84, up to 100 KB per response; `simplificar_m` simplifies them.</p>
 
 <table class="atlas-params">
 <thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>Description</th></tr></thead>
@@ -2758,6 +2836,10 @@
 
 <tr><td><code>zona</code></td><td><code>str</code></td><td><code>empty</code></td><td>Spatial filter in degrees, longitude first: box &#34;lon_min,lat_min,lon_max,lat_max&#34;, or on ArcGIS &#34;lon,lat,radio_km&#34; (up to 200 km).</td></tr>
 
+<tr><td><code>geometria</code></td><td><code>bool</code></td><td><code>False</code></td><td>ArcGIS sources only: return the shapes as GeoJSON.</td></tr>
+
+<tr><td><code>simplificar_m</code></td><td><code>float</code></td><td><code>0</code></td><td>With geometria: tolerance in metres to simplify; 0 leaves them as published.</td></tr>
+
 <tr><td><code>format</code></td><td><code>Literal[&#39;text&#39;, &#39;json&#39;]</code></td><td><code>text</code></td><td>Output format: `text` (default) or `json`.</td></tr>
 
 </tbody>
@@ -2771,7 +2853,7 @@
 
 <details class="atlas-category">
 <summary class="atlas-category-summary">
-<span class="atlas-category-title">Civil society: Fundación Ciudadanía y Desarrollo (FCD)<span class="tag">6</span></span>
+<span class="atlas-category-title">Civil society: Fundación Ciudadanía y Desarrollo (FCD)<span class="tag">8</span></span>
 <span class="atlas-category-action">Show</span>
 </summary>
 <div class="atlas-category-tools">
@@ -2801,6 +2883,60 @@
 <tr><td><code>limit</code></td><td><code>int</code></td><td><code>20</code></td><td>Votes per page (max 100).</td></tr>
 
 <tr><td><code>offset</code></td><td><code>int</code></td><td><code>0</code></td><td>Votes to skip.</td></tr>
+
+<tr><td><code>format</code></td><td><code>Literal[&#39;text&#39;, &#39;json&#39;]</code></td><td><code>text</code></td><td>text | json</td></tr>
+
+</tbody>
+</table>
+
+</div>
+</details>
+
+<details class="atlas-tool" id="tool-search_proyectos_ley" data-search="search_proyectos_ley bills filed in the national assembly since 2009 (official source), by text, dates, phase or procedure number. searches the national assembly's public bill search (leyes.asambleanacional.gob.ec), newest first, with proposer, date, committee and phase. the phase is the last one the assembly recorded and may be out of date. next: get_proyecto_ley_documentos(id_proyecto). query words in the bill's name or its proposer, e.g. alivio financiero. desde first filing date, yyyy-mm-dd. hasta last filing date, yyyy-mm-dd. fase words in the last recorded phase, e.g. segundo debate, archivado. tramite procedure number, e.g. 489211. limit bills to return (max 100). format text | json">
+<summary class="atlas-tool-summary">
+<code class="atlas-tool-name">search_proyectos_ley</code>
+<span class="atlas-tool-desc">Bills filed in the National Assembly since 2009 (official source), by text, dates, phase or procedure number.</span>
+</summary>
+<div class="atlas-tool-body">
+<p class="atlas-tool-long">Searches the National Assembly&#39;s public bill search (leyes.asambleanacional.gob.ec), newest first, with proposer, date, committee and phase. The phase is the last one the Assembly recorded and may be out of date. Next: get_proyecto_ley_documentos(id_proyecto).</p>
+
+<table class="atlas-params">
+<thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>Description</th></tr></thead>
+<tbody>
+
+<tr><td><code>query</code></td><td><code>str</code></td><td><code>empty</code></td><td>Words in the bill&#39;s name or its proposer, e.g. alivio financiero.</td></tr>
+
+<tr><td><code>desde</code></td><td><code>str</code></td><td><code>empty</code></td><td>First filing date, YYYY-MM-DD.</td></tr>
+
+<tr><td><code>hasta</code></td><td><code>str</code></td><td><code>empty</code></td><td>Last filing date, YYYY-MM-DD.</td></tr>
+
+<tr><td><code>fase</code></td><td><code>str</code></td><td><code>empty</code></td><td>Words in the last recorded phase, e.g. segundo debate, archivado.</td></tr>
+
+<tr><td><code>tramite</code></td><td><code>str</code></td><td><code>empty</code></td><td>Procedure number, e.g. 489211.</td></tr>
+
+<tr><td><code>limit</code></td><td><code>int</code></td><td><code>20</code></td><td>Bills to return (max 100).</td></tr>
+
+<tr><td><code>format</code></td><td><code>Literal[&#39;text&#39;, &#39;json&#39;]</code></td><td><code>text</code></td><td>text | json</td></tr>
+
+</tbody>
+</table>
+
+</div>
+</details>
+
+<details class="atlas-tool" id="tool-get_proyecto_ley_documentos" data-search="get_proyecto_ley_documentos files of one bill with direct links: text filed, debate reports, votes, approved text and registro oficial. lists the files the assembly publishes for one bill, by phase. read the pdfs with read_pdf and the .zip files with list_zip_contents. a second-debate report is neither the text approved by the full assembly nor the one in the registro oficial. bills in the older system give only the phase and file name. id_proyecto id from search_proyectos_ley, e.g. ppless2-1155. format text | json">
+<summary class="atlas-tool-summary">
+<code class="atlas-tool-name">get_proyecto_ley_documentos</code>
+<span class="atlas-tool-desc">Files of one bill with direct links: text filed, debate reports, votes, approved text and Registro Oficial.</span>
+</summary>
+<div class="atlas-tool-body">
+<p class="atlas-tool-long">Lists the files the Assembly publishes for one bill, by phase. Read the PDFs with read_pdf and the .zip files with list_zip_contents. A second-debate report is neither the text approved by the full Assembly nor the one in the Registro Oficial. Bills in the older system give only the phase and file name.</p>
+
+<table class="atlas-params">
+<thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>Description</th></tr></thead>
+<tbody>
+
+<tr><td><code>id_proyecto</code></td><td><code>str</code></td><td><code>required</code></td><td>Id from search_proyectos_ley, e.g. ppless2-1155.</td></tr>
 
 <tr><td><code>format</code></td><td><code>Literal[&#39;text&#39;, &#39;json&#39;]</code></td><td><code>text</code></td><td>text | json</td></tr>
 
@@ -3056,7 +3192,7 @@ window.SITE_SEARCH_EMPTY_LABEL = "No results.";
     var count = visibleTools().length;
     resultCount.textContent = query
       ? count + " tool" + (count === 1 ? "" : "s") + " match" + (count === 1 ? "es" : "") + "."
-      : "98 tools · open a group to see its details.";
+      : "103 tools · open a group to see its details.";
   }
 
   function applyFilter(query) {
