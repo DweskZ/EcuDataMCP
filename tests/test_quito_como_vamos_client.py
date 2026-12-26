@@ -52,11 +52,19 @@ def test_report_linked_twice_is_listed_once_and_takes_the_year_from_its_caption(
     assert [i["anio"] for i in items] == [2026, 2020]
 
 
-def test_fact_sheet_titles():
-    assert [i["titulo"] for i in qcv.parse_fichas(_FICHAS)] == [
-        "Datos al Paso: Economia",
-        "Datos al Paso: Entorno Economico",
+def test_fact_sheet_titles_keep_the_year_of_the_file_name():
+    assert [(i["titulo"], i["anio"]) for i in qcv.parse_fichas(_FICHAS)] == [
+        ("Datos al Paso: Economia 2025", 2025),
+        ("Datos al Paso: Entorno Economico", None),
     ]
+
+
+async def test_fact_sheets_are_found_by_year(httpx_mock):
+    _mock_site(httpx_mock)
+
+    result = await sa._search("quito_como_vamos", "economia 2025", limit=10, offset=0)
+
+    assert [a["titulo"] for a in result["archivos"]] == ["Datos al Paso: Economia 2025"]
 
 
 async def test_search_archivos_filters_by_kind_and_year(httpx_mock):

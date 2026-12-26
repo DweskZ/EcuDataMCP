@@ -1,5 +1,6 @@
 import re
 import socket
+import time
 
 import pytest
 
@@ -80,6 +81,44 @@ async def test_igm_search_filters_by_scale(httpx_mock):
     assert [c["name"] for c in only_50k["capas"]] == ["actualizada:poblado_p"]
     with pytest.raises(ValueError, match="servicio"):
         await igm_client.search_capas(servicio="10k")
+
+
+_IGM_ERROR = b"""<?xml version="1.0"?>
+<ows:ExceptionReport xmlns:ows="http://www.opengis.net/ows/1.1" version="2.0.0">
+<ows:Exception><ows:ExceptionText>Java heap space</ows:ExceptionText></ows:Exception>
+</ows:ExceptionReport>"""
+
+
+@pytest.mark.parametrize(
+    "body,mensaje",
+    [
+        (_IGM_ERROR, "Java heap space"),
+        (_CAPS.format(ws="igm_reservada", esc="x").encode(), "no significa que no existan"),
+    ],
+)
+async def test_igm_scale_without_layers_is_a_failure(httpx_mock, body, mensaje):
+    url = re.compile(r"https://www\.geoportaligm\.gob\.ec/50k/wfs\?.*GetCapabilities")
+    httpx_mock.add_response(url=url, content=body)
+    _mock_igm(httpx_mock)
+
+    with pytest.raises(ValueError, match=mensaje):
+        await igm_client.search_capas()
+    assert (await igm_client.search_capas())["total"] == 3
+
+    # Once there is a good catalog, a failed refresh serves it.
+    entrada = igm_client._catalog_cache._store["catalog"]
+    igm_client._catalog_cache._store["catalog"] = (time.time() - 1, entrada[1])
+    httpx_mock.reset()
+    httpx_mock.add_response(content=body, is_reusable=True)
+    assert (await igm_client.search_capas())["total"] == 3
+
+
+async def test_igm_search_takes_words_not_an_exact_phrase(httpx_mock):
+    _mock_igm(httpx_mock)
+
+    result = await igm_client.search_capas("poblado actualizada")
+
+    assert [c["name"] for c in result["capas"]] == ["actualizada:poblado_p"]
 
 
 async def test_igm_sample_asks_for_attributes_only(httpx_mock):
@@ -256,3 +295,42 @@ async def test_ember_rejects_unknown_views():
         await ember_client.get_serie("demand/hydro")
     with pytest.raises(ValueError, match="frecuencia"):
         await ember_client.get_serie("generation/hydro", frecuencia="Q")
+
+
+async def test_monthly_by_source_warns_of_rounding_and_gives_every_query(httpx_mock):
+    def respond(request):
+        import httpx
+
+        source = request.url.params["source"]
+        if source == "coal":
+            return httpx.Response(200, text="Entity,Month,Coal\n")
+        name = {"gas": "Gas", "oil": "Oil"}[source]
+        return httpx.Response(200, text=f"Entity,Code,Month,{name}\nEcuador,ECU,2024-11,0\n")
+
+    httpx_mock.add_callback(
+        respond, url=re.compile(r".*electricity-mix\.csv\?.*frequency=monthly.*"), is_reusable=True
+    )
+
+    result = await ember_client.get_serie("by_source/fossil", frecuencia="M")
+
+    assert result["registros"][0]["valores"] == {"Coal": None, "Gas": 0.0, "Oil": 0.0}
+    assert result["url_consulta"] is None
+    assert [re.search(r"source=(\w+)", u)[1] for u in result["urls_consulta"]] == [
+        "coal",
+        "gas",
+        "oil",
+    ]
+    assert "0,01 TWh" in result["nota"]
+    assert "Sin datos en la fuente para estos periodos: Coal." in result["nota"]
+
+
+async def test_annual_series_has_no_rounding_note(httpx_mock):
+    httpx_mock.add_response(
+        url=re.compile(r"https://ourworldindata\.org/grapher/electricity-mix\.csv\?.*"),
+        text="Entity,Code,Year,Solar\nEcuador,ECU,2024,0.05\n",
+    )
+
+    result = await ember_client.get_serie("generation/solar")
+
+    assert result["nota"] is None
+    assert result["urls_consulta"] == [result["url_consulta"]]

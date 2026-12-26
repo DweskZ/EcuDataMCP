@@ -20,6 +20,7 @@ from typing import Any
 
 from helpers.cache import TtlCache
 from helpers.http_client import get_with_retry, new_client
+from helpers.tool_errors import unrecognised_page
 
 _URL = "https://www.eeasa.com.ec/estadisticas/"
 _SECCION = {
@@ -73,9 +74,8 @@ async def get_seccion_archivos(seccion: str) -> dict[str, Any]:
             response.raise_for_status()
             archivos = _parse(response.text)
             if not archivos:
-                raise ValueError(
-                    "La página de estadísticas de EEASA no trae la tabla de archivos "
-                    "(¿mantenimiento o cambio de diseño?)."
+                raise unrecognised_page(
+                    "La página de estadísticas de EEASA no trae la tabla de archivos"
                 )
             _cache.set(seccion, archivos)
     anios = sorted(a["anio"] for a in archivos if a["anio"])

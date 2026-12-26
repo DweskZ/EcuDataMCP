@@ -160,7 +160,7 @@
             "description": "Eventos COE + estaciones SAT tsunami",
             "coverage": "sgrportal.gestionderiesgos.gob.ec",
             "url": "https://sgrportal.gestionderiesgos.gob.ec",
-            "status": "live"
+            "status": "down"
           },
           {
             "id": "sgr-biblioteca",
@@ -352,7 +352,7 @@
             "id": "supercias-ranking",
             "name": "Ranking financiero",
             "tag": null,
-            "description": "Financieros por balance (ingresos, activos, ROE, ~38 ratios) por año fiscal desde 2008 (ratios desde 2018); requiere build local",
+            "description": "Financieros por balance (ingresos, activos, ROE, ~38 ratios) por año fiscal desde 2008 (ratios desde 2018, los de rentabilidad desde 2019 y con signo); requiere build local",
             "coverage": "appscvsmovil.supercias.gob.ec",
             "url": "https://appscvsmovil.supercias.gob.ec",
             "status": "build-local"
@@ -552,7 +552,7 @@
             "description": "24 provincias + 225 cantones, según el Clasificador Geográfico oficial del INEC",
             "coverage": "referencia offline",
             "url": null,
-            "status": "offline"
+            "status": "bundled"
           }
         ]
       },

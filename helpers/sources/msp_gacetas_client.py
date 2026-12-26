@@ -56,6 +56,7 @@ import httpx
 from helpers.cache import TtlCache
 from helpers.csv_reader import download_bytes
 from helpers.logging import MAIN_LOGGER_NAME
+from helpers.text_match import _STOPWORDS, matches_all_words
 from helpers.text_utils import strip_accents as _strip
 from helpers.user_agent import USER_AGENT
 
@@ -205,9 +206,24 @@ _TIPO_RES = {
     s["serie"]: [(re.compile(pat, re.IGNORECASE), tipo) for pat, tipo in s["tipos"].items()]
     for s in _SERIES
 }
+# Without the period some names carry ("2019-2022"): a year in the query is about
+# the files, not the name of a series.
 _SERIES_TEXT = {
-    s["serie"]: _strip(f"{s['serie'].replace('_', ' ')} {s['nombre']} {s['alias']}")
+    s["serie"]: re.sub(
+        r"\d{4}", "", _strip(f"{s['serie'].replace('_', ' ')} {s['nombre']} {s['alias']}")
+    )
     for s in _SERIES
+}
+# Words that describe any of these files, so they neither pick a series nor
+# have to appear in the file.
+_GENERICAS = _STOPWORDS | {
+    "gaceta",
+    "gacetas",
+    "epidemiologica",
+    "epidemiologicas",
+    "semana",
+    "semanas",
+    "se",
 }
 
 # The page list changes a few times a year; a page's PDFs weekly while its
@@ -404,6 +420,10 @@ def _series_candidatas(tokens: list[str]) -> set[str]:
     return candidatas or set(_SERIES_BY_KEY)
 
 
+def _tokens(query: str) -> list[str]:
+    return [t for t in re.findall(r"[0-9a-z]+", _strip(query)) if t not in _GENERICAS]
+
+
 async def search_gacetas(query: str = "") -> dict[str, Any]:
     """
     List MSP's epidemiological gazette PDFs, every series, 2013-present.
@@ -414,10 +434,11 @@ async def search_gacetas(query: str = "") -> dict[str, Any]:
             file whose anio is unknown also matches the years in its anio_nota
             and its upload year, so it is listed with the doubt in view. A
             word naming a series ("vectoriales", "brotes", "tuberculosis",
-            "dengue"...) also limits which series' pages are fetched. Empty
-            returns every file of every series.
+            "dengue"...) also limits which series' pages are fetched. Words
+            such as "gaceta", "semana" or "de" are ignored, and a number must
+            be the whole number. Empty returns every file of every series.
     """
-    tokens = _strip(query).split()
+    tokens = _tokens(query)
     candidatas = _series_candidatas(tokens)
     try:
         todas = await _fetch_paginas()
@@ -451,13 +472,13 @@ async def search_gacetas(query: str = "") -> dict[str, Any]:
             seen.add(key)
             archivos.append(a)
 
-    def texto(a: dict[str, Any]) -> str:
+    def coincide(a: dict[str, Any]) -> bool:
         anio = a["anio"] or f"{a['anio_nota']} {a['anio_subida'] or ''}"
-        return _strip(
-            f"{_SERIES_TEXT[a['serie']]} {a['titulo']} {anio} {a.get('semana') or ''} {a['tipo']}"
+        return matches_all_words(
+            " ".join(tokens), _SERIES_TEXT[a["serie"]], a["titulo"], anio, a["semana"], a["tipo"]
         )
 
-    matched = [a for a in archivos if all(t in texto(a) for t in tokens)]
+    matched = [a for a in archivos if coincide(a)]
     matched.sort(
         key=lambda a: (
             a["serie"],

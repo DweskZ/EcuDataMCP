@@ -116,10 +116,14 @@ async def _fetch_entries() -> list[dict[str, str]]:
         page_html = content.decode("utf-8", errors="replace")
 
         entries = _parse_entries(page_html)
-        if entries:
-            # Same "don't cache an apparently-broken/empty scrape" rationale
-            # as helpers/sources/bce_remesas_client.py / helpers/sources/contraloria_client.py.
-            _files_cache.set("entries", entries)
+        if not entries:
+            # The page is a fixed listing, so none means it is down or changed.
+            raise ValueError(
+                "La página de Violencia del CNIG no trae ningún archivo reconocible; puede estar "
+                "en mantenimiento o haber cambiado. Esto no significa que no haya archivos: "
+                f"reintenta luego o revisa {_PAGE_URL}"
+            )
+        _files_cache.set("entries", entries)
         return entries
 
 

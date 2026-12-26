@@ -128,7 +128,10 @@ def register_cortes_tools(mcp: MCPServer) -> None:
             query: Free text matched (accent-insensitive) against the file's
                 period, date, title or URL, e.g. "noviembre", "2024-10"
                 (emelnorte/elecgalapagos: title and body, e.g. "Otavalo";
-                eeasa: date and sectors). Empty returns all files.
+                eeasa: current notices by date and sectors, 2024 PDFs only
+                by date and area -- Tungurahua, Pastaza y Morona Santiago or
+                Napo; for a canton or parish use the query of
+                get_cortes_horarios). Empty returns all files.
             format: text | json
         """
         with tool_errors(f"Error al consultar el archivo de cortes de {distribuidora}"):
@@ -211,8 +214,9 @@ def register_cortes_tools(mcp: MCPServer) -> None:
           (elecgalapagos adds `zona`, the island, `instituciones` and, for
           overnight jobs, `fecha_fin`). Emelnorte's large jobs publish the
           schedule only as images: no rows, `imagenes` holds the links and
-          `nota` says so. `horario` is empty when the notice's time has a
-          typo ("11h0").
+          `nota` says so (`formato` "imagen"; "ilegible" when no schedule was
+          recognized). `horario` is empty when the notice's time has a
+          typo ("11h0"); elecgalapagos quotes it in the row's `nota`.
 
         Args:
             distribuidora: eeq, centrosur, emelnorte, elecgalapagos or eeasa.

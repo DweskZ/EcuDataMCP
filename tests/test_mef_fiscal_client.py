@@ -173,12 +173,12 @@ async def test_mef_and_senae_caches_are_independent(httpx_mock):
 
 
 @pytest.mark.asyncio
-async def test_empty_scrape_result_is_not_cached(httpx_mock):
+async def test_a_page_without_files_is_an_error_and_is_not_cached(httpx_mock):
     httpx_mock.add_response(url=mef_fiscal_client._MEF_PAGE_URL, html=_EMPTY_PAGE_HTML)
     httpx_mock.add_response(url=mef_fiscal_client._MEF_PAGE_URL, html=_MEF_HTML)
 
-    first = await mef_fiscal_client.search_operaciones_spnf()
-    assert first["total_en_pagina"] == 0
+    with pytest.raises(ValueError, match="no trae la lista de archivos"):
+        await mef_fiscal_client.search_operaciones_spnf()
 
     second = await mef_fiscal_client.search_operaciones_spnf()
     assert second["total_en_pagina"] == 4

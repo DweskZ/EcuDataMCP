@@ -225,3 +225,19 @@ def test_absolute_form_action_is_not_double_prefixed():
     from urllib.parse import urljoin
 
     assert urljoin(client.CERTIFICADO_URL, action) == _post_url()
+
+
+def test_a_line_wrap_inside_a_fixed_phrase_still_parses():
+    import textwrap
+
+    oracion = (
+        "el señor(a) PERSONA DE PRUEBA, representante legal de la empresa EMPRESA DE PRUEBA S.A. "
+        "con RUC Nro. 0992216735001 y dirección CALLE FICTICIA 1, NO registra obligaciones "
+        "patronales en mora; información verificada."
+    )
+    for ancho in range(20, 131):
+        text = "\n".join(textwrap.wrap(oracion, ancho))
+        result = client._parse_certificado_text(text, "0992216735001")
+        assert result["moroso"] is False, ancho
+        assert result["empresa"] == "EMPRESA DE PRUEBA S.A."
+        assert result["texto_completo"] == text

@@ -199,3 +199,20 @@ async def test_true_verifies_everything_and_false_nothing(httpx_mock, monkeypatc
     assert state["calls"] == []
     assert {r["tipo_acceso"] for r in off["results"]} == {"desconocido"}
     assert "aviso_verificacion" not in off
+
+
+@pytest.mark.asyncio
+async def test_rows_verified_past_position_ten_are_not_marked_unverified(httpx_mock, monkeypatch):
+    # Eight rows without microdata come first, so the ten checks reach row 18.
+    _patch_probe(monkeypatch)
+    rows = [_row(i, "data_na" if i <= 8 else "direct") for i in range(1, 21)]
+    httpx_mock.add_response(
+        url=f"{BASE}/api/catalog?ps=50", json={"result": {"found": "20", "rows": rows}}
+    )
+
+    res = (await _search_tool()(limit=50, format="json")).structured_content
+
+    marcadas = [r["id"] for r in res["results"] if "nota_acceso" in r]
+    desconocidas = [r["id"] for r in res["results"] if r["tipo_acceso"] == "desconocido"]
+    assert marcadas == desconocidas and len(marcadas) == 2
+    assert "2 más" in res["aviso_verificacion"]

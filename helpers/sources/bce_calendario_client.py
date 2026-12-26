@@ -41,6 +41,7 @@ from typing import Any
 from helpers.cache import TtlCache
 from helpers.csv_reader import download_bytes
 from helpers.ecuador_time import today_ecuador
+from helpers.sources.bce_client import raise_if_rejected
 from helpers.text_utils import strip_accents as _strip
 
 _CSV_URL = (
@@ -117,6 +118,7 @@ async def _fetch_calendario() -> list[dict[str, Any]]:
     content, truncated = await download_bytes(_CSV_URL)
     if truncated:
         raise ValueError("El calendario de publicaciones del BCE superó el límite de descarga.")
+    raise_if_rejected(content)
     text = content.decode("utf-8-sig", errors="replace")
     reader = csv.DictReader(io.StringIO(text), delimiter=";")
     entries = [parsed for row in reader if (parsed := _parse_row(row)) is not None]
@@ -198,4 +200,15 @@ async def search_calendario(
         "calendario_hasta": max((e["fecha"] for e in entries), default=None),
         "offset": offset,
         "publicaciones": matched[offset : offset + cap],
+        **(
+            {}
+            if entries
+            else {
+                "aviso": (
+                    "El archivo del calendario que respondió el BCE no trae ninguna entrada "
+                    "legible; no significa que no haya publicaciones programadas. "
+                    "Reintenta en unos minutos."
+                )
+            }
+        ),
     }

@@ -60,6 +60,7 @@ async def _run(hash_xlsx: bool, max_hash_files: int, desde_anio: int, hasta_anio
         0
         if (
             result.get("boletines_sin_tablas", 0) == 0
+            and not result.get("boletines_fallidos")
             and coverage["completa_desde_anio_solicitado"]
         )
         else 1

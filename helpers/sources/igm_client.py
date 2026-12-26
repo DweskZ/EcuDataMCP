@@ -29,6 +29,7 @@ from helpers import wfs_common
 from helpers.cache import TtlCache
 from helpers.csv_reader import download_bytes
 from helpers.logging import MAIN_LOGGER_NAME
+from helpers.text_match import matches_all_words
 from helpers.text_utils import strip_accents as _strip
 from helpers.zona_geo import Zona
 
@@ -77,10 +78,16 @@ async def _fetch_catalog_fresh() -> list[dict[str, Any]]:
                 raise ValueError(
                     f"El GetCapabilities WFS del IGM ({servicio}) superó el límite de descarga."
                 )
-            catalog.extend(parse_feature_types(raw, servicio))
+            entries = parse_feature_types(raw, servicio)
+            if not entries:
+                # Each scale holds dozens of layers, so none means a failed reply.
+                raise ValueError(
+                    f"El WFS del IGM ({servicio}) respondió sin capas; esto no significa que no "
+                    "existan. Reintenta luego."
+                )
+            catalog.extend(entries)
         catalog.sort(key=lambda e: (list(SERVICIOS).index(e["servicio"]), e["name"]))
-        if catalog:
-            _catalog_cache.set("catalog", catalog)
+        _catalog_cache.set("catalog", catalog)
         return catalog
 
 
@@ -103,7 +110,11 @@ async def search_capas(query: str = "", servicio: str = "") -> dict[str, Any]:
         for e in catalog
         if (not servicio or e["servicio"] == servicio)
         and (
-            not q or q in _strip(e["name"]) or q in _strip(e["title"]) or q in _strip(e["abstract"])
+            not q
+            or q in _strip(e["name"])
+            or q in _strip(e["title"])
+            or q in _strip(e["abstract"])
+            or matches_all_words(query, e["name"], e["title"], e["abstract"])
         )
     ]
     return {

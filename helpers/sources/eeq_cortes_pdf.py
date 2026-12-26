@@ -226,6 +226,11 @@ def parse_pdf(raw: bytes) -> dict[str, Any]:
                 filas.append({"pagina": n, **fila})
     except PdfReadError as exc:
         raise ValueError(f"el PDF no se pudo leer ({exc})") from exc
+    if not filas:
+        raise ValueError(
+            "no se reconoció ninguna fila en el PDF (¿es un escaneo o cambió el formato?); no "
+            "significa que no haya cortes"
+        )
     return {
         "paginas": n_pages,
         "filas": filas,

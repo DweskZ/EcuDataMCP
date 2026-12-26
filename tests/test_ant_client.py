@@ -191,7 +191,60 @@ async def test_ant_org_filter_goes_through_the_public_ckan_wrapper(httpx_mock):
     assert request.url.params["rows"] == "50"
 
 
-def test_title_match_ignores_accents():
-    assert ant_client._matches("Siniestros de Tránsito 2025", "transito")
-    assert ant_client._matches("Siniestros de transito 2025", "Tránsito")
-    assert not ant_client._matches("Censo Penitenciario 2022", "transito")
+async def test_year_filter_keeps_and_marks_items_without_a_year_in_the_title(monkeypatch):
+    def post(post_id, title):
+        return {"id": post_id, "titulo": title, "fecha_publicacion": f"2026-01-{post_id:02d}"}
+
+    async def fake_inec(query, limit=20, offset=0):
+        posts = [post(1, "Siniestros de Tránsito 2019"), post(2, "Siniestros de Tránsito 2020")]
+        return {"publicaciones": [*posts, post(3, "Información Histórica – Siniestros")]}
+
+    sppat = _pkg("fallecidos-por-accidentes-sppat", "Fallecidos por accidentes de tránsito")
+    sppat["resources"] = [{"name": f"fallecidos {y}"} for y in range(2016, 2022)]
+
+    async def fake_search(query="", rows=20, **kwargs):
+        return {"results": [sppat, _pkg("otros", "Accidentes de tránsito 2012")]}
+
+    async def fake_filter(fq, rows=50, **kwargs):
+        return {"results": []}
+
+    monkeypatch.setattr(inec_client, "search_publicaciones", fake_inec)
+    monkeypatch.setattr(ckan_client, "search_datasets", fake_search)
+    monkeypatch.setattr(ckan_client, "search_datasets_by_filter", fake_filter)
+
+    result = await ant_client.search_siniestros(anio=2019, con_archivos=0)
+
+    # The exact year first, then the ones that do not say.
+    assert [p["id"] for p in result["publicaciones_inec"]] == [1, 3]
+    assert "anio_nota" not in result["publicaciones_inec"][0]
+    assert result["publicaciones_inec"][1]["anio_nota"] == "el título no indica el año"
+    [dataset] = result["datasets_ckan"]
+    assert dataset["id"] == "fallecidos-por-accidentes-sppat"
+    assert "2016, 2017, 2018, 2019, 2020, 2021" in dataset["anio_nota"]
+
+
+async def test_the_limit_cut_reports_the_total(monkeypatch):
+    async def fake_inec(query, limit=20, offset=0):
+        return {
+            "publicaciones": [
+                {"id": i, "titulo": "Siniestros 2025", "fecha_publicacion": "2026-01-01"}
+                for i in range(16)
+            ]
+        }
+
+    async def none(*args, **kwargs):
+        return {"results": []}
+
+    monkeypatch.setattr(inec_client, "search_publicaciones", fake_inec)
+    monkeypatch.setattr(ckan_client, "search_datasets", none)
+    monkeypatch.setattr(ckan_client, "search_datasets_by_filter", none)
+
+    result = await ant_client.search_siniestros(con_archivos=0)
+
+    assert len(result["publicaciones_inec"]) == 10
+    assert result["total_publicaciones_inec"] == 16
+
+
+def test_a_year_range_covers_the_years_inside_it():
+    assert 2019 in ant_client._years("Fallecidos 2016-2021")
+    assert ant_client._years("Siniestros 2019 y 2021") == {2019, 2021}

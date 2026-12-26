@@ -219,10 +219,18 @@ async def get_seccion_archivos(seccion: str) -> dict[str, Any]:
             answered = await probe_archivos(archivos)
             sin_respuesta = [a["titulo"] for a in archivos if a["url"] not in answered]
             archivos = [a for a in archivos if a["url"] in answered]
-            if archivos:
-                nota = _NOTA_RUTAS_CONOCIDAS
-                if sin_respuesta:
-                    nota += f" No respondieron: {', '.join(sin_respuesta)}."
+            if not archivos:
+                # The section is known to have files, so none answering is a
+                # failure to read the source, not an empty section.
+                raise ConnectionError(
+                    "la página de la BVG no enlaza archivos para esta sección y ninguno de los "
+                    f"archivos conocidos respondió ({', '.join(sin_respuesta)}). La fuente puede "
+                    "estar caída o haberlos movido; no significa que la sección esté vacía. "
+                    "Reintenta más tarde."
+                )
+            nota = _NOTA_RUTAS_CONOCIDAS
+            if sin_respuesta:
+                nota += f" No respondieron: {', '.join(sin_respuesta)}."
         result = {
             "seccion": seccion,
             "nombre": info["nombre"],

@@ -139,7 +139,7 @@ def _clean_inline(text: str | None) -> str:
     return " ".join(_clean_text(text).split("\n")).strip()
 
 
-def _require(ok: bool, what: str, url: str) -> None:
+def _require(ok: bool, what: str, url: str, falta: str = "avisos") -> None:
     """Refuse a page that lacks what a valid one always has.
 
     An outage page or a changed layout would otherwise parse to zero notices
@@ -148,7 +148,7 @@ def _require(ok: bool, what: str, url: str) -> None:
     if not ok:
         raise ValueError(
             f"La página de {what} de la DGAC no tiene el formato esperado (mantenimiento o "
-            f"cambio del sitio). Esto no significa que no haya avisos: revisa {url}"
+            f"cambio del sitio). Esto no significa que no haya {falta}: revisa {url}"
         )
 
 
@@ -472,6 +472,24 @@ _AIP_INDEX_RE = re.compile(
 )
 
 
+_AIP_ROW_RE = re.compile(r"<tr[^>]*>(.*?)</tr>", re.DOTALL)
+
+
+def _aip_sin_leer(block: str, campos: list[dict[str, str]]) -> str | None:
+    """What a section holds besides its numbered fields, which are all that is read.
+
+    Column tables (one row per runway or frequency) and free text have no
+    numbered rows; without a note the section would look empty or complete.
+    """
+    resto = _AIP_NOMBRE_RE.sub("", _AIP_FIELD_ROW_RE.sub("", block))
+    filas = sum(1 for fila in _AIP_ROW_RE.findall(resto) if _clean_inline(fila))
+    if filas:
+        return f"{filas} fila(s) de tabla de esta sección no se pudieron leer; revisa la fuente."
+    if not campos and _clean_inline(resto):
+        return "El texto de esta sección no se pudo leer como campos; revisa la fuente."
+    return None
+
+
 def _parse_aip_secciones(html: str) -> list[dict[str, Any]]:
     headers = list(_AIP_SECTION_RE.finditer(html))
     secciones = []
@@ -486,7 +504,14 @@ def _parse_aip_secciones(html: str) -> list[dict[str, Any]]:
             }
             for field_m in _AIP_FIELD_ROW_RE.finditer(block)
         ]
-        secciones.append({"titulo": _clean_inline(header_m.group("titulo")), "campos": campos})
+        aviso = _aip_sin_leer(block, campos)
+        secciones.append(
+            {
+                "titulo": _clean_inline(header_m.group("titulo")),
+                "campos": campos,
+                **({"aviso": aviso} if aviso else {}),
+            }
+        )
     return secciones
 
 
@@ -526,12 +551,25 @@ async def get_aip_aerodromo(designador: str) -> dict[str, Any]:
 
         html = unescape(content.decode("utf-8", errors="replace"))
         secciones = _parse_aip_secciones(html)
+        _require(bool(secciones), "AIP", url, "ficha")
+        incompletas = sum(1 for s in secciones if "aviso" in s)
         nombre_m = _AIP_NOMBRE_RE.search(html)
         result = {
             "designador": icao,
             "nombre": _clean_inline(nombre_m.group("nombre")) if nombre_m else None,
             "total_secciones": len(secciones),
             "secciones": secciones,
+            **(
+                {
+                    "aviso": (
+                        f"{incompletas} de {len(secciones)} secciones tienen contenido que no se "
+                        "pudo leer (por ejemplo tablas por pista o frecuencia); están marcadas y "
+                        "el texto completo está en la fuente."
+                    )
+                }
+                if incompletas
+                else {}
+            ),
             "source": f"{_SOURCE_NAME} — AIP AD 2 (ficha de aeródromo)",
             "url_fuente": url,
         }
@@ -576,6 +614,7 @@ async def list_aip_aerodromos() -> dict[str, Any]:
             seen.add(icao)
             aerodromos.append({"designador": icao, "nombre": nombre_m.group("nombre").strip()})
 
+        _require(bool(aerodromos), "AIP", url, "aeródromos publicados")
         result = {
             "total": len(aerodromos),
             "aerodromos": aerodromos,

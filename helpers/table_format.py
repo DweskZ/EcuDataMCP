@@ -94,7 +94,11 @@ def format_table(headers: list[str], rows: list[list[str]], max_col_width: int =
     display_headers = [trunc(h) for h in headers]
     display_rows = [[trunc(cell) for cell in row] for row in rows]
 
-    ncols = len(display_headers)
+    # A title line above the real header is a one-cell header: widen it to the
+    # last filled cell of any row, or every other column would vanish.
+    filled = (i for row in display_rows for i, cell in enumerate(row, 1) if cell)
+    ncols = max(len(display_headers), max(filled, default=0))
+    display_headers += [""] * (ncols - len(display_headers))
     for row in display_rows:
         while len(row) < ncols:
             row.append("")

@@ -117,3 +117,33 @@ async def test_empty_text_says_the_query_filters_titles(monkeypatch):
         "no su contenido" in (await fn(fuente="msp_precios", query="paracetamol")).content[0].text
     )
     assert "no su contenido" not in (await fn(fuente="msp_precios")).content[0].text
+
+
+async def test_failed_pages_are_reported_not_shown_as_no_files(monkeypatch):
+    from mcp.server.mcpserver import MCPServer
+
+    async def fake(query=""):
+        return {"source": "BCE", "archivos": [], "paginas_fallidas": ["https://bce/importacion"]}
+
+    monkeypatch.setitem(sa._UNPAGINATED, "bce_precios_comex", fake)
+    mcp = MCPServer("test")
+    sa.register_search_archivos_tool(mcp)
+
+    result = await mcp.call_tool(
+        "search_archivos", {"fuente": "bce_precios_comex", "query": "importacion"}
+    )
+
+    text = result.content[0].text
+    assert result.structured_content["paginas_fallidas"] == ["https://bce/importacion"]
+    assert "no se pudieron leer 1 página(s)" in text
+    assert "https://bce/importacion" in text
+    assert "prueba con otra palabra" not in text
+
+
+async def test_failed_pages_are_read_from_either_client_key(monkeypatch):
+    async def fake(query=""):
+        return {"source": "MSP", "archivos": [], "paginas_con_error": ["https://msp/2"]}
+
+    monkeypatch.setitem(sa._UNPAGINATED, "msp", fake)
+    result = await sa._search("msp", "", limit=10, offset=0)
+    assert result["paginas_fallidas"] == ["https://msp/2"]

@@ -1043,6 +1043,43 @@ def _repeated_totals(specs: list[dict[str, Any]], filas: list[dict[str, Any]]) -
     return repetidas
 
 
+def _repeated_within_groups(
+    specs: list[dict[str, Any]], filas: list[dict[str, Any]]
+) -> list[tuple[str, str]]:
+    """(measure, field) pairs where the measure repeats one total per group.
+
+    By year and sex, a measure unrelated to sex gives each year's total for men
+    and again for women. It counts only when the rows are the full cross of the
+    field with the other fields, no value changes with the field, and at least
+    two groups have different values of 100 or more: smaller counts and ratios
+    can match by chance."""
+    kinds = ("measure", "aggregation", "aggregated_sum")
+    dims = [s for s in specs if s["kind"] not in kinds]
+    repetidas = []
+    for dim in dims:
+        otros = [d["query_name"] for d in dims if d["query_name"] != dim["query_name"]]
+        categorias = {fila.get(dim["query_name"]) for fila in filas}
+        grupos: dict[tuple[Any, ...], list[dict[str, Any]]] = {}
+        for fila in filas:
+            grupos.setdefault(tuple(fila.get(o) for o in otros), []).append(fila)
+        if len(categorias) < 2 or any(len(g) != len(categorias) for g in grupos.values()):
+            continue
+        nivel = f" [{dim['level']}]" if dim.get("level") else ""
+        for spec in specs:
+            if spec["kind"] not in kinds:
+                continue
+            por_grupo = [{fila.get(spec["query_name"]) for fila in g} for g in grupos.values()]
+            if any(len(valores) != 1 or None in valores for valores in por_grupo):
+                continue
+            try:
+                numeros = {float(valores.pop()) for valores in por_grupo}
+            except (TypeError, ValueError):
+                continue
+            if sum(abs(n) >= 100 for n in numeros) >= 2:
+                repetidas.append((spec["property"], f"{dim['property']}{nivel}"))
+    return repetidas
+
+
 async def query_indicador(
     indicador: str,
     campos: list[str],
@@ -1220,6 +1257,19 @@ async def query_indicador(
             + f" trae el mismo valor en las {len(filas)} filas: probablemente es el total "
             "general repetido, porque esa medida no se desagrega por los campos pedidos. No lo "
             "uses como cifra de cada fila; prueba con campos de la misma tabla que la medida."
+        )
+    por_grupo = _repeated_within_groups(select_specs, filas)
+    if por_grupo:
+        out["aviso"] = " ".join(
+            [
+                *([out["aviso"]] if repetidas else []),
+                *(
+                    f"'{medida}' no cambia con '{campo}': cada total se repite en todas sus "
+                    "categorías, probablemente porque esa medida no se desagrega por ese campo. "
+                    f"No sumes esas filas ni las uses como cifra por '{campo}'."
+                    for medida, campo in por_grupo
+                ),
+            ]
         )
     if not filas and untyped_numeric:
         out["aviso"] = (

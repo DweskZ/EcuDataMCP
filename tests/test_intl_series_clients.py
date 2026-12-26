@@ -100,7 +100,7 @@ async def test_comtrade_validates_before_calling():
         await comtrade_client.get_comercio(periodo="2022,2023")
     with pytest.raises(ValueError, match="AAAAMM"):
         await comtrade_client.get_comercio(periodo="2023", frecuencia="M")
-    with pytest.raises(ValueError, match="M49"):
+    with pytest.raises(ValueError, match="código numérico de Comtrade"):
         await comtrade_client.get_comercio(periodo="2023", socio="Atlantis")
 
 
@@ -784,6 +784,8 @@ def test_text_tolerates_null_values_from_xm_and_ember():
         "registros": [{"periodo": "2025", "valores": {"hydro": None}}],
     }
     assert "- 2025: s/d" in tool._to_text(ember)
+    assert "Nota: cifras redondeadas" in tool._to_text({**ember, "nota": "cifras redondeadas"})
+    assert "Nota:" not in tool._to_text({**ember, "nota": None})
 
 
 def test_series_text_names_the_world_partner_and_empty_flow_searches():
@@ -806,3 +808,43 @@ def test_series_text_names_the_world_partner_and_empty_flow_searches():
 
     empty = {"fuente": "imf", "flujos": [], "total": 0, "total_catalogo": 201, "url_fuente": "x"}
     assert "los nombres están en inglés" in tool._to_text(empty)
+
+
+async def test_who_text_keeps_latest_rows_and_declares_the_cut(httpx_mock):
+    rows = [{"TimeDim": 1700 + i, "Dim1": "SEX_BTSX", "NumericValue": 1.0} for i in range(310)]
+    httpx_mock.add_response(url=re.compile(r".*/api/WHOSIS_000001\?.*"), json={"value": rows})
+
+    result = await who_client.get_indicador("WHOSIS_000001")
+    text = tool._to_text({"fuente": "who", **result})
+
+    assert "300 registros más recientes de 310" in text
+    assert "- 2009 | SEX_BTSX" in text
+    assert "- 1700 | SEX_BTSX" not in text
+
+
+async def test_comtrade_range_is_rejected_instead_of_cut_to_its_first_year(httpx_mock):
+    params = {
+        "pais": "ECU",
+        "periodo": "",
+        "desde": "2019",
+        "hasta": "2023",
+        "socio": "",
+        "cmd": "TOTAL",
+        "flujo": "X",
+        "frecuencia": "A",
+    }
+    with pytest.raises(ValueError, match="un solo período por llamada"):
+        await tool._run("comtrade", params)
+
+    httpx_mock.add_response(url=_COMTRADE_URL, json={"data": [_row("X", 7.0)]})
+    result = await tool._run("comtrade", {**params, "hasta": "2019"})
+    assert result["total_registros"] == 1
+
+
+async def test_comtrade_without_rows_warns_about_the_code(httpx_mock):
+    httpx_mock.add_response(url=_COMTRADE_URL, json={"data": []})
+
+    result = await comtrade_client.get_comercio(periodo="2023", socio="840")
+    text = tool._to_text({"fuente": "comtrade", **result})
+
+    assert "EE. UU. es 842, no 840" in text

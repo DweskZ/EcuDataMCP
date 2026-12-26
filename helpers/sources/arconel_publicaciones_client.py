@@ -36,6 +36,7 @@ from urllib.parse import urlparse
 from helpers.cache import TtlCache
 from helpers.csv_reader import download_bytes
 from helpers.text_utils import strip_accents as _strip
+from helpers.tool_errors import unrecognised_page
 
 _BASE = "https://arconel.gob.ec"
 
@@ -245,9 +246,8 @@ async def get_seccion_archivos(seccion: str) -> dict[str, Any]:
         if len(archivos) == antes:
             vacias.append(url)
     if not archivos:
-        raise ValueError(
-            f"Las páginas de ARCONEL de la sección '{entry['seccion']}' no traen archivos "
-            "(¿mantenimiento o cambio de diseño?); reintenta más tarde."
+        raise unrecognised_page(
+            f"Las páginas de ARCONEL de la sección '{entry['seccion']}' no traen archivos"
         )
     return {
         "seccion": entry["seccion"],

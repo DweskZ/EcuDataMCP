@@ -137,7 +137,7 @@ def test_description_regex_tolerates_whitespace_between_div_and_p():
         </div>
     </div>
     """
-    archivos = sipa_client._parse_archivos(html, "economico")
+    archivos, _ = sipa_client._parse_archivos(html, "economico")
 
     assert len(archivos) == 1
     assert "salto de línea" in archivos[0]["descripcion"]
@@ -167,20 +167,21 @@ async def test_unmatched_item_is_logged_and_skipped_without_dropping_others(http
     # The real item is still returned...
     assert len(result["archivos"]) == 1
     assert result["archivos"][0]["titulo"] == "Valor agregado bruto agropecuario - PIB"
-    # ...and the skipped one leaves a diagnostic trail instead of vanishing silently.
+    # ...and the skipped one is declared instead of vanishing silently.
+    assert "1 elemento(s) de la página no se pudieron leer" in result["aviso"]
     assert any("no matcheó el patrón esperado" in r.message for r in caplog.records)
 
 
 @pytest.mark.asyncio
-async def test_empty_parse_result_is_not_cached(httpx_mock):
+async def test_a_page_without_files_is_a_failure_and_is_not_cached(httpx_mock):
     url = sipa_client._MODULOS_BY_KEY["economico"]["url"]
     httpx_mock.add_response(url=url, html=_MODULE_HTML_EMPTY)
     httpx_mock.add_response(url=url, html=_MODULE_HTML_TOLERANT)
 
-    first = await sipa_client.get_modulo_archivos("economico")
-    assert first["archivos"] == []
+    with pytest.raises(ValueError, match="no significa que no haya archivos"):
+        await sipa_client.get_modulo_archivos("economico")
 
-    # A second call must re-fetch rather than serve the cached empty result.
+    # A second call must re-fetch.
     second = await sipa_client.get_modulo_archivos("economico")
     assert len(second["archivos"]) == 1
 
@@ -188,7 +189,7 @@ async def test_empty_parse_result_is_not_cached(httpx_mock):
 @pytest.mark.asyncio
 async def test_formato_falls_back_to_desconocido_for_extensionless_url():
     html = _MODULE_HTML_TOLERANT.replace("precios-productor.xlsx", "precios-productor/descargar")
-    archivos = sipa_client._parse_archivos(html, "economico")
+    archivos, _ = sipa_client._parse_archivos(html, "economico")
 
     assert archivos[0]["formato"] == "DESCONOCIDO"
 

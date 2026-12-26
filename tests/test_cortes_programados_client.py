@@ -302,3 +302,151 @@ async def test_tool_text_shows_the_note_of_each_row(monkeypatch):
     )
 
     assert "Nota: Cantón no reconocido; el PDF dice «CUENC»." in got.content[0].text
+
+
+def _galapagos(*lines: str) -> dict:
+    body = "".join(f"<p>{line}</p>" for line in ("Fecha: Martes, 27 de octubre de 2026", *lines))
+    return client._parse_elecgalapagos(_post(1, "Mantenimientos", body, [77]))
+
+
+@pytest.mark.parametrize(
+    "hora", ["De 14H30 a 16H0", "14H30 a 16H0", "De 11h0 a 14h00", "De las 14H a las 16H"]
+)
+def test_elecgalapagos_job_with_a_time_typo_keeps_its_own_row(hora):
+    filas = _galapagos(
+        "De 09H00 a 12H00", "Sector: El Chino.", "Desmontaje.", hora, "Sector: Los Cactus.", "Poda."
+    )["filas"]
+
+    assert [(f["horario"], f["sectores"], f["motivo"]) for f in filas] == [
+        (["09:00-12:00"], "El Chino.", "Desmontaje."),
+        ([], "Los Cactus.", "Poda."),
+    ]
+    assert "nota" not in filas[0]
+    assert f"«{hora}»" in filas[1]["nota"]
+
+
+def test_elecgalapagos_single_job_with_a_time_typo_is_not_lost():
+    filas = _galapagos("De 14H30 a 16H0", "Sector: Los Cactus.")["filas"]
+
+    assert [(f["horario"], f["sectores"]) for f in filas] == [([], "Los Cactus.")]
+
+
+def test_elecgalapagos_blank_label_does_not_swallow_the_next_job():
+    filas = _galapagos(
+        "De 09H00 a 12H00",
+        "Sector: El Chino.",
+        "Instituciones afectadas:",
+        "De 14H30 a 16H00",
+        "Sector: Los Cactus.",
+    )["filas"]
+
+    assert [(f["horario"], f["sectores"], f["instituciones"]) for f in filas] == [
+        (["09:00-12:00"], "El Chino.", None),
+        (["14:30-16:00"], "Los Cactus.", None),
+    ]
+
+
+def test_elecgalapagos_blank_time_label_opens_a_row_without_hours():
+    filas = _galapagos("Hora: 09h00 a 12h00", "Sector: El Chino.", "Hora:", "Sector: Los Cactus.")[
+        "filas"
+    ]
+
+    assert [(f["horario"], f["sectores"]) for f in filas] == [
+        (["09:00-12:00"], "El Chino."),
+        ([], "Los Cactus."),
+    ]
+    # A time on the line after its label is still that label's value.
+    filas = _galapagos("Hora:", "De 01h00 a 05h00", "Sector:", "El Chino.")["filas"]
+    assert [(f["horario"], f["sectores"]) for f in filas] == [(["01:00-05:00"], "El Chino.")]
+
+
+def test_elecgalapagos_second_sector_without_a_time_does_not_replace_the_first():
+    filas = _galapagos(
+        "De 09H00 a 12H00", "Sector: El Chino.", "A partir de la tarde", "Sector: Los Cactus."
+    )["filas"]
+
+    assert [(f["horario"], f["sectores"]) for f in filas] == [
+        (["09:00-12:00"], "El Chino."),
+        ([], "Los Cactus."),
+    ]
+    assert "hora reconocible" in filas[1]["nota"]
+
+
+def test_elecgalapagos_motive_with_numbers_is_not_a_time_line():
+    filas = _galapagos(
+        "De 09H00 a 12H00", "Sector: El Chino.", "De 10 a 15 hectáreas de poda.", "De 5 horas."
+    )["filas"]
+
+    assert len(filas) == 1
+    assert filas[0]["motivo"] == "De 10 a 15 hectáreas de poda. De 5 horas."
+
+
+def test_elecgalapagos_overnight_time_typo_is_quoted():
+    filas = _galapagos("Hora de inicio: 17h0", "Hora de fin: 02h00", "Sector: Baltra")["filas"]
+
+    assert filas[0]["horario"] == []
+    assert "«17h0» a «02h00»" in filas[0]["nota"]
+
+
+def test_emelnorte_sector_lines_with_a_colon_are_all_kept():
+    body = (
+        "<p>SUSPENSIÓN</p><p>FECHA: sábado 17</p><p>HORA: DE 08:00 A 10:00</p>"
+        "<p>SECTORES AFECTADOS:</p><p>Sector Norte: Cruz Loma, San Juan</p>"
+        "<p>Sector Sur: La Merced</p>"
+    )
+    filas = client._parse_emelnorte(_post(1, "Aviso", body))["filas"]
+
+    assert [f["sectores"] for f in filas] == [
+        "Sector Norte: Cruz Loma, San Juan Sector Sur: La Merced"
+    ]
+
+
+@pytest.mark.parametrize(
+    ("distribuidora", "body", "formato", "imagenes"),
+    [
+        (
+            "emelnorte",
+            '<p>Mantenimiento</p><img class="x" src="https://example.gob.ec/a.png"/>',
+            "imagen",
+            ["https://example.gob.ec/a.png"],
+        ),
+        (
+            "elecgalapagos",
+            '<img src="https://example.gob.ec/b.jpg"/>',
+            "imagen",
+            ["https://example.gob.ec/b.jpg"],
+        ),
+        ("elecgalapagos", "<p>Formato nuevo sin etiquetas</p>", "ilegible", []),
+    ],
+)
+async def test_unreadable_notice_is_not_reported_as_no_results(
+    httpx_mock, distribuidora, body, formato, imagenes
+):
+    httpx_mock.add_response(
+        url=client._FUENTES[distribuidora]["url"], json=[_post(1, "Aviso", body, [77])]
+    )
+    server = MCPServer("test")
+    register_cortes_tools(server)
+
+    got = await server.call_tool(
+        "get_cortes_horarios", {"distribuidora": distribuidora, "archivo": "1", "query": "Centro"}
+    )
+
+    text = got.content[0].text
+    assert got.structured_content["formato"] == formato
+    assert got.structured_content["imagenes"] == imagenes
+    assert "o significa que no haya cortes" in text
+    assert "Sin resultados" not in text
+
+
+async def test_query_without_matches_in_a_readable_notice_is_still_no_results(feeds):
+    server = MCPServer("test")
+    register_cortes_tools(server)
+
+    got = await server.call_tool(
+        "get_cortes_horarios",
+        {"distribuidora": "emelnorte", "archivo": "10989", "query": "Tulcán"},
+    )
+
+    assert got.structured_content["nota"] is None
+    assert "Sin resultados." in got.content[0].text

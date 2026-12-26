@@ -110,6 +110,7 @@ from helpers.csv_reader import download_bytes
 from helpers.http_client import base_client, os_trust_client
 from helpers.logging import MAIN_LOGGER_NAME
 from helpers.tls import should_retry_with_os_trust
+from helpers.tool_errors import unrecognised_page
 from helpers.user_agent import USER_AGENT
 
 logger = logging.getLogger(MAIN_LOGGER_NAME)
@@ -343,7 +344,16 @@ _WPCP_MAX_FOLDERS = 400
 # which is missing the extension (confirmed live) and silently broke
 # format detection for every OneDrive entry until caught by inspecting
 # real output, not just by the regex matching successfully.
-_WPCP_FILE_ENTRY_SPLIT_RE = re.compile(r"<div class='entry file '")
+#
+# By 2026-12-25 the plugin had added role='listitem' before the class and
+# stopped listing subfolders in "tree", which now holds only the path to the
+# current folder: subfolders are entries of the "html" like the files. With the
+# old patterns several sections came out empty or short with no warning.
+_WPCP_FILE_ENTRY_SPLIT_RE = re.compile(r"<div\b[^>]*?\bclass='entry\s+file\b[^']*'")
+_WPCP_FOLDER_ENTRY_RE = re.compile(
+    r"<div\b[^>]*?\bclass='entry\s+folder\b[^']*'[^>]*?\bdata-id='(?P<id>[^']+)'"
+    r"[^>]*?\bdata-name='(?P<name>[^']*)'"
+)
 _WPCP_FILE_LINK_RE = re.compile(
     r"<a class='entry_action_download '\s+href='(?P<url>[^']+)'"
     r"[^>]*?download='(?P<name>[^']*)'"
@@ -520,14 +530,26 @@ async def _wpcp_get_filelist(
         async with base_client(_WPCP_AJAX_URL, headers=headers) as session:
             resp = await session.post(_WPCP_AJAX_URL, data=data, timeout=30.0)
             resp.raise_for_status()
-            return resp.json()
+            return _with_html_folders(resp.json(), folder_id)
     except httpx.ConnectError as exc:
         if not should_retry_with_os_trust(exc, _WPCP_AJAX_URL):
             raise
         async with os_trust_client(_WPCP_AJAX_URL, headers=headers) as session:
             resp = await session.post(_WPCP_AJAX_URL, data=data, timeout=30.0)
             resp.raise_for_status()
-            return resp.json()
+            return _with_html_folders(resp.json(), folder_id)
+
+
+def _with_html_folders(result: dict[str, Any], folder_id: str) -> dict[str, Any]:
+    """The filelist answer with the subfolders of its "html" added to "tree"."""
+    tree = list(result.get("tree") or [])
+    known = {node.get("id") for node in tree}
+    parent = result.get("lastFolder") or folder_id or "raiz"
+    for match in _WPCP_FOLDER_ENTRY_RE.finditer(result.get("html") or ""):
+        if match["id"] not in known:
+            known.add(match["id"])
+            tree.append({"id": match["id"], "text": _clean(match["name"]), "parent": parent})
+    return {**result, "tree": tree}
 
 
 def _parse_wpcp_files(html_fragment: str, seccion: str) -> list[dict[str, Any]]:
@@ -747,6 +769,17 @@ async def _wpcp_servicios_financieros_recientes(
     return archivos
 
 
+def _require_listing(html: str, url: str) -> None:
+    """Raise when a page has neither tables nor a OneDrive widget: that is a
+    maintenance page or a redesign, not a section without files."""
+    if (
+        not _TABLE_RE.search(html)
+        and "ShareoneDrive" not in html
+        and not _WPCP_TOKEN_RE.search(html)
+    ):
+        raise unrecognised_page(f"La página {url} no trae tablas ni carpetas de archivos")
+
+
 async def _pagina_generica(
     label: str | None, url: str, seccion: str, fallos: list[str]
 ) -> list[dict[str, Any]]:
@@ -757,6 +790,7 @@ async def _pagina_generica(
     if truncated:
         raise ValueError(f"La página de {url} superó el límite de descarga.")
     html = content.decode("utf-8", errors="replace")
+    _require_listing(html, url)
     archivos = _parse_tablepress_archivos(html, seccion)
     propios: list[str] = []
     for widget in _extract_all_wpcp_widgets(html, propios):
@@ -974,7 +1008,12 @@ async def _fetch_seccion_fresh(seccion: str, info: dict[str, Any]) -> dict[str, 
 
         if seccion == "calendario_estadistico":
             archivos = _parse_calendario(html)
+            if not archivos:
+                raise unrecognised_page(
+                    f"La página {info['url']} no trae el calendario estadístico"
+                )
         else:
+            _require_listing(html, info["url"])
             archivos = _parse_tablepress_archivos(html, seccion)
             if seccion == "boletines_financieros":
                 archivos = archivos + await _wpcp_boletines_recientes(

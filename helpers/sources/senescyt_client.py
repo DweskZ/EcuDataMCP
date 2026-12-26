@@ -68,6 +68,7 @@ from helpers.cache import TtlCache
 from helpers.csv_reader import download_bytes
 from helpers.logging import MAIN_LOGGER_NAME
 from helpers.text_match import file_words, matches_all_words
+from helpers.tool_errors import unrecognised_page
 
 logger = logging.getLogger(MAIN_LOGGER_NAME)
 
@@ -199,10 +200,11 @@ async def _fetch_archivos() -> list[dict[str, Any]]:
         html = content.decode("utf-8", errors="replace")
 
         archivos = _parse_archivos(html)
-        if archivos:
-            # Same "don't cache an apparently-broken/empty scrape" rationale
-            # as helpers/sources/sgr_publicaciones_client.py.
-            _page_cache.set("archivos", archivos)
+        if not archivos:
+            # The page always lists files, so an empty parse is a failure, not
+            # "SENESCYT publishes nothing".
+            raise unrecognised_page(f"La página {_PAGE_URL} no trae archivos")
+        _page_cache.set("archivos", archivos)
         return archivos
 
 

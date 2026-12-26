@@ -76,6 +76,8 @@ def register_search_bce_calendario_tool(mcp: MCPServer) -> None:
             ]
             if not publicaciones:
                 parts.append("Sin resultados.")
+                if data.get("aviso"):
+                    parts.append(f"Aviso: {data['aviso']}")
                 if data.get("calendario_hasta"):
                     parts.append(
                         f"El calendario que publica el BCE llega hasta {data['calendario_hasta']}: "
@@ -91,6 +93,12 @@ def register_search_bce_calendario_tool(mcp: MCPServer) -> None:
                     parts.append(f"   Nota: {p['observaciones']}")
                 parts.append(f"   {p['enlace']}")
                 parts.append("")
+            siguiente = data["offset"] + len(publicaciones)
+            if data["total"] > siguiente:
+                parts.append(
+                    f"Mostrando {len(publicaciones)} de {data['total']}; "
+                    f"siguiente offset={siguiente}."
+                )
             return "\n".join(parts)
 
         return render_structured(result, format, text_builder=to_text)

@@ -75,6 +75,7 @@ from helpers.csv_reader import _decode_text, download_bytes
 from helpers.geo_proxy import unreachable_hint
 from helpers.logging import MAIN_LOGGER_NAME
 from helpers.text_match import file_words, matches_all_words
+from helpers.tool_errors import unrecognised_page
 
 logger = logging.getLogger(MAIN_LOGGER_NAME)
 
@@ -194,10 +195,11 @@ async def _fetch_files() -> list[dict[str, Any]]:
         html = content.decode("utf-8", errors="replace")
 
         files = _parse_files(html)
-        if files:
-            # Same "don't cache an apparently-broken/empty scrape" rationale
-            # as helpers/sources/bce_remesas_client.py / helpers/sources/contraloria_client.py.
-            _files_cache.set("files", files)
+        if not files:
+            # The page always lists files, so an empty parse is a failure, not
+            # "MINEDEC publishes nothing".
+            raise unrecognised_page(f"La página {_PAGE_URL} no trae archivos")
+        _files_cache.set("files", files)
         return files
 
 
@@ -311,8 +313,9 @@ async def _fetch_bases_fresh() -> list[dict[str, Any]]:
     if truncated:
         raise ValueError(f"La página {_BASES_URL} superó el límite de descarga.")
     files = parse_bases(_decode_text(raw))
-    if files:
-        _bases_cache.set("bases", files)
+    if not files:
+        raise unrecognised_page(f"La página {_BASES_URL} no trae archivos")
+    _bases_cache.set("bases", files)
     return files
 
 

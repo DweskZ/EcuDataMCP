@@ -77,3 +77,34 @@ async def test_cut_lists_declare_their_full_counts(server, monkeypatch):
     assert "Adjudicaciones (mostrando 5 de 25):" in text
     assert "Contratos (mostrando 5 de 12):" in text
     assert "Proveedores: mostrando 3 de 7" in text
+
+
+async def test_contract_amounts_carry_the_source_error_warning(server, monkeypatch):
+    release = {
+        **_RELEASE,
+        "awards": [{"id": 1, "value": {"amount": 15000}}],
+        "contracts": [{"id": 1, "value": {"amount": 180000000}}],
+    }
+
+    async def fake_record(ocid, session=None):
+        return {"releases": [release]}
+
+    monkeypatch.setattr(sercop_client, "get_contract_record", fake_record)
+
+    result = await server.call_tool("get_contrato_info", {"ocid": _OCID})
+
+    # The published value stays, with the warning next to it.
+    assert result.structured_content["contracts"][0]["value"]["amount"] == 180000000
+    assert "no es confiable" in result.structured_content["nota"]
+    assert "no es confiable" in result.content[0].text
+
+
+async def test_a_record_without_contracts_has_no_amount_warning(server, monkeypatch):
+    async def fake_record(ocid, session=None):
+        return {"releases": [{**_RELEASE, "contracts": [{"id": 1, "value": None}]}]}
+
+    monkeypatch.setattr(sercop_client, "get_contract_record", fake_record)
+
+    result = await server.call_tool("get_contrato_info", {"ocid": _OCID})
+
+    assert "nota" not in result.structured_content

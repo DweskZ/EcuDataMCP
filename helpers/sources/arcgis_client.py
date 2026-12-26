@@ -39,13 +39,15 @@ Both publish anonymous FeatureServer `/query` endpoints (maxRecordCount
 
 Text attributes on the ARCONEL cloud layers are double-encoded in places
 ("CNEL-BolÃ­var"); they are repaired when the latin-1 round trip yields
-valid UTF-8. Date fields (epoch milliseconds) come back as ISO dates.
+valid UTF-8, and a filter on them matches both spellings
+(_expand_filter). Date fields (epoch milliseconds) come back as ISO dates.
 """
 
 from __future__ import annotations
 
 import json
 import logging
+import re
 from datetime import UTC, datetime, timedelta
 from typing import Any
 from urllib.parse import urlencode, urlsplit
@@ -56,6 +58,7 @@ from helpers.cache import TtlCache
 from helpers.csv_reader import download_bytes
 from helpers.logging import MAIN_LOGGER_NAME
 from helpers.sources import arcgis_municipios
+from helpers.text_match import matches_all_words
 from helpers.text_utils import strip_accents as _strip
 from helpers.zona_geo import Zona
 
@@ -427,6 +430,65 @@ def _fix_text(value: Any) -> Any:
         return value
 
 
+# A SQL text literal ('' is a quote inside it), taken whole or not at all.
+_LITERAL = r"(?>N?'(?:[^']|'')*')"
+_TEXT_TEST_RE = re.compile(
+    rf"\bIN\s*\((?P<lista>\s*{_LITERAL}(?:\s*,\s*{_LITERAL})*)\s*\)"
+    rf"|(?P<op><>|!=|(?<![<>!])=)\s*(?P<valor>{_LITERAL})"
+    rf"|(?<![\w.])(?P<campo>(?!NOT\b)[\w.]+)\s+(?P<no>NOT\s+)?LIKE\s*(?P<patron>{_LITERAL})(?!\s*ESCAPE)"
+    rf"|(?P<otro>{_LITERAL})",
+    re.IGNORECASE,
+)
+
+
+def _double_encoded(literal: str) -> str:
+    """The literal as the ARCONEL cloud stores it: UTF-8 read as latin-1."""
+    return literal.encode("utf-8").decode("latin-1")
+
+
+def _expand_filter(where: str) -> tuple[str, bool]:
+    """Make each accented literal of a filter match its double-encoded form too.
+
+    Rows are shown repaired, so without this a name copied from a result
+    matches nothing. Returns the filter and whether some accented literal is
+    in an expression this does not rewrite (BETWEEN, `>`, functions in LIKE).
+    """
+    sin_ampliar = False
+
+    def ampliar(m: re.Match[str]) -> str:
+        nonlocal sin_ampliar
+        texto = m.group(0)
+        if texto.isascii():
+            return texto
+        if m["lista"]:
+            valores = re.findall(_LITERAL, m["lista"])
+            extra = [_double_encoded(v) for v in valores if not v.isascii()]
+            return f"IN ({', '.join([*valores, *extra])})"
+        if m["valor"]:
+            negado = "" if m["op"] == "=" else "NOT "
+            return f" {negado}IN ({m['valor']}, {_double_encoded(m['valor'])})"
+        if m["patron"] and m["patron"].isascii():
+            return texto
+        if m["patron"]:
+            no, union = ("NOT ", "AND") if m["no"] else ("", "OR")
+            pruebas = [
+                f"{m['campo']} {no}LIKE {p}" for p in (m["patron"], _double_encoded(m["patron"]))
+            ]
+            return f"({f' {union} '.join(pruebas)})"
+        sin_ampliar = True
+        return texto
+
+    return _TEXT_TEST_RE.sub(ampliar, where), sin_ampliar
+
+
+_AVISO_FILTRO = (
+    "Esta capa guarda parte de sus textos con la codificación dañada y aquí se muestran "
+    "reparados. El filtro compara un texto con tildes de una forma que no se pudo adaptar y "
+    "puede dejar filas fuera: usa =, IN o LIKE sobre el campo, o un patrón sin la letra con "
+    "tilde (CNEL-Bol%)."
+)
+
+
 def _fix_date(value: Any) -> Any:
     """Epoch milliseconds to an ISO date; plants opened before 1970 are negative."""
     if isinstance(value, bool) or not isinstance(value, int | float):
@@ -493,7 +555,9 @@ async def search_capas(fuente: str, query: str = "") -> dict[str, Any]:
     matched = [
         {**e, "tipo_servicio": "ArcGIS REST"}
         for e in catalogo
-        if not q or q in _strip(f"{e['capa']} {e['titulo']} {e['descripcion']}")
+        if not q
+        or q in _strip(f"{e['capa']} {e['titulo']} {e['descripcion']}")
+        or matches_all_words(query, e["capa"], e["titulo"], e["descripcion"])
     ]
     return {
         "total": len(matched),
@@ -546,7 +610,9 @@ def _date_fields(meta: dict[str, Any]) -> set[str]:
 async def _get_statistics(
     entry: dict[str, str],
     meta: dict[str, Any],
+    filtro: str,
     where: str,
+    aviso_filtro: str,
     agrupar: str,
     sumar: str,
     capped: int,
@@ -616,10 +682,17 @@ async def _get_statistics(
         {k: _fix_date(v) if k in fechas else _fix_text(v) for k, v in fila.items()}
         for fila in pagina
     ]
+    avisos = [aviso_filtro] if aviso_filtro else []
+    if cortado:
+        avisos.append(
+            f"La fuente entrega {recibidos} grupos por consulta y hay más: el total de "
+            "grupos no se conoce y sumar solo los devueltos no da el total general. "
+            "Sigue con `offset` mientras `hay_mas` sea true, o agrupa por menos campos."
+        )
     return {
         "capa": entry["capa"],
         "titulo": entry["titulo"],
-        "filtro": where,
+        "filtro": filtro,
         **({"zona": zona.describe(), "nota_zona": _NOTA_ZONA} if zona else {}),
         "agrupar": grupos,
         "sumar": sumas,
@@ -628,17 +701,7 @@ async def _get_statistics(
         "grupos_devueltos": len(pagina),
         "hay_mas": hay_mas,
         "grupos": pagina,
-        **(
-            {
-                "aviso": (
-                    f"La fuente entrega {recibidos} grupos por consulta y hay más: el total de "
-                    "grupos no se conoce y sumar solo los devueltos no da el total general. "
-                    "Sigue con `offset` mientras `hay_mas` sea true, o agrupa por menos campos."
-                )
-            }
-            if cortado
-            else {}
-        ),
+        **({"aviso": " ".join(avisos)} if avisos else {}),
         "url_consulta": url,
     }
 
@@ -661,7 +724,8 @@ async def get_layer_features(
         capa: A `capa` id from search_capas.
         count: Rows to return (1-500).
         filtro: An ArcGIS SQL where clause (e.g. "Anio = 2024 AND Empresa LIKE
-            'CNEL%'"); empty means all rows.
+            'CNEL%'"); empty means all rows. On ARCONEL's cloud layers an
+            accented text also matches its damaged spelling (_expand_filter).
         offset: Rows to skip, for paging through a filtered result.
         agrupar: Comma-separated fields to group by; without `sumar`, each
             group is just counted (`filas`).
@@ -676,11 +740,18 @@ async def get_layer_features(
         raise ValueError(
             f"La capa '{capa}' es una tabla sin geometría: `zona` no aplica; usa `filtro`."
         )
+    filtro = filtro.strip() or "1=1"
+    where, sin_ampliar = (
+        _expand_filter(filtro) if entry["url"].startswith(_ARCONEL) else (filtro, False)
+    )
+    aviso_filtro = _AVISO_FILTRO if sin_ampliar else ""
     if sumar or agrupar:
         return await _get_statistics(
             entry,
             meta,
-            filtro.strip() or "1=1",
+            filtro,
+            where,
+            aviso_filtro,
             agrupar,
             sumar,
             max(1, min(count, MAX_FEATURE_COUNT)),
@@ -688,7 +759,6 @@ async def get_layer_features(
             zona,
         )
     fechas = _date_fields(meta)
-    where = filtro.strip() or "1=1"
     capped = max(1, min(count, MAX_FEATURE_COUNT))
 
     base = {"where": where, "f": "json", **(zona.arcgis_params() if zona else {})}
@@ -746,7 +816,8 @@ async def get_layer_features(
     return {
         "capa": capa,
         "titulo": entry["titulo"],
-        "filtro": where,
+        "filtro": filtro,
+        **({"aviso": aviso_filtro} if aviso_filtro else {}),
         **({"zona": zona.describe()} if zona else {}),
         "offset": max(0, offset),
         "total_features_en_capa": total,

@@ -122,3 +122,14 @@ def test_tool_renders_text():
 def test_filter_the_dataset_does_not_have_raises(dataset, filtro, mensaje):
     with pytest.raises(ValueError, match=mensaje):
         asyncio.run(client.get_dataset(dataset, **filtro))
+
+
+def test_answer_without_the_dataset_is_not_zero_dismissals(monkeypatch):
+    async def mantenimiento(url, *args, **kwargs):
+        return b'{"error": "maintenance"}', False
+
+    monkeypatch.setattr(client, "download_bytes", mantenimiento)
+
+    with pytest.raises(ValueError, match="no respondió el dataset"):
+        asyncio.run(client.get_dataset("destituciones"))
+    assert client._cache.get("destituciones") is None

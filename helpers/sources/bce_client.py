@@ -64,6 +64,7 @@ logger = logging.getLogger(MAIN_LOGGER_NAME)
 _BASE_URL = "https://contenido.bce.fin.ec/wp-json/bcedata/v1"
 _TIMEOUT = 30.0
 _GRID_AUDIT_CONCURRENCY = 12
+_BUNDLE_CONCURRENCY = 12
 _MAX_GRID_AUDIT_COMBINATIONS = 500
 
 # The catalog tree is small (~98 nodes) and rarely changes; a day balances
@@ -72,7 +73,7 @@ _tree_cache = TtlCache(ttl_seconds=86400.0, max_entries=1, persist="bcedata_tree
 # Bundles (per-group metadata) change even less often than the tree itself.
 _bundle_cache = TtlCache(ttl_seconds=86400.0, max_entries=256)
 # The tree's leaf groups enriched with their series labels (see
-# _fetch_catalog_with_series) -- same lifetime as the tree/bundles it's
+# _fetch_catalog_snapshot) -- same lifetime as the tree/bundles it's
 # built from, cached separately since building it costs ~78 concurrent
 # bundle fetches, not worth repeating per search.
 _catalog_cache = TtlCache(ttl_seconds=86400.0, max_entries=1)
@@ -83,6 +84,16 @@ _MAX_REVISION_OBSERVATIONS = 500
 
 _SOURCE_NAME = "Banco Central del Ecuador — BCEData"
 _TREE_URL = f"{_BASE_URL}/tree"
+
+
+def raise_if_rejected(content: bytes) -> None:
+    """Raise when contenido.bce.fin.ec answered 200 with its rejection notice.
+
+    The notice is a short text ("...el requerimiento de despliegue del url fue
+    rechazado"), so the page clients of this host would parse it as an empty page.
+    """
+    if "requerimiento de despliegue" in content[:4000].decode("utf-8", errors="replace"):
+        raise ValueError("El BCE rechazó la consulta por su política de seguridad")
 
 
 async def _get_json(
@@ -268,9 +279,15 @@ async def _fetch_catalog_snapshot() -> dict[str, Any]:
     tree = await _fetch_tree()
     groups = _index_tree(tree)
 
+    semaphore = asyncio.Semaphore(_BUNDLE_CONCURRENCY)
+
+    async def fetch(id_grupo: int, session: httpx.AsyncClient) -> dict[str, Any]:
+        async with semaphore:
+            return await _fetch_bundle(id_grupo, session=session)
+
     async with base_client(_BASE_URL, timeout=_TIMEOUT) as session:
         bundles = await asyncio.gather(
-            *(_fetch_bundle(g["id_grupo"], session=session) for g in groups),
+            *(fetch(g["id_grupo"], session) for g in groups),
             return_exceptions=True,
         )
 
@@ -354,11 +371,6 @@ async def _fetch_catalog_snapshot() -> dict[str, Any]:
     if not errors:
         _catalog_cache.set("catalog", snapshot)
     return snapshot
-
-
-async def _fetch_catalog_with_series() -> list[dict[str, Any]]:
-    snapshot = await _fetch_catalog_snapshot()
-    return snapshot["grupos"]
 
 
 def _grid_probe_period(group: dict[str, Any], frecuencia: str) -> str:
@@ -550,7 +562,8 @@ async def search_indicadores(query: str = "", limit: int = 20, offset: int = 0) 
         limit: Max results returned.
         offset: Pagination offset over the matched set.
     """
-    catalog = await _fetch_catalog_with_series()
+    snapshot = await _fetch_catalog_snapshot()
+    catalog = snapshot["grupos"]
 
     q = _strip(query)
     if not q:
@@ -580,7 +593,12 @@ async def search_indicadores(query: str = "", limit: int = 20, offset: int = 0) 
             matched.append(entry)
 
     page = matched[offset : offset + limit]
-    snapshot = await _fetch_catalog_snapshot()
+    # Their series could not be searched: a miss there is not a "no results".
+    unread = [
+        {"id_grupo": item["id_grupo"], "descripcion": item["descripcion"]}
+        for item in catalog
+        if not item["bundle_ok"]
+    ]
     return {
         "source": snapshot["source"],
         "url_fuente": snapshot["url_fuente"],
@@ -588,6 +606,7 @@ async def search_indicadores(query: str = "", limit: int = 20, offset: int = 0) 
         "total": len(matched),
         "offset": offset,
         "indicadores": page,
+        **({"grupos_no_leidos": {"total": len(unread), "grupos": unread}} if unread else {}),
     }
 
 

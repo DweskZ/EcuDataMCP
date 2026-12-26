@@ -43,7 +43,8 @@ def register_search_companias_tool(mcp: MCPServer) -> None:
         `directorio_descargado_en` always gives its date.
 
         Args:
-            query: Free text matched against company name or RUC (accent-insensitive)
+            query: RUC, or words of the company name: all must appear, in any order
+                (accents and dots are ignored, so "SA" finds "S.A.")
             provincia: Optional province filter, e.g. "PICHINCHA" (substring match)
             situacion_legal: Optional legal status filter, e.g. "ACTIVA", "DISOLUCIÓN"
                 (matched from the start of a word, so "ACTIVA" excludes "INACTIVA")

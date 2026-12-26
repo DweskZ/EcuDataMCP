@@ -79,6 +79,11 @@ def _extract_viewstate(text: str) -> str | None:
 
 
 def _extract_rows(html: str) -> list[dict[str, Any]]:
+    """The reports of a search reply; raises if it is not a list of results.
+
+    A JSF error or a changed page has no rows either, and would read as
+    "no reports that year".
+    """
     rows = []
     for m in _ROW_RE.finditer(html):
         row = m.group("row")
@@ -94,6 +99,15 @@ def _extract_rows(html: str) -> list[dict[str, Any]]:
                 "fecha_publicacion": _field(row, "Fecha Publicación Informe"),
                 "_button_id": btn.group("id") if btn else None,
             }
+        )
+    ilegible = not rows and (
+        "ui-dataview" not in html or "ui-dataview-row" in html or _BUTTON_RE.search(html)
+    )
+    if "<error>" in html or ilegible:
+        raise ValueError(
+            "El buscador de informes del IG-EPN devolvió un error o una página con otro formato. "
+            "Esto no significa que no haya informes: reintenta luego o revisa "
+            "https://www.igepn.edu.ec/servicios/busqueda-informes"
         )
     return rows
 

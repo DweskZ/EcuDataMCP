@@ -110,8 +110,10 @@ def _clean_formato(url: str) -> str:
     return ext if ext in _KNOWN_FORMATS else "DESCONOCIDO"
 
 
-def _parse_archivos(html: str, modulo: str) -> list[dict[str, Any]]:
+def _parse_archivos(html: str, modulo: str) -> tuple[list[dict[str, Any]], int]:
+    """The module's files, and how many accordion items could not be read."""
     archivos = []
+    sin_leer = 0
     # First chunk (before any "el-item") is page chrome, not an item.
     for i, chunk in enumerate(_ITEM_SPLIT_RE.split(html)[1:], start=1):
         title_m = _TITLE_RE.search(chunk)
@@ -125,6 +127,7 @@ def _parse_archivos(html: str, modulo: str) -> list[dict[str, Any]]:
                 title_m is not None,
                 link_m is not None,
             )
+            sin_leer += 1
             continue
         desc_m = _DESC_RE.search(chunk)
         url = link_m.group("url")
@@ -137,7 +140,7 @@ def _parse_archivos(html: str, modulo: str) -> list[dict[str, Any]]:
                 "formato": _clean_formato(url),
             }
         )
-    return archivos
+    return archivos, sin_leer
 
 
 async def get_modulo_archivos(modulo: str) -> dict[str, Any]:
@@ -170,17 +173,29 @@ async def get_modulo_archivos(modulo: str) -> dict[str, Any]:
             raise ValueError(f"La página de {info['url']} superó el límite de descarga.")
         html = content.decode("utf-8", errors="replace")
 
-        archivos = _parse_archivos(html, modulo)
+        archivos, sin_leer = _parse_archivos(html, modulo)
+        if not archivos:
+            # Every module lists files, so none means the page is down or changed.
+            raise ValueError(
+                f"La página del módulo {info['nombre']} de SIPA no trae ningún archivo "
+                "reconocible; puede estar en mantenimiento o haber cambiado. Esto no significa "
+                f"que no haya archivos: reintenta luego o revisa {info['url']}"
+            )
         result = {
             "modulo": modulo,
             "nombre": info["nombre"],
             "url": info["url"],
             "archivos": archivos,
+            **(
+                {
+                    "aviso": (
+                        f"{sin_leer} elemento(s) de la página no se pudieron leer y pueden faltar "
+                        "en esta lista; revisa la página de la fuente."
+                    )
+                }
+                if sin_leer
+                else {}
+            ),
         }
-        if archivos:
-            # Don't cache an apparently-empty result for 6h — it's
-            # indistinguishable from a transient failure (maintenance page,
-            # stripped accordion) that would otherwise self-correct on the
-            # next call.
-            _files_cache.set(modulo, result)
+        _files_cache.set(modulo, result)
         return result

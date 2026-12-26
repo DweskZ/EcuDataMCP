@@ -78,6 +78,7 @@ from helpers.cache import TtlCache
 from helpers.csv_reader import download_bytes
 from helpers.logging import MAIN_LOGGER_NAME
 from helpers.text_utils import strip_accents as _strip
+from helpers.tool_errors import unrecognised_page
 
 logger = logging.getLogger(MAIN_LOGGER_NAME)
 
@@ -230,10 +231,11 @@ async def _fetch(
         html = content.decode("utf-8", errors="replace")
 
         archivos = parse(html)
-        if archivos:
-            # Same "don't cache an apparently-empty/broken scrape" rationale
-            # as helpers/sources/bce_remesas_client.py / helpers/sources/contraloria_client.py.
-            cache.set("archivos", archivos)
+        # Both pages always list workbooks: none is a maintenance page or a
+        # redesign, not an empty list (same as contraloria_client).
+        if not archivos:
+            raise unrecognised_page(f"La página {url} no trae la lista de archivos")
+        cache.set("archivos", archivos)
         return archivos
 
 

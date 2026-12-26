@@ -222,6 +222,29 @@ async def test_search_bases_mensuales_empty_page_is_cached(httpx_mock):
     assert second["total_en_pagina"] == 0
 
 
+@pytest.mark.asyncio
+async def test_a_page_that_is_not_a_category_is_an_error_and_not_cached(httpx_mock):
+    url = infomies_client._SERIES["anc"]["anios"][2026]
+    httpx_mock.add_response(url=url, html="<html><body>Sitio en mantenimiento</body></html>")
+    httpx_mock.add_response(url=url, html=_ANC_2026_HTML)
+
+    with pytest.raises(ValueError, match="página inesperada"):
+        await infomies_client.search_bases_mensuales(serie="anc", anio=2026)
+
+    assert (await infomies_client.search_bases_mensuales(serie="anc", anio=2026))["total"] == 2
+
+
+@pytest.mark.asyncio
+async def test_a_zone_index_without_years_is_an_error(httpx_mock):
+    httpx_mock.add_response(
+        url="https://info.desarrollohumano.gob.ec/index.php/zona-1-bz",
+        html="<html><body>Sitio en mantenimiento</body></html>",
+    )
+
+    with pytest.raises(ValueError, match="página inesperada"):
+        await infomies_client.get_boletines_zonales(zona="zona-1-bz")
+
+
 # --- get_boletines_zonales ---------------------------------------------------
 
 

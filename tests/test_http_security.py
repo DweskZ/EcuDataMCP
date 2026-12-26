@@ -1,5 +1,8 @@
 import asyncio
 
+from starlette.testclient import TestClient
+
+import main
 from helpers import http_security
 from helpers.http_security import with_http_security
 
@@ -41,11 +44,39 @@ async def test_mcp_requires_bearer_token_when_configured():
     assert messages[0]["status"] == 204
 
 
-async def test_health_and_other_paths_are_not_blocked_by_mcp_auth():
-    app = with_http_security(_ok_app, auth_token="secret")
+async def test_a_path_that_is_not_mcp_never_reaches_the_app():
+    async def must_not_run(scope, receive, send):
+        raise AssertionError(f"reached the app: {scope['path']!r}")
 
-    assert (await _call(app, path="/health"))[0]["status"] == 204
-    assert (await _call(app, path="/unknown"))[0]["status"] == 204
+    app = with_http_security(must_not_run, auth_token="secret")
+
+    for path in ("/unknown", "/mcp\n", "/mcp/\n", "/mcp//", "//mcp", "/MCP", "/mcp\r"):
+        assert (await _call(app, path=path))[0]["status"] == 404
+
+
+def test_the_real_server_guards_every_path_the_router_takes_as_mcp(monkeypatch):
+    # /mcp%0A decodes to "/mcp\n", which Starlette's route regex accepts.
+    monkeypatch.setenv("MCP_AUTH_TOKEN", "token-de-prueba")
+    request = {"jsonrpc": "2.0", "id": 1, "method": "tools/list", "params": {}}
+    headers = {"accept": "application/json, text/event-stream"}
+    # Without the lifespan a request that gets past the guard fails loudly.
+    client = TestClient(main.build_asgi_app("127.0.0.1"), base_url="http://127.0.0.1:8000")
+    with client:
+        statuses = {
+            path: client.post(
+                path, json=request, headers=headers, follow_redirects=False
+            ).status_code
+            for path in ("/mcp", "/mcp/", "/mcp%0A", "/mcp/%0A", "/mcp%0D", "/mcp%20", "/mcp%00")
+        }
+        allowed = client.post(
+            "/mcp", json=request, headers={**headers, "authorization": "Bearer token-de-prueba"}
+        )
+        health = client.get("/health")
+
+    assert statuses.pop("/mcp") == statuses.pop("/mcp/") == 401
+    assert set(statuses.values()) == {404}
+    assert allowed.status_code == 200 and "search_ecuador" in allowed.text
+    assert health.status_code == 200
 
 
 async def test_mcp_rejects_work_when_concurrency_limit_is_reached():

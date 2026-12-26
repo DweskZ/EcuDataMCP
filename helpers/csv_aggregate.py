@@ -138,19 +138,39 @@ def _norm_value(text: str) -> str:
     return " ".join(strip_accents(text).split())
 
 
+def _find_column(name: str, headers: list[str]) -> list[int]:
+    """Positions of the headers that match `name` in the strictest way any does.
+
+    The exact name goes first, then the name without case or accents, and only
+    then without symbols: "VENTAS" is not "VENTAS %" in a file that has both.
+    """
+    if name.strip() in headers:
+        return [i for i, header in enumerate(headers) if header == name.strip()]
+    for fold in (_norm_value, _norm_name):
+        wanted = fold(name)
+        found = [i for i, header in enumerate(headers) if wanted and fold(header) == wanted]
+        if found:
+            return found
+    return []
+
+
 def _resolve_columns(requested: list[str], headers: list[str], label: str) -> list[int]:
-    by_name: dict[str, int] = {}
-    for position, header in enumerate(headers):
-        by_name.setdefault(_norm_name(header), position)
     positions = []
     for name in requested:
-        position = by_name.get(_norm_name(name))
-        if position is None:
+        found = _find_column(name, headers)
+        if not found:
             raise ValueError(
                 f"No hay una columna '{name}' (en {label}). "
                 f"Columnas del archivo: {', '.join(headers)}."
             )
-        positions.append(position)
+        if len(found) > 1:
+            listed = ", ".join(f"'{headers[i]}' (columna {i + 1})" for i in found)
+            raise ValueError(
+                f"El nombre '{name}' (en {label}) corresponde a {len(found)} columnas del "
+                f"archivo: {listed}. Usa el nombre exacto de una; si están repetidas con el "
+                "mismo nombre, este tool no puede distinguirlas."
+            )
+        positions.append(found[0])
     return positions
 
 
@@ -426,12 +446,15 @@ def _read_order(
     parts = text.rsplit(None, 1)
     if len(parts) == 2 and parts[1].lower() in {"asc", "desc"}:
         text, direction = parts[0], parts[1].lower()
-    wanted = _norm_name(text)
-    for position, header in enumerate(output_headers):
-        if _norm_name(header) == wanted:
-            # A group column reads best ascending, a count or a total descending.
-            descending = direction == "desc" if direction else position >= group_count
-            return position, descending
+    found = _find_column(text, output_headers)
+    if len(found) > 1:
+        raise ValueError(
+            f"order_by '{order_by}' corresponde a varias columnas del resultado: "
+            f"{', '.join(output_headers[i] for i in found)}. Usa el nombre exacto de una."
+        )
+    if found:
+        # A group column reads best ascending, a count or a total descending.
+        return found[0], direction == "desc" if direction else found[0] >= group_count
     raise ValueError(
         f"order_by '{order_by}' no es una columna del resultado: {', '.join(output_headers)}."
     )

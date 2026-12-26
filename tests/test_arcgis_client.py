@@ -276,3 +276,74 @@ async def test_grouping_alone_counts_rows_on_the_object_id(monkeypatch):
 
     assert data["grupos"] == [{"TipoCentral": None, "filas": 3}]
     assert "FID" in seen[0] and "sum" not in seen[0]
+
+
+@pytest.mark.parametrize(
+    "filtro,esperado",
+    [
+        ("Empresa = 'CNEL-Bolívar'", "Empresa  IN ('CNEL-Bolívar', 'CNEL-BolÃ\xadvar')"),
+        ("Empresa <> 'Bolívar'", "Empresa  NOT IN ('Bolívar', 'BolÃ\xadvar')"),
+        ("Empresa IN ('Bolívar','Sur')", "Empresa IN ('Bolívar', 'Sur', 'BolÃ\xadvar')"),
+        ("Empresa NOT IN ('Bolívar')", "Empresa NOT IN ('Bolívar', 'BolÃ\xadvar')"),
+        ("E LIKE '%lív%' AND A = 1", "(E LIKE '%lív%' OR E LIKE '%lÃ\xadv%') AND A = 1"),
+        ("E NOT LIKE 'í%'", "(E NOT LIKE 'í%' AND E NOT LIKE 'Ã\xad%')"),
+        ("E = 'D''í'", "E  IN ('D''í', 'D''Ã\xad')"),
+        ("Anio >= 2024 AND Empresa LIKE 'CNEL%'", "Anio >= 2024 AND Empresa LIKE 'CNEL%'"),
+        ("E = 'a = í'", "E  IN ('a = í', 'a = Ã\xad')"),
+    ],
+)
+def test_an_accented_filter_also_matches_the_double_encoded_text(filtro, esperado):
+    assert client._expand_filter(filtro) == (esperado, False)
+
+
+@pytest.mark.parametrize(
+    "filtro",
+    ["E >= 'í'", "UPPER(E) NOT LIKE '%Í%'", "E LIKE 'í!%' ESCAPE '!'", "E BETWEEN 'a' AND 'í'"],
+)
+def test_a_filter_that_cannot_be_expanded_is_left_alone_and_flagged(filtro):
+    assert client._expand_filter(filtro) == (filtro, True)
+
+
+async def test_filtering_by_a_name_as_shown_finds_the_damaged_rows(httpx_mock):
+    httpx_mock.add_response(url=f"{_BALANCE}?f=json", json=_META)
+    httpx_mock.add_response(url=_query("count"), json={"count": 1})
+    httpx_mock.add_response(url=_query("rows"), json={"features": [{"attributes": _ROW}]})
+
+    result = await client.get_layer_features(
+        "arconel", "balance_energia", filtro="Empresa = 'CNEL-Bolívar'"
+    )
+
+    wheres = [r.url.params.get("where") for r in httpx_mock.get_requests()[1:]]
+    assert len(wheres) == 2 and all("'CNEL-BolÃ\xadvar'" in w for w in wheres)
+    assert result["filtro"] == "Empresa = 'CNEL-Bolívar'"
+    assert "aviso" not in result
+
+
+async def test_clean_layers_keep_the_filter_as_written(httpx_mock):
+    httpx_mock.add_response(url=f"{_PRODUCCION}?f=json", json=_PRODUCCION_META)
+    httpx_mock.add_response(url=_STATS, json={"features": _groups(2024, 1)})
+
+    await client.get_layer_features(
+        "arconel",
+        "produccion_centrales",
+        filtro="TipoCentral = 'Hidráulica'",
+        agrupar="AnioProduccion",
+    )
+
+    assert httpx_mock.get_requests()[-1].url.params["where"] == "TipoCentral = 'Hidráulica'"
+
+
+@pytest.mark.parametrize(
+    "fuente,query,capa",
+    [
+        ("guayaquil", "uso de suelo urbano", "uso_suelo_urbano"),
+        ("arconel", "perdidas distribuidora", "balance_energia"),
+        ("celec", "lineas transmision", "snt_linea_transmision"),
+        ("quito", "poblacion parroquia", "indicadores_censales_parroquia"),
+    ],
+)
+async def test_search_capas_takes_words_not_an_exact_phrase(fuente, query, capa):
+    result = await client.search_capas(fuente, query)
+
+    assert capa in [c["capa"] for c in result["capas"]]
+    assert result["total"] < result["total_en_catalogo"]

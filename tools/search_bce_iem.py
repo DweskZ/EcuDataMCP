@@ -46,7 +46,8 @@ def register_search_bce_iem_tool(mcp: MCPServer) -> None:
         all matching monthly bulletin pages; this is slower on the first call
         because the archive pages must be read, and each call reads at most
         the 120 newest bulletins of the range (60 without years);
-        boletines_omitidos says how many were left out.
+        boletines_omitidos says how many were left out, and
+        boletines_fallidos lists the ones that could not be read.
 
         Args:
             query: Free text matched against table titles and sections
@@ -109,6 +110,15 @@ def register_search_bce_iem_tool(mcp: MCPServer) -> None:
                     parts.insert(
                         2,
                         f"Boletines omitidos sin XLSX individual: {data['boletines_sin_tablas']}.",
+                    )
+                if data.get("boletines_fallidos"):
+                    fallidos = data["boletines_fallidos"]
+                    parts.insert(
+                        2,
+                        f"⚠ No se pudieron leer {len(fallidos)} boletines: "
+                        + ", ".join(f"No. {numero}" for numero in fallidos[:30])
+                        + ("…" if len(fallidos) > 30 else "")
+                        + ". Pueden tener versiones que faltan aquí; reintenta en unos minutos.",
                     )
             if data.get("boletines_omitidos"):
                 parts.insert(

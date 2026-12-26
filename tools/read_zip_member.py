@@ -80,8 +80,9 @@ def register_read_zip_member_tool(mcp: MCPServer) -> None:
         spreadsheet or text file (e.g. SIPA's precios-agroindustria.xlsx),
         downloaded whole up to 20 MB for spreadsheets and 5 MB for text.
 
-        Matching: exact name first, then a unique case-insensitive or
-        basename match; otherwise the error suggests close names.
+        Matching: exact name first, then a unique case-insensitive
+        match on the path or its last parts (a bare file name matches in
+        any folder); otherwise the error suggests close names.
 
         Report tables: statistical tabulados (INEC, BCE) open with a title
         block (table number, indicator, population, source) above the

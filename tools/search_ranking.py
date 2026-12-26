@@ -23,8 +23,8 @@ _QUARTILE_FIELDS = (
     ("liquidez_corriente", "Liquidez corriente"),
     ("end_activo", "Endeudamiento del activo"),
     ("margen_bruto", "Margen bruto"),
-    ("roe", "ROE"),
-    ("roa", "ROA"),
+    ("roe_con_signo", "ROE con signo"),
+    ("roa_con_signo", "ROA con signo"),
 )
 
 
@@ -88,7 +88,8 @@ def register_search_ranking_tool(mcp: MCPServer) -> None:
         every fiscal year Supercías publishes, 2008 to the latest
         (`metadatos.base_local.anios_disponibles` lists them). Older years
         carry fewer columns: financial ratios (roe, roa, liquidez_corriente,
-        ...) start in 2018 and CIIU in 2009, so ordering by a ratio or
+        ...) start in 2018 (profitability, margin and turnover ones in 2019) and
+        CIIU in 2009, so ordering by a ratio or
         filtering by ciiu_n1 in a year without them returns an error that
         says so. Years 2008-2018 also include unranked companies (no
         financial statement that year), listed after the ranked ones and with
@@ -100,6 +101,9 @@ def register_search_ranking_tool(mcp: MCPServer) -> None:
         profits and total income of 2014) is null and sorted last, listed in
         `valores_desconocidos`; impossible or wrong-signed values are kept and
         explained in `valores_dudosos`.
+        roe, roa, rent_neta_ventas and rent_neta_activo are published without
+        sign: ordering by one of them (and its median with agrupar) uses the
+        signed value, given in `roe_con_signo` and the like.
         With agrupar the result is one row per group instead of companies:
         sum and median of the metric in order_by (ingresos_ventas if left at
         its default), with how many companies are listed, have the value, lack
@@ -223,6 +227,10 @@ def register_search_ranking_tool(mcp: MCPServer) -> None:
                     parts.append(f"   Activos: {c['activos']}")
                 if c.get("roe") is not None:
                     parts.append(f"   ROE: {c['roe']}")
+                # Published without sign, so the signed value goes next to it.
+                for key in dict.fromkeys(("roe_con_signo", f"{data['order_by']}_con_signo")):
+                    if c.get(key) is not None:
+                        parts.append(f"   {key}: {c[key]}")
                 parts.extend(supercias_financials_calidad.row_lines(c, "   "))
                 parts.append("")
             parts.append(

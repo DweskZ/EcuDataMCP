@@ -178,6 +178,8 @@ _ICON_RE = re.compile(r"icon-(?P<icon>[a-z0-9]+)\.png")
 # empty `class=""` deliberately skips the second, so no separate dedup step
 # is needed (unlike helpers/sources/sipa_client.py's equivalent parser).
 _LINK_RE = re.compile(r'<a class="" href="(?P<href>[^"]+)"[^>]*>(?P<label>[^<]*)</a>')
+# Present on every category page, including a year without files.
+_PHOCA_MARKER = "phoca-dl-category-box"
 _TAG_RE = re.compile(r"<[^>]+>")
 _WS_RE = re.compile(r"\s+")
 
@@ -235,6 +237,13 @@ async def _download(url: str) -> bytes:
     return content
 
 
+def _pagina_no_reconocida(url: str) -> ValueError:
+    return ValueError(
+        f"infoMIES devolvió una página inesperada en {url} (mantenimiento, bloqueo o cambio del "
+        "sitio). No significa que no haya archivos: reintenta en unos minutos."
+    )
+
+
 async def _fetch_page_items(url: str) -> list[dict[str, Any]]:
     cached = _page_cache.get(url)
     if cached is not None:
@@ -247,14 +256,14 @@ async def _fetch_page_items(url: str) -> list[dict[str, Any]]:
         content = await _download(url)
         html_text = content.decode("utf-8", errors="replace")
         items = _parse_phoca_items(html_text)
+        if not items and _PHOCA_MARKER not in html_text:
+            raise _pagina_no_reconocida(url)
         # Unlike most scrapers in this project, an empty result IS cached
         # here: confirmed live that a genuinely out-of-range year (e.g.
         # ANC 2018/2027) and a valid-but-not-yet-published month both
-        # render the exact same "0 files" page shape -- there's no
-        # "looks broken, don't trust it" signal to withhold caching on,
-        # and re-fetching an empty page every call would defeat the point
-        # of the cache for exactly the years callers are likeliest to
-        # probe speculatively.
+        # render the exact same "0 files" category page, and re-fetching an
+        # empty page every call would defeat the point of the cache for
+        # exactly the years callers are likeliest to probe speculatively.
         _page_cache.set(url, items)
         return items
 
@@ -276,8 +285,9 @@ async def _fetch_zona_anios(zona: str) -> list[str]:
         content = await _download(url)
         html_text = content.decode("utf-8", errors="replace")
         urls = sorted({_BASE + m.group(1) for m in _YEAR_LINK_RE.finditer(html_text)})
-        if urls:
-            _zona_index_cache.set(zona, urls)
+        if not urls:
+            raise _pagina_no_reconocida(url)
+        _zona_index_cache.set(zona, urls)
         return urls
 
 

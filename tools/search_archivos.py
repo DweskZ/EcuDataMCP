@@ -194,6 +194,8 @@ async def _search(
             "5 MB: para totales por provincia, cantón o sector usa aggregate_csv con "
             "la URL del archivo."
         )
+    # Pages the client could not read: without them the list is incomplete.
+    fallidas = result.get("paginas_fallidas") or result.get("paginas_con_error")
     return {
         "fuente": fuente,
         "nombre_fuente": result.get("source"),
@@ -204,6 +206,7 @@ async def _search(
         "offset": offset,
         "archivos": archivos,
         **({"nota": nota} if nota else {}),
+        **({"paginas_fallidas": fallidas} if fallidas else {}),
     }
 
 
@@ -233,8 +236,9 @@ def register_search_archivos_tool(mcp: MCPServer) -> None:
 
         Every file has `titulo`, `url` and `formato`, plus the source's own
         fields (e.g. `anio`, `categoria`, `semana`, `tipo`, `periodo`).
-        Returns links, not contents: download them directly or with
-        download_resource / read_pdf (5 MB cap for those tools).
+        Returns links, not contents. With a URL use read_pdf (PDF),
+        aggregate_csv (CSV totals), read_zip_member (spreadsheet or CSV with
+        member='', or a file inside a ZIP) or get_download_script.
 
         Sources (`fuente`):
         - sri_datasets: ~130 SRI files outside CKAN (sri.gob.ec/datasets):
@@ -256,7 +260,7 @@ def register_search_archivos_tool(mcp: MCPServer) -> None:
           and cantón; try query "internet" or "tic"), microdata by sector,
           cantón and city block (CSV, SPSS, REDATAM), 2010/2001 recoded to
           2022 geography, dictionaries, methodology. Microdata can be hundreds
-          of MB; tabulados are 0.5-2 MB (open XLSX with preview_resource_data).
+          of MB; tabulados are 0.5-2 MB (open XLSX with read_zip_member, member='').
         - minedec: MINEDEC basic-education enrollment registry 2009-present
           (start/end-of-year XLSX of 30-140 MB, metadata, dictionary).
         - senescyt: SENESCYT SIAU higher-education and CTI reports; "wpdm"
@@ -309,7 +313,7 @@ def register_search_archivos_tool(mcp: MCPServer) -> None:
           portability, 3.1.1 internet accounts, 4.1.1 pay TV, 8.1.x radio/TV
           concessions, 14.1 complaints...): each file holds the full
           history (lines from 2008, internet from 2010). Open with
-          preview_resource_data.
+          read_zip_member, member=''.
         - msp_precios: MSP medicine ceiling prices (Consejo Nacional de
           Fijación de Precios), every revision 2016 on (`tipo`
           precios_techo or segmentos_mercado, `fecha_corte`); without a
@@ -360,9 +364,9 @@ def register_search_archivos_tool(mcp: MCPServer) -> None:
         Args:
             fuente: Catalog to search; see the list above.
             query: Free text matched (accent-insensitive) against each file's
-                title and source-specific fields; for the ARCOTEL, CNIG,
-                IIC, MINEDEC, MSP, SENESCYT and Turismo catalogs every word
-                must appear, in any order. Empty returns all files.
+                title and source-specific fields; for the AEADE, ARCOTEL,
+                CNIG, FEDEXPOR, IIC, MINEDEC, MSP, SENESCYT and Turismo
+                catalogs every word must appear, in any order. Empty returns all files.
             limit: Max files returned (1-100, default 50).
             offset: Pagination offset over the matched files.
             formato: Optional exact file format (PDF, XLSX, CSV, ZIP...); not
@@ -384,10 +388,22 @@ def register_search_archivos_tool(mcp: MCPServer) -> None:
                 parts.append(f"Fuente: {data['url_fuente']}")
             if data.get("nota"):
                 parts.append(f"Nota: {data['nota']}")
+            fallidas = data.get("paginas_fallidas") or []
+            if fallidas:
+                parts.append(
+                    f"Aviso: lista incompleta, no se pudieron leer {len(fallidas)} página(s) de "
+                    f"la fuente ({', '.join(str(p) for p in fallidas[:3])}"
+                    f"{', …' if len(fallidas) > 3 else ''}). Reintenta en unos minutos."
+                )
             parts.append("")
             if not data["archivos"]:
-                parts.append("No se encontraron archivos.")
-                if query.strip():
+                parts.append(
+                    "No se encontraron archivos en las páginas que respondieron; esto no indica "
+                    "que no existan."
+                    if fallidas
+                    else "No se encontraron archivos."
+                )
+                if query.strip() and not fallidas:
                     parts.append(
                         "`query` filtra los títulos de los archivos, no su contenido: prueba "
                         "con otra palabra o sin query para ver todo el catálogo."
@@ -407,6 +423,8 @@ def register_search_archivos_tool(mcp: MCPServer) -> None:
                     + (f" ({contexto})" if contexto else "")
                 )
                 parts.append(f"   {a['url']}")
+                if a.get("publicado"):
+                    parts.append(f"   Subido en {a['publicado']}")
                 if a.get("contenido"):
                     parts.append(f"   {a['contenido']}")
                 if a.get("objetivo"):

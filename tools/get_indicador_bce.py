@@ -4,7 +4,7 @@ from typing import Annotated, Literal
 from mcp.server.mcpserver import MCPServer
 from mcp.types import CallToolResult
 
-from helpers.format_out import render_structured
+from helpers.format_out import cap_rows, max_response_bytes, render_structured
 from helpers.logging import MAIN_LOGGER_NAME, log_tool
 from helpers.result_types import ResultadoSerie
 from helpers.sources import bce_client
@@ -54,6 +54,10 @@ def register_get_indicador_bce_tool(mcp: MCPServer) -> None:
                 "Porcentaje"). Defaults to the first one available for the
                 chosen frequency.
             format: text | json
+
+        A group can hold over 100 series. When they do not fit in one
+        response, series_omitidas names the ones left out: ask again with a
+        shorter desde/hasta to get them all.
         """
         with tool_errors(
             "Error al consultar el indicador del BCE",
@@ -81,6 +85,19 @@ def register_get_indicador_bce_tool(mcp: MCPServer) -> None:
                 ),
             )
 
+        completo = result
+        result = cap_rows(
+            completo,
+            "series",
+            max_response_bytes(),
+            hint="acotar desde/hasta (por ejemplo, un año a la vez)",
+        )
+        if result is not completo:
+            result["series_omitidas"] = [
+                f"{s.get('label')}" + (f" ({s['ruta']})" if s.get("ruta") else "")
+                for s in completo["series"][len(result["series"]) :]
+            ]
+
         def to_text(data: dict) -> str:
             periodos = data.get("periodos") or []
             series = data.get("series") or []
@@ -105,6 +122,8 @@ def register_get_indicador_bce_tool(mcp: MCPServer) -> None:
                         f"   {primero}: {valores.get(primero)}  →  {ultimo}: {valores.get(ultimo)}"
                     )
                 parts.append("")
+            if data.get("series_omitidas"):
+                parts.append("Series omitidas: " + "; ".join(data["series_omitidas"]))
             return "\n".join(parts)
 
         return render_structured(result, format, text_builder=to_text)

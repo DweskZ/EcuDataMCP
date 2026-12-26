@@ -142,3 +142,40 @@ async def test_one_failed_page_is_reported_and_all_failed_raises(httpx_mock):
     assert "la lista está incompleta" in result["nota"]
     with pytest.raises(httpx.ConnectError, match="fuera de Ecuador"):
         await epm.search_archivos("presupuesto 2022")
+
+
+_MAINTENANCE = "<html><body>Sitio en mantenimiento.</body></html>"
+
+
+@pytest.mark.parametrize("query", ["presupuesto 2023", "presupuesto 2025", "presupuesto 2026", ""])
+async def test_a_maintenance_page_is_an_error_not_an_empty_list(httpx_mock, query):
+    httpx_mock.add_response(text=_MAINTENANCE, is_reusable=True)
+
+    with pytest.raises(ValueError, match="no trae la lista de archivos"):
+        await epm.search_archivos(query)
+
+
+async def test_a_topic_page_without_its_library_is_reported(httpx_mock):
+    httpx_mock.add_response(
+        url=f"{epm._SITE}/transparencia-2026/", text=_index("lotaip-noviembre-2026")
+    )
+    httpx_mock.add_response(url=re.compile(r".*/6-presupuesto.*"), text=_MAINTENANCE)
+    httpx_mock.add_response(url=re.compile(r".*/8-procesos.*"), text=_TOPIC_PAGE)
+    httpx_mock.add_response(url=epm._LIBRARY_URL, method="POST", json=_library("conjunto de datos"))
+
+    result = await epm.search_archivos("presupuesto contratacion noviembre 2026")
+
+    assert [a["categoria"] for a in result["archivos"]] == ["contratacion"]
+    assert "la lista está incompleta" in result["nota"]
+
+
+async def test_a_new_year_page_without_months_falls_back(httpx_mock, monkeypatch):
+    monkeypatch.setattr(epm, "_today", lambda: date(2024, 1, 5))
+    httpx_mock.add_response(
+        url=f"{epm._SITE}/transparencia-2024/", text="<h1>Transparencia 2024</h1>"
+    )
+    httpx_mock.add_response(url=f"{epm._SITE}/transparencia-2023/", text=_TABLE)
+
+    result = await epm.search_archivos("contratacion")
+
+    assert [a["anio"] for a in result["archivos"]] == [2023]

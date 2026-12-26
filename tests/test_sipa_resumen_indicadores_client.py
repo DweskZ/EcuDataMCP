@@ -135,15 +135,25 @@ async def test_get_resumen_indicadores_rejects_year_before_minimo():
 
 
 @pytest.mark.asyncio
-async def test_empty_scrape_result_is_not_cached(httpx_mock):
+async def test_an_outage_page_is_a_failure_and_is_not_cached(httpx_mock):
     httpx_mock.add_response(url=client._year_url(2026), html=_HTML_EMPTY)
     httpx_mock.add_response(url=client._year_url(2026), html=_HTML_2026)
 
-    first = await client.get_resumen_indicadores(2026)
-    assert first["meses"] == []
+    with pytest.raises(ValueError, match="no significa que no haya informes"):
+        await client.get_resumen_indicadores(2026)
 
     second = await client.get_resumen_indicadores(2026)
     assert len(second["meses"]) == 4
+
+
+async def test_a_year_without_months_yet_is_a_normal_empty_answer(httpx_mock):
+    nav = _HTML_2026.split("<div uk-grid>")[0]
+    httpx_mock.add_response(url=client._year_url(2027), html=nav)
+
+    result = await client.get_resumen_indicadores(2027)
+
+    assert result["meses"] == []
+    assert 2026 in result["anios_disponibles"]
 
 
 @pytest.mark.asyncio

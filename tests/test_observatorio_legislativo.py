@@ -252,3 +252,81 @@ def test_tools_are_registered_and_render_text():
 
     result = asyncio.run(mcp.call_tool("list_asambleistas", {"query": "muñoz"}))
     assert "Muñoz Aroca Annie Christina" in result.content[0].text
+
+
+def _con_error(monkeypatch, falla, body=b'{"code": "rest_forbidden", "data": {"status": 400}}'):
+    """The fake site, with `body` where `falla(url)` is true."""
+    original = client.download_bytes
+
+    async def fake(url, *args, **kwargs):
+        return (body, False) if falla(url) else await original(url, *args, **kwargs)
+
+    monkeypatch.setattr(client, "download_bytes", fake)
+
+
+@pytest.mark.parametrize("ruta", ["/votacion?", "/estado_votacion?"])
+def test_api_error_is_not_zero_votes(monkeypatch, ruta):
+    _con_error(monkeypatch, lambda url: ruta in url)
+
+    with pytest.raises(ValueError, match="no respondió el listado"):
+        asyncio.run(client.search_votaciones())
+    with pytest.raises(ValueError, match="no respondió el listado"):
+        asyncio.run(client.get_votacion(15984))
+
+
+def test_api_error_uses_the_last_good_index(monkeypatch):
+    now = 1_000_000.0
+    monkeypatch.setattr("helpers.cache.time.time", lambda: now)
+    assert asyncio.run(client.search_votaciones())["total"] == 2
+    now += 21601
+    _con_error(monkeypatch, lambda url: "/votacion?" in url)
+
+    assert asyncio.run(client.search_votaciones())["total"] == 2
+
+
+def test_api_error_is_not_zero_legislators(monkeypatch):
+    _con_error(monkeypatch, lambda url: "/perfil?" in url)
+
+    with pytest.raises(ValueError, match="no respondió el listado"):
+        asyncio.run(client.list_asambleistas())
+
+
+@pytest.mark.parametrize(
+    ("code", "completo"), [("rest_post_invalid_page_number", True), ("rest_forbidden", False)]
+)
+def test_only_the_past_the_end_answer_closes_the_listing(monkeypatch, code, completo):
+    monkeypatch.setattr(client, "_PER_PAGE", 2)  # page 1 is full, so page 2 is asked for
+    _con_error(
+        monkeypatch,
+        lambda url: "/votacion?" in url and "&page=2" in url,
+        json.dumps({"code": code}).encode(),
+    )
+
+    if completo:
+        assert asyncio.run(client.search_votaciones())["total"] == 2
+    else:
+        with pytest.raises(ValueError, match="no respondió el listado"):
+            asyncio.run(client.search_votaciones())
+
+
+def test_html_instead_of_the_vote_csv_raises(monkeypatch):
+    _con_error(monkeypatch, lambda url: "ol_generate_csv_votacion" in url, b"<html>\nx\n</html>")
+
+    with pytest.raises(ValueError, match="CSV esperado"):
+        asyncio.run(client.get_votacion(15984))
+
+
+def test_query_also_matches_the_topic_labels():
+    # "Acuerdos y resoluciones" is only the subtopic of the vote.
+    result = asyncio.run(client.search_votaciones("acuerdos y resoluciones"))
+
+    assert [v["id"] for v in result["votaciones"]] == [15984]
+
+
+def test_outcome_filter_tells_what_it_leaves_out():
+    result = asyncio.run(client.search_votaciones(estado="rechazado", anio=2025))
+
+    assert result["total"] == 0
+    nota = next(n for n in result["notas"] if n.startswith("`estado`"))
+    assert "ninguna posterior al 2026-05-21" in nota
+    assert "1 votación(es) que cumplen los demás filtros no tienen resultado" in nota

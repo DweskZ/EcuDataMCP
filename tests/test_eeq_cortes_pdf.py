@@ -163,3 +163,8 @@ def test_unreadable_pdf_is_a_value_error():
 def test_middle_dot_separates_hours():
     # Centrosur's December 2023 pages print "12:00 · 15:00".
     assert parse_horario("12:00 · 15:00") == ["12:00-15:00"]
+
+
+def test_pdf_without_recognized_rows_is_an_error_not_an_empty_result():
+    with pytest.raises(ValueError, match="no significa que no haya cortes"):
+        parse_pdf(_pdf([[]]))

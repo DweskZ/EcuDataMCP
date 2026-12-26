@@ -251,6 +251,9 @@ def _parse_csv_bytes(raw: bytes, max_rows: int, truncated: bool = False) -> dict
 
     headers = rows_read[0]
     data_rows = rows_read[1 : max_rows + 1]
+    # Below a one-cell title line the rows are wider than the "header".
+    filled = max((i + 1 for row in data_rows for i, cell in enumerate(row) if cell), default=0)
+    headers.extend([""] * (filled - len(headers)))
 
     headers, data_rows, dropped_geom = strip_geometry_columns(headers, data_rows)
     data_rows, converted_decimals = normalize_eu_decimal_columns(headers, data_rows)
@@ -286,6 +289,35 @@ async def preview_csv(
 def _json_cell(value: Any) -> str:
     """Cell text of a JSON value; null is an empty cell, not the word "None"."""
     return "" if value is None else str(value)
+
+
+def _cut_cell(text: str, limit: int) -> str:
+    """Cell text up to ``limit`` characters; the ellipsis says it was cut."""
+    return text if len(text) <= limit else text[:limit] + "…"
+
+
+def _json_records_table(records: list[dict[str, Any]], max_rows: int) -> dict[str, Any]:
+    """Preview of a list of JSON objects: one row each, one column per key."""
+    shown = records[:max_rows]
+    keys = list(dict.fromkeys(key for item in shown for key in item))
+    full = [[_json_cell(item.get(k)) for k in keys] for item in shown]
+    cut = {k for row in full for k, text in zip(keys, row, strict=True) if len(text) > 120}
+    rows = [[_cut_cell(text, 120) for text in row] for row in full]
+    keys, rows, dropped_geom = strip_geometry_columns(keys, rows)
+    cut_columns = [k for k in keys if k in cut]
+    result: dict[str, Any] = {
+        "headers": keys,
+        "rows": rows,
+        "total_rows_in_preview": len(rows),
+        "truncated": len(records) > max_rows or bool(cut_columns),
+        "format": "json",
+        "total_records": len(records),
+    }
+    if dropped_geom:
+        result["dropped_columns"] = dropped_geom
+    if cut_columns:
+        result["cut_columns"] = cut_columns
+    return result
 
 
 async def preview_json(
@@ -335,24 +367,7 @@ async def preview_json(
                 "format": "json",
             }
         if all(isinstance(item, dict) for item in data[:max_rows]):
-            keys: list[str] = []
-            for item in data[:max_rows]:
-                for key in item:
-                    if key not in keys:
-                        keys.append(key)
-            rows = [[_json_cell(item.get(k))[:120] for k in keys] for item in data[:max_rows]]
-            keys, rows, dropped_geom = strip_geometry_columns(keys, rows)
-            result: dict[str, Any] = {
-                "headers": keys,
-                "rows": rows,
-                "total_rows_in_preview": len(rows),
-                "truncated": truncated or len(data) > max_rows,
-                "format": "json",
-                "total_records": len(data),
-            }
-            if dropped_geom:
-                result["dropped_columns"] = dropped_geom
-            return result
+            return _json_records_table(data, max_rows)
         preview_items = data[:max_rows]
         return {
             "headers": ["value"],
@@ -364,16 +379,33 @@ async def preview_json(
         }
 
     if isinstance(data, dict):
-        headers = ["key", "value"]
-        items = list(data.items())
-        rows = [[str(k), _json_cell(v)[:200]] for k, v in items[:max_rows]]
+        record_lists = [
+            k
+            for k, v in data.items()
+            if isinstance(v, list) and v and all(isinstance(item, dict) for item in v)
+        ]
+        if len(record_lists) == 1:
+            # An API answer ({"success": true, "data": [...]}): its records are
+            # the table, and the other keys (a total, a next page) go along.
+            (records_key,) = record_lists
+            return {
+                **_json_records_table(data[records_key], max_rows),
+                "records_key": records_key,
+                "other_keys": {
+                    str(k): _cut_cell(_json_cell(v), 200)
+                    for k, v in data.items()
+                    if k != records_key
+                },
+            }
+        # No total_records: the number of keys is not a number of records.
+        items = [(str(k), _json_cell(v)) for k, v in data.items()]
+        shown = items[:max_rows]
         return {
-            "headers": headers,
-            "rows": rows,
-            "total_rows_in_preview": len(rows),
-            "truncated": truncated or len(items) > max_rows,
+            "headers": ["key", "value"],
+            "rows": [[k, _cut_cell(text, 200)] for k, text in shown],
+            "total_rows_in_preview": len(shown),
+            "truncated": len(items) > max_rows or any(len(text) > 200 for _, text in shown),
             "format": "json",
-            "total_records": len(items),
         }
 
     return {
@@ -699,12 +731,46 @@ def _parse_xlsb_bytes(
 
 
 _ODS_MAX_COLUMNS = 1024
+_ODS_NUMBER_TYPES = {"float", "percentage", "currency"}
+# "#N/A", "#¡DIV/0!" or "Err:502": some editors store these as a float 0.
+_ODS_ERROR_RE = re.compile(r"#[^\d\s]|Err:\d")
+
+
+def _ods_cell_text(cell: Any) -> str:
+    """The stored value of an ODS cell, as the .xlsx parser would give it.
+
+    The text inside the cell is what the sheet displayed: 1234 formatted with
+    Spanish thousands reads "1.234", and 12.3456 with one decimal, "12,3". A
+    comment is one more child of the cell, so its text is left out.
+    """
+    from odf.namespaces import OFFICENS
+    from odf.teletype import extractText
+
+    def stored(name: str) -> str:
+        return str(cell.getAttrNS(OFFICENS, name) or "")
+
+    # extractText takes an element, not a loose text node.
+    text = "".join(
+        extractText(child) if child.nodeType == child.ELEMENT_NODE else str(child.data)
+        for child in cell.childNodes
+        if getattr(child, "qname", None) != (OFFICENS, "annotation")
+    ).strip()
+    kind = stored("value-type")
+    if kind in _ODS_NUMBER_TYPES and not _ODS_ERROR_RE.match(text):
+        try:
+            return _cell_text(float(stored("value")))
+        except ValueError:
+            return text
+    if kind == "date":
+        return stored("date-value").replace("T", " ") or text
+    if kind == "boolean" and stored("boolean-value"):
+        return str(stored("boolean-value") == "true")
+    return text or stored("string-value").strip()
 
 
 def _parse_ods_bytes(raw: bytes, max_rows: int, truncated: bool, sheet: str = "") -> dict[str, Any]:
     from odf.opendocument import load
     from odf.table import CoveredTableCell, Table, TableCell, TableRow
-    from odf.teletype import extractText
 
     _check_zip_container_size(raw, ".ods")
     doc = load(io.BytesIO(raw))
@@ -733,7 +799,7 @@ def _parse_ods_bytes(raw: bytes, max_rows: int, truncated: bool, sheet: str = ""
             repeat = int(cell.getAttribute("numbercolumnsrepeated") or 1)
             # A cell hidden under a merged one is its own element: skipping it
             # moved the rest of the row one column to the left.
-            text = "" if cell.qname == covered else extractText(cell).strip()
+            text = "" if cell.qname == covered else _ods_cell_text(cell)
             if not text:
                 # Only written if a value follows: ODS pads the end of a row
                 # with one blank cell repeated up to the sheet's full width.

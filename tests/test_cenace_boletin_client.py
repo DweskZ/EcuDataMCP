@@ -130,3 +130,16 @@ async def test_tool_lists_then_reads_one_issue(httpx_mock):
 
     with pytest.raises(ToolError, match="No hay boletín"):
         await server.call_tool("get_cenace_boletin", {"mes": "2001-01"})
+
+
+async def test_index_without_recognizable_issues_is_an_error(httpx_mock):
+    otra_cuenta = "https://online.fliphtml5.com/otra/abcd/"
+    index = _index_xlsx([(otra_cuenta, _TITLE.format("AGOSTO 2026"))])
+    httpx_mock.add_response(url=client._INDEX_URL, content=index)
+    httpx_mock.add_response(url=client._INDEX_URL, content=_INDEX)
+
+    with pytest.raises(ValueError, match="sin boletines reconocibles"):
+        await client.list_boletines()
+
+    # Not cached, and a year without issues is still a normal empty list.
+    assert (await client.list_boletines(2015))["total"] == 0

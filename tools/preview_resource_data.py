@@ -13,7 +13,12 @@ from helpers.csv_reader import (
 )
 from helpers.format_out import cap_table, render_structured
 from helpers.logging import log_tool
-from helpers.preview_dispatch import PREVIEW_DISPATCH, preview_by_kind
+from helpers.preview_dispatch import (
+    PREVIEW_DISPATCH,
+    preview_by_kind,
+    preview_scope,
+    preview_scope_lines,
+)
 from helpers.result_types import ResultadoTabla
 from helpers.safe_download import UnsafeUrlError
 from helpers.sources import ckan_client
@@ -21,7 +26,6 @@ from helpers.tool_meta import READ_ONLY
 
 logger = logging.getLogger(__name__)
 
-_MAX_LISTED = 30  # sheets or files named in the text; the JSON lists them all
 _CSV_FORMATS = {"CSV", "TSV", "TXT", ""}
 _JSON_FORMATS = {"JSON", "GEOJSON"}
 _XLSX_FORMATS = {"XLSX", "EXCEL"}
@@ -246,13 +250,7 @@ def register_preview_resource_data_tool(mcp: MCPServer) -> None:
             "rows": data_rows,
             "total_rows_in_preview": result["total_rows_in_preview"],
             "truncated": result.get("truncated", False),
-            "sheet": result.get("sheet"),
-            "sheets": result.get("sheets") or [],
-            "member_name": result.get("member_name"),
-            "other_members": result.get("other_members") or [],
-            "total_records": result.get("total_records"),
-            "dropped_columns": result.get("dropped_columns"),
-            "converted_decimal_columns": result.get("converted_decimal_columns"),
+            **preview_scope(result),
             "sniffed_content_type": sniffed,
         }
         capped = cap_table(payload, "rows")
@@ -276,39 +274,11 @@ def register_preview_resource_data_tool(mcp: MCPServer) -> None:
                     "ℹ Formato detectado por Content-Type HTTP (la URL no tenía "
                     "extensión reconocible ni CKAN declaraba un formato útil)"
                 )
-            if data.get("sheet"):
-                parts.append(f"Hoja: {data['sheet']}")
-            if len(data["sheets"]) > 1:
-                parts.append(
-                    f"⚠ El libro tiene {len(data['sheets'])} hojas y esta es solo una: "
-                    f"{'; '.join(data['sheets'][:_MAX_LISTED])}. Lee otra con read_zip_member "
-                    "(url del recurso, member='', sheet=nombre)."
-                )
-            if data.get("member_name"):
-                parts.append(f"Archivo interno: {data['member_name']}")
-            if data["other_members"]:
-                others = data["other_members"]
-                parts.append(
-                    f"⚠ El archivo comprimido trae {len(others)} archivo(s) de datos más, que no "
-                    f"se muestran: {'; '.join(others[:_MAX_LISTED])}."
-                    + (
-                        " Léelos con read_zip_member (url del recurso, member=nombre)."
-                        if data["format"] == "zip"
-                        else ""
-                    )
-                )
-            if data.get("total_records") is not None:
-                parts.append(f"Registros totales (en archivo): {data['total_records']}")
+            parts.extend(preview_scope_lines(data, data["format"]))
             if data.get("truncated"):
-                parts.append("⚠ Archivo truncado (excede 5 MB o tiene más filas)")
-            if data.get("dropped_columns"):
                 parts.append(
-                    "⚠ Columnas de geometría omitidas (WKT): " + ", ".join(data["dropped_columns"])
-                )
-            if data.get("converted_decimal_columns"):
-                parts.append(
-                    "Columnas convertidas de formato decimal europeo (7.760,2 → 7760.2): "
-                    + ", ".join(data["converted_decimal_columns"])
+                    "⚠ Archivo truncado (excede 5 MB, tiene más filas o hay celdas "
+                    "recortadas, marcadas con …)"
                 )
             parts.append("")
             parts.append(format_table(data["headers"], data["rows"]))

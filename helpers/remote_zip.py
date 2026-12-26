@@ -544,7 +544,11 @@ _LOCAL_HEADER_SLACK = 1024  # room for a local name/extra longer than the CD's
 
 
 def _resolve_member(members: list[dict[str, Any]], member: str) -> dict[str, Any]:
-    """Exact name, then a unique case-insensitive or basename match, else ValueError."""
+    """Exact name, then a unique case-insensitive or path-suffix match, else ValueError.
+
+    A bare file name matches in any folder. A folder the caller wrote must match
+    too: "2020/enemdu.csv" must not return 2019/enemdu.csv.
+    """
     by_name = {m["name"]: m for m in members}
     if member in by_name:
         return by_name[member]
@@ -555,7 +559,7 @@ def _resolve_member(members: list[dict[str, Any]], member: str) -> dict[str, Any
         [
             m
             for m in members
-            if m["name"].rsplit("/", 1)[-1].casefold() == wanted.rsplit("/", 1)[-1]
+            if f"/{m['name'].casefold()}".endswith(f"/{wanted.removeprefix('./').lstrip('/')}")
         ],
     ):
         if len(candidates) == 1:
@@ -665,7 +669,8 @@ def _read_nested_member(
                 f"'{outer_name}' es un .zip dentro del .zip. Indica cuál de sus "
                 f"archivos leer con inner_member: {listed}{more}."
             )
-        info = _resolve_member(members, inner_member)
+        # member_name comes back as "outer.zip/inner.csv": accept it as given.
+        info = _resolve_member(members, inner_member.removeprefix(f"{outer_name}/"))
         name = info["name"]
         if info["is_dir"]:
             raise ValueError(f"'{name}' es una carpeta dentro de '{outer_name}'.")

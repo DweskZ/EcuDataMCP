@@ -131,6 +131,17 @@ def test_a_failed_item_keeps_its_previous_version():
     assert refreshed == 13
 
 
+def test_a_forecast_without_a_temperature_keeps_the_previous_one(monkeypatch):
+    previous, _, _ = asyncio.run(sd.snapshot(fake_caller(), {}))
+    incomplete = {**CLIMA, "pronostico": {**CLIMA["pronostico"], "temp_min_c": None}}
+    monkeypatch.setitem(RESULTS, "get_tiempo_inamhi", incomplete)
+
+    data, warnings, _ = asyncio.run(sd.snapshot(fake_caller(), previous))
+
+    assert data["cards"]["clima"] == previous["cards"]["clima"]
+    assert all(w.startswith("clima/") for w in warnings) and warnings
+
+
 def test_quakes_keep_the_total_and_a_short_feed_start():
     cut = {**SISMOS, "total": 250, "aviso": "El feed solo trae sismos desde 2026-11-17"}
 

@@ -531,19 +531,34 @@ def _companias_by(field: str, value: str) -> list[dict[str, str]]:
         return [_row_to_dict(fields, row) for row in cur]
 
 
+def _name_words(query: str) -> list[str]:
+    """Words of a normalized query, written as in a name without its dots."""
+    # "S.A." and "SA" are the same company form, and the commas are the user's.
+    words = [word.replace(".", "").strip(",;") for word in query.split()]
+    return [word for word in words if word]
+
+
 def _query_companias(
     query: str, provincia: str, situacion_legal: str, limit: int, offset: int
 ) -> tuple[int, list[dict[str, str]]]:
-    q = _strip(query)
-    prov = _strip(provincia)
+    q = " ".join(_strip(query).split())
+    prov = " ".join(_strip(provincia).split())
     situ = _strip(situacion_legal).strip()
     with closing(_connect_directory()) as conn:
         fields, columns = _directory_meta(conn)
         clauses: list[str] = []
         params: list[Any] = []
+        order, order_params = "id", []
         if q:
-            clauses.append(f"(instr(n_nombre, ?) OR instr(c{fields.index('ruc')}, ?))")
-            params += [q, q]
+            # Every word, in any order: the registry writes "S.A." where people
+            # type "SA", and names carry connectors people leave out.
+            name = "replace(n_nombre, '.', '')"
+            words = _name_words(q)
+            by_name = " AND ".join(f"instr({name}, ?)" for _ in words) or "0"
+            clauses.append(f"(({by_name}) OR instr(c{fields.index('ruc')}, ?))")
+            params += [*words, q]
+            # Names with the words together, as typed, go first.
+            order, order_params = f"instr({name}, ?) = 0, id", [" ".join(words)]
         if prov:
             clauses.append("instr(n_provincia, ?)")
             params.append(prov)
@@ -560,8 +575,8 @@ def _query_companias(
         where = f"WHERE {' AND '.join(clauses)}" if clauses else ""
         total = conn.execute(f"SELECT COUNT(*) FROM companias {where}", params).fetchone()[0]
         cur = conn.execute(
-            f"SELECT {columns} FROM companias {where} ORDER BY id LIMIT ? OFFSET ?",
-            (*params, limit, offset),
+            f"SELECT {columns} FROM companias {where} ORDER BY {order} LIMIT ? OFFSET ?",
+            (*params, *order_params, limit, offset),
         )
         return total, [_row_to_dict(fields, row) for row in cur]
 
@@ -581,7 +596,8 @@ async def search_companias(
     Search the saved copy of the Supercías company directory.
 
     Args:
-        query: Free text matched (accent-insensitive) against company name or RUC.
+        query: Words that must all appear in the company name, in any order
+            (accents and dots ignored), or a RUC.
         provincia: Optional substring filter on province (accent-insensitive).
         situacion_legal: Optional filter on legal status, matched from the
             start of a word: "activa" must not return "INACTIVA" companies.
@@ -713,8 +729,8 @@ async def search_auditores(
     Search the Supercías external-auditors registry client-side.
 
     Args:
-        query: Free text matched (accent-insensitive) against auditor name
-            or identificación (RUC/cédula).
+        query: Words that must all appear in the auditor name, in any order
+            (accents and dots ignored), or an identificación (RUC/cédula).
         provincia: Optional substring filter on province (accent-insensitive).
         limit: Max results returned.
         offset: Pagination offset over the matched set.
@@ -722,12 +738,15 @@ async def search_auditores(
     fields, rows, normalized_names, normalized_provincias = await _fetch_auditores()
     id_pos = fields.index("identificacion")
 
-    q = _strip(query)
-    prov = _strip(provincia)
+    q = " ".join(_strip(query).split())
+    words = _name_words(q)
+    prov = " ".join(_strip(provincia).split())
 
     matched: list[int] = []
     for i, row in enumerate(rows):
-        if q and q not in normalized_names[i] and q not in row[id_pos]:
+        name = normalized_names[i].replace(".", "")
+        by_name = bool(words) and all(word in name for word in words)
+        if q and not by_name and q not in row[id_pos]:
             continue
         if prov and prov not in normalized_provincias[i]:
             continue

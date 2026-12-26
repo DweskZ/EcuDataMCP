@@ -13,7 +13,12 @@ from helpers.csv_reader import (
 from helpers.format_out import render_structured
 from helpers.geo_proxy import proxy_for
 from helpers.logging import log_tool
-from helpers.preview_dispatch import PREVIEWABLE_KINDS, preview_by_kind
+from helpers.preview_dispatch import (
+    PREVIEWABLE_KINDS,
+    preview_by_kind,
+    preview_scope,
+    preview_scope_lines,
+)
 from helpers.result_types import ResultadoFicha
 from helpers.sources import ckan_client
 from helpers.tool_errors import tool_errors
@@ -215,6 +220,7 @@ def register_investigate_dataset_tool(mcp: MCPServer) -> None:
             "rows": preview["rows"],
             "total_rows_in_preview": preview["total_rows_in_preview"],
             "truncated": preview.get("truncated", False),
+            **preview_scope(preview),
         }
 
         def to_text(data: dict) -> str:
@@ -224,6 +230,7 @@ def register_investigate_dataset_tool(mcp: MCPServer) -> None:
                 f"Dataset ({data['total_datasets_encontrados']} encontrados para '{data['query']}'): {ds['title']}",
                 ds["url"],
                 f"Recurso previsualizado: {res['name']} ({res['format']}) — {data['total_rows_in_preview']} fila(s)",
+                *preview_scope_lines(data, res["format"]),
                 "",
                 format_table(data["headers"], data["rows"]),
             ]

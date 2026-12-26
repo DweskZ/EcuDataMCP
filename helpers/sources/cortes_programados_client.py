@@ -77,9 +77,24 @@ _HORA_RE = re.compile(
 _HORA_SOLA_RE = re.compile(
     r"^\s*\d{1,2}\s*[:hH]\s*\d{2}\s*(?:a|hasta|[-–—])\s*\d{1,2}\s*[:hH]\s*\d{2}\s*$", re.IGNORECASE
 )
+# A line that opens a job although its time has a typo ("De 14H30 a 16H0");
+# matched without accents and in lower case.
+_HORA_ERRATA_RE = re.compile(
+    r"^(?:de|desde)\s+(?:las\s+)?\d{1,2}"
+    r"(?:\s*[:h](?![a-z]).*\d|\s*(?:a|hasta|[-–—])\s*(?:las\s+)?\d{1,2}\s*[:h](?![a-z]))"
+    r"|^\d{1,2}\s*[:h][\dho:\s]*(?:a|hasta|[-–—])[\dho:\s]*$"
+)
 _HORA_PUNTO_RE = re.compile(r"(\d{1,2})\s*[:hH]\s*(\d{2})")
 _DIA_RE = re.compile(r"^(lunes|martes|miercoles|jueves|viernes|sabado|domingo)\b")
 _IMG_RE = re.compile(r'<a href="(https?://[^"]+\.(?:png|jpe?g|webp))"', re.IGNORECASE)
+# An <img> on its own; the one inside a link to an image is only its thumbnail.
+_IMG_ENLACE_RE = re.compile(
+    _IMG_RE.pattern + r"[^>]*>.*?</a>",
+    re.IGNORECASE | re.DOTALL,
+)
+_IMG_SUELTA_RE = re.compile(
+    r'<img[^>]+?src="(https?://[^"?]+\.(?:png|jpe?g|webp)(?:\?[^"]*)?)"', re.IGNORECASE
+)
 _EEASA_CARD_RE = re.compile(r'<div class="card-body">(.*?)</div>', re.DOTALL)
 # The page heading: with it and no cards there are no notices; without it the
 # answer is a 404 or maintenance page served as 200.
@@ -107,6 +122,19 @@ def _horarios(text: str) -> list[str]:
     return [f"{int(a):02d}:{b}-{int(c):02d}:{d}" for a, b, c, d in _HORA_RE.findall(text)]
 
 
+def _imagenes(html: str) -> list[str]:
+    sueltas = _IMG_SUELTA_RE.findall(_IMG_ENLACE_RE.sub("", html))
+    return sorted({*_IMG_RE.findall(html), *sueltas})
+
+
+def _abre_trabajo(line: str) -> bool:
+    """Whether the line is a job's time line, readable or with a typo."""
+    texto = _strip(line)
+    if _horarios(line):
+        return texto.startswith(("de ", "desde ")) or bool(_HORA_SOLA_RE.match(line))
+    return bool(_HORA_ERRATA_RE.match(texto))
+
+
 def _label(line: str, *labels: str) -> str | None:
     """The value after `LABEL:` when the line starts with one of the labels
     and a colon (accent/case-insensitive), "" when the value is on the next
@@ -119,6 +147,9 @@ def _label(line: str, *labels: str) -> str | None:
     if any(key.rstrip("s ") == label or key.startswith(label) for label in labels):
         return value.strip()
     return None
+
+
+_ETIQUETAS_SECTORES = ("sector", "sectores", "sectores afectados")
 
 
 def _parse_emelnorte(post: dict[str, Any]) -> dict[str, Any]:
@@ -136,6 +167,13 @@ def _parse_emelnorte(post: dict[str, Any]) -> dict[str, Any]:
         ):
             value = _label(line, *etiquetas)
             if value is not None:
+                # "Sector Sur: La Merced" inside the list is one more sector,
+                # not a new label that replaces the ones already read.
+                if clave == actual == "sectores":
+                    sola = _strip(line.partition(":")[0]).strip() in _ETIQUETAS_SECTORES
+                    if texto := (value if sola else line):
+                        campos[actual].append(texto)
+                    break
                 # One notice can list several jobs, each with its own HORA and
                 # sectors (11318, 2026-12-18); a repeated label starts the next
                 # one, which keeps the date until it prints another.
@@ -152,8 +190,7 @@ def _parse_emelnorte(post: dict[str, Any]) -> dict[str, Any]:
                 campos.setdefault(actual, []).append(line)
 
     if "hora" not in campos:
-        imagenes = sorted(set(_IMG_RE.findall(html)))
-        return {"filas": [], "imagenes": imagenes, "motivo": " ".join(motivo) or None}
+        return {"filas": [], "imagenes": _imagenes(html), "motivo": " ".join(motivo) or None}
 
     trabajos.append(campos)
     return {
@@ -174,12 +211,13 @@ def _parse_emelnorte(post: dict[str, Any]) -> dict[str, Any]:
 
 
 def _parse_elecgalapagos(post: dict[str, Any]) -> dict[str, Any]:
-    lines = _lines(post["content"]["rendered"])
+    html = post["content"]["rendered"]
+    lines = _lines(html)
     isla = next((_ISLAS[c] for c in post.get("categories") or [] if c in _ISLAS), None)
     fecha = ""
     filas: list[dict[str, Any]] = []
 
-    def nueva_fila(horario: list[str]) -> None:
+    def nueva_fila(horario: list[str], texto: str = "") -> None:
         filas.append(
             {
                 "pagina": 1,
@@ -191,27 +229,43 @@ def _parse_elecgalapagos(post: dict[str, Any]) -> dict[str, Any]:
                 "motivo": None,
             }
         )
+        if not horario and texto:
+            filas[-1]["nota"] = f"Hora no reconocida; el aviso dice «{texto}»."
 
     def asignar(clave: str, value: str) -> None:
         nonlocal fecha
         if clave in ("fecha", "fecha_inicio"):
             fecha = value
         elif clave == "hora":
-            nueva_fila(_horarios(value))
+            nueva_fila(_horarios(value), value)
         elif clave == "hora_inicio":
             nueva_fila([])
             filas[-1]["_inicio"] = value
         elif clave == "hora_fin" and filas:
-            inicio = _HORA_PUNTO_RE.search(filas[-1].pop("_inicio", "") or "")
+            texto_inicio = filas[-1].pop("_inicio", "") or ""
+            inicio = _HORA_PUNTO_RE.search(texto_inicio)
             fin = _HORA_PUNTO_RE.search(value)
             if inicio and fin:
                 filas[-1]["horario"] = [
                     f"{int(inicio[1]):02d}:{inicio[2]}-{int(fin[1]):02d}:{fin[2]}"
                 ]
+            elif not filas[-1]["horario"]:
+                filas[-1]["nota"] = (
+                    f"Hora no reconocida; el aviso dice «{texto_inicio}» a «{value}»."
+                )
         elif clave == "fecha_fin" and filas:
             filas[-1]["fecha_fin"] = value
         elif clave == "fecha_fin":
             fecha = f"{fecha} al {value}"
+        elif clave == "sectores" and filas and filas[-1]["sectores"]:
+            # A second sector without a time line in between: showing it under
+            # the previous job's hours, or in place of its sector, would be wrong.
+            nueva_fila([])
+            filas[-1]["sectores"] = value
+            filas[-1]["nota"] = (
+                "El aviso no trae una hora reconocible para este sector; "
+                "puede ser la de la fila anterior."
+            )
         elif filas:
             filas[-1][clave] = value
 
@@ -233,15 +287,22 @@ def _parse_elecgalapagos(post: dict[str, Any]) -> dict[str, Any]:
     pendiente: str | None = None
     previo = ""
     for line in lines:
-        if pendiente:
-            asignar(pendiente, f"{previo} {line}".strip())
-            pendiente, previo = None, ""
-            continue
-
         clave, value = next(
             ((k, v) for k, label in etiquetas if (v := _label(line, label)) is not None),
             (None, None),
         )
+        if pendiente:
+            # The next line is the value, unless the label was left blank and
+            # that line is another label or the next job's time.
+            es_hora = pendiente.startswith("hora")
+            if clave in (None, pendiente) and (es_hora or not _abre_trabajo(line)):
+                asignar(pendiente, f"{previo} {line}".strip())
+                pendiente, previo = None, ""
+                continue
+            if es_hora or previo:
+                asignar(pendiente, previo)
+            pendiente, previo = None, ""
+
         if clave is not None:
             if not value or (clave.startswith("fecha") and value.endswith(",")):
                 pendiente, previo = clave, value or ""
@@ -251,15 +312,18 @@ def _parse_elecgalapagos(post: dict[str, Any]) -> dict[str, Any]:
 
         # The oldest layout drops the labels: "Viernes 14/08/2026", then
         # "08H00 a 12H00" on its own line.
-        horario = _horarios(line)
-        if horario and (_strip(line).startswith("de ") or _HORA_SOLA_RE.match(line)):
-            nueva_fila(horario)
+        if _abre_trabajo(line):
+            nueva_fila(_horarios(line), line)
         elif _DIA_RE.match(_strip(line)) and len(line) < 60:
             fecha = line
         elif filas:
             filas[-1]["motivo"] = " ".join(filter(None, (filas[-1]["motivo"], line)))
     for fila in filas:
-        fila.pop("_inicio", None)
+        inicio = fila.pop("_inicio", None)
+        if inicio:
+            fila["nota"] = f"El aviso no trae la hora de fin; la de inicio dice «{inicio}»."
+    if not filas:
+        return {"filas": [], "imagenes": _imagenes(html)}
     return {"filas": filas, "imagenes": []}
 
 
@@ -370,6 +434,7 @@ async def get_horarios(distribuidora: str, archivo: str, query: str = "") -> dic
     fuente = _FUENTES[distribuidora]
     data = await _fetch(distribuidora)
     nota = None
+    formato = "texto"
     if distribuidora == "eeasa":
         filas, url, imagenes = data, fuente["url"], []
         if not filas:
@@ -385,9 +450,17 @@ async def get_horarios(distribuidora: str, archivo: str, query: str = "") -> dic
         parsed = parser(post)
         filas, url, imagenes = parsed["filas"], post["link"], parsed["imagenes"]
         if not filas and imagenes:
+            formato = "imagen"
+            motivo = f" ({parsed['motivo']})" if parsed.get("motivo") else ""
             nota = (
-                f"El aviso publica el horario solo como imagen ({parsed.get('motivo') or 'sin motivo'}); "
-                "revisa los enlaces de `imagenes`."
+                f"No se reconoció un horario en el texto del aviso{motivo}; parece publicado solo "
+                "como imagen. No significa que no haya cortes: revisa los enlaces de `imagenes`."
+            )
+        elif not filas:
+            formato = "ilegible"
+            nota = (
+                "No se reconoció ningún horario en este aviso (¿cambió el formato?); no significa "
+                "que no haya cortes. Revísalo en su enlace."
             )
 
     q = _strip(query)
@@ -401,6 +474,7 @@ async def get_horarios(distribuidora: str, archivo: str, query: str = "") -> dic
         "total_en_archivo": len(filas),
         "paginas": 1,
         "url": url,
+        "formato": formato,
         "nota": nota,
         "imagenes": imagenes,
         "filas": matched,

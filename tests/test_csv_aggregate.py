@@ -537,3 +537,56 @@ def test_one_broken_byte_does_not_change_the_rest_of_a_utf8_file():
     )
 
     assert result["rows"] == [["CAÑAR", 3, 3.0]]
+
+
+SYMBOLS = b"PROVINCIA;VENTAS %;VENTAS\nAzuay;12,5;1000,5\nLoja;87,5;7000,5\n"
+
+
+@pytest.mark.parametrize("name", ["VENTAS", "ventas", " VENTAS "])
+def test_the_exact_column_wins_over_one_that_differs_by_a_symbol(name):
+    result = aggregate_bytes(SYMBOLS, group_by=[], sum_columns=[name], filters={})
+
+    assert result["totales"] == {"filas": 2, "VENTAS": 8001.0}
+
+
+def test_filters_and_order_use_the_exact_column():
+    raw = "AÑO *;AÑO;N\n2024;2023;1\n2023;2024;10\n".encode()
+    filtered = aggregate_bytes(raw, group_by=[], sum_columns=["N"], filters={"AÑO": ["2024"]})
+    ordered = aggregate_bytes(
+        SYMBOLS,
+        group_by=["PROVINCIA"],
+        sum_columns=["VENTAS %", "VENTAS"],
+        filters={},
+        order_by="VENTAS asc",
+    )
+
+    assert filtered["totales"]["N"] == 10.0
+    assert [row[0] for row in ordered["rows"]] == ["Azuay", "Loja"]
+
+
+@pytest.mark.parametrize(
+    ("header", "name"), [("P;TOTAL;TOTAL", "TOTAL"), ("P;TOTAL %;TOTAL *", "total")]
+)
+@pytest.mark.parametrize("use", ["group_by", "sum_columns", "filters"])
+def test_a_name_that_fits_two_columns_is_refused(header, name, use):
+    arguments = {"group_by": [], "sum_columns": [], "filters": {}}
+    arguments[use] = {name: ["1"]} if use == "filters" else [name]
+
+    with pytest.raises(ValueError, match=r"2 columnas.*\(columna 2\).*\(columna 3\)"):
+        aggregate_bytes(f"{header}\nA;1;1000\n".encode(), **arguments)
+
+
+def test_order_by_a_name_that_fits_two_columns_is_refused():
+    with pytest.raises(ValueError, match="varias columnas"):
+        aggregate_bytes(
+            b"P;TOTAL %;TOTAL *\nA;1;1000\n",
+            group_by=["P"],
+            sum_columns=["TOTAL %", "TOTAL *"],
+            filters={},
+            order_by="TOTAL",
+        )
+
+
+def test_a_name_made_of_symbols_does_not_match_a_blank_header():
+    with pytest.raises(ValueError, match="No hay una columna"):
+        aggregate_bytes(b"P;;N\nA;1;2\n", group_by=[], sum_columns=["%"], filters={})

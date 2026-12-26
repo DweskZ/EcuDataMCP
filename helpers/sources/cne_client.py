@@ -155,7 +155,15 @@ async def _load_index(*, force: bool = False) -> dict[str, Any]:
 async def _listsub(parent: str, nonce: str) -> str | None:
     """One WPDM listing call; None when the nonce was rejected (`-1`)."""
     html = await _fetch_text(_LISTSUB_URL.format(nonce=nonce, parent=parent))
-    return None if html.strip() == "-1" else html
+    if html.strip() == "-1":
+        return None
+    # A category without files still brings these wrappers; a bot challenge does not.
+    if f'id="accordion-{parent}"' not in html and "list-group" not in html:
+        raise ValueError(
+            "El CNE respondió una página que no es el listado de archivos (¿protección "
+            "anti-bots o mantenimiento?); reintenta más tarde."
+        )
+    return html
 
 
 async def _crawl(

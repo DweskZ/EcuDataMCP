@@ -151,10 +151,15 @@ async def _fetch_entries() -> list[dict[str, Any]]:
         page_html = content.decode("utf-8", errors="replace")
 
         entries = _parse_entries(page_html)
-        if entries:
-            # Same "don't cache an apparently-broken/empty scrape" rationale
-            # as helpers/sources/bce_remesas_client.py / helpers/sources/contraloria_client.py.
-            _entries_cache.set("entries", entries)
+        # The library is known to hold the 2020-2025 tables, so a page without
+        # any entry is a block or maintenance page, or changed markup.
+        if not entries:
+            raise ValueError(
+                "La Biblioteca del Ministerio del Trabajo devolvió una página sin las tablas de "
+                "salarios sectoriales (bloqueo, mantenimiento o cambio del sitio). No significa "
+                "que no estén publicadas: reintenta en unos minutos."
+            )
+        _entries_cache.set("entries", entries)
         return entries
 
 
@@ -177,6 +182,7 @@ async def search_tablas_sectoriales(anio: int | None = None) -> dict[str, Any]:
         "source": "Ministerio del Trabajo y Desarrollo Humano — Biblioteca",
         "url_fuente": _PAGE_URL,
         "tablas": matched,
-        "nota": _NOTA_2026,
     }
+    if not any((e["anio"] or 0) >= 2026 for e in entries):
+        result["nota"] = _NOTA_2026
     return result

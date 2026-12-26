@@ -1,6 +1,8 @@
 import pytest
+from mcp.server.mcpserver import MCPServer
 
 from helpers.sources import aviacion_client
+from tools.get_aip_aerodromo import register_get_aip_aerodromo_tool
 
 # Trimmed real shapes confirmed live on www.ais.aviacioncivil.gob.ec
 # (2026-09-02), captured with curl (no auth, no session cookie resubmitted).
@@ -588,3 +590,41 @@ async def test_metar_empty_panel_is_a_valid_empty_answer(httpx_mock):
     )
 
     assert (await aviacion_client.get_metar("ZZZZ"))["total"] == 0
+
+
+@pytest.mark.parametrize(
+    "path,call,good_html",
+    [
+        ("AD%202%20SEQM", lambda: aviacion_client.get_aip_aerodromo("SEQM"), _AIP_AD2_SEQM_HTML),
+        ("AD%202", lambda: aviacion_client.list_aip_aerodromos(), _AIP_AD2_INDEX_HTML),
+    ],
+)
+async def test_an_aip_outage_page_raises_and_is_not_cached(httpx_mock, path, call, good_html):
+    url = f"https://www.ais.aviacioncivil.gob.ec/ifis3/aip/{path}"
+    httpx_mock.add_response(url=url, html=_OUTAGE_HTML)
+    httpx_mock.add_response(url=url, html=good_html)
+
+    with pytest.raises(ValueError, match="AIP de la DGAC no tiene el formato esperado"):
+        await call()
+    result = await call()
+    assert result.get("secciones") or result.get("aerodromos")
+
+
+async def test_aip_sections_that_are_not_numbered_fields_are_flagged(httpx_mock):
+    # Synthetic markup: the real column tables were not available to copy.
+    extra = """
+<h1><span class="mw-headline" id="x">SEQM AD 2.12 PISTAS</span></h1>
+<table><tr><td>RWY</td><td>Dimensiones</td></tr><tr><td>18</td><td>4100 x 45</td></tr></table>
+<h1><span class="mw-headline" id="y">SEQM AD 2.20 REGLAMENTOS</span></h1><p>Texto libre.</p>
+</body>"""
+    httpx_mock.add_response(html=_AIP_AD2_SEQM_HTML.replace("</body>", extra))
+
+    server = MCPServer("test")
+    register_get_aip_aerodromo_tool(server)
+    text = (await server.call_tool("get_aip_aerodromo", {"designador": "SEQM"})).content[0].text
+    result = await aviacion_client.get_aip_aerodromo("SEQM")
+
+    assert ["aviso" in s for s in result["secciones"]] == [False, False, False, True, True]
+    assert "2 de 5 secciones" in result["aviso"]
+    assert "2 fila(s) de tabla de esta sección no se pudieron leer" in text
+    assert "El texto de esta sección no se pudo leer" in text

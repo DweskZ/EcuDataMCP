@@ -29,6 +29,18 @@ def local(tag: str) -> str:
     return tag.rsplit("}", 1)[-1]
 
 
+def capabilities_root(xml_bytes: bytes, expected: str) -> ET.Element:
+    """The root of a GetCapabilities reply, `expected` being its tag.
+
+    GeoServer reports an error as another XML document under HTTP 200, which
+    would otherwise parse as a service without layers.
+    """
+    root = ET.fromstring(xml_bytes)
+    if local(root.tag) != expected:
+        raise ValueError(f"GetCapabilities no devolvió el catálogo: {_exception_text(xml_bytes)}")
+    return root
+
+
 def capabilities_url(base: str) -> str:
     return f"{base}?" + urlencode(
         {"service": "WFS", "version": "2.0.0", "request": "GetCapabilities"}
@@ -42,7 +54,7 @@ def parse_feature_types(
 
     `extra` is added to every entry, after the abstract.
     """
-    root = ET.fromstring(xml_bytes)
+    root = capabilities_root(xml_bytes, "WFS_Capabilities")
     entries = []
     for feature_type in root.iter():
         if local(feature_type.tag) != "FeatureType":
@@ -92,7 +104,12 @@ def _exception_text(raw: bytes) -> str:
     try:
         root = ET.fromstring(raw)
         text = next(
-            (el.text for el in root.iter() if local(el.tag) == "ExceptionText" and el.text), None
+            (
+                el.text
+                for el in root.iter()
+                if local(el.tag) in ("ExceptionText", "ServiceException") and el.text
+            ),
+            None,
         )
         return text.strip() if text else message
     except ET.ParseError:
@@ -195,7 +212,7 @@ _WMS_NS = {"wms": "http://www.opengis.net/wms"}
 
 def parse_wms_layers(xml_bytes: bytes) -> list[dict[str, Any]]:
     """WMS 1.3 GetCapabilities → one entry per named layer under the root layer."""
-    root = ET.fromstring(xml_bytes)
+    root = capabilities_root(xml_bytes, "WMS_Capabilities")
     capability = root.find("wms:Capability", _WMS_NS)
     top_layer = None if capability is None else capability.find("wms:Layer", _WMS_NS)
     if top_layer is None:

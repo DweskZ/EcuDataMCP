@@ -43,7 +43,10 @@ def register_search_votaciones_asamblea_tool(mcp: MCPServer) -> None:
         Without `votacion_id` it searches the votes, newest first: id, date,
         session, number, short name, full motion text, type, topic, subtopic,
         categories, outcome and link. `estado` (Aprobado/Rechazado) is filled
-        in for fewer than half the votes; null is missing, not rejected.
+        in for fewer than half the votes; null is missing, not rejected. The
+        outcomes stop at 2025-10-01 (checked 2026-12-23): the notes give the
+        last date with one and, when filtering by `estado`, how many votes
+        were left out for not having it.
 
         With `votacion_id` (from a search) it returns that vote's 151 rows:
         legislator, party, vote (SI a favor, NO en contra, AB abstención, BL
@@ -52,7 +55,8 @@ def register_search_votaciones_asamblea_tool(mcp: MCPServer) -> None:
         caucus, committees), use list_asambleistas.
 
         Args:
-            query: Text in the motion, short name or session, e.g. "presupuesto", "juicio político".
+            query: Text in the motion, short name, session or topic labels, e.g. "presupuesto",
+                "juicio político".
             anio: Year of the vote, e.g. 2025.
             tema: Type, topic, subtopic or category, e.g. "Proyecto de Ley", "Elección de autoridades".
             estado: "aprobado" or "rechazado" (only where FCD filled it in).

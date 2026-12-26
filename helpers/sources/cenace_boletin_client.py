@@ -117,8 +117,11 @@ async def _fetch_index() -> list[dict[str, Any]]:
         if truncated:
             raise ValueError("El índice de boletines de CENACE superó el límite de descarga.")
         boletines = _parse_index(content)
-        if boletines:
-            _index_cache.set("index", boletines)
+        if not boletines:
+            raise ValueError(
+                "El índice de boletines de CENACE vino vacío o sin boletines reconocibles."
+            )
+        _index_cache.set("index", boletines)
         return boletines
 
 
@@ -143,8 +146,6 @@ async def get_boletin(mes: str) -> dict[str, Any]:
             the newest one.
     """
     boletines = await _fetch_index()
-    if not boletines:
-        raise ValueError("El índice de boletines de CENACE vino vacío.")
     clave = mes.strip().lower()
     if clave in ("ultimo", "último", "latest"):
         boletin = boletines[0]

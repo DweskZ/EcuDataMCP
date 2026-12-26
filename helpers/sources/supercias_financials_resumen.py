@@ -36,6 +36,8 @@ _DOMINANT_SHARE_PCT = 25
 
 
 def _value_sql(metric: str) -> str:
+    if metric in calidad.UNSIGNED_RATIOS:
+        return calidad.signed_ratio_sql(metric)
     # The build already turned uncalculated ratios into NULL.
     return f"r.{metric}" if metric in sf.RATIO_COLUMNS else calidad.value_sql(metric)
 
@@ -122,6 +124,8 @@ def _query(
 
         facts = calidad.year_facts(conn)
         not_loaded = set(years) & facts.not_loaded.get(metric, frozenset())
+        if metric in calidad.UNSIGNED_RATIOS:
+            not_loaded = set(years) - calidad.signed_benchmark_years(years)
         limits = ", ".join("(?, ?)" for _ in years)
         # Only the province needs the registry; without it the full history takes
         # a third less time.
@@ -224,7 +228,16 @@ def _notes(
             f"{loaded[-1]} es el año fiscal más reciente y puede estar incompleto: "
             "faltarían las compañías que aún no presentan balances."
         )
-    if not_loaded:
+    if metric in calidad.UNSIGNED_RATIOS:
+        notes.append(f"Mediana de {calidad.signed_name(metric)}. {calidad.UNSIGNED_RATIOS_NOTE}")
+        if not_loaded & {2020, 2021}:
+            notes.append(
+                "Mediana omitida en 2020 y 2021: cerca de un tercio de las compañías con ganancia no "
+                "tiene una utilidad_neta fiable esos años."
+            )
+    if metric in calidad.PLACEHOLDER_RATIOS and calidad.PLACEHOLDER_YEAR in not_loaded:
+        notes.append(calidad.PLACEHOLDER_NOTE)
+    if not_loaded and not is_ratio:
         notes.append(
             f"Suma y mediana omitidas en {sf.format_years(sorted(not_loaded))}: la fuente trae "
             f"{metric} en 0 para casi todas las compañías de ese año (dato no cargado, no un cero real)."
@@ -242,6 +255,11 @@ def _notes(
     negated = calidad.negated_profit_note([metric], years)
     if negated:
         notes.append(negated)
+    zeroed = calidad.losses_at_zero_note(metric, set(years) - not_loaded)
+    if zeroed:
+        notes.append(zeroed)
+    if metric in calidad.BREAK_COLUMNS:
+        notes.append(calidad.BREAK_NOTE)
     if metric in sf.UNRELIABLE_RATIOS:
         notes.append(sf.UNRELIABLE_RATIOS_NOTE)
     dominated = [
