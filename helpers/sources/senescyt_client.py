@@ -68,6 +68,7 @@ from helpers.cache import TtlCache
 from helpers.csv_reader import download_bytes
 from helpers.logging import MAIN_LOGGER_NAME
 from helpers.text_match import file_words, matches_all_words
+from helpers.tool_errors import unrecognised_page
 
 logger = logging.getLogger(MAIN_LOGGER_NAME)
 
@@ -202,9 +203,7 @@ async def _fetch_archivos() -> list[dict[str, Any]]:
         if not archivos:
             # The page always lists files, so an empty parse is a failure, not
             # "SENESCYT publishes nothing".
-            raise ValueError(
-                f"La página {_PAGE_URL} no trae archivos (¿mantenimiento o cambio de diseño?)."
-            )
+            raise unrecognised_page(f"La página {_PAGE_URL} no trae archivos")
         _page_cache.set("archivos", archivos)
         return archivos
 

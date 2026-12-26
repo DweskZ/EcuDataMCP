@@ -191,12 +191,6 @@ async def test_ant_org_filter_goes_through_the_public_ckan_wrapper(httpx_mock):
     assert request.url.params["rows"] == "50"
 
 
-def test_title_match_ignores_accents():
-    assert ant_client._matches("Siniestros de Tránsito 2025", "transito")
-    assert ant_client._matches("Siniestros de transito 2025", "Tránsito")
-    assert not ant_client._matches("Censo Penitenciario 2022", "transito")
-
-
 async def test_year_filter_keeps_and_marks_items_without_a_year_in_the_title(monkeypatch):
     def post(post_id, title):
         return {"id": post_id, "titulo": title, "fecha_publicacion": f"2026-01-{post_id:02d}"}

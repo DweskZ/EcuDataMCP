@@ -27,7 +27,8 @@ from urllib.parse import urljoin
 
 from helpers.cache import TtlCache
 from helpers.csv_reader import download_bytes
-from helpers.text_utils import strip_accents as _strip
+from helpers.text_match import matches_all_words
+from helpers.tool_errors import unrecognised_page
 
 _SITE = "https://www.sni.gob.ec/"
 _PAGE_URL = (
@@ -96,10 +97,7 @@ async def _fetch_evaluaciones_fresh() -> list[dict[str, Any]]:
         )
     entries = parse_evaluaciones(raw)
     if not entries:
-        raise ValueError(
-            "La página del SNI no trae la tabla del Banco de evaluaciones (¿mantenimiento o "
-            "cambio de diseño?); reintenta más tarde."
-        )
+        raise unrecognised_page("La página del SNI no trae la tabla del Banco de evaluaciones")
     _cache.set("evaluaciones", entries)
     return entries
 
@@ -118,28 +116,11 @@ async def _fetch_evaluaciones() -> list[dict[str, Any]]:
 async def search_evaluaciones(query: str = "") -> dict[str, Any]:
     """Evaluation reports matching ``query`` (accent-insensitive, every word must appear)."""
     entries = await _fetch_evaluaciones()
-    words = _strip(query).split()
+    fields = ("titulo", "categoria", "entidad_ejecutora", "entidad_evaluadora", "tipo", "anio")
     matched = [
         e
         for e in entries
-        if all(
-            word
-            in _strip(
-                " ".join(
-                    str(e[k] or "")
-                    for k in (
-                        "titulo",
-                        "categoria",
-                        "entidad_ejecutora",
-                        "entidad_evaluadora",
-                        "tipo",
-                        "anio",
-                        "objetivo",
-                    )
-                )
-            )
-            for word in words
-        )
+        if matches_all_words(query, e["objetivo"], *(str(e[k] or "") for k in fields))
     ]
     return {
         "source": "SNI — Banco de evaluaciones de intervenciones públicas",

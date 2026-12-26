@@ -25,7 +25,7 @@ from urllib.parse import urlencode
 
 from helpers.cache import TtlCache
 from helpers.csv_reader import download_bytes
-from helpers.text_utils import strip_accents
+from helpers.text_match import matches_all_words
 
 _BASE = "https://ourworldindata.org/grapher/electricity-mix.csv"
 _PAGE = "https://ourworldindata.org/electricity-mix"
@@ -93,13 +93,11 @@ _cache = TtlCache(ttl_seconds=43200.0, max_entries=64, persist="ember_owid")
 
 def catalog(query: str = "") -> list[dict[str, Any]]:
     """Every view as an `indicador` id ("metric/source"), filtered by text."""
-    q = strip_accents(query)
     rows = []
     for metric, (sources, unit, label) in _VIEWS.items():
         for source in sources:
             ident = f"{metric}/{source}"
-            text = f"{ident} {label} {unit}".replace("_", " ")
-            if q and not all(word in strip_accents(text) for word in q.split()):
+            if not matches_all_words(query, ident, label, unit):
                 continue
             rows.append(
                 {

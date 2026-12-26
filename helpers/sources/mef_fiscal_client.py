@@ -78,6 +78,7 @@ from helpers.cache import TtlCache
 from helpers.csv_reader import download_bytes
 from helpers.logging import MAIN_LOGGER_NAME
 from helpers.text_utils import strip_accents as _strip
+from helpers.tool_errors import unrecognised_page
 
 logger = logging.getLogger(MAIN_LOGGER_NAME)
 
@@ -233,10 +234,7 @@ async def _fetch(
         # Both pages always list workbooks: none is a maintenance page or a
         # redesign, not an empty list (same as contraloria_client).
         if not archivos:
-            raise ValueError(
-                f"La página {url} no trae la lista de archivos (mantenimiento o cambio de "
-                "diseño). Reintenta más tarde."
-            )
+            raise unrecognised_page(f"La página {url} no trae la lista de archivos")
         cache.set("archivos", archivos)
         return archivos
 

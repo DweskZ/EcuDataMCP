@@ -70,6 +70,7 @@ from helpers.logging import MAIN_LOGGER_NAME
 from helpers.text_match import file_words, matches_all_words
 from helpers.text_utils import SPANISH_MONTHS_ABBR, SPANISH_MONTHS_FULL
 from helpers.text_utils import strip_accents as _strip
+from helpers.tool_errors import unrecognised_page
 
 logger = logging.getLogger(MAIN_LOGGER_NAME)
 
@@ -142,10 +143,7 @@ async def _fetch(url: str, cache: TtlCache, label: str) -> list[dict[str, str]]:
         # Both pages list reports since 2015: none is a maintenance page or a
         # redesign, not an empty list (same as contraloria_client).
         if not entries:
-            raise ValueError(
-                f"La página {url} de ARCOTEL no trae la lista de reportes (mantenimiento o "
-                "cambio de diseño). Reintenta más tarde."
-            )
+            raise unrecognised_page(f"La página {url} de ARCOTEL no trae la lista de reportes")
         cache.set("entries", entries)
         return entries
 

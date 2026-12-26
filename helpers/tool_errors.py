@@ -112,3 +112,11 @@ class tool_errors:
                 return func(*args, **kwargs)
 
         return wrapper  # type: ignore[return-value]
+
+
+def unrecognised_page(what: str) -> ValueError:
+    """The error for a page that answers 200 without its usual content.
+
+    It must not pass for "no results": `what` names the page and what it lacks.
+    """
+    return ValueError(f"{what} (¿mantenimiento o cambio de diseño?). Reintenta más tarde.")

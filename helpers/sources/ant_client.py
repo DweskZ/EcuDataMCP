@@ -24,7 +24,7 @@ from typing import Any
 from helpers.cache import TtlCache
 from helpers.logging import MAIN_LOGGER_NAME
 from helpers.sources import ckan_client, inec_client
-from helpers.text_utils import strip_accents
+from helpers.text_match import matches_all_words
 
 logger = logging.getLogger(MAIN_LOGGER_NAME)
 
@@ -52,12 +52,6 @@ NOTA = (
     "abre las URL con read_pdf, read_zip_member (member='' para un XLSX) o "
     "aggregate_csv, o usa get_inec_publicacion_archivos con el id."
 )
-
-
-def _matches(text: str, query: str) -> bool:
-    words = [w for w in re.split(r"\s+", strip_accents(query).strip()) if len(w) > 2]
-    low = strip_accents(text)
-    return all(w in low for w in words)
 
 
 _YEAR_RANGE_RE = re.compile(r"(?<!\d)((?:19|20)\d{2})\s*(?:-|–|al?)\s*((?:19|20)\d{2})(?!\d)")
@@ -129,7 +123,7 @@ async def _inec_posts(
                 posts.setdefault(post["id"], post)
     found = list(posts.values())
     if query:
-        found = [p for p in found if _matches(p["titulo"], query)]
+        found = [p for p in found if matches_all_words(query, p["titulo"])]
     found.sort(key=lambda p: p["fecha_publicacion"], reverse=True)
     if anio:
         found = _filter_year(found, anio, lambda p: p["titulo"])
@@ -166,7 +160,7 @@ async def _ckan_datasets(
             lambda p: " ".join(str(r.get("name") or "") for r in p.get("resources", [])),
         )
     if query:
-        found = [p for p in found if _matches(p.get("title", ""), query)]
+        found = [p for p in found if matches_all_words(query, p.get("title"))]
     datos = [
         {
             "id": p["name"],
