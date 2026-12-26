@@ -347,6 +347,13 @@ async def search_eeq_cortes(query: str = "") -> dict[str, Any]:
             fecha, or slug. Empty returns all files.
     """
     archivos = await _fetch_archivos()
+    nota = COBERTURA
+    if not any(a["origen"] == "busqueda_sitio" for a in archivos):
+        nota = (
+            "La búsqueda del sitio de EEQ no devolvió horarios en este momento; la lista trae solo "
+            "los archivos fijos y faltan, entre otros, los posteriores al 14 de noviembre de 2024. "
+            f"Reintenta más tarde. {COBERTURA}"
+        )
     q = _strip(query)
     matched = [
         a
@@ -364,7 +371,7 @@ async def search_eeq_cortes(query: str = "") -> dict[str, Any]:
             "energía eléctrica (Quito y área de concesión)"
         ),
         "url_fuente": f"{_SEARCH_URL}?q={_SEARCH_TERM}",
-        "nota": COBERTURA,
+        "nota": nota,
         "archivos": matched,
     }
 

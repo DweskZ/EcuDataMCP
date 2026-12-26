@@ -111,8 +111,20 @@ def register_bce_paginas_tools(mcp: MCPServer) -> None:
                 ),
                 "",
             ]
+            fallidas = data.get("paginas_fallidas") or []
+            if fallidas:
+                parts.insert(
+                    1,
+                    f"⚠ Catálogo incompleto: no se pudieron leer {len(fallidas)} página(s) del "
+                    f"BCE ({', '.join(fallidas[:3])}{', …' if len(fallidas) > 3 else ''}). "
+                    "Reintenta en unos minutos.",
+                )
             if not paginas:
-                parts.append("Sin resultados.")
+                parts.append(
+                    "Sin resultados en las páginas que respondieron."
+                    if fallidas
+                    else "Sin resultados."
+                )
             for i, p in enumerate(paginas, 1):
                 rango = p.get("rango_anios")
                 detalle = [

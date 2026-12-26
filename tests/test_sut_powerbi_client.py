@@ -1031,3 +1031,60 @@ def test_text_shows_epoch_dates_as_days():
     assert _celda("CALENDARIO.Fecha", 1735689600000) == "2025-01-01"
     assert _celda("Medidas.Número Afiliados", 1735689600000) == 1735689600000
     assert _celda("FiltroFecha.Fecha [Año]", 2025) == 2025
+
+
+_ANIO_SEXO = [
+    {"kind": "column", "query_name": "A", "property": "Año"},
+    {"kind": "column", "query_name": "S", "property": "Sexo"},
+    {"kind": "measure", "query_name": "M", "property": "Actas"},
+]
+
+
+def _filas_anio_sexo(*filas):
+    return [{"A": a, "S": s, "M": m} for a, s, m in filas]
+
+
+def test_a_total_repeated_within_each_year_is_flagged():
+    filas = _filas_anio_sexo(
+        (2024, "H", 900111), (2024, "M", 900111), (2025, "H", 912222), (2025, "M", 912222)
+    )
+    assert sut._repeated_totals(_ANIO_SEXO, filas) == []
+    assert sut._repeated_within_groups(_ANIO_SEXO, filas) == [("Actas", "Sexo")]
+
+
+@pytest.mark.parametrize(
+    "filas",
+    [
+        # A real breakdown, even when one year happens to tie.
+        [(2024, "H", 500), (2024, "M", 500), (2025, "H", 510), (2025, "M", 490)],
+        # Small counts and ratios can match by chance.
+        [(2024, "H", 3), (2024, "M", 3), (2025, "H", 4), (2025, "M", 4)],
+        [(2024, "H", 0.5), (2024, "M", 0.5), (2025, "H", 0.25), (2025, "M", 0.25)],
+        # Not every sex appears in every year: the model does relate them.
+        [(2024, "H", 500), (2024, "M", 500), (2025, "H", 510)],
+        # A field that depends on the other one has one row per group.
+        [(2024, "H", 500), (2025, "M", 510)],
+        [(2024, "H", None), (2024, "M", None), (2025, "H", 510), (2025, "M", 510)],
+        [],
+    ],
+)
+def test_ordinary_breakdowns_are_not_flagged_within_groups(filas):
+    assert sut._repeated_within_groups(_ANIO_SEXO, _filas_anio_sexo(*filas)) == []
+
+
+@pytest.mark.asyncio
+async def test_the_warning_names_the_field_the_total_repeats_across(httpx_mock, monkeypatch):
+    _mes_x_contratos(httpx_mock, [1])
+    anio = "public contratos.fecha_inicio_new.Variación.Jerarquía de fechas.Año"
+    label = "public contratos.fecha_inicio_new [Año]"
+    filas = [
+        {"Calendario_.Mes": mes, anio: valor, "Medidas.Cantidad de Contratos": total}
+        for mes, total in (("Enero", 900111), ("Febrero", 912222))
+        for valor in (2024, 2025)
+    ]
+    monkeypatch.setattr(sut, "_decode_dsr", lambda data: filas)
+
+    result = await sut.query_indicador("contratos", [*_MES_X_CONTRATOS, label])
+
+    assert "no cambia con 'fecha_inicio_new [Año]'" in result["aviso"]
+    assert result["filas"] == filas

@@ -147,3 +147,18 @@ async def test_partial_file_list_is_not_cached(httpx_mock):
     second = await bce_precios_comex_client.search_archivos()
     assert second["total_en_paginas"] == 2
     assert second["paginas_fallidas"] == []
+
+
+@pytest.mark.asyncio
+async def test_unrecognized_or_rejected_page_is_reported_as_failed(httpx_mock):
+    httpx_mock.add_response(url=_IMPORTACION_URL, html=_EMPTY_PAGE_HTML)
+    httpx_mock.add_response(
+        url=_EXPORTACION_URL,
+        html="<html><body>Por políticas de seguridad del BCE el requerimiento de despliegue "
+        "del url fue rechazado.</body></html>",
+    )
+
+    result = await bce_precios_comex_client.search_archivos()
+
+    assert result["total_en_paginas"] == 0
+    assert result["paginas_fallidas"] == [_IMPORTACION_URL, _EXPORTACION_URL]

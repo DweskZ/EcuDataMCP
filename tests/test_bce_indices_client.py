@@ -366,3 +366,33 @@ async def test_get_archivo_returns_latest_period_first(monkeypatch):
         (2025, "2do"),
     ]
     assert archivos[0]["periodo"] == "1er. Trimestre"  # cached list untouched
+
+
+@pytest.mark.asyncio
+async def test_rejected_sitemap_is_an_error(httpx_mock):
+    httpx_mock.add_response(
+        url=bce_indices_client._SITEMAP_URL,
+        html="<html><body>Por políticas de seguridad del BCE el requerimiento de despliegue "
+        "del url fue rechazado.</body></html>",
+    )
+
+    with pytest.raises(ValueError, match="política de seguridad"):
+        await bce_indices_client.search_indices()
+
+
+@pytest.mark.asyncio
+async def test_catalog_with_no_recognized_page_is_reported(monkeypatch, httpx_mock):
+    url = "https://contenido.bce.fin.ec/memoria-anual-indice/"
+
+    async def one_page():
+        return [{"url": url, "lastmod": ""}]
+
+    monkeypatch.setattr(bce_indices_client, "_discover_paginas", one_page)
+    httpx_mock.add_response(url=url, html=_NO_WIDGET_HTML)
+    httpx_mock.add_exception(url=url, exception=Exception("boom"))
+
+    unknown = await bce_indices_client.search_indices()
+    assert unknown["paginas_fallidas"] == [bce_indices_client._SITEMAP_URL]
+
+    with pytest.raises(ValueError, match="No se pudo leer ninguna página"):
+        await bce_indices_client.search_indices()

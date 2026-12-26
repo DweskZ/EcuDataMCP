@@ -553,6 +553,36 @@ def test_build_sector_quartiles_uses_quartiles_not_means():
     assert rows == [(2023, "C", "liquidez_corriente", 5, 1.0, 1.5, 2.0)]
 
 
+def test_build_sector_quartiles_are_signed_and_skip_filler():
+    conn = sqlite3.connect(":memory:")
+    conn.execute(
+        "CREATE TABLE ranking (anio INTEGER, ciiu_n1 TEXT, ingresos_ventas REAL, "
+        "ingresos_totales REAL, activos REAL, patrimonio REAL, utilidad_an_imp REAL, "
+        "utilidad_ejercicio REAL, utilidad_neta REAL, impuesto_renta REAL, "
+        "liquidez_corriente REAL, roe REAL)"
+    )
+    conn.executemany(
+        "INSERT INTO ranking VALUES (?, 'C', 1000, 1000, 1000, 100, ?, ?, ?, 0, 1.5, ?)",
+        [
+            (anio, profit, profit, profit, abs(profit) / 100)
+            for anio in (2018, 2021, 2023)
+            for profit in (-30.0, -20.0, -10.0, 10.0, 20.0)
+        ],
+    )
+
+    build_script._build_sector_quartiles(conn)
+
+    rows = conn.execute(
+        "SELECT anio, indicador, p25, mediana, p75 FROM cuartiles_sector ORDER BY anio, indicador"
+    ).fetchall()
+    assert rows == [
+        (2018, "liquidez_corriente", 1.5, 1.5, 1.5),
+        (2021, "liquidez_corriente", 1.5, 1.5, 1.5),
+        (2023, "liquidez_corriente", 1.5, 1.5, 1.5),
+        (2023, "roe_con_signo", -0.2, -0.1, 0.1),
+    ]
+
+
 # -- export download: byte cap, resume, reconnect ---------------------------
 
 

@@ -31,6 +31,68 @@ PREVIEW_DISPATCH = {
 
 PREVIEWABLE_KINDS = frozenset(PREVIEW_DISPATCH)
 
+_MAX_LISTED = 30  # sheets or files named in the text; the JSON lists them all
+
+
+def preview_scope(preview: dict) -> dict:
+    """The fields of a preview that say which part of the file it shows."""
+    return {
+        "sheet": preview.get("sheet"),
+        "sheets": preview.get("sheets") or [],
+        "member_name": preview.get("member_name"),
+        "other_members": preview.get("other_members") or [],
+        "total_records": preview.get("total_records"),
+        "records_key": preview.get("records_key"),
+        "other_keys": preview.get("other_keys"),
+        "cut_columns": preview.get("cut_columns"),
+        "dropped_columns": preview.get("dropped_columns"),
+        "converted_decimal_columns": preview.get("converted_decimal_columns"),
+    }
+
+
+def preview_scope_lines(scope: dict, kind: str) -> list[str]:
+    """Text lines for `preview_scope`; `kind` is the preview's own format."""
+    parts = []
+    if scope["sheet"]:
+        parts.append(f"Hoja: {scope['sheet']}")
+    if len(scope["sheets"]) > 1:
+        parts.append(
+            f"⚠ El libro tiene {len(scope['sheets'])} hojas y esta es solo una: "
+            f"{'; '.join(scope['sheets'][:_MAX_LISTED])}. Lee otra con read_zip_member "
+            "(url del recurso, member='', sheet=nombre)."
+        )
+    if scope["member_name"]:
+        parts.append(f"Archivo interno: {scope['member_name']}")
+    if scope["other_members"]:
+        others = scope["other_members"]
+        parts.append(
+            f"⚠ El archivo comprimido trae {len(others)} archivo(s) de datos más, que no "
+            f"se muestran: {'; '.join(others[:_MAX_LISTED])}."
+            + (
+                " Léelos con read_zip_member (url del recurso, member=nombre)."
+                if kind == "zip"
+                else ""
+            )
+        )
+    if scope["records_key"]:
+        others = "; ".join(f"{k}={v}" for k, v in (scope["other_keys"] or {}).items())
+        parts.append(
+            f"Lista mostrada: '{scope['records_key']}'"
+            + (f" (otras claves del JSON: {others})" if others else "")
+        )
+    if scope["total_records"] is not None:
+        parts.append(f"Registros totales (en archivo): {scope['total_records']}")
+    if scope["dropped_columns"]:
+        parts.append(
+            "⚠ Columnas de geometría omitidas (WKT): " + ", ".join(scope["dropped_columns"])
+        )
+    if scope["converted_decimal_columns"]:
+        parts.append(
+            "Columnas convertidas de formato decimal europeo (7.760,2 → 7760.2): "
+            + ", ".join(scope["converted_decimal_columns"])
+        )
+    return parts
+
 
 async def preview_by_kind(
     kind: str,

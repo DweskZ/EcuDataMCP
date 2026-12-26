@@ -49,8 +49,16 @@ PAGES = ["index", "datos", "atlas", "examples", "releases", "about", "colaborar"
 EXTRA_PAGES = {"es": ["fuentes"], "en": ["fuentes"]}
 
 STATUS_BADGES = {
-    "es": {"build-local": "build local", "offline": "sin conexión"},
-    "en": {"build-local": "local build", "offline": "offline"},
+    "es": {
+        "build-local": "build local",
+        "bundled": "incluida en el paquete",
+        "down": "fuera de servicio",
+    },
+    "en": {
+        "build-local": "local build",
+        "bundled": "bundled",
+        "down": "out of service",
+    },
 }
 
 TRANSLATIONS = {
@@ -83,8 +91,18 @@ TRANSLATIONS = {
 # Source status labels on the home explorer (fuentes.html keeps using the
 # smaller STATUS_BADGES, which only flags the exceptions).
 STATUS_LABELS = {
-    "es": {"live": "en línea", "offline": "sin conexión", "build-local": "build local"},
-    "en": {"live": "online", "offline": "offline", "build-local": "local build"},
+    "es": {
+        "live": "en línea",
+        "bundled": "incluida en el paquete",
+        "build-local": "build local",
+        "down": "fuera de servicio",
+    },
+    "en": {
+        "live": "online",
+        "bundled": "bundled",
+        "build-local": "local build",
+        "down": "out of service",
+    },
 }
 
 # Strings the home page JavaScript needs (chat, labels).
@@ -523,7 +541,8 @@ def build_home(lang: str, source_themes: list[dict], tool_count: int) -> dict:
     for entry, (x, y) in zip(flat, dots):
         entry["x"], entry["y"] = x, y
 
-    online = sum(1 for entry in flat if entry["status"] == "live")
+    # A bundled reference always answers; a source that is down does not count.
+    online = sum(1 for entry in flat if entry["status"] in ("live", "bundled"))
     answers = answers_raw["answers"]
     data = {
         "themes": [
@@ -593,6 +612,7 @@ DATOS_TEXT = {
         "consultado": "Consultado el",
         "tool": "Tool",
         "sin_dato": "Este dato no se pudo obtener todavía.",
+        "sin_avisos": "Sin avisos vigentes en la fecha de consulta.",
         "desde": "desde",
         "ultimos_dias": "Últimos {n} días con dato",
         "ultimos_meses": "Últimos {n} meses",
@@ -617,6 +637,7 @@ DATOS_TEXT = {
         "consultado": "Fetched on",
         "tool": "Tool",
         "sin_dato": "This figure could not be fetched yet.",
+        "sin_avisos": "No active notices at the time of the query.",
         "desde": "since",
         "ultimos_dias": "Last {n} days with data",
         "ultimos_meses": "Last {n} months",

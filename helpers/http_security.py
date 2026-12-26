@@ -56,7 +56,9 @@ def with_http_security(
     rate_limit_requests: int = 120,
     rate_limit_window_seconds: float = 60.0,
 ) -> ASGIApp:
-    """Protect MCP requests while leaving health checks and stdio untouched.
+    """Protect MCP requests; any other HTTP path gets a 404 without reaching the app.
+
+    /health and /usage are answered outside this wrapper (main.py).
 
     Authentication is opt-in so existing local configurations keep working.
     When enabled, clients must send ``Authorization: Bearer <token>``. The
@@ -73,8 +75,15 @@ def with_http_security(
     rate_lock = asyncio.Lock()
 
     async def app(scope: dict, receive: Callable, send: Callable) -> None:
-        if scope.get("type") != "http" or scope.get("path") not in _MCP_PATHS:
+        if scope.get("type") != "http":
             await inner_app(scope, receive, send)
+            return
+
+        if scope.get("path") not in _MCP_PATHS:
+            # Answered here, never passed on: the router's own match is looser
+            # than this one ("/mcp\n", sent as /mcp%0A, reached the endpoint
+            # without a token), and it serves nothing but /mcp.
+            await _json_response(send, 404, {"error": "No encontrado."})
             return
 
         if auth_token:

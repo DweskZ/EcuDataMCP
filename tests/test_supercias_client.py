@@ -672,3 +672,47 @@ async def test_fresh_directory_has_a_date_and_no_warning(httpx_mock):
 
     assert "Directorio descargado: 20" in result.content[0].text
     assert "aviso" not in result.structured_content
+
+
+@pytest.mark.parametrize(
+    "query",
+    [
+        "aceria ecuador ca",  # without the connector
+        "ADELCA acería",  # other order
+        "aceria del ecuador c.a.",  # dotted where the registry has none
+        " aceria,  adelca ",
+        "1790004724001 ",
+    ],
+)
+async def test_search_companias_matches_every_word_in_any_order(httpx_mock, query):
+    httpx_mock.add_response(url=supercias_client._EXCEL_URL, content=_build_xlsx())
+
+    result = await supercias_client.search_companias(query=query, provincia="Guayas ")
+
+    assert [c["expediente"] for c in result["companias"]] == ["2"]
+    assert (await supercias_client.search_companias(query="aceria tropicales"))["total"] == 0
+
+
+async def test_search_companias_lists_the_typed_phrase_first(httpx_mock):
+    # Both names carry "a" and "ad"; only the second has them as typed.
+    httpx_mock.add_response(url=supercias_client._EXCEL_URL, content=_build_xlsx())
+
+    result = await supercias_client.search_companias(query="ecuador ca", limit=1)
+    assert result["companias"][0]["expediente"] == "2"
+    both = await supercias_client.search_companias(query="a e")
+    assert [c["expediente"] for c in both["companias"]] == ["1", "2"]
+    both = await supercias_client.search_companias(query="a ad")
+    assert both["total"] == 2
+    assert both["companias"][0]["expediente"] == "2"
+
+
+@pytest.mark.parametrize(
+    "query", ["advanced ecuador cia ltda", "ecuador advanced", "0993226475001 "]
+)
+async def test_search_auditores_matches_every_word_in_any_order(httpx_mock, query):
+    httpx_mock.add_response(
+        url=supercias_client._AUDITORES_EXCEL_URL, content=_build_auditores_xlsx()
+    )
+
+    result = await supercias_client.search_auditores(query=query, provincia=" guayas")
+    assert [a["identificacion"] for a in result["auditores"]] == ["0993226475001"]

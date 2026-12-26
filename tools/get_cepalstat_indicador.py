@@ -10,6 +10,19 @@ from helpers.sources import cepalstat_client
 from helpers.tool_errors import tool_errors
 from helpers.tool_meta import READ_ONLY
 
+_MAX_ROWS = 100
+
+
+def _filas_visibles(registros: list[dict]) -> list[dict]:
+    """The rows the text shows: all of them, or the latest ones by year. Years
+    still to come (some series run to 2100) must not push out the current ones."""
+    if len(registros) <= _MAX_ROWS:
+        return registros
+    por_anio = sorted(registros, key=lambda r: str(r.get("Años") or r.get("Years") or ""))
+    por_anio.sort(key=lambda r: bool(r.get("proyeccion")))
+    start = max(0, sum(not r.get("proyeccion") for r in por_anio) - _MAX_ROWS)
+    return por_anio[start : start + _MAX_ROWS]
+
 
 def register_get_cepalstat_indicador_tool(mcp: MCPServer) -> None:
     @mcp.tool(
@@ -53,7 +66,7 @@ def register_get_cepalstat_indicador_tool(mcp: MCPServer) -> None:
 
         def to_text(data: dict) -> str:
             meta = data.get("metadata") or {}
-            registros = data.get("registros") or []
+            registros = _filas_visibles(data.get("registros") or [])
             parts = [
                 (
                     f"CEPALSTAT — {meta.get('indicator_name', '(sin nombre)')} "
@@ -71,10 +84,15 @@ def register_get_cepalstat_indicador_tool(mcp: MCPServer) -> None:
             if data.get("aviso_proyecciones"):
                 parts.append(f"! {data['aviso_proyecciones']}")
             parts.append(f"{data['total_registros']} registro(s):")
+            if len(registros) < data["total_registros"]:
+                parts.append(
+                    f"(se muestran {len(registros)}, los más recientes; los años futuros solo si "
+                    "hay espacio)"
+                )
             parts.append("")
             if not registros:
                 parts.append("Sin registros.")
-            for r in registros[:100]:
+            for r in registros:
                 ocultas = ("valor", "iso3", "source_id", "notas_ids", "proyeccion")
                 otros = {k: v for k, v in r.items() if k not in ocultas}
                 etiqueta = ", ".join(f"{k}={v}" for k, v in otros.items())
@@ -82,10 +100,9 @@ def register_get_cepalstat_indicador_tool(mcp: MCPServer) -> None:
                 if r.get("notas_ids"):
                     marca += f" (nota {', '.join(map(str, r['notas_ids']))})"
                 parts.append(f"- {r.get('valor')} [{etiqueta}]{marca}")
-            if len(registros) > 100:
-                parts.append(
-                    f"... y {len(registros) - 100} más (usa format=json para verlos todos)"
-                )
+            if len(registros) < data["total_registros"]:
+                faltan = data["total_registros"] - len(registros)
+                parts.append(f"... y {faltan} más (usa format=json para verlos todos)")
             for q in data.get("posible_quiebre_serie") or []:
                 parts.append(
                     f"! posible_quiebre_serie: {q['serie']} pasa de {q['valor_desde']} "
@@ -94,7 +111,7 @@ def register_get_cepalstat_indicador_tool(mcp: MCPServer) -> None:
                     "leerlo como tendencia."
                 )
             # Notes of the rows shown go first; the rest only if there is room.
-            usadas = {n for r in registros[:100] for n in r.get("notas_ids") or []}
+            usadas = {n for r in registros for n in r.get("notas_ids") or []}
             notas = sorted(data.get("notas") or [], key=lambda n: n.get("id") not in usadas)
             if notas:
                 parts += ["", "Notas de la fuente:"]

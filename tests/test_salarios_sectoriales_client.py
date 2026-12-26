@@ -132,8 +132,22 @@ async def test_empty_scrape_result_is_not_cached(httpx_mock):
     httpx_mock.add_response(url=ssc._PAGE_URL, html=_EMPTY_PAGE_HTML)
     httpx_mock.add_response(url=ssc._PAGE_URL, html=_PAGE_HTML)
 
-    first = await ssc.search_tablas_sectoriales()
-    assert first["total_en_biblioteca"] == 0
+    with pytest.raises(ValueError, match="sin las tablas de salarios sectoriales"):
+        await ssc.search_tablas_sectoriales()
 
     second = await ssc.search_tablas_sectoriales()
     assert second["total_en_biblioteca"] == 8
+
+
+@pytest.mark.asyncio
+async def test_the_2026_note_goes_away_once_a_2026_table_is_listed(httpx_mock):
+    html = _PAGE_HTML.replace(
+        "Ver Tabla de Salarios M&iacute;nimos Sectoriales 2025",
+        "Ver Tabla de Salarios M&iacute;nimos Sectoriales 2026",
+    )
+    httpx_mock.add_response(url=ssc._PAGE_URL, html=html)
+
+    result = await ssc.search_tablas_sectoriales(anio=2026)
+
+    assert result["total"] == 1
+    assert "nota" not in result

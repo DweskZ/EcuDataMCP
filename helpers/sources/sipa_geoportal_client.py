@@ -81,7 +81,6 @@ import asyncio
 import logging
 from typing import Any
 from urllib.parse import urlencode
-from xml.etree import ElementTree as ET
 
 import httpx
 
@@ -90,6 +89,7 @@ from helpers.cache import TtlCache
 from helpers.csv_reader import download_bytes
 from helpers.http_client import base_client
 from helpers.logging import MAIN_LOGGER_NAME
+from helpers.text_match import matches_all_words
 from helpers.text_utils import strip_accents as _strip
 from helpers.zona_geo import Zona
 
@@ -166,9 +166,12 @@ def _parse_wfs_type_names(xml_bytes: bytes) -> dict[str, str]:
     sigtierras/catastro_rural and agroestadistica/tipologias_territorio_hih)
     and when it's enabled but the store has no vector feature types (pure
     raster stores, e.g. */Rraster) -- both cases mean "no WFS data here",
-    which is all the caller needs to know.
+    which is all the caller needs to know. Any other error report raises
+    ValueError.
     """
-    root = ET.fromstring(xml_bytes)
+    if b"WFS is disabled" in xml_bytes:
+        return {}
+    root = wfs_common.capabilities_root(xml_bytes, "WFS_Capabilities")
     feature_type_list = None
     for child in root:
         if wfs_common.local(child.tag) == "FeatureTypeList":
@@ -218,7 +221,14 @@ async def _fetch_endpoint(
 
         async with semaphore:
             wfs_bytes, wfs_truncated = await download_bytes(wfs_url, session=session)
-        wfs_by_bare = {} if wfs_truncated else _parse_wfs_type_names(wfs_bytes)
+        wfs_by_bare: dict[str, str] = {}
+        wfs_leido = not wfs_truncated
+        if wfs_leido:
+            try:
+                wfs_by_bare = _parse_wfs_type_names(wfs_bytes)
+            except ValueError as exc:
+                logger.warning("WFS de %s/%s sin catálogo: %s", categoria, store, exc)
+                wfs_leido = False
     except Exception:
         logger.warning(
             "No se pudo consultar el endpoint %s/%s del geoportal MAG",
@@ -245,7 +255,7 @@ async def _fetch_endpoint(
                 "wfs_typename": wfs_typename,
             }
         )
-    return entries, not wfs_truncated
+    return entries, wfs_leido
 
 
 async def _fetch_catalog() -> tuple[list[dict[str, Any]], list[str]]:
@@ -335,6 +345,7 @@ async def search_capas(
             or q in _strip(entry["name"])
             or q in _strip(entry["title"])
             or q in _strip(entry["abstract"])
+            or matches_all_words(query, entry["id"], entry["title"], entry["abstract"])
         )
         and (not solo_wfs or entry["wfs_disponible"])
         and (not cat_filter or _strip(entry["categoria"]) == cat_filter)

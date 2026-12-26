@@ -160,7 +160,7 @@
             "description": "COE emergency events + tsunami early-warning stations",
             "coverage": "sgrportal.gestionderiesgos.gob.ec",
             "url": "https://sgrportal.gestionderiesgos.gob.ec",
-            "status": "live"
+            "status": "down"
           },
           {
             "id": "sgr-biblioteca",
@@ -352,7 +352,7 @@
             "id": "supercias-ranking",
             "name": "Financial ranking",
             "tag": null,
-            "description": "Financial statement data (revenue, assets, ROE, ~38 ratios) per fiscal year since 2008 (ratios since 2018); requires a local build",
+            "description": "Financial statement data (revenue, assets, ROE, ~38 ratios) per fiscal year since 2008 (ratios since 2018, profitability ones since 2019 and signed); requires a local build",
             "coverage": "appscvsmovil.supercias.gob.ec",
             "url": "https://appscvsmovil.supercias.gob.ec",
             "status": "build-local"
@@ -552,7 +552,7 @@
             "description": "24 provinces + 225 cantons, per INEC's official Geographic Classifier",
             "coverage": "offline reference",
             "url": null,
-            "status": "offline"
+            "status": "bundled"
           }
         ]
       },

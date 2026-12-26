@@ -1,6 +1,8 @@
 import asyncio
 import time
+from urllib.parse import parse_qs
 
+import httpx
 import pytest
 
 from helpers.sources import superbancos_client as sb
@@ -224,16 +226,48 @@ async def test_calendario_seccion_uses_calendario_parser(httpx_mock):
 
 
 @pytest.mark.asyncio
-async def test_empty_parse_result_is_not_cached(httpx_mock):
+async def test_a_page_without_listing_is_an_error_and_is_not_cached(httpx_mock):
     url = sb._SECCIONES_BY_KEY["boletines_financieros"]["url"]
     httpx_mock.add_response(url=url, html="<html><body>Sitio en mantenimiento.</body></html>")
     httpx_mock.add_response(url=url, html=_BOLETINES_HTML)
 
-    first = await sb.get_seccion_archivos("boletines_financieros")
-    assert first["archivos"] == []
+    with pytest.raises(ValueError, match="no trae tablas ni carpetas"):
+        await sb.get_seccion_archivos("boletines_financieros")
 
     second = await sb.get_seccion_archivos("boletines_financieros")
     assert len(second["archivos"]) == 3
+
+
+@pytest.mark.asyncio
+async def test_a_maintenance_page_serves_the_saved_copy(httpx_mock):
+    url = sb._SECCIONES_BY_KEY["boletines_financieros"]["url"]
+    httpx_mock.add_response(url=url, html=_BOLETINES_HTML)
+    await sb.get_seccion_archivos("boletines_financieros")
+    _, saved = sb._files_cache._store["boletines_financieros"]
+    sb._files_cache._store["boletines_financieros"] = (time.time() - 1, saved)
+    httpx_mock.add_response(url=url, html="<html><body>Sitio en mantenimiento.</body></html>")
+
+    result = await sb.get_seccion_archivos("boletines_financieros")
+
+    assert len(result["archivos"]) == 3
+    assert "última copia completa" in result["descripcion"]
+
+
+@pytest.mark.asyncio
+async def test_a_page_with_an_empty_table_is_an_empty_section(httpx_mock):
+    url = sb._SECCIONES_BY_KEY["finanzas_verdes"]["url"]
+    httpx_mock.add_response(url=url, html='<table id="tablepress-9"><tbody></tbody></table>')
+
+    assert (await sb.get_seccion_archivos("finanzas_verdes"))["archivos"] == []
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("seccion", ["calendario_estadistico", "finanzas_verdes"])
+async def test_other_sections_also_reject_a_maintenance_page(httpx_mock, seccion):
+    httpx_mock.add_response(html="<html><body>Sitio en mantenimiento.</body></html>")
+
+    with pytest.raises(ValueError, match="no trae"):
+        await sb.get_seccion_archivos(seccion)
 
 
 @pytest.mark.asyncio
@@ -551,3 +585,51 @@ async def test_every_page_failing_is_an_error_or_the_last_complete_copy(monkeypa
 
     assert result["archivos"] == good["archivos"]
     assert "última copia completa" in result["descripcion"]
+
+
+async def test_subfolders_listed_only_in_the_html_are_followed(httpx_mock):
+    # The plugin's answer since December 2026: "tree" is just the path to the
+    # folder, and folders and files are both entries of the html.
+    def entry(kind, entry_id, name):
+        return (
+            f"<div role='listitem' class='entry\n{kind} ' data-id='{entry_id}' "
+            f"data-drive-id='b!x' data-name='{name}' data-details='{{}}'>"
+            "<a class='entry_action_download ' href='https://www.superbancos.gob.ec/x?id="
+            f"{entry_id}'   download='{name}.xlsx' data-name='{name}.xlsx'></a></div>"
+        )
+
+    root = {"id": "R", "text": "Inicio", "parent": None}
+    year = {"id": "Y", "text": "Año 2026", "parent": "R"}
+    answers = {
+        "": {
+            "tree": [root],
+            "lastFolder": "R",
+            "html": entry("folder", "Y", "Año 2026") + entry("file", "F0", "Ficha"),
+        },
+        "Y": {
+            "tree": [root, year],
+            "lastFolder": "Y",
+            # The way back to the parent is an entry too.
+            "html": entry("folder", "R", "Inicio") + entry("folder", "C", "CAPTACIONES"),
+        },
+        "C": {
+            "tree": [root, year, {"id": "C", "text": "CAPTACIONES", "parent": "Y"}],
+            "lastFolder": "C",
+            "html": entry("folder", "Y", "Año 2026") + entry("file", "F1", "Octubre"),
+        },
+    }
+
+    def answer(request):
+        folder = parse_qs(request.content.decode()).get("id", [""])[0]
+        return httpx.Response(200, json=answers[folder])
+
+    httpx_mock.add_callback(answer, method="POST", url=sb._WPCP_AJAX_URL, is_reusable=True)
+    params = sb._extract_wpcp_params(_WPCP_WIDGET_HTML)
+
+    archivos = await sb._wpcp_crawl_tree(params, _PAGE, "cartera_depositos")
+
+    assert [(a["grupo"], a["titulo"]) for a in archivos] == [
+        (None, "Ficha.xlsx"),
+        ("Año 2026 / CAPTACIONES", "Octubre.xlsx"),
+    ]
+    assert len(httpx_mock.get_requests()) == 3

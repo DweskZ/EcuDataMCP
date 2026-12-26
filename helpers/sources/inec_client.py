@@ -143,6 +143,10 @@ _FILE_LINK_RE = re.compile(
     r'[^"?#]+\.(pdf|xlsx|xlsm|xlsb|xls|ods|csv|zip|rar|7z|sav|dta|docx?))"',
     re.IGNORECASE,
 )
+# A URL that is itself one of those files (three menu entries are PDFs).
+_FILE_URL_RE = re.compile(
+    r"\.(pdf|xlsx|xlsm|xlsb|xls|ods|csv|zip|rar|7z|sav|dta|docx?)$", re.IGNORECASE
+)
 _TITLE_RE = re.compile(r"<title>(.*?)</title>", re.IGNORECASE | re.DOTALL)
 
 
@@ -228,6 +232,14 @@ def _parse_topics(html: str) -> list[dict[str, str]]:
     return [{"nombre": name, "url": url} for url, name in seen.items()]
 
 
+class PartialMenuError(ValueError):
+    """Only some seed pages gave a menu; `topics` holds what they listed."""
+
+    def __init__(self, topics: list[dict[str, str]]) -> None:
+        super().__init__("No se pudo cargar una parte del menú de temas de Ecuador en Cifras")
+        self.topics = topics
+
+
 async def _fetch_topics() -> list[dict[str, str]]:
     """Fresh fetch, or the last good copy when the source fails (see TtlCache.serve_stale)."""
     try:
@@ -261,8 +273,12 @@ async def _fetch_topics_fresh() -> list[dict[str, str]]:
                     raise page  # CancelledError etc. must propagate
                 logger.warning("No se pudo cargar el menú desde %s: %s", url, page)
                 continue
+            page_topics = _parse_topics(page)
+            if not page_topics:
+                logger.warning("La página %s llegó sin el menú de temas", url)
+                continue
             loaded += 1
-            for topic in _parse_topics(page):
+            for topic in page_topics:
                 seen.setdefault(topic["url"], topic["nombre"])
         if not loaded:
             raise ValueError("No se pudo cargar el menú de temas de Ecuador en Cifras")
@@ -270,8 +286,9 @@ async def _fetch_topics_fresh() -> list[dict[str, str]]:
             seen.setdefault(topic["url"], topic["nombre"])
 
         topics = [{"nombre": name, "url": url} for url, name in seen.items()]
-        if loaded == len(_SEED_PAGE_URLS):
-            _topics_cache.set("topics", topics)
+        if loaded < len(_SEED_PAGE_URLS):
+            raise PartialMenuError(topics)
+        _topics_cache.set("topics", topics)
         logger.info("Menú de temas de Ecuador en Cifras cargado: %d temas", len(topics))
         return topics
 
@@ -288,6 +305,7 @@ _TOPIC_ALIASES = {
     "cuentas-economicas": "nacionales",
     "estadisticas-agropecuarias-2": "agropecuaria agricultura ganaderia superficie",
     "defunciones-generales": "mortalidad muertes",
+    "nacidos-vivos-y-defunciones-fetales": "nacimientos natalidad",
     "sociedad-de-la-informacion": "internet tecnologias",
 }
 # Pages still in the menu that INEC stopped updating (checked live 2026-12-25).
@@ -307,22 +325,28 @@ async def search_topics(query: str = "", limit: int = 30, offset: int = 0) -> di
 
     Every word of the query must match a word of the topic name (or of its
     aliases), in any order. Pages INEC no longer updates go last, with an
-    `aviso`; a query without matches returns a `sugerencia`.
+    `aviso`; a query without matches returns a `sugerencia`. When part of the
+    menu could not be loaded and there is no saved copy, the result carries an
+    `aviso`.
 
     Args:
         query: Free text (accent-insensitive). Empty returns all topics.
         limit: Max results returned.
         offset: Pagination offset over the matched set.
     """
-    topics = await _fetch_topics()
+    partial = False
+    try:
+        topics = await _fetch_topics()
+    except PartialMenuError as exc:
+        topics, partial = exc.topics, True
     q = _strip_accents(query).strip()
     tokens = _query_tokens(query)
 
     def matches(topic: dict[str, str]) -> bool:
-        if q in _strip_accents(topic["nombre"]):
-            return True
+        if not tokens:
+            return q in _strip_accents(topic["nombre"])
         words = _text_words(f"{topic['nombre']} {_TOPIC_ALIASES.get(_slug(topic['url']), '')}")
-        return bool(tokens) and all(_token_in_words(t, words) for t in tokens)
+        return all(_token_in_words(t, words) for t in tokens)
 
     matched = []
     for topic in topics:
@@ -338,9 +362,15 @@ async def search_topics(query: str = "", limit: int = 30, offset: int = 0) -> di
         "offset": offset,
         "temas": matched[offset : offset + limit],
     }
+    if partial:
+        result["aviso"] = (
+            "Una parte del menú de temas del INEC no se pudo cargar: pueden faltar temas. "
+            "Reintenta en unos minutos."
+        )
     if not matched:
+        donde = "de la parte cargada del menú" if partial else "del menú"
         result["sugerencia"] = (
-            "Ningún tema del menú lleva esas palabras; no significa que el INEC no publique el "
+            f"Ningún tema {donde} lleva esas palabras; no significa que el INEC no publique el "
             "dato. Prueba search_inec_publicaciones o search_anda con la misma consulta."
         )
     return result
@@ -422,21 +452,21 @@ def _related_pages(html: str, topic_url: str) -> list[str]:
 
 async def _merge_related_pages(
     result: dict[str, Any], urls: list[str]
-) -> tuple[dict[str, Any], bool]:
+) -> tuple[dict[str, Any], list[str]]:
     """Add the files of related landing pages to a topic that lists none itself.
 
-    Returns the merged result and whether every page loaded, so a partial or
-    empty result caused by a transient failure is not cached.
+    Returns the merged result and the pages that failed to load, so a result
+    missing their files is not cached and says so.
     """
     kept = urls[:_MAX_RELATED_PAGES]
     pages = await asyncio.gather(*(_get_page(u) for u in kept), return_exceptions=True)
     files: dict[str, dict[str, Any]] = {}
     used: list[str] = []
-    complete = True
+    failed: list[str] = []
     for url, page in zip(kept, pages, strict=True):
         if isinstance(page, Exception):
             logger.warning("No se pudo cargar la página relacionada %s: %s", url, page)
-            complete = False
+            failed.append(url)
             continue
         # Only a CancelledError can reach here: it must propagate, not be skipped.
         if isinstance(page, BaseException):
@@ -447,11 +477,11 @@ async def _merge_related_pages(
         for f in found:
             files.setdefault(f["url"], f)
     if not files:
-        return result, complete
+        return result, failed
     merged = {**result, "archivos": list(files.values()), "paginas_relacionadas": used}
     if len(urls) > len(kept):
         merged["paginas_omitidas"] = len(urls) - len(kept)
-    return merged, complete
+    return merged, failed
 
 
 async def get_topic_files(topic_url: str, year: int | None = None) -> dict[str, Any]:
@@ -468,30 +498,45 @@ async def get_topic_files(topic_url: str, year: int | None = None) -> dict[str, 
     if not topic_url.startswith(_SITE_PREFIX):
         raise ValueError(f"URL fuera de ecuadorencifras.gob.ec: {topic_url}")
 
+    failed: list[str] = []
     result = _topic_files_cache.get(topic_url)
+    ext = _FILE_URL_RE.search(topic_url)
+    if ext:
+        # The URL is the file itself: there is no page to read.
+        entry = _file_entry(topic_url, ext.group(1).upper())
+        result = {"titulo": entry["label"], "url": topic_url, "archivos": [entry]}
     if result is None:
         html = await _get_page(topic_url)
         result = _parse_topic_files(html, topic_url)
-        complete = True
         if not result["archivos"]:
             # Hub topics (ENDI) keep their downloads on linked landing pages.
             related = _related_pages(html, topic_url)
-            result, complete = await _merge_related_pages(result, related)
-        # An empty or partial result after a failed fetch is likely transient,
-        # so it is not cached for the full TTL.
-        if result["archivos"] and complete:
+            result, failed = await _merge_related_pages(result, related)
+            if failed and not result["archivos"]:
+                raise ValueError(
+                    "Esta página no lista archivos y no respondieron las páginas enlazadas del "
+                    f"INEC que pueden tenerlos: {', '.join(failed)}. Reintenta en unos minutos."
+                )
+        # A partial result after a failed fetch is likely transient, so it is
+        # not cached for the full TTL.
+        if result["archivos"] and not failed:
             _topic_files_cache.set(topic_url, result)
     todos = result["archivos"]
+    avisos = []
+    if failed:
+        avisos.append(
+            "Lista incompleta: no respondieron estas páginas enlazadas del INEC, que pueden "
+            f"tener más archivos: {', '.join(failed)}. Reintenta en unos minutos."
+        )
     ends = [f["anio_fin"] for f in todos if f["anio_fin"]]
     # Old pages stay online after INEC moves an operation to a new one.
     if ends and max(ends) <= datetime.now(UTC).year - _STALE_YEARS:
-        result = {
-            **result,
-            "aviso": (
-                f"El archivo más reciente de esta página es de {max(ends)}; puede estar "
-                "desactualizada. Busca una edición más nueva con search_inec_publicaciones."
-            ),
-        }
+        avisos.append(
+            f"El archivo más reciente de esta página es de {max(ends)}; puede estar "
+            "desactualizada. Busca una edición más nueva con search_inec_publicaciones."
+        )
+    if avisos:
+        result = {**result, "aviso": " ".join(avisos)}
     if year is None:
         return result
     kept = [f for f in todos if f["anio_inicio"] and f["anio_inicio"] <= year <= f["anio_fin"]]

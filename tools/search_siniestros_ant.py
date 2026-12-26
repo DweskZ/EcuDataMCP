@@ -36,12 +36,13 @@ def register_search_siniestros_ant_tool(mcp: MCPServer) -> None:
         ("Siniestros de Tránsito" trimestral/anual, built on ANT records, with
         tabulados, open-data ZIP, dictionary and technical note) and from the
         CKAN portal (INEC ANET 2019, SPPAT fallecidos 2016-2021, ANT's own
-        datasets). Next: download_resource / preview_resource_data / read_pdf
-        on a file URL, or get_inec_publicacion_archivos with a publication id.
+        datasets). Next: read_pdf, read_zip_member or
+        aggregate_csv with a file URL, or get_inec_publicacion_archivos with a publication id.
 
         Args:
             query: Optional words that must appear in the title (e.g. "trimestre")
-            anio: Year filter on the title (0 = all years)
+            anio: Year filter on the title (0 = all years); releases whose title
+                names no year are kept last, marked with `anio_nota`
             limit: Max items per source (default 10, max 30)
             con_archivos: Attach file links to this many newest INEC releases
                 (default 2, max 5; 0 = none)
@@ -53,21 +54,29 @@ def register_search_siniestros_ant_tool(mcp: MCPServer) -> None:
             )
 
         def to_text(data: dict) -> str:
-            parts = ["Siniestros de tránsito (ANT) — publicaciones INEC:"]
+            def cortado(key: str, shown: list) -> str:
+                total = data.get(key) or 0
+                return f" (mostrando {len(shown)} de {total})" if total > len(shown) else ""
+
+            def marca(item: dict) -> str:
+                return f" [{item['anio_nota']}]" if item.get("anio_nota") else ""
+
             posts = data["publicaciones_inec"]
+            corte = cortado("total_publicaciones_inec", posts)
+            parts = [f"Siniestros de tránsito (ANT) — publicaciones INEC{corte}:"]
             if not posts:
                 parts.append("  Sin coincidencias.")
             for p in posts:
-                parts.append(f"- [{p['id']}] {p['titulo']} ({p['fecha_publicacion']})")
+                parts.append(f"- [{p['id']}] {p['titulo']} ({p['fecha_publicacion']}){marca(p)}")
                 parts.append(f"  {p['url']}")
                 for f in p.get("archivos", []):
                     parts.append(f"    · {f['format']}: {f['label']} — {f['url']}")
             parts.append("")
-            parts.append("Datasets CKAN:")
+            parts.append(f"Datasets CKAN{cortado('total_datasets_ckan', data['datasets_ckan'])}:")
             if not data["datasets_ckan"]:
                 parts.append("  Sin coincidencias.")
             for d in data["datasets_ckan"]:
-                parts.append(f"- {d['titulo']} (id: {d['id']}, {d['organizacion']})")
+                parts.append(f"- {d['titulo']} (id: {d['id']}, {d['organizacion']}){marca(d)}")
                 for r in d["recursos"][:4]:
                     parts.append(f"    · {r['formato']}: {r['nombre']} — {r['url']}")
             for aviso in data["avisos"]:

@@ -32,9 +32,9 @@ def _forbidden_message(host: str) -> str:
     if host.endswith(_NATIONAL_PORTAL_HOST):
         return (
             "El portal de Datos Abiertos (datosabiertos.gob.ec) rechazó la "
-            "conexión (403). Esto suele pasar cuando el servidor se conecta "
-            "desde fuera de Latinoamérica. Si el problema persiste, prueba "
-            "conectando desde una VPN con salida en algún país de la región. "
+            "conexión (403). El portal rechaza las conexiones desde fuera de "
+            "Ecuador, también desde otros países de la región: hace falta una "
+            "conexión o una VPN con salida en Ecuador. "
             "Mientras tanto, los otros portales (source='iadb', 'latacunga' o "
             "'cuenca') pueden responder desde fuera de Ecuador."
         )
@@ -80,10 +80,9 @@ async def _fetch_json(
             async with base_client(url, verify=False) as insecure_session:
                 resp = await insecure_session.get(url, params=params, timeout=_TIMEOUT)
         if resp.status_code == 403:
-            # The portal has been observed rejecting connections from outside
-            # Latin America (403) while accepting them from the region. Give
-            # callers a message that points at the likely cause instead of a
-            # bare "403 Forbidden".
+            # The national portal rejects connections from outside Ecuador (see
+            # _forbidden_message). Give callers a message that points at the
+            # likely cause instead of a bare "403 Forbidden".
             logger.warning("CKAN request to %s got 403 Forbidden", url)
             raise RuntimeError(_forbidden_message(httpx.URL(url).host))
         resp.raise_for_status()
@@ -320,7 +319,12 @@ async def get_organization(
         _ckan_url("organization_show", source), params={"id": org_id}, session=session
     )
     if include_datasets:
-        org["packages"] = await _list_organization_packages(org_id, source, session)
+        org["packages"] = await _list_organization_packages(
+            # The index holds the slug; organization_show also accepts the UUID.
+            org.get("name") or org_id,
+            source,
+            session,
+        )
     return org
 
 

@@ -127,3 +127,28 @@ def test_tool_renders_text():
     result = asyncio.run(mcp.call_tool("search_proyectos_concejo", {"query": "tránsito"}))
     text = result.content[0].text
     assert "Wilson Merino" in text and "Iniciativa de proyecto de ordenanza" in text
+
+
+def test_maintenance_page_does_not_replace_the_good_copy(monkeypatch):
+    now = 1_000_000.0
+    monkeypatch.setattr("helpers.cache.time.time", lambda: now)
+    assert asyncio.run(client.search_proyectos())["total"] == 3
+
+    async def mantenimiento(url, *args, **kwargs):
+        return b"<html>\n<body>maintenance</body>\n</html>", False
+
+    monkeypatch.setattr(client, "download_bytes", mantenimiento)
+    now += 21601
+    assert asyncio.run(client.search_proyectos())["total"] == 3
+    with pytest.raises(ValueError, match="CSV esperado"):
+        asyncio.run(client.search_proyectos("cuenca"))
+
+
+def test_export_with_only_the_header_is_an_empty_list(monkeypatch):
+    async def solo_cabecera(url, *args, **kwargs):
+        return _fcd_csv([_HEAD]), False
+
+    monkeypatch.setattr(client, "download_bytes", solo_cabecera)
+
+    result = asyncio.run(client.search_proyectos("guayaquil", "resolucion"))
+    assert result["proyectos_en_el_archivo"] == 0

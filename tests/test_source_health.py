@@ -5,7 +5,7 @@ import httpx
 import pytest
 
 import main
-from helpers import source_health
+from helpers import http_client, source_health
 from helpers.source_health import (
     BLOCKED,
     DOWN,
@@ -189,3 +189,24 @@ async def test_sercop_waits_long_enough_for_a_slow_portal(monkeypatch):
     with pytest.raises(RuntimeError):
         await sercop_client._get_json("https://datosabiertos.compraspublicas.gob.ec/x")
     assert seen["timeout"] is SLOW_HOST_TIMEOUT
+
+
+async def test_the_retry_client_keeps_the_probe_timeout(monkeypatch):
+    # The TLS retry opened a client with httpx's 5 s default.
+    timeouts = []
+
+    def handler(request):
+        timeouts.append(request.extensions["timeout"])
+        if len(timeouts) == 1:
+            raise httpx.ConnectError("certificate verify failed")
+        return httpx.Response(200)
+
+    def client(url, **kwargs):
+        return httpx.AsyncClient(transport=httpx.MockTransport(handler), **kwargs)
+
+    monkeypatch.setattr(source_health, "verified_client", client)
+    monkeypatch.setattr(http_client, "os_trust_client", client)
+    monkeypatch.setattr(http_client, "should_retry_with_os_trust", lambda exc, url: True)
+
+    assert (await probe(SOURCE)).state == source_health.OK
+    assert [t["read"] for t in timeouts] == [45.0, 45.0]

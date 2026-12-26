@@ -165,11 +165,13 @@ async def test_ratios_only_have_a_median():
     data, text, groups = await _call(agrupar="ciiu_seccion", anio=2024, order_by="roe")
 
     assert groups["C"]["suma"] is None
+    # Of 10/1000 and 30/2000, the profits over equity: not the published 0.10 and 0.30.
     assert (groups["C"]["mediana"], groups["C"]["con_valor"], groups["C"]["sin_valor"]) == (
-        0.2,
+        0.01,
         2,
         1,
     )
+    assert groups["G"]["mediana"] == -0.03
     assert "suma" not in text.split("\n\n")[1]
     assert "se da solo la mediana" in text
     assert data["unidad"] == "razón"
@@ -326,7 +328,154 @@ async def test_profit_with_the_wrong_sign_in_2020_is_flagged():
 
     data, text = await _company(1, anio=2020)
     assert data["years"][0]["utilidad_neta"] == -8.0
-    assert set(data["years"][0]["valores_dudosos"]) == {"utilidad_an_imp", "utilidad_neta"}
+    assert set(data["years"][0]["valores_dudosos"]) == {"utilidad_an_imp", "utilidad_neta", "roe"}
     assert "el signo de utilidad_an_imp y utilidad_neta no es fiable" in text
     _, text = await _list(anio=2020)
     assert "Usa utilidad_ejercicio" in text
+
+
+def _insert(anio, exp, *, ventas=1000.0, activos=1000.0, patrimonio=500.0, **values):
+    """One filing with the given profit columns and ratios."""
+    row = {
+        "anio": anio,
+        "expediente": exp,
+        "posicion_general": exp,
+        "id_estado_financiero": exp,
+        "ciiu_n1": "C",
+        "ingresos_ventas": ventas,
+        "ingresos_totales": ventas,
+        "activos": activos,
+        "patrimonio": patrimonio,
+        **values,
+    }
+    conn = sqlite3.connect(sf.DB_PATH)
+    present = {r[1] for r in conn.execute("PRAGMA table_info(ranking)")}
+    for column in row.keys() - present:
+        conn.execute(f"ALTER TABLE ranking ADD COLUMN {column}")
+    conn.execute(
+        f"INSERT INTO ranking ({', '.join(row)}) VALUES ({', '.join('?' * len(row))})",
+        list(row.values()),
+    )
+    conn.commit()
+    conn.close()
+
+
+def _profits(ejercicio, neta):
+    return {"utilidad_ejercicio": ejercicio, "utilidad_an_imp": ejercicio, "utilidad_neta": neta}
+
+
+async def test_a_loss_published_as_a_positive_ratio_is_flagged_and_signed():
+    _insert(2023, 20, **_profits(-400.0, -450.0), roe=0.9, roa=0.45)
+    _insert(2023, 21, **_profits(80.0, 60.0), roe=0.12, roa=0.06)
+
+    data, text = await _company(20, anio=2023)
+    year = data["years"][0]
+    assert (year["roe"], year["roa"]) == (0.9, 0.45)  # published values stay
+    assert (year["roe_con_signo"], year["roa_con_signo"]) == (-0.9, -0.45)
+    assert set(year["valores_dudosos"]) == {"roe", "roa"}
+    assert "Dudoso — roe 0.9: publicado sin signo: la compañía tuvo pérdida" in text
+    assert "ROE con signo: -0.9" in text
+
+    data, _ = await _company(21, anio=2023)
+    assert "valores_dudosos" not in data["years"][0]
+    assert data["years"][0]["roe_con_signo"] == 0.12
+
+
+async def test_ranking_by_roe_puts_losses_below_gains_and_unknown_signs_last():
+    _insert(2023, 20, **_profits(-400.0, -450.0), roe=0.9)
+    _insert(2023, 21, **_profits(80.0, 60.0), roe=0.12)
+    _insert(2023, 22, **_profits(90.0, 70.0), patrimonio=-10.0, roe=7.0)
+
+    data, text = await _list(anio=2023, order_by="roe", descending=True)
+    assert [c["expediente"] for c in data["companias"]] == [21, 20, 22]
+    assert "patrimonio negativo" in data["companias"][2]["valores_dudosos"]["roe"]
+    assert "El orden usa roe_con_signo, no roe." in text
+    assert "1 de 3 compañías van al final porque su roe no es fiable" in text
+    data, _ = await _list(anio=2023, order_by="roe")
+    assert [c["expediente"] for c in data["companias"]] == [20, 21, 22]
+
+
+@pytest.mark.parametrize(
+    ("anio", "ejercicio", "neta", "signed"),
+    [
+        (2020, 100.0, -300.0, None),  # false loss: the net profit is not known
+        (2021, 100.0, -300.0, None),
+        (2019, -100.0, 100.0, -0.2),  # false gain: the loss of the year is
+        (2020, -100.0, 100.0, -0.2),
+        (2019, -100.0, 0.0, -0.2),
+        (2019, 100.0, 0.0, None),
+        (2023, 100.0, -300.0, -0.6),  # other years: taxes above the profit
+    ],
+)
+async def test_signed_ratio_when_the_two_profits_disagree(anio, ejercicio, neta, signed):
+    _insert(anio, 20, **_profits(ejercicio, neta), roe=abs(neta) / 500)
+
+    data, _ = await _company(20, anio=anio)
+    year = data["years"][0]
+    assert year.get("roe_con_signo") == signed
+    assert "roe" in year["valores_dudosos"]
+    if neta == 0:
+        assert year["utilidad_neta"] is None
+        assert "utilidad_neta" in year["valores_desconocidos"]
+    else:
+        assert year["utilidad_neta"] == neta
+
+
+async def test_losses_stored_as_zero_or_with_the_wrong_sign_are_flagged_before_2019():
+    _insert(2016, 20, utilidad_ejercicio=-95.0, utilidad_an_imp=0.0, utilidad_neta=0.0)
+    _insert(2017, 20, **_profits(42.0, -27.0))
+    # A company without activity keeps its zeros.
+    _insert(2016, 21, utilidad_ejercicio=0.0, utilidad_an_imp=0.0, utilidad_neta=0.0)
+    _insert(2016, 22, **_profits(5.0, 4.0))
+
+    data, text = await _company(20, desde=2016, hasta=2017)
+    by_year = {y["anio"]: y for y in data["years"]}
+    assert by_year[2016]["utilidad_neta"] is None
+    assert by_year[2016]["valores_desconocidos"] == ["utilidad_an_imp", "utilidad_neta"]
+    assert set(by_year[2017]["valores_dudosos"]) == {"utilidad_neta"}
+    assert "En 2017 el signo de utilidad_neta no es fiable" in text
+    assert "la mayoría de las compañías para" not in text
+    data, _ = await _company(21, anio=2016)
+    assert data["years"][0]["utilidad_neta"] == 0.0
+
+    data, _ = await _list(anio=2016, order_by="utilidad_neta", descending=True)
+    assert [c["expediente"] for c in data["companias"]] == [22, 21, 20]
+    _, text, _ = await _call(agrupar="anio", order_by="utilidad_neta")
+    assert "En 2016, 2017 la fuente guarda como 0 la mayoría de las pérdidas" in text
+
+
+async def test_the_filler_ratios_of_2018_have_no_value():
+    _insert(2018, 20, **_profits(80.0, 60.0), roe=1.0, rot_ventas=1.0, end_activo=0.5)
+
+    data, text = await _company(20, anio=2018)
+    year = data["years"][0]
+    assert (year["roe"], year["rot_ventas"], year["end_activo"]) == (None, None, 0.5)
+    assert year["valores_desconocidos"] == ["roe", "rot_ventas"]
+    assert "Sin dato (la fuente trae un relleno): roe, rot_ventas" in text
+    with pytest.raises(ToolError, match="no sirve en 2018"):
+        await _list(anio=2018, order_by="roe")
+    _, text, by_year = await _call(agrupar="anio", order_by="rot_ventas")
+    assert by_year[2018]["mediana"] is None
+    assert "valor fijo de relleno" in text
+
+
+async def test_no_median_of_the_signed_ratio_where_a_third_of_the_gains_is_missing():
+    _insert(2021, 20, **_profits(80.0, 60.0), roe=0.12)
+    _insert(2019, 20, **_profits(80.0, 60.0), roe=0.12)
+
+    _, text, by_year = await _call(agrupar="anio", order_by="roe")
+    assert (by_year[2021]["mediana"], by_year[2019]["mediana"]) == (None, 0.12)
+    assert "Mediana omitida en 2020 y 2021" in text
+
+
+async def test_columns_that_change_in_2022_carry_a_note():
+    _insert(2023, 20, **_profits(80.0, 60.0), impac_gasto_a_v=0.84, deuda_total_c_plazo=0.0)
+
+    data, text = await _company(20, anio=2023)
+    assert "impac_gasto_a_v" in text and "cambian de escala o de contenido en 2022" in text
+    # Every 2023 filing here has 0 short-term debt: the column was not loaded.
+    assert data["years"][0]["deuda_total_c_plazo"] is None
+    _, text = await _list(anio=2023, order_by="impac_gasto_a_v")
+    assert text.count("cambian de escala o de contenido en 2022") == 1
+    _, text, _ = await _call(agrupar="anio", order_by="impac_gasto_a_v")
+    assert "cambian de escala o de contenido en 2022" in text

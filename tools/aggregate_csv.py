@@ -87,8 +87,10 @@ def register_aggregate_csv_tool(mcp: MCPServer) -> None:
         is refused. A host that cannot send part of a .zip is downloaded whole
         first, which adds time.
 
-        Column names match ignoring case and accents (AÑO, año and ano are the
-        same). The delimiter (comma, pipe, semicolon or tab) is read from the
+        A column's exact name goes first; otherwise names match ignoring case and
+        accents (AÑO, año and ano are the same). A name that fits more than one
+        column, or a header the file repeats, is refused with the list of
+        columns. The delimiter (comma, pipe, semicolon or tab) is read from the
         header line, and the encoding (UTF-8, with or without BOM, or Windows
         1252) from the file. Numbers may use a decimal comma ("1234,56") or a
         point. A cell such as "950.000" or "1,234" can be thousands or a decimal:
@@ -115,7 +117,7 @@ def register_aggregate_csv_tool(mcp: MCPServer) -> None:
 
         Args:
             url: Direct URL to a plain-text CSV/TSV/TXT file (from search_archivos or a CKAN resource), or to a .zip when member is given.
-            member: File inside the .zip at url (exact name, or a unique basename); empty when url is the CSV itself.
+            member: File inside the .zip at url (exact name, or a unique file name or path ending); empty when url is the CSV itself.
             group_by: Comma-separated column names to group by; empty gives one total row.
             sum_columns: Comma-separated numeric columns to total; empty only counts rows.
             filters_json: Optional JSON object of exact filters, e.g. '{"PROVINCIA": "PICHINCHA", "MES": [1, 2]}'.

@@ -72,7 +72,8 @@ def register_query_sut_indicador_tool(mcp: MCPServer) -> None:
 
         If a measure has the same value on every row, the result carries an
         `aviso`: it is probably the grand total, repeated because the measure
-        is not related to the other campos.
+        is not related to the other campos. The same goes for a total that
+        repeats across one campo within each value of the others.
 
         Get valid campos from get_sut_indicador_schema(indicador) first —
         an unrecognized field name raises an error naming the tool to

@@ -54,10 +54,24 @@ def _period_key(value: Any) -> tuple[int, int] | None:
     return period
 
 
+# A footnote pointer after a year or month: "(1)", "(p)", "(prev.)", "(1, 2)",
+# "*" or a superscript.  A longer word in brackets ("(enero)") is not one.
+_LABEL_MARK = (
+    r"(?:\(\s*(?:\d{1,2}(?:\s*[,;y]\s*\d{1,2})*"
+    r"|(?:p|e|r|sd|prev|prel\w*|provis\w*|proy\w*|estim\w*|semidef\w*)\.?|\*+)\s*\)"
+    r"|\*+|[¹²³⁰⁴-⁹]+)"
+)
+_LABEL_MARKS_RE = re.compile(rf"(?:\s*{_LABEL_MARK})+\s*$", re.IGNORECASE)
+
+
+def _without_marks(text: str) -> str:
+    return _LABEL_MARKS_RE.sub("", text)
+
+
 def _period_key_unbounded(value: Any) -> tuple[int, int] | None:
     if isinstance(value, datetime):
         return value.year, value.month
-    text = _strip(str(value or "")).strip().replace(".", "")
+    text = _strip(_without_marks(str(value or ""))).strip().replace(".", "")
     year_match = re.search(r"(?<!\d)(\d{4})(?!\d)", text)
     if year_match is None:
         return None
@@ -71,11 +85,13 @@ def _period_key_unbounded(value: Any) -> tuple[int, int] | None:
     compact_quarter = re.fullmatch(r"\d{4}\s*(?:t|q)\s*([1-4])", text, re.IGNORECASE)
     if compact_quarter:
         return year, (int(compact_quarter.group(1)) - 1) * 3 + 1
-    prefix = text[: year_match.start()].strip(" -/_")
+    prefix = _without_marks(text[: year_match.start()]).strip(" -/_")
     suffix = text[year_match.end() :].strip(" -/_")
     month_name = prefix or suffix
     if month := month_number(month_name):
         return year, month
+    if named_quarter := _quarter(month_name):
+        return year, (named_quarter - 1) * 3 + 1
     quarter = re.search(
         r"(?<!\d)([1-4])\s*(?:er|ro|do|to)?\s*(?:trimestre|trim\.?|t)(?:\s|[-/])*"
         r"(\d{4})(?!\d)",
@@ -95,6 +111,32 @@ def _period_key_unbounded(value: Any) -> tuple[int, int] | None:
         return int(roman_quarter.group(2)), (quarter_number - 1) * 3 + 1
     numeric_month = re.search(r"(?<!\d)(0?[1-9]|1[0-2])(?=[/-])", text)
     return (year, int(numeric_month.group(1))) if numeric_month else (year, 0)
+
+
+_ROMAN_QUARTERS = {"i": 1, "ii": 2, "iii": 3, "iv": 4}
+_QUARTER_RE = re.compile(
+    r"(?:(i{1,3}|iv)(?:\s*(?:trimestre|trim|t))?"
+    r"|([1-4])\s*(?:er|ro|do|to)?\s*(?:trimestre|trim|t)"
+    r"|(?:trimestre|trim|t|q)\s*([1-4]))"
+)
+
+
+def _quarter(value: Any) -> int | None:
+    """Quarter number of a label that is only a quarter ("II", "1er trimestre", "T3")."""
+    if not isinstance(value, str):
+        return None
+    match = _QUARTER_RE.fullmatch(_strip(_without_marks(value)).replace(".", "").strip())
+    if match is None:
+        return None
+    roman, *digits = match.groups()
+    return _ROMAN_QUARTERS[roman] if roman else int(digits[0] or digits[1])
+
+
+def _quarter_in_label(label: str) -> int | None:
+    """Quarter of "2024 I" or "I trimestre 2024"; 0 for a bare year, else None."""
+    if _year_only(label) is not None:
+        return 0
+    return _quarter(re.sub(r"(?<!\d)\d{4}(?!\d)", "", label).strip(" -/_"))
 
 
 def _period_bounds(desde: str, hasta: str) -> tuple[tuple[int, int] | None, tuple[int, int] | None]:
@@ -181,7 +223,8 @@ def _period_columns(
     body_start = header_index + 1
     # The legacy HTML grid repeats a merged cell instead of leaving blanks.
     repeated = len({label for _, label, _ in columns}) != len(columns)
-    if len(columns) < 2 or not all(_year_only(header[index]) for index, _, _ in columns):
+    years = {index: year for index, _, _ in columns if (year := _year_only(header[index]))}
+    if len(columns) < 2 or not years:
         # Two columns under one label would overwrite each other.
         return None if repeated else (columns, body_start)
 
@@ -198,6 +241,13 @@ def _period_columns(
             for row in all_rows[body_start:]
         )
     ]
+    if len(years) != len(columns):
+        # Years next to another period ("Variación 2026/2025"): a figure with no
+        # header right of a year is one of its months, so the year's own column
+        # is not the whole year either.  Which columns it spans is not certain.
+        labeled = [i for i in range(len(header)) if _has_text(header[i])]
+        under_year = any(max(i for i in labeled if i < index) in years for index in unlabeled)
+        return None if repeated or under_year else (columns, body_start)
     if not unlabeled and not repeated:
         return columns, body_start
 
@@ -211,7 +261,6 @@ def _period_columns(
     if any(_is_number(value) or isinstance(value, datetime) for value in subheader):
         return None
 
-    years = {index: _year_only(header[index]) for index, _, _ in columns}
     merged: list[tuple[int, str, tuple[int, int]]] = []
     year: int | None = None
     last_month = 0
@@ -385,7 +434,9 @@ def _extract_wide_series(
 
 _FOOTNOTE_RE = re.compile(r"^\s*(\(\w{1,4}\)|fuente\b|nota\b|notas\b|elaboraci)", re.IGNORECASE)
 _HEADER_MARKER_RE = re.compile(r"(?:\s*\(\s*(?:\d+|p|prel|sd|e)\s*\))+\s*$", re.IGNORECASE)
-_YEAR_ONLY_RE = re.compile(r"\s*(\d{4})(?:\s*\(\s*\w{1,5}\s*\))?\s*$")
+_YEAR_ONLY_RE = re.compile(
+    rf"\s*(\d{{4}})(?:\s*(?:\(\s*\w{{1,5}}\s*\)|{_LABEL_MARK}))*\s*$", re.IGNORECASE
+)
 _MAX_HEADER_ROWS = 4
 _HEADER_JOINER = " — "
 
@@ -395,7 +446,7 @@ def _is_number(value: Any) -> bool:
 
 
 def _year_only(value: Any) -> int | None:
-    """Return the year when the cell is just a year (2024, "2024", "2024 (p)")."""
+    """Return the year when the cell is just a year (2024, "2024 (p)", "2024 (1)(2)*")."""
     if value is None or isinstance(value, (bool, datetime)):
         return None
     if isinstance(value, float):
@@ -410,7 +461,7 @@ def _year_only(value: Any) -> int | None:
 def _month_name(value: Any) -> int | None:
     if not isinstance(value, str):
         return None
-    return month_number(value)
+    return month_number(_without_marks(value))
 
 
 _MONTH_RANGE_RE = re.compile(r"^([^\W\d_.]+\.?)\s*[-–]\s*([^\W\d_.]+\.?)$")
@@ -421,7 +472,7 @@ def _month_range(value: Any) -> tuple[int, str] | None:
     if not isinstance(value, str):
         return None
     text = _WS_RE.sub(" ", value).strip()
-    match = _MONTH_RANGE_RE.match(text)
+    match = _MONTH_RANGE_RE.match(_without_marks(text))
     if match is None:
         return None
     first, last = _month_name(match.group(1)), _month_name(match.group(2))
@@ -520,6 +571,40 @@ def _section_after_blank(section: str, opens_bare: bool, own_columns: bool) -> s
     return f"Sin confirmar: filas tras una línea en blanco, después de «{section}»"
 
 
+def _names_a_date(label: str) -> bool:
+    """Whether an unreadable label seems to state another year ("20251", "Enero '25")."""
+    text = _strip(label)
+    if re.match(r"\W*(?:ano\s*)?\d{2}", text):
+        return True
+    words = re.findall(r"[^\W\d_]+", text)
+    return bool(re.search(r"\d{2}", text)) and any(month_number(word) for word in words)
+
+
+def _has_figure(values: list[Any]) -> bool:
+    return any(
+        _is_number(value) or re.fullmatch(r"\s*-?\d[\d.,]*\s*", _cell(value)) for value in values
+    )
+
+
+def _row_label(row: tuple[Any, ...]) -> str:
+    return next((_cell(v).strip() for v in row if _has_text(v) and not _is_number(v)), "")
+
+
+def _omitted_rows(labels: list[str]) -> dict[str, Any]:
+    """Fields that say how many rows were left out for want of a period, if any."""
+    if not labels:
+        return {}
+    named = list(dict.fromkeys(f"«{label}»" if label else "sin etiqueta" for label in labels))
+    shown = ", ".join(named[:5]) + (" y otras" if len(named) > 5 else "")
+    return {
+        "filas_sin_periodo": len(labels),
+        "aviso_periodos": (
+            f"La hoja tiene {len(labels)} fila(s) con cifras cuyo período no se pudo leer "
+            f"({shown}). No se incluyen aquí: revísalas en el archivo oficial."
+        ),
+    }
+
+
 def _extract_long_table(
     worksheet: Any, desde: str, hasta: str, max_rows: int
 ) -> dict[str, Any] | None:
@@ -533,7 +618,8 @@ def _extract_long_table(
     "2024" for annual rows).  Footnotes end the table; one-cell banner rows
     ("Porcentaje del PIB") become a ``Bloque`` column.  After a blank row the
     block goes on only if the periods do; see ``_section_after_blank``.  Cell
-    values are never altered.
+    values are never altered.  A row with figures whose period cannot be read
+    is left out and reported in ``aviso_periodos``, never dated by the row above.
     """
     all_rows = list(worksheet.iter_rows(values_only=True))
     header_index = None
@@ -618,6 +704,7 @@ def _extract_long_table(
             _cell(row[month_col]).strip() for row in levels if month_col < len(row)
         )
         month_hits = 0
+        quarter_hits = 0
         for row in body:
             if _FOOTNOTE_RE.match(_cell(row[period_index]) if period_index < len(row) else ""):
                 break
@@ -625,7 +712,15 @@ def _extract_long_table(
                 _month_name(row[month_col]) is not None or _month_range(row[month_col]) is not None
             ):
                 month_hits += 1
-        composite = header_blank and month_hits >= 2
+            elif month_col < len(row) and not _has_text(row[period_index]):
+                quarter_hits += _quarter(row[month_col]) is not None
+        composite = header_blank and (month_hits >= 2 or quarter_hits >= 2)
+    # "Año | Mes" with captions of their own: both columns stay as published.
+    captioned = (
+        not composite
+        and month_col < len(names)
+        and _strip(_clean_header_part(names[month_col])) in {"mes", "meses", "trimestre"}
+    )
 
     period_header = "Período"
     first_data_col = month_col + 1 if composite else 0
@@ -643,6 +738,12 @@ def _extract_long_table(
     opens_bare = False
     block_periods: list[tuple[tuple[int, int], bool]] = []
     seen_data = False
+    # Set by a row whose label is not a period ("Variación anual (%)"): the
+    # rows below keep the year only if their months go on from the last ones.
+    unsure = False
+    # Last quarter read in the period column, 0 below a bare year.
+    quarter: int | None = None
+    omitted: list[str] = []
     header_label = _cell(header[period_index]).strip()
     parsed: list[tuple[str, list[str]]] = []
     for raw_row in body:
@@ -661,7 +762,16 @@ def _extract_long_table(
             # Banner row ("Porcentaje del PIB"), not data and not a footnote.
             # A unit banner may name a base year ("USD encadenados ... 2018").
             empty_period = _period_key(first)
-            is_month = _month_name(first) is not None or _month_range(first) is not None
+            next_quarter = None if composite or quarter is None else _quarter(first)
+            is_month = (
+                _month_name(first) is not None
+                or _month_range(first) is not None
+                or next_quarter is not None
+            )
+            if composite and first and month_col < len(raw_row) and _has_text(raw_row[month_col]):
+                # A month without figures under a label that is not a year.
+                is_month = is_month or empty_period is None
+                year = None if empty_period is None else year
             is_banner = not is_month and (
                 empty_period is None or _UNIT_RE.search(_strip(first)) is not None
             )
@@ -677,6 +787,10 @@ def _extract_long_table(
                 # "2025 | Enero" with no figures yet: skipped, but the month
                 # rows below it belong to its year, not to the previous one.
                 year, month, month_text = empty_period[0], None, ""
+                unsure = False
+                quarter = _quarter_in_label(first)
+            elif next_quarter is not None and quarter is not None:
+                quarter = next_quarter if abs(next_quarter - quarter) <= 1 else None
             continue
         if seen_data and first and first == header_label:
             # IEM-441-e repeats the header lower down with other variables;
@@ -695,18 +809,35 @@ def _extract_long_table(
             continue
         if composite:
             new_year = _year_only(raw_row[period_index] if period_index < len(raw_row) else None)
-            if new_year is not None:
-                year, month, month_text = new_year, None, ""
-            elif first and year is None:
-                continue
             month_cell = raw_row[month_col] if month_col < len(raw_row) else None
-            if _cell(month_cell).strip():
+            own_label = bool(first) and new_year is None and not _is_note_mark(first)
+            if new_year is not None:
+                year, month, month_text, unsure = new_year, None, "", False
+            elif own_label:
+                stated = _period_key(first)
+                if _has_text(month_cell) or (
+                    _names_a_date(first) and (stated is None or stated[0] != year)
+                ):
+                    year = None  # a year that cannot be read
+                unsure = True
+            if _has_text(month_cell) and not own_label:
+                text = _cell(month_cell).strip()
                 month = _month_name(month_cell)
-                month_text = ""
-                if month is None:
-                    ranged = _month_range(month_cell)
-                    month, month_text = ranged or (None, _cell(month_cell).strip())
-            if year is None:
+                # A marked month keeps the mark in its label: "2026 Marzo (p)".
+                month_text = "" if month and _without_marks(text) == text else text
+                if month is None and (ranged := _month_range(month_cell)):
+                    month, month_text = ranged
+                elif month is None and month_hits < 2 and (named := _quarter(month_cell)):
+                    month = (named - 1) * 3 + 1
+            if unsure and not own_label:
+                if month and _has_text(month_cell) and block_periods and year is not None:
+                    unsure = not _continues(block_periods, (year, month), False)
+                if unsure:
+                    year = None
+            if year is None or own_label:
+                if _has_figure(raw_row[first_data_col:]):
+                    omitted.append(first or _row_label(raw_row))
+                banner_run = banner_run and not seen_data
                 continue
             period = (year, month or 0)
             label = (
@@ -721,20 +852,47 @@ def _extract_long_table(
             cell = raw_row[period_index] if period_index < len(raw_row) else None
             cells = [_cell(value) for value in raw_row[: len(names)]]
             bare_month = _month_name(cell)
+            bare_quarter = None if quarter is None else _quarter(cell)
+            if bare_quarter is not None and abs(bare_quarter - (quarter or 0)) <= 1:
+                bare_month, quarter = (bare_quarter - 1) * 3 + 1, bare_quarter
+            else:
+                quarter = None if first else quarter
+            if unsure and bare_month is not None and year is not None:
+                unsure = not (
+                    block_periods and _continues(block_periods, (year, bare_month), False)
+                )
+                year = None if unsure else year
+            period = None
             if bare_month is not None and year is not None:
                 # "2024 Enero" is followed by bare "Febrero", "Marzo"... rows.
                 period = (year, bare_month)
                 cells[period_index] = f"{year} {_cell(cell).strip()}"
-            else:
+            elif bare_month is None:
                 period = _period_key(cell)
+                if captioned and month_col < len(raw_row):
+                    own_month = _month_name(raw_row[month_col])
+                    if own_month is None and (named := _quarter(raw_row[month_col])):
+                        own_month = (named - 1) * 3 + 1
+                    if own_month and not first and year is not None:
+                        # The year is printed on its first month only.
+                        period = (year, own_month)
+                        cells[period_index] = str(year)
+                    elif own_month and period is not None and _year_only(cell) is not None:
+                        period = (period[0], own_month)
                 if period is not None:
-                    year = period[0]
+                    year, unsure = period[0], False
+                    quarter = quarter if not first else _quarter_in_label(first)
+                elif first and not _is_note_mark(first):
+                    unsure = True
+                    year = None if _names_a_date(first) or captioned else year
             label = ""
         seen_data = True
         banner_run = False
         opens_bare = opens_bare or not saw_section
         if period is not None:
-            has_month = composite and any(_has_text(v) for v in raw_row[month_col : month_col + 1])
+            has_month = (composite or captioned) and any(
+                _has_text(v) for v in raw_row[month_col : month_col + 1]
+            )
             annual = _year_only(first) is not None and not has_month
             if after_blank and section and not _continues(block_periods, period, annual):
                 section = _section_after_blank(section, opens_bare, own_columns)
@@ -742,7 +900,11 @@ def _extract_long_table(
                 block_periods = []
             after_blank = False
             block_periods.append((period, annual))
-        if period is None or not _period_in_bounds(period, start, end):
+        if period is None:
+            if _has_figure([v for i, v in enumerate(raw_row) if i != period_index]):
+                omitted.append(first or _row_label(raw_row))
+            continue
+        if not _period_in_bounds(period, start, end):
             continue
         parsed.append((section, [label, *cells] if composite else cells))
 
@@ -765,6 +927,7 @@ def _extract_long_table(
         "filas": rows,
         "filas_totales": len(parsed),
         "truncada": len(parsed) > len(rows),
+        **_omitted_rows(omitted),
     }
     if len(levels) > 1:
         result["niveles_encabezado"] = len(levels)

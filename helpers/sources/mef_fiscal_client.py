@@ -230,10 +230,14 @@ async def _fetch(
         html = content.decode("utf-8", errors="replace")
 
         archivos = parse(html)
-        if archivos:
-            # Same "don't cache an apparently-empty/broken scrape" rationale
-            # as helpers/sources/bce_remesas_client.py / helpers/sources/contraloria_client.py.
-            cache.set("archivos", archivos)
+        # Both pages always list workbooks: none is a maintenance page or a
+        # redesign, not an empty list (same as contraloria_client).
+        if not archivos:
+            raise ValueError(
+                f"La página {url} no trae la lista de archivos (mantenimiento o cambio de "
+                "diseño). Reintenta más tarde."
+            )
+        cache.set("archivos", archivos)
         return archivos
 
 

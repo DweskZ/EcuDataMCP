@@ -213,9 +213,17 @@ async def search_centrosur_cortes(query: str = "") -> dict[str, Any]:
 
     Args:
         query: Free text matched (accent-insensitive) against the file's
-            titulo, anio, mes, or URL. Empty returns all files.
+            titulo, fecha, anio, mes, anio-mes, or URL. Empty returns all
+            files.
     """
     archivos = await _fetch_archivos()
+    nota = COBERTURA
+    if all("/CortesEstiaje/" in a["url"] for a in archivos):
+        nota = (
+            "La biblioteca de medios de Centrosur no devolvió archivos en este momento; la lista "
+            "trae solo los archivos fijos y faltan los demás, entre ellos el de septiembre de "
+            f"2024. Reintenta más tarde. {COBERTURA}"
+        )
     q = _strip(query)
     matched = [
         a
@@ -224,6 +232,8 @@ async def search_centrosur_cortes(query: str = "") -> dict[str, Any]:
         or q in _strip(a["titulo"])
         or q in _strip(a.get("anio"))
         or q in _strip(a.get("mes"))
+        or q in _strip(a.get("fecha"))
+        or (a.get("anio") and q in f"{a['anio']}-{a['mes']}")
         or q in _strip(a["url"])
     ]
     return {
@@ -234,7 +244,7 @@ async def search_centrosur_cortes(query: str = "") -> dict[str, Any]:
             "eléctrica (Azuay, Cañar, Morona Santiago)"
         ),
         "url_fuente": _WP_MEDIA_URL,
-        "nota": COBERTURA,
+        "nota": nota,
         "archivos": matched,
     }
 

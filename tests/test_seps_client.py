@@ -201,14 +201,14 @@ async def test_one_page_fetch_covers_every_seccion_on_it(httpx_mock):
 
 
 @pytest.mark.asyncio
-async def test_empty_parse_result_is_not_cached(httpx_mock):
+async def test_a_page_without_panels_is_an_error_and_is_not_cached(httpx_mock):
     httpx_mock.add_response(
         url=seps._SFPS_URL, html="<html><body>Sitio en mantenimiento.</body></html>"
     )
     httpx_mock.add_response(url=seps._SFPS_URL, html=_SFPS_HTML)
 
-    first = await seps.get_seccion_archivos("sfps_reportes_calificacion_de_riesgos")
-    assert first["archivos"] == []
+    with pytest.raises(ValueError, match="no trae sus paneles"):
+        await seps.get_seccion_archivos("sfps_reportes_calificacion_de_riesgos")
 
     second = await seps.get_seccion_archivos("sfps_reportes_calificacion_de_riesgos")
     assert len(second["archivos"]) == 3
@@ -225,3 +225,67 @@ async def test_concurrent_calls_for_same_uncached_pagina_fetch_only_once(httpx_m
 
     assert all(len(r["archivos"]) == 3 for r in results)
     assert len(httpx_mock.get_requests()) == 1
+
+
+def _sfps_page(titles: list[str]) -> str:
+    """An SFPS page with these panels; the file name is the panel's place in the full page."""
+    return "".join(
+        f'<div id="collapse_{i}" class="panel-collapse collapse" aria-labelledby="{title}">\n'
+        f'<div class="panel-body"><p>d</p><ul><li><a href="https://estadisticas.seps.gob.ec/'
+        f'{number}.zip">2026</a></li></ul></div></div>\n</div>'
+        for i, (number, title) in enumerate(titles)
+    )
+
+
+def _sfps_titles() -> list[tuple[int, str]]:
+    return list(
+        enumerate(
+            s["nombre"].rsplit(" — ", 1)[-1]
+            for s in seps._SECCIONES.values()
+            if s["pagina"] == "SFPS"
+        )
+    )
+
+
+async def test_every_section_is_found_after_a_panel_is_removed(httpx_mock):
+    titles = _sfps_titles()
+    del titles[11]  # the one-off "Alivio Financiero" panel: every later id shifts
+    httpx_mock.add_response(url=seps._SFPS_URL, html=_sfps_page(titles))
+
+    keys = [k for k, s in seps._SECCIONES.items() if s["pagina"] == "SFPS"]
+    for number, key in enumerate(keys):
+        if number == 11:
+            continue
+        result = await seps.get_seccion_archivos(key)
+        assert result["archivos"][0]["url"].endswith(f"/{number}.zip"), key
+    with pytest.raises(ValueError, match="cambió de distribución"):
+        await seps.get_seccion_archivos(keys[11])
+
+
+async def test_a_removed_panel_with_a_repeated_title_is_not_guessed(httpx_mock):
+    titles = _sfps_titles()
+    del titles[6]  # "Captaciones mensuales" of Reportes; Bases de Datos has another
+    httpx_mock.add_response(url=seps._SFPS_URL, html=_sfps_page(titles))
+
+    with pytest.raises(ValueError, match="cambió de distribución"):
+        await seps.get_seccion_archivos("sfps_reportes_captaciones_mensuales")
+
+
+async def test_a_renamed_panel_is_returned_with_its_new_title(httpx_mock):
+    titles = _sfps_titles()
+    titles[3] = (3, "Calificadoras")
+    httpx_mock.add_response(url=seps._SFPS_URL, html=_sfps_page(titles))
+
+    result = await seps.get_seccion_archivos("sfps_reportes_calificacion_de_riesgos")
+
+    assert result["archivos"][0]["url"].endswith("/3.zip")
+    assert "titula ahora este panel «Calificadoras»" in result["descripcion"]
+
+
+async def test_a_panel_without_files_is_still_an_empty_section(httpx_mock):
+    page = _SFPS_HTML.replace("<a href=", "<a data-x=")
+    httpx_mock.add_response(url=seps._SFPS_URL, html=page)
+
+    result = await seps.get_seccion_archivos("sfps_reportes_calificacion_de_riesgos")
+
+    assert result["archivos"] == []

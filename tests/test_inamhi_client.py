@@ -294,3 +294,17 @@ async def test_empty_catalog_is_not_cached(httpx_mock):
 
     second = await inamhi_client.search_capas()
     assert second["total_en_catalogo"] == 4
+
+
+async def test_a_wfs_error_report_is_not_a_catalog_without_wfs(httpx_mock):
+    report = """<?xml version="1.0" encoding="UTF-8"?>
+<ows:ExceptionReport xmlns:ows="http://www.opengis.net/ows/1.1" version="2.0.0">
+<ows:Exception><ows:ExceptionText>Java heap space</ows:ExceptionText></ows:Exception>
+</ows:ExceptionReport>
+"""
+    _mock_capabilities(httpx_mock, wfs_xml=report)
+    _mock_capabilities(httpx_mock)
+
+    with pytest.raises(ValueError, match="Java heap space"):
+        await inamhi_client.search_capas()
+    assert (await inamhi_client.search_capas())["total_con_wfs"] > 0

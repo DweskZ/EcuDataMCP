@@ -502,3 +502,55 @@ async def test_partial_catalog_is_returned_but_not_cached(httpx_mock):
     _mock_all_endpoints(httpx_mock)
     second = await sipa_geoportal_client.search_capas()
     assert second["total_en_catalogo"] == 7
+
+
+_WMS_EXCEPTION_XML = """<?xml version="1.0" encoding="UTF-8"?>
+<ServiceExceptionReport version="1.3.0" xmlns="http://www.opengis.net/ogc">
+<ServiceException>java.lang.OutOfMemoryError: Java heap space</ServiceException>
+</ServiceExceptionReport>
+"""
+
+
+async def test_a_wms_error_report_marks_the_catalog_incomplete(httpx_mock):
+    for (cat, store, service), xml in {
+        ("registros", "E50k", "wms"): _WMS_E50K_XML,
+        ("registros", "E50k", "wfs"): _WFS_E50K_XML,
+        ("tematicas", "Rraster", "wms"): _WMS_EXCEPTION_XML,
+        ("sigtierras", "catastro_rural", "wms"): _WMS_CATASTRO_RURAL_XML,
+        ("sigtierras", "catastro_rural", "wfs"): _WFS_DISABLED_EXCEPTION_XML,
+    }.items():
+        httpx_mock.add_response(url=_URLS[(cat, store, service)], text=xml)
+
+    result = await sipa_geoportal_client.search_capas()
+
+    assert result["total_en_catalogo"] == 3 + 2
+    assert "no se pudo leer tematicas/Rraster" in result["aviso"]
+    assert sipa_geoportal_client._catalog_cache.get("catalog") is None
+
+
+async def test_a_wfs_error_that_is_not_disabled_keeps_the_layers_and_says_so(httpx_mock):
+    for (cat, store, service), xml in {
+        ("registros", "E50k", "wms"): _WMS_E50K_XML,
+        ("registros", "E50k", "wfs"): _WFS_DISABLED_EXCEPTION_XML.replace(
+            "Service WFS is disabled", "Java heap space"
+        ),
+        ("tematicas", "Rraster", "wms"): _WMS_RRASTER_XML,
+        ("tematicas", "Rraster", "wfs"): _WFS_RRASTER_XML,
+        ("sigtierras", "catastro_rural", "wms"): _WMS_CATASTRO_RURAL_XML,
+        ("sigtierras", "catastro_rural", "wfs"): _WFS_DISABLED_EXCEPTION_XML,
+    }.items():
+        httpx_mock.add_response(url=_URLS[(cat, store, service)], text=xml)
+
+    result = await sipa_geoportal_client.search_capas()
+
+    assert result["total_en_catalogo"] == 7
+    assert "no se pudo leer registros/E50k." in result["aviso"]
+    assert sipa_geoportal_client._catalog_cache.get("catalog") is None
+
+
+async def test_search_capas_takes_words_not_an_exact_phrase(httpx_mock):
+    _mock_all_endpoints(httpx_mock)
+
+    result = await sipa_geoportal_client.search_capas(query="palma predios")
+
+    assert [c["name"] for c in result["capas"]] == ["vw_censo_palmicultor"]

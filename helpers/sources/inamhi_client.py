@@ -65,12 +65,12 @@ import asyncio
 import logging
 from typing import Any
 from urllib.parse import urlencode
-from xml.etree import ElementTree as ET
 
 from helpers import wfs_common
 from helpers.cache import TtlCache
 from helpers.csv_reader import download_bytes
 from helpers.logging import MAIN_LOGGER_NAME
+from helpers.text_match import matches_all_words
 from helpers.text_utils import strip_accents as _strip
 from helpers.zona_geo import Zona
 
@@ -107,7 +107,7 @@ def _parse_wms_layers(xml_bytes: bytes) -> dict[str, dict[str, Any]]:
 
 def _parse_wfs_type_names(xml_bytes: bytes) -> set[str]:
     """Parse WFS GetCapabilities XML into the set of available feature type names."""
-    root = ET.fromstring(xml_bytes)
+    root = wfs_common.capabilities_root(xml_bytes, "WFS_Capabilities")
     feature_type_list = None
     for child in root:
         if wfs_common.local(child.tag) == "FeatureTypeList":
@@ -190,6 +190,7 @@ async def search_capas(query: str = "", solo_wfs: bool = False) -> dict[str, Any
             or q in _strip(entry["name"])
             or q in _strip(entry["title"])
             or q in _strip(entry["abstract"])
+            or matches_all_words(query, entry["name"], entry["title"], entry["abstract"])
         )
         and (not solo_wfs or entry["wfs_disponible"])
     ]

@@ -102,6 +102,20 @@ def test_numeric_canton_and_province_filters_for_parroquias():
     assert urbanas and all(r["canton_codigo"] == "0901" for r in urbanas)
 
 
+def test_a_numeric_query_is_a_code_read_from_its_start():
+    # "09" used to match 0109, 0609 or 0709 as well: 36 cantons instead of 25.
+    assert find_cantones("09") == find_cantones(provincia="09")
+    assert {r["provincia_codigo"] for r in find_parroquias("09")} == {"09"}
+    assert {r["provincia_codigo"] for r in find_parroquias_urbanas("09")} == {"09"}
+    assert [c["codigo"] for c in find_cantones("0901")] == ["0901"]
+    assert find_parroquias("0901") == find_parroquias(canton="0901")
+    # Without the leading zero, as the provincia and canton filters accept.
+    assert [c["codigo"] for c in find_cantones("901")] == ["0901"]
+    assert [p["codigo"] for p in find_provincias("1")] == ["01"]
+    # A number in a name still matches.
+    assert "24 DE MAYO" in {c["nombre"].upper() for c in find_cantones("24")}
+
+
 def test_no_name_keeps_the_layers_misread_enye():
     # The ArcGIS layer spells RUMIÑAHUI and LOGROÑO with Ð.
     for row in [*list_cantones(), *list_parroquias(), *list_parroquias_urbanas()]:

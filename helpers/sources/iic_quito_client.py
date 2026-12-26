@@ -113,7 +113,10 @@ async def _fetch_fresh() -> list[dict[str, Any]]:
             }
         )
         raw, truncated = await download_bytes(
-            f"{_MEDIA_URL}?{query}", raise_for_status=frozenset({400})
+            # WordPress answers 400 past the last page; on page 1 it is an
+            # API error, not an empty catalog.
+            f"{_MEDIA_URL}?{query}",
+            raise_for_status=frozenset({400}) if page > 1 else True,
         )
         if truncated:
             raise ValueError(
@@ -121,6 +124,11 @@ async def _fetch_fresh() -> list[dict[str, Any]]:
             )
         batch = json.loads(raw.decode("utf-8", errors="replace"))
         if not isinstance(batch, list):
+            if page == 1:
+                raise ValueError(
+                    "La API de medios de investigaciones.quito.gob.ec no devolvió la lista de "
+                    "archivos. Reintenta más tarde."
+                )
             break  # 400 past the last page
         items.extend(batch)
         if len(batch) < _PER_PAGE:

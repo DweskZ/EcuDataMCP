@@ -78,7 +78,7 @@ def extract_text_from_bytes(raw: bytes, pages: str = "") -> dict[str, Any]:
     no stable URL) -- `pages` has the same 1-indexed range-spec semantics as
     `read_pdf`, capped at MAX_PAGES_PER_CALL pages per call either way.
     """
-    from pypdf import PdfReader
+    from pypdf import PasswordType, PdfReader
     from pypdf.errors import PdfReadError, PyPdfError
 
     try:
@@ -91,13 +91,14 @@ def extract_text_from_bytes(raw: bytes, pages: str = "") -> dict[str, Any]:
     if reader.is_encrypted:
         # Empty-password PDFs (encrypted only to restrict printing/editing,
         # not to hide content) still decrypt with "" -- try that before
-        # giving up, same as most PDF viewers do transparently.
+        # giving up, same as most PDF viewers do transparently. is_encrypted
+        # stays True after decrypting: only decrypt()'s result tells.
         try:
-            reader.decrypt("")
+            opened = reader.decrypt("") != PasswordType.NOT_DECRYPTED
         except (PyPdfError, NotImplementedError):
-            pass
-    if reader.is_encrypted:
-        raise ValueError("Este PDF está protegido con contraseña; no se puede leer sin ella.")
+            opened = False
+        if not opened:
+            raise ValueError("Este PDF está protegido con contraseña; no se puede leer sin ella.")
 
     total_pages = len(reader.pages)
     if total_pages == 0:

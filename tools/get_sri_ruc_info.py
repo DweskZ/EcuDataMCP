@@ -45,7 +45,8 @@ def register_get_sri_ruc_info_tool(mcp: MCPServer) -> None:
             )
 
         if data is None:
-            raise ToolError(f"No se encontró información pública para el RUC '{ruc}'.")
+            # Without the number: log_tool writes this message to the server log.
+            raise ToolError("No se encontró información pública para el RUC consultado.")
 
         def to_text(result: dict) -> str:
             labels = (

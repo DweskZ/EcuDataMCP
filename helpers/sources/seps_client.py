@@ -72,6 +72,7 @@ from urllib.parse import urlparse
 from helpers.cache import TtlCache
 from helpers.csv_reader import download_bytes
 from helpers.logging import MAIN_LOGGER_NAME
+from helpers.text_utils import strip_accents
 
 logger = logging.getLogger(MAIN_LOGGER_NAME)
 
@@ -82,8 +83,9 @@ _PAGE_URLS: dict[str, str] = {"SFPS": _SFPS_URL, "EPS": _EPS_URL}
 
 # Every accordion panel found live on both pages (2026-09-02), keyed by a
 # stable slug derived from "<página>_<reportes|datos>_<título del panel>".
-# collapse_id is the panel's own DOM id on its page (e.g. "collapse_3"),
-# used to pick it out of the page's parsed accordion once downloaded.
+# collapse_id is the panel's own DOM id on its page (e.g. "collapse_3"): a
+# running number, so adding or removing one panel shifts every later id.
+# _find_panel checks it against the panel's title, the last part of `nombre`.
 _SECCIONES: dict[str, dict[str, str]] = {
     "sfps_reportes_estados_financieros_mensuales": {
         "pagina": "SFPS",
@@ -232,10 +234,13 @@ _TAG_RE = re.compile(r"<[^>]+>")
 # both the panel-body and its enclosing collapse/panel divs -- confirmed
 # live to match all 22 SFPS panels and all 4 EPS panels, none dropped.
 _PANEL_BODY_RE = re.compile(
-    r'<div id="(?P<cid>collapse_\d+)" class="panel-collapse collapse"[^>]*>\s*'
+    r'<div id="(?P<cid>collapse_\d+)" class="panel-collapse collapse"(?P<attrs>[^>]*)>\s*'
     r'<div class="panel-body">(?P<body>.*?)</div></div>\s*</div>',
     re.DOTALL,
 )
+
+# The panel's title, repeated on its body div.
+_PANEL_TITLE_RE = re.compile(r'aria-labelledby="(?P<titulo>[^"]*)"')
 
 # Walks a panel body in document order, alternating between two things:
 #  - a bare category <li> (plain text, no link, no nested <a> before its
@@ -323,12 +328,60 @@ def _parse_panel_body(body: str, seccion_hint: str) -> dict[str, Any]:
 
 def _parse_page(html: str) -> dict[str, dict[str, Any]]:
     """Parse every accordion panel in one SFPS/EPS page's HTML into
-    {collapse_id: {"descripcion": str, "archivos": [...]}}."""
+    {collapse_id: {"titulo": str, "descripcion": str, "archivos": [...]}}."""
     panels: dict[str, dict[str, Any]] = {}
     for m in _PANEL_BODY_RE.finditer(html):
         cid = m.group("cid")
-        panels[cid] = _parse_panel_body(m.group("body"), cid)
+        titulo = _PANEL_TITLE_RE.search(m.group("attrs"))
+        panels[cid] = {
+            "titulo": _clean(titulo.group("titulo")) if titulo else "",
+            **_parse_panel_body(m.group("body"), cid),
+        }
     return panels
+
+
+def _plain_title(text: str) -> str:
+    return " ".join(re.findall(r"[a-z0-9]+", strip_accents(text)))
+
+
+def _find_panel(info: dict[str, str], panels: dict[str, dict[str, Any]]) -> dict[str, Any]:
+    """The panel of one section, checked against its title.
+
+    Titles repeat (a "Reportes" and a "Bases de Datos" panel), so a title is
+    enough only when the page has as many panels with it as expected; the
+    order then tells them apart.
+    """
+    expected = {
+        s["collapse_id"]: _plain_title(s["nombre"].rsplit(" — ", 1)[-1])
+        for s in _SECCIONES.values()
+        if s["pagina"] == info["pagina"]
+    }
+    titles = {cid: _plain_title(p["titulo"]) for cid, p in panels.items()}
+    cid = info["collapse_id"]
+    title = expected[cid]
+    peers = [c for c, t in expected.items() if t == title]
+    same = [c for c, t in titles.items() if t == title]
+    if len(same) == len(peers):
+        return panels[same[peers.index(cid)]]
+    # Every panel present sits where it was: the id still holds.
+    if cid in same and all(expected.get(c) == t for c, t in titles.items()):
+        return panels[cid]
+    # Same number of panels and a title no other section has: a renamed panel.
+    if (
+        not same
+        and cid in panels
+        and len(panels) == len(expected)
+        and titles[cid] not in expected.values()
+    ):
+        aviso = f"AVISO: SEPS titula ahora este panel «{panels[cid]['titulo'] or 'sin título'}»."
+        return {
+            **panels[cid],
+            "descripcion": f"{aviso} {panels[cid]['descripcion']}".strip(),
+        }
+    raise ValueError(
+        f"La página de SEPS cambió de distribución y no se puede ubicar con certeza la sección "
+        f"'{info['nombre']}'. Revisa {_PAGE_URLS[info['pagina']]}"
+    )
 
 
 async def _get_page_secciones(pagina: str) -> dict[str, dict[str, Any]]:
@@ -349,8 +402,12 @@ async def _get_page_secciones(pagina: str) -> dict[str, dict[str, Any]]:
         html = content.decode("utf-8", errors="replace")
 
         parsed = _parse_page(html)
-        if parsed:
-            _page_cache.set(pagina, parsed)
+        if not parsed:
+            raise ValueError(
+                f"La página {url} de SEPS no trae sus paneles de archivos (mantenimiento o "
+                "cambio de diseño). Reintenta más tarde."
+            )
+        _page_cache.set(pagina, parsed)
         return parsed
 
 
@@ -369,7 +426,7 @@ async def get_seccion_archivos(seccion: str) -> dict[str, Any]:
         raise ValueError(f"Sección '{seccion}' no reconocida. Válidas: {valid}")
 
     pagina_secciones = await _get_page_secciones(info["pagina"])
-    panel = pagina_secciones.get(info["collapse_id"], {"descripcion": "", "archivos": []})
+    panel = _find_panel(info, pagina_secciones)
 
     return {
         "seccion": seccion,

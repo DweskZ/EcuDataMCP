@@ -200,6 +200,12 @@ async def search(query: str = "") -> dict[str, Any]:
         for a in reversed(_ARCHIVOS.values())
         if not q or q in _strip(f"{a['titulo']} {a['fecha']} {a['archivo']}")
     ]
+    if q and not crisis:
+        nota = (
+            "Los PDF de 2024 se buscan aquí solo por fecha y zona (Tungurahua, Pastaza y Morona "
+            "Santiago, Napo). Para un cantón, parroquia o sector, usa query en "
+            f"get_cortes_horarios con el archivo de su zona. {nota}"
+        )
     return {
         **result,
         "total": result["total"] + len(crisis),

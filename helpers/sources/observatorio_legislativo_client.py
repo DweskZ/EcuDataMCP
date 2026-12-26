@@ -75,18 +75,27 @@ VOTOS = {
 _cache = TtlCache(ttl_seconds=21600.0, max_entries=64, persist="observatorio_legislativo")
 
 
-async def _get_json(url: str) -> Any:
-    raw, truncated = await download_bytes(url, raise_for_status=frozenset({400}))
+async def _get_list(url: str, page: int = 1) -> list[dict[str, Any]]:
+    """One REST page. WordPress answers 400 past the last page, which is an empty
+    page here; any other 400, or an answer that is not a list, is a failure."""
+    raw, truncated = await download_bytes(
+        url, raise_for_status=frozenset({400}) if page > 1 else True
+    )
     if truncated:
         raise ValueError(f"La respuesta de {SITE} superó el límite de descarga.")
-    return json.loads(raw.decode("utf-8", errors="replace"))
+    data = json.loads(raw.decode("utf-8", errors="replace"))
+    if isinstance(data, list):
+        return data
+    if page > 1 and isinstance(data, dict) and data.get("code") == "rest_post_invalid_page_number":
+        return []
+    raise ValueError(f"La API de {SITE} no respondió el listado esperado.")
 
 
 async def _get_csv(params: dict[str, Any]) -> list[dict[str, str]]:
     raw, truncated = await download_bytes(f"{_AJAX}?{urlencode(params)}")
     if truncated:
         raise ValueError(f"El CSV de {SITE} superó el límite de descarga.")
-    return decode_csv(raw)
+    return decode_csv(raw, "Asambleísta Principal")
 
 
 def _fecha_iso(fecha: str) -> str | None:
@@ -143,9 +152,7 @@ def parse_votaciones(
 
 async def _terms(taxonomy: str) -> dict[int, str]:
     query = urlencode({"per_page": 100, "_fields": "id,name"})
-    data = await _get_json(f"{_REST}/{taxonomy}?{query}")
-    if not isinstance(data, list):
-        return {}
+    data = await _get_list(f"{_REST}/{taxonomy}?{query}")
     return {t["id"]: html.unescape(t.get("name") or "") for t in data if "id" in t}
 
 
@@ -158,9 +165,7 @@ async def _fetch_index_fresh() -> list[dict[str, Any]]:
     items: list[dict[str, Any]] = []
     for page in range(1, _MAX_PAGES + 1):
         query = urlencode({"per_page": _PER_PAGE, "page": page, "_fields": _INDEX_FIELDS})
-        batch = await _get_json(f"{_REST}/votacion?{query}")
-        if not isinstance(batch, list):
-            break  # WordPress answers 400 past the last page
+        batch = await _get_list(f"{_REST}/votacion?{query}", page)
         items.extend(batch)
         if len(batch) < _PER_PAGE:
             break
@@ -198,29 +203,43 @@ async def search_votaciones(
 ) -> dict[str, Any]:
     """Votes filtered by text, year, topic and outcome (accent- and case-insensitive).
 
-    `query` matches title, short name and session; `tema` matches tipo, tema,
-    subtema and categories.
+    `query` matches title, short name, session and the labels; `tema` matches
+    only the labels: tipo, tema, subtema and categories.
     """
     votaciones = await _fetch_index()
     q = strip_accents(query).strip()
     t = strip_accents(tema).strip()
     e = strip_accents(estado).strip()
     hits = []
+    sin_estado = 0
     for v in votaciones:
         if anio is not None and not (v["fecha"] or "").startswith(f"{anio:04d}"):
             continue
-        if q and q not in strip_accents(f"{v['titulo']} {v['nombre_corto']} {v['sesion'] or ''}"):
+        labels = " | ".join(v["tipo"] + v["tema"] + v["subtema"] + v["categorias"])
+        if q and q not in strip_accents(
+            f"{v['titulo']} | {v['nombre_corto']} | {v['sesion'] or ''} | {labels}"
+        ):
             continue
-        if t:
-            labels = " | ".join(v["tipo"] + v["tema"] + v["subtema"] + v["categorias"])
-            if t not in strip_accents(labels):
-                continue
+        if t and t not in strip_accents(labels):
+            continue
         if e and e not in strip_accents(v["estado"] or ""):
+            sin_estado += v["estado"] is None
             continue
         hits.append(v)
     limit = max(1, min(limit, 100))
     offset = max(0, offset)
     fechas = [v["fecha"] for v in votaciones if v["fecha"]]
+    con_estado = [v["fecha"] for v in votaciones if v["fecha"] and v["estado"]]
+    nota_estado = (
+        "`estado` (Aprobado/Rechazado) solo está cargado en parte de las votaciones"
+        + (f", ninguna posterior al {max(con_estado)}" if con_estado else "")
+        + "; null no significa que no se aprobó."
+    )
+    if sin_estado:
+        nota_estado += (
+            f" {sin_estado} votación(es) que cumplen los demás filtros no tienen resultado "
+            "cargado y quedaron fuera."
+        )
     return {
         "source": FUENTE,
         "url_fuente": f"{SITE}/analisis-de-voto/",
@@ -232,10 +251,7 @@ async def search_votaciones(
         "notas": [
             _nota_fuente(),
             "Pasa `votacion_id` para ver el voto de cada asambleísta y el conteo por partido.",
-            (
-                "`estado` (Aprobado/Rechazado) solo está cargado en parte de las votaciones; "
-                "null no significa que no se aprobó."
-            ),
+            nota_estado,
         ],
     }
 
@@ -357,9 +373,7 @@ async def _fetch_asambleistas() -> list[dict[str, Any]]:
         query = urlencode(
             {"tipo_perfil": _LEGISLADOR, "per_page": _PER_PAGE, "page": page, "_fields": fields}
         )
-        batch = await _get_json(f"{_REST}/perfil?{query}")
-        if not isinstance(batch, list):
-            break
+        batch = await _get_list(f"{_REST}/perfil?{query}", page)
         perfiles.extend(batch)
         if len(batch) < _PER_PAGE:
             break

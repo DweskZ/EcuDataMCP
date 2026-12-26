@@ -129,12 +129,21 @@ async def test_search_matricula_filters_by_periodo(httpx_mock):
 
 
 @pytest.mark.asyncio
-async def test_empty_scrape_result_is_not_cached(httpx_mock):
+async def test_empty_scrape_raises_and_is_not_cached(httpx_mock):
     httpx_mock.add_response(url=minedec_client._PAGE_URL, html=_EMPTY_PAGE_HTML)
     httpx_mock.add_response(url=minedec_client._PAGE_URL, html=_PAGE_HTML)
 
-    first = await minedec_client.search_matricula()
-    assert first["total_en_pagina"] == 0
+    with pytest.raises(ValueError, match="no trae archivos"):
+        await minedec_client.search_matricula()
 
     second = await minedec_client.search_matricula()
     assert second["total_en_pagina"] == 5
+
+
+@pytest.mark.asyncio
+async def test_bases_page_without_files_raises(httpx_mock):
+    minedec_client._bases_cache.clear()
+    httpx_mock.add_response(url=minedec_client._BASES_URL, html="<body>En mantenimiento</body>")
+
+    with pytest.raises(ValueError, match="no trae archivos"):
+        await minedec_client.search_bases()

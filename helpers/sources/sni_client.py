@@ -95,8 +95,12 @@ async def _fetch_evaluaciones_fresh() -> list[dict[str, Any]]:
             "La página del Banco de evaluaciones del SNI superó el límite de descarga."
         )
     entries = parse_evaluaciones(raw)
-    if entries:
-        _cache.set("evaluaciones", entries)
+    if not entries:
+        raise ValueError(
+            "La página del SNI no trae la tabla del Banco de evaluaciones (¿mantenimiento o "
+            "cambio de diseño?); reintenta más tarde."
+        )
+    _cache.set("evaluaciones", entries)
     return entries
 
 

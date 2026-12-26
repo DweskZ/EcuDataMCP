@@ -106,3 +106,28 @@ async def test_empty_scrape_result_is_not_cached(httpx_mock):
 
     second = await bce_publicaciones_client.search_publicaciones()
     assert second["total_en_pagina"] == 4
+
+
+@pytest.mark.asyncio
+async def test_rejection_notice_is_an_error_not_an_empty_page(httpx_mock):
+    httpx_mock.add_response(
+        url=bce_publicaciones_client._PAGE_URL,
+        html="<html><body>Por políticas de seguridad del BCE el requerimiento de despliegue "
+        "del url fue rechazado.</body></html>",
+    )
+
+    with pytest.raises(ValueError, match="política de seguridad"):
+        await bce_publicaciones_client.search_publicaciones()
+
+
+@pytest.mark.asyncio
+async def test_page_without_any_file_is_reported_as_not_read(httpx_mock):
+    httpx_mock.add_response(url=bce_publicaciones_client._PAGE_URL, html=_EMPTY_PAGE_HTML)
+    httpx_mock.add_response(url=bce_publicaciones_client._PAGE_URL, html=_PAGE_HTML)
+
+    assert (await bce_publicaciones_client.search_publicaciones())["paginas_fallidas"] == [
+        bce_publicaciones_client._PAGE_URL
+    ]
+    # A query that matches nothing on a page that was read is a normal empty result.
+    result = await bce_publicaciones_client.search_publicaciones("xyzxyz")
+    assert (result["total"], result["paginas_fallidas"]) == (0, [])

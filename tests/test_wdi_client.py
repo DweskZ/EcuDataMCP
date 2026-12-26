@@ -425,3 +425,10 @@ async def test_future_years_of_a_projections_base_are_flagged(httpx_mock, monkey
     assert "mezcla estimaciones y proyecciones" in text
     assert "- 2999: 21337237 (proyección)" in text
     assert "- 2020: 17546065\n" in text
+
+
+async def test_every_country_keyword_is_not_one_country():
+    # The API takes "all" as every economy, and its rows would read as one series.
+    for pais in ("ALL", "all"):
+        with pytest.raises(ValueError, match="Código de país inválido"):
+            await client.get_indicador("NY.GDP.PCAP.CD", pais=pais)

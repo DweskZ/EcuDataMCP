@@ -438,3 +438,65 @@ def test_revision_observations_are_capped():
     # The oldest entries are the ones dropped.
     assert bce_client._revision_observations[0]["endpoint"] == "endpoint-25"
     bce_client.clear_caches()
+
+
+async def test_search_names_the_groups_whose_series_could_not_be_read(httpx_mock):
+    from mcp.server.mcpserver import MCPServer
+
+    from tools.search_indicadores_bce import register_search_indicadores_bce_tool
+
+    base = "https://contenido.bce.fin.ec/wp-json/bcedata/v1"
+    httpx_mock.add_response(url=f"{base}/tree", json=_TREE)
+    httpx_mock.add_response(url=f"{base}/bundle/10", json=_BUNDLE_10)
+    httpx_mock.add_response(url=f"{base}/bundle/11", json=_BUNDLE_11)
+    httpx_mock.add_exception(Exception("boom"), url=f"{base}/bundle/20", is_reusable=True)
+
+    mcp = MCPServer("test")
+    register_search_indicadores_bce_tool(mcp)
+    result = await mcp._tool_manager.get_tool("search_indicadores_bce").fn(query="desempleo")
+
+    assert result.structured_content["total"] == 0
+    unread = result.structured_content["grupos_no_leidos"]
+    assert (unread["total"], unread["grupos"][0]["id_grupo"]) == (1, 20)
+    text = result.content[0].text
+    assert "Búsqueda incompleta" in text
+    assert "20: 2.1  Mercado Laboral" in text
+
+
+async def test_get_indicador_names_the_series_that_do_not_fit(monkeypatch):
+    from mcp.server.mcpserver import MCPServer
+
+    from helpers.format_out import max_response_bytes
+    from tools.get_indicador_bce import register_get_indicador_bce_tool
+
+    values = {f"P{i}": 123456.789 for i in range(400)}
+    series = [
+        {"label": f"Serie {n}", "ruta": f"total\\serie {n}", "valores": values}
+        for n in range(max_response_bytes() // 5000)
+    ]
+
+    async def fake(*args, **kwargs):
+        return {
+            "source": "BCE",
+            "url_fuente": "https://contenido.bce.fin.ec",
+            "id_grupo": 10,
+            "grupo": "Grupo Uno",
+            "frecuencia": "Mensual",
+            "unidad": "Numero",
+            "desde": "2020-01",
+            "hasta": "2026-06",
+            "columnas": list(values),
+            "series": series,
+        }
+
+    monkeypatch.setattr(bce_client, "get_indicador", fake)
+    mcp = MCPServer("test")
+    register_get_indicador_bce_tool(mcp)
+    result = await mcp._tool_manager.get_tool("get_indicador_bce").fn(id_grupo=10)
+
+    data = result.structured_content
+    omitted = data["series_omitidas"]
+    assert data["series"] and omitted
+    assert len(data["series"]) + len(omitted) == len(series)
+    assert omitted[-1] == f"{series[-1]['label']} ({series[-1]['ruta']})"
+    assert "Series omitidas: " in result.content[0].text

@@ -190,6 +190,9 @@ async def fetch_clima(call: Caller, canton: str, provincia: str) -> dict:
     args = {"canton": canton, "provincia": provincia}
     data = await call("get_tiempo_inamhi", **args)
     pronostico = data["pronostico"]
+    # The page draws both temperatures: without one, keep the previous forecast.
+    if pronostico["temp_min_c"] is None or pronostico["temp_max_c"] is None:
+        raise ValueError(f"INAMHI no publicó las temperaturas de {canton}")
     return {
         "localidad": pronostico["localidad"],
         "fecha": pronostico["fecha"],

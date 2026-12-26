@@ -35,6 +35,7 @@ _PERIOD_WORD_RE = re.compile(
 )
 _CAMEL_RE = re.compile(r"(?<=[a-z])(?=[A-Z])")
 _YEAR_RE = re.compile(r"(?<!\d)(?:19|20)\d\d(?!\d)")
+_ONLY_YEAR_RE = re.compile(r"(?:19|20)\d\d(?:\.0)?")
 # Also the year of "202506" and "20250630" in a file name.
 _NAME_YEAR_RE = re.compile(
     r"(?<!\d)((?:19|20)\d\d)(?:(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])?)?(?!\d)"
@@ -153,6 +154,29 @@ def _different_years_in_names(
     return max(years_old), max(years_new)
 
 
+def _within_year(name: str) -> tuple[int, tuple[int, ...]]:
+    """What a file name says about its period besides the year: month, week, day."""
+    _, month, digits = period_sort_key(name)
+    return month, tuple(d for d in digits if not 1900 <= d <= 2099)
+
+
+def _periods_too_coarse(
+    name_old: str, name_new: str, keys_old: set[str], keys_new: set[str]
+) -> bool:
+    """Whether shared period values cannot tell the two files apart.
+
+    "Bono enero 2025" and "Bono febrero 2025" with a lone "Año" column both hold
+    just "2025": a full overlap that says nothing about the months. The same goes
+    for two files that hold one identical period each.
+    """
+    if len(keys_old) == 1 and keys_old == keys_new:
+        return True
+    only_years = all(
+        _ONLY_YEAR_RE.fullmatch(part) for key in keys_old | keys_new for part in key.split("|")
+    )
+    return only_years and _within_year(name_old) != _within_year(name_new)
+
+
 async def _fetch_table(res: dict) -> dict:
     """Download and parse a resource the same way preview_resource_data does.
 
@@ -235,8 +259,10 @@ def register_detect_series_pattern_tool(mcp: MCPServer) -> None:
         file's periods (cumulative); near-zero overlap means each file covers
         its own distinct period (incremental). When the period column has no
         year (only "Mes" or "Semana") and the two file names carry different
-        years, the overlap proves nothing and the answer is indeterminado. This is a heuristic over a
-        sample of up to 500 rows per file -- confirm with preview_resource_data
+        years, the overlap proves nothing and the answer is indeterminado. The
+        same happens when the files are monthly or weekly by name but the period
+        column has only the year, or when both hold one identical period. This is
+        a heuristic over a sample of up to 500 rows per file -- confirm with preview_resource_data
         if the result is close to the threshold or comes back indeterminado.
 
         Args:
@@ -345,7 +371,13 @@ def register_detect_series_pattern_tool(mcp: MCPServer) -> None:
                 payload["reason"] = "periodo_sin_anio"
                 payload["anio_en_nombre_old"], payload["anio_en_nombre_new"] = distintos
             elif coverage >= _CUMULATIVE_COVERAGE and len(keys_new) >= len(keys_old):
-                classification = "acumulado"
+                if _periods_too_coarse(
+                    res_old.get("name") or "", res_new.get("name") or "", keys_old, keys_new
+                ):
+                    classification = "indeterminado"
+                    payload["reason"] = "periodo_no_distingue_archivos"
+                else:
+                    classification = "acumulado"
             elif coverage <= _INCREMENTAL_COVERAGE:
                 classification = "incremental"
             else:
@@ -407,6 +439,15 @@ def register_detect_series_pattern_tool(mcp: MCPServer) -> None:
                         "significa que sean los mismos períodos. No descartes el archivo antiguo "
                         "ni sumes sin revisar ambos con preview_resource_data."
                     )
+                elif data.get("reason") == "periodo_no_distingue_archivos":
+                    parts.append(
+                        "Clasificación: INDETERMINADO -- la columna de período trae los mismos "
+                        "valores en los dos archivos y es menos detallada que la serie (por "
+                        "ejemplo, solo el año en archivos mensuales): no permite saber si el más "
+                        "reciente incluye al anterior o si cada uno cubre un mes o semana "
+                        "distinta. No descartes el archivo antiguo ni sumes sin revisar ambos "
+                        "con preview_resource_data."
+                    )
                 elif classification == "acumulado":
                     parts.append(
                         "Clasificación: ACUMULADO -- el archivo más reciente ya incluye "
@@ -427,8 +468,8 @@ def register_detect_series_pattern_tool(mcp: MCPServer) -> None:
                     )
             if data.get("truncated_new") or data.get("truncated_old"):
                 parts.append(
-                    "\n⚠ Al menos uno de los dos archivos se truncó en la descarga o "
-                    f"supera las {_ANALYZE_MAX_ROWS} filas analizadas -- la clasificación "
+                    "\n⚠ Al menos uno de los dos archivos se truncó en la descarga, "
+                    f"supera las {_ANALYZE_MAX_ROWS} filas analizadas o trae textos recortados -- la clasificación "
                     "puede estar incompleta."
                 )
             return "\n".join(parts)

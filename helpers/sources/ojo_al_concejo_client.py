@@ -105,7 +105,7 @@ async def _proyectos(ciudad: str, tipo: str) -> list[dict[str, Any]]:
         raw, truncated = await download_bytes(url)
         if truncated:
             raise ValueError(f"El CSV de {SITE} superó el límite de descarga.")
-        proyectos = parse_proyectos(decode_csv(raw))
+        proyectos = parse_proyectos(decode_csv(raw, "Nombre del proyecto"))
     except Exception as exc:
         stale = _cache.serve_stale(key, exc)
         if stale is None:

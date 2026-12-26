@@ -122,6 +122,11 @@ async def _run(fuente: str, p: dict[str, Any]) -> dict[str, Any]:
             ),
         }
     if fuente == "comtrade":
+        if not p["periodo"] and p["hasta"] and p["hasta"] != p["desde"]:
+            raise ValueError(
+                "Comtrade entrega un solo período por llamada: usa `periodo` y haz una llamada "
+                "por cada año o mes del rango."
+            )
         return {
             "fuente": "comtrade",
             **await comtrade_client.get_comercio(
@@ -309,6 +314,8 @@ def _to_text(data: dict) -> str:
                 f"(últimos 120 de {data['total_registros']}; acota con desde/hasta o usa format=json)"
             )
         parts.append("Licencia: CC BY 4.0 (Ember, vía Our World in Data)")
+        if data.get("nota"):
+            parts.append(f"Nota: {data['nota']}")
     elif src == "comtrade":
         parts = [
             f"UN Comtrade — reportero {data['reportero']}, {data['total_registros']} registro(s)",
@@ -323,6 +330,8 @@ def _to_text(data: dict) -> str:
         ]
         if len(data["registros"]) > _MAX_ROWS:
             parts.append(f"... y {len(data['registros']) - _MAX_ROWS} más (usa format=json)")
+        if data.get("nota"):
+            parts.append(f"Nota: {data['nota']}")
     elif src in _SDMX_NAME and "flujos" in data:
         parts = [
             (
@@ -389,14 +398,18 @@ def _to_text(data: dict) -> str:
                 "Unidad: va en el nombre del indicador; búscalo con "
                 f"query={data['indicador']} e indicador vacío.",
             )
+        if data["total_registros"] > _MAX_ROWS:
+            # Oldest first, so the cut must drop the oldest rows, not the latest years.
+            parts.append(
+                f"(los {_MAX_ROWS} registros más recientes de {data['total_registros']}; "
+                "acota con desde/hasta o usa format=json)"
+            )
         notes: dict[str, int] = {}
-        for r in data["serie"][:_MAX_ROWS]:
+        for r in data["serie"][-_MAX_ROWS:]:
             mark = " (proyección)" if r.get("proyeccion") else ""
             if r.get("comentario"):
                 mark += f" [nota {notes.setdefault(r['comentario'], len(notes) + 1)}]"
             parts.append(f"- {r['anio']} | {r['desglose'] or 'total'}: {_v(r['valor'])}{mark}")
-        if data["total_registros"] > _MAX_ROWS:
-            parts.append(f"... y {data['total_registros'] - _MAX_ROWS} más (usa format=json)")
         parts += [f"Nota {n}: {text}" for text, n in list(notes.items())[:30]]
         if len(notes) > 30:
             parts.append(f"... y {len(notes) - 30} nota(s) más (usa format=json)")
@@ -584,7 +597,7 @@ def register_serie_internacional_tools(mcp: MCPServer) -> None:
             query: wdi/who/imf/ilo/unicef/uis/ember: catalog search text, used when
                 indicador is empty.
             pais: wdi/pip/irena/who/imf/ilo/unhcr/unicef/uis: ISO3 code (irena also accepts
-                the English name). comtrade: ISO3 or numeric M49 reporter.
+                the English name). comtrade: ISO3 or Comtrade's numeric reporter code.
                 Ignored by xm. Default ECU.
             desde: Start: a year (AAAA) for wdi/pip/irena/who/unhcr/uis (ember: AAAA or AAAA-MM), a date
                 (AAAA-MM-DD) for xm, a period (AAAA, AAAA-MM) for imf/ilo/unicef.
@@ -602,7 +615,8 @@ def register_serie_internacional_tools(mcp: MCPServer) -> None:
             periodo: comtrade only: one period, AAAA (frecuencia A) or
                 AAAAMM (frecuencia M). Required.
             socio: comtrade: partner as ISO3 (USA, CHN, COL, PER, PAN, ESP,
-                NLD, ITA...) or M49 number; empty = 0 (World). unhcr: origin.
+                NLD, ITA...) or Comtrade's numeric code, which is not always the
+                usual M49 one (USA 842, not 840); empty = 0 (World). unhcr: origin.
             cmd: comtrade only: TOTAL or an HS code of 2, 4 or 6 digits.
             flujo: comtrade only: X (exports), M (imports) or ambos.
             frecuencia: comtrade and ember: A (annual) or M (monthly).

@@ -91,3 +91,17 @@ async def test_text_output_reports_no_matches(monkeypatch, mcp):
     text = (await mcp.call_tool("search_siniestros_ant", {})).content[0].text
 
     assert text.count("Sin coincidencias.") == 2
+
+
+async def test_text_output_shows_the_cut_and_the_year_note(monkeypatch, mcp):
+    posts = [{**_RESULT["publicaciones_inec"][0], "anio_nota": "el título no indica el año"}]
+
+    async def cut(**kwargs):
+        return {**_RESULT, "publicaciones_inec": posts, "total_publicaciones_inec": 16}
+
+    monkeypatch.setattr(ant_client, "search_siniestros", cut)
+
+    text = (await mcp.call_tool("search_siniestros_ant", {})).content[0].text
+
+    assert "publicaciones INEC (mostrando 1 de 16):" in text
+    assert "(2026-05-28) [el título no indica el año]" in text

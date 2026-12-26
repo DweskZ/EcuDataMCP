@@ -30,6 +30,7 @@ from helpers.cache import TtlCache
 from helpers.csv_reader import download_bytes
 from helpers.logging import MAIN_LOGGER_NAME
 from helpers.paths import data_dir
+from helpers.sources.bce_client import raise_if_rejected
 from helpers.sources.bce_iem.audit import (  # noqa: F401 -- re-exported
     _HASH_CONCURRENCY,
     _MAX_HASH_FILES,
@@ -136,6 +137,11 @@ _bulletin_fetch_locks: dict[int, asyncio.Lock] = {}
 
 _HISTORY_CONCURRENCY = 12
 
+
+class _SinTablasError(ValueError):
+    """The bulletin page was read and lists no individual tables."""
+
+
 AVISO_BOLETIN_PARCIAL = (
     "No respondieron todas las páginas del BCE que listan los boletines IEM; "
     "puede existir un boletín más reciente que el usado aquí."
@@ -230,6 +236,7 @@ async def _fetch_bulletins_fresh() -> list[dict[str, Any]]:
         failed_sources: list[str] = []
         try:
             raw_latest, latest_truncated = await download_bytes(IEM_LATEST_PUBLICATIONS_URL)
+            raise_if_rejected(raw_latest)
             if latest_truncated:
                 failed_sources.append("ultimas_publicaciones")
             else:
@@ -241,6 +248,7 @@ async def _fetch_bulletins_fresh() -> list[dict[str, Any]]:
             logger.warning("No se pudo reconciliar Últimas publicaciones del BCE: %s", exc)
         try:
             raw_archive, archive_truncated = await download_bytes(IEM_ARCHIVE_URL)
+            raise_if_rejected(raw_archive)
             if archive_truncated:
                 failed_sources.append("archivo_historico")
             else:
@@ -322,6 +330,7 @@ async def _fetch_tables_for_bulletin(bulletin: dict[str, Any]) -> list[dict[str,
         raw_bulletin, truncated = await download_bytes(bulletin["url"])
         if truncated:
             raise ValueError("La página del boletín IEM superó el límite de descarga")
+        raise_if_rejected(raw_bulletin)
         html = raw_bulletin.decode("utf-8", errors="replace")
         bulletin["archivos_completos"] = _parse_complete_files(html, bulletin)
         tables = _parse_tables(html, bulletin)
@@ -332,7 +341,7 @@ async def _fetch_tables_for_bulletin(bulletin: dict[str, Any]) -> list[dict[str,
         if not tables:
             tables = await _fetch_legacy_frameset_tables(bulletin, html)
         if not tables:
-            raise ValueError(
+            raise _SinTablasError(
                 f"El boletín IEM {bulletin['numero']} no expuso tablas XLSX individuales"
             )
         _bulletin_tables_cache.set(key, tables)
@@ -402,12 +411,15 @@ async def _fetch_historical_tables(
     desde_anio: int,
     hasta_anio: int,
     todos: bool = False,
+    fallidos: list[int] | None = None,
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]], int, int]:
     """Fetch tables for the newest bulletins in range.
 
     Returns (tables, selected_bulletins, loaded_count, omitted_count).
     ``bulletins`` is newest-first, so the caps keep the most recent ones.
     ``todos`` lifts them; only the operator's audit script asks for it.
+    ``fallidos`` collects the numbers of the bulletins that could not be read,
+    as opposed to those that were read and list no tables.
     """
     selected_bulletins = [
         bulletin for bulletin in bulletins if _within_years(bulletin, desde_anio, hasta_anio)
@@ -429,6 +441,7 @@ async def _fetch_historical_tables(
     batches = await asyncio.gather(*(fetch(b) for b in selected_bulletins), return_exceptions=True)
     tables: list[dict[str, Any]] = []
     loaded = 0
+    failed: list[int] = []
     for bulletin, batch in zip(selected_bulletins, batches, strict=True):
         if isinstance(batch, BaseException):
             logger.warning(
@@ -436,10 +449,19 @@ async def _fetch_historical_tables(
                 bulletin["numero"],
                 batch,
             )
+            if not isinstance(batch, _SinTablasError):
+                failed.append(bulletin["numero"])
             continue
         loaded += 1
         tables.extend(batch)
+    if fallidos is not None:
+        fallidos.extend(failed)
     if not tables:
+        if failed:
+            raise ValueError(
+                f"No se pudieron leer {len(failed)} boletines IEM del rango; "
+                "reintenta en unos minutos"
+            )
         raise ValueError("Ningún boletín IEM del rango expuso tablas XLSX")
     return tables, selected_bulletins, loaded, in_range - len(selected_bulletins)
 
@@ -490,19 +512,23 @@ async def search_tables(
     hash_targets: list[dict[str, Any]] | None = None
     if historico or desde_anio or hasta_anio:
         bulletins = await _fetch_bulletins()
+        fallidos: list[int] = []
         (
             all_tables,
             selected_bulletins,
             loaded_bulletins,
             omitted,
-        ) = await _fetch_historical_tables(bulletins, desde_anio, hasta_anio, todos_los_boletines)
+        ) = await _fetch_historical_tables(
+            bulletins, desde_anio, hasta_anio, todos_los_boletines, fallidos
+        )
         hash_targets = all_tables
         tables = _merge_historical_tables(all_tables)
         catalog = _build_catalog(
             selected_bulletins[0],
             tables,
             boletines_consultados=loaded_bulletins,
-            boletines_sin_tablas=len(selected_bulletins) - loaded_bulletins,
+            boletines_sin_tablas=len(selected_bulletins) - loaded_bulletins - len(fallidos),
+            boletines_fallidos=fallidos,
             boletines_omitidos=omitted,
             **_bulletin_diagnostics(bulletins),
         )
@@ -689,4 +715,9 @@ async def get_table(
         inspector = _inspect_frameset_table
     else:
         inspector = _inspect_xlsx
+    if desde or hasta:
+        result["aviso_periodos"] = (
+            "No se aplicó desde/hasta: la tabla no tiene períodos en ese rango o no "
+            "permite filtrar por período. Se muestra la hoja sin filtrar."
+        )
     return {**result, "formato": "vista", **inspector(raw, max_rows=max_rows)}

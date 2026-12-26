@@ -66,6 +66,8 @@ def register_search_inec_estadisticas_tool(mcp: MCPServer) -> None:
                 ),
                 "",
             ]
+            if data.get("aviso"):
+                parts += [f"Aviso: {data['aviso']}", ""]
             if not temas:
                 parts.append(f"Sin resultados. {data.get('sugerencia', '')}".strip())
                 return "\n".join(parts)

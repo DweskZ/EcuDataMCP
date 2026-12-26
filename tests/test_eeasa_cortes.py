@@ -219,3 +219,13 @@ async def test_unknown_file_is_a_clear_error(tools):
 
 def test_fixed_list_has_no_duplicates():
     assert len(eeasa_cortes_client._ARCHIVOS) == len(eeasa_cortes_client._SEED_ARCHIVOS) == 21
+
+
+async def test_place_query_explains_how_the_crisis_files_are_searched(tools):
+    args = {"distribuidora": "eeasa", "query": "Ambato"}
+    text = (await tools.call_tool("search_cortes", args)).content[0].text
+    assert "solo por fecha y zona" in text
+    assert "get_cortes_horarios" in text
+
+    por_zona = await eeasa_cortes_client.search("tungurahua")
+    assert por_zona["nota"] == eeasa_cortes_client.COBERTURA

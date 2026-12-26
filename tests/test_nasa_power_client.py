@@ -446,3 +446,10 @@ async def test_a_point_outside_ecuador_is_refused_before_calling_the_api():
         await nasa_power_client.get_clima(-78.5, -0.2)
     with pytest.raises(ValueError, match="fuera de Ecuador"):
         await nasa_power_client.get_clima(40.4, -3.7)
+
+
+@pytest.mark.parametrize("fecha", ["2024-1-1", "2024-1-2", "2024-1", "2024-10-1", "2024-011-1"])
+def test_a_date_without_two_digit_parts_is_refused(fecha):
+    # "2024-1-1" used to read as November 2024.
+    with pytest.raises(ValueError, match="no válida"):
+        nasa_power_client.parse_date(fecha, end=False)

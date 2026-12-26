@@ -212,3 +212,25 @@ def test_cloud_clients_are_not_given_a_localhost_url(lang):
     clients = {c["id"]: c for c in build.load_json(lang, "clients.json")}
     for name in ("chatgpt", "le-chat", "huggingchat"):
         assert "http://localhost" not in json.dumps(clients[name])
+
+
+def test_an_empty_notice_list_says_there_are_none():
+    t = {"sin_avisos": "NONE-ACTIVE", "sin_dato": "NOT-FETCHED", "fuente": "F", "consultado": "C"}
+    card = build.build_env().get_template("datos_macros.html").module.notice_list
+    empty = {
+        "avisos": [],
+        "url": "https://example.org",
+        "fetched": "hoy",
+        "call": {"tool": "get_cortes_horarios", "args": {}},
+    }
+
+    html = card("EEASA", "Ambato", empty, t)
+    assert "NONE-ACTIVE" in html and "NOT-FETCHED" not in html and "get_cortes_horarios" in html
+    assert "NOT-FETCHED" in card("EEASA", "Ambato", None, t)
+
+
+def test_every_source_status_has_a_label_in_both_languages():
+    for lang, folder in (("es", WEB / "data"), ("en", WEB / "en" / "data")):
+        raw = (folder / "sources.json").read_text(encoding="utf-8")
+        statuses = set(re.findall(r'"status": "([^"]+)"', raw))
+        assert statuses <= set(build.STATUS_LABELS[lang])

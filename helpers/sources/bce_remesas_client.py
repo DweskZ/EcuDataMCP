@@ -32,6 +32,7 @@ from urllib.parse import unquote, urljoin
 from helpers.cache import TtlCache
 from helpers.csv_reader import download_bytes
 from helpers.logging import MAIN_LOGGER_NAME
+from helpers.sources.bce_client import raise_if_rejected
 from helpers.text_utils import strip_accents as _strip
 
 logger = logging.getLogger(MAIN_LOGGER_NAME)
@@ -91,6 +92,7 @@ async def _fetch_files() -> list[dict[str, str]]:
         content, truncated = await download_bytes(_PAGE_URL)
         if truncated:
             raise ValueError(f"La página de {_PAGE_URL} superó el límite de descarga.")
+        raise_if_rejected(content)
         html = content.decode("utf-8", errors="replace")
 
         files = _parse_files(html)
@@ -115,6 +117,8 @@ async def search_archivos(query: str = "") -> dict[str, Any]:
     return {
         "total": len(matched),
         "total_en_pagina": len(files),
+        # The page always links its files: none at all means it was not recognized.
+        "paginas_fallidas": [] if files else [_PAGE_URL],
         "source": "BCE — Remesas de Trabajadores",
         "url_fuente": _PAGE_URL,
         "archivos": matched,

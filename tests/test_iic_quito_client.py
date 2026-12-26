@@ -2,6 +2,7 @@ import re
 import time
 
 import httpx
+import pytest
 
 from helpers.sources import iic_quito_client
 from tools import search_archivos as sa
@@ -140,3 +141,11 @@ async def test_search_archivos_routes_iic_quito(httpx_mock):
     assert result["fuente"] == "iic_quito"
     assert result["total"] == 1
     assert result["archivos"][0]["tipo"] == "estudio"
+
+
+@pytest.mark.parametrize("status", [200, 400])
+async def test_an_api_error_on_the_first_page_is_not_an_empty_catalog(httpx_mock, status):
+    httpx_mock.add_response(status_code=status, json={"code": "rest_invalid_param"})
+
+    with pytest.raises((httpx.HTTPStatusError, ValueError)):
+        await iic_quito_client.search_publicaciones()

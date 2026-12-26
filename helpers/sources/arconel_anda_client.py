@@ -32,7 +32,7 @@ import xlrd
 from helpers.cache import TtlCache
 from helpers.download import download_bytes
 from helpers.sources import anda_client
-from helpers.text_utils import strip_accents
+from helpers.text_utils import month_number, strip_accents
 
 CATALOGO_ID = "1269"
 ANIO = 2024
@@ -147,10 +147,30 @@ def _column(columnas: list[str], candidates: tuple[str, ...]) -> int | None:
     return None
 
 
-def _matches(cell: Any, needle: str, *, month: bool = False) -> bool:
+# "enero", "ene", "1", "01", with the year before or after: "2024-01", "enero de 2024".
+_MES_RE = re.compile(
+    r"(?:(?P<antes>\d{4})[-/ ]+)?(?P<mes>[a-z.]+|\d{1,2})(?:(?:[-/ ]|\bde(?:l)?\b)+(?P<despues>\d{4}))?"
+)
+
+
+def _parse_mes(value: str) -> int:
+    """Month number of the `mes` filter; an unknown month or year raises."""
+    match = _MES_RE.fullmatch(value)
+    if match:
+        numero = int(match["mes"]) if match["mes"].isdigit() else month_number(match["mes"])
+        anios = {int(a) for a in (match["antes"], match["despues"]) if a}
+        if numero and 1 <= numero <= 12 and anios <= {ANIO}:
+            return numero
+    raise ValueError(
+        f"mes '{value}' no reconocido. Usa el nombre en español ('ene' o 'enero'), el número "
+        f"(1 a 12) o '{ANIO}-01'; estos archivos solo tienen datos de {ANIO}."
+    )
+
+
+def _matches(cell: Any, needle: str | int) -> bool:
     text = strip_accents(str(cell if cell is not None else "")).lower()
-    if month:
-        return text[:3] == needle[:3]
+    if isinstance(needle, int):
+        return month_number(text[:3]) == needle
     return needle in text
 
 
@@ -166,8 +186,9 @@ async def query_archivo(
 ) -> dict[str, Any]:
     """Rows of one ARCONEL file, filtered by text on the columns it has.
 
-    Text filters ignore case and accents and match as "contains" (the month
-    matches on its first three letters: "ene" and "enero" are both January).
+    Text filters ignore case and accents and match as "contains". The month is
+    a Spanish name or abbreviation, a number or "2024-01"; anything else raises
+    ValueError.
     A filter on a column the file lacks raises ValueError instead of being
     ignored, so a missing column never reads as "no filter".
     """
@@ -182,7 +203,7 @@ async def query_archivo(
         "parroquia": parroquia,
         "mes": mes,
     }
-    active: list[tuple[int, str, bool]] = []
+    active: list[tuple[int, str | int]] = []
     for name, value in filters.items():
         needle = strip_accents(value).lower().strip()
         if not needle:
@@ -193,12 +214,8 @@ async def query_archivo(
                 f"El archivo '{archivo}' no tiene columna de {name}. "
                 f"Columnas: {', '.join(columnas)}."
             )
-        active.append((idx, needle, name == "mes"))
-    filas = [
-        row
-        for row in data["filas"]
-        if all(_matches(row[i], needle, month=is_month) for i, needle, is_month in active)
-    ]
+        active.append((idx, _parse_mes(needle) if name == "mes" else needle))
+    filas = [row for row in data["filas"] if all(_matches(row[i], needle) for i, needle in active)]
     page = filas[offset : offset + limit]
     notas = [
         (

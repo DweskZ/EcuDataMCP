@@ -144,12 +144,12 @@ async def test_search_boletines_filters_by_year_query(httpx_mock):
 
 
 @pytest.mark.asyncio
-async def test_empty_scrape_result_is_not_cached(httpx_mock):
+async def test_a_page_without_reports_is_an_error_and_is_not_cached(httpx_mock):
     httpx_mock.add_response(url=arcotel_client._MENSUALES_URL, html=_EMPTY_PAGE_HTML)
     httpx_mock.add_response(url=arcotel_client._MENSUALES_URL, html=_MENSUALES_HTML)
 
-    first = await arcotel_client.search_reportes_mensuales()
-    assert first["total_en_pagina"] == 0
+    with pytest.raises(ValueError, match="no trae la lista de reportes"):
+        await arcotel_client.search_reportes_mensuales()
 
     second = await arcotel_client.search_reportes_mensuales()
     assert second["total_en_pagina"] == 3

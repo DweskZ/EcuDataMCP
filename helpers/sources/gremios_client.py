@@ -24,7 +24,7 @@ from typing import Any
 from helpers.cache import TtlCache
 from helpers.csv_reader import _decode_text, download_bytes
 from helpers.sources.turismo_client import period_from_title
-from helpers.text_utils import strip_accents
+from helpers.text_match import matches_all_words
 
 _EXPORDATA_URL = "https://www.fedexpor.com/inteligencia-comercial/reporte-expordata/"
 _AEADE_VENTAS_URL = "https://www.aeade.net/boletines-de-prensa-venta-de-vehiculos/"
@@ -161,14 +161,9 @@ async def _cached(key: str, build) -> list[dict[str, Any]]:
 
 
 def _filter(items: list[dict[str, Any]], query: str) -> list[dict[str, Any]]:
-    q = strip_accents(query)
     ordered = sorted(items, key=lambda i: i.get("periodo") or "", reverse=True)
-    if not q:
-        return ordered
     return [
-        i
-        for i in ordered
-        if q in strip_accents(f"{i['titulo']} {i.get('periodo') or ''} {i.get('tipo') or ''}")
+        i for i in ordered if matches_all_words(query, i["titulo"], i.get("periodo"), i.get("tipo"))
     ]
 
 

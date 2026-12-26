@@ -139,10 +139,14 @@ async def _fetch(url: str, cache: TtlCache, label: str) -> list[dict[str, str]]:
         page_html = content.decode("utf-8", errors="replace")
 
         entries = _parse_entries(page_html)
-        if entries:
-            # Same "don't cache an apparently-broken/empty scrape" rationale
-            # as helpers/sources/cnig_client.py / helpers/sources/bce_remesas_client.py.
-            cache.set("entries", entries)
+        # Both pages list reports since 2015: none is a maintenance page or a
+        # redesign, not an empty list (same as contraloria_client).
+        if not entries:
+            raise ValueError(
+                f"La página {url} de ARCOTEL no trae la lista de reportes (mantenimiento o "
+                "cambio de diseño). Reintenta más tarde."
+            )
+        cache.set("entries", entries)
         return entries
 
 
@@ -338,7 +342,7 @@ async def search_series_estadisticas(query: str = "") -> dict[str, Any]:
         "nota": (
             "Un archivo por serie, el más reciente: cada XLSX trae la historia completa "
             "(líneas activas desde 2008, cuentas de internet desde 2010). Ábrelo con "
-            "preview_resource_data o download_resource."
+            "read_zip_member y member=''."
         ),
         "archivos": matched,
     }

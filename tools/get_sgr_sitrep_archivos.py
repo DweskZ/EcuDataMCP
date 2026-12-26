@@ -36,8 +36,8 @@ def register_get_sgr_sitrep_archivos_tool(mcp: MCPServer) -> None:
         an ongoing rainy season) can carry 700+ PDFs across national,
         provincial, and cantonal reports plus matching "Infografía"
         summaries; a closed single-incident event (e.g. one earthquake)
-        usually has far fewer. Download the URL directly, or via
-        download_resource / read_pdf.
+        usually has far fewer. Open the URL with
+        read_pdf, or download it directly.
 
         Args:
             evento_url: An event URL from search_sgr_sitreps's "url" field
@@ -49,7 +49,10 @@ def register_get_sgr_sitrep_archivos_tool(mcp: MCPServer) -> None:
 
         def to_text(data: dict) -> str:
             archivos = data.get("archivos") or []
-            parts = [f"Evento SITREP SGR: {data.get('url')}", ""]
+            parts = [f"Evento SITREP SGR: {data.get('url')}"]
+            if data.get("aviso"):
+                parts.append(f"⚠ {data['aviso']}")
+            parts.append("")
             if not archivos:
                 parts.append("No se encontraron reportes PDF en esta página.")
                 return "\n".join(parts)

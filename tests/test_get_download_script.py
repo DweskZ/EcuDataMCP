@@ -1,6 +1,9 @@
 import ast
+import io
 import shutil
 import subprocess
+import sys
+import zipfile
 
 import httpx
 import pytest
@@ -279,7 +282,7 @@ _NOTATION_CSV = (
 )
 
 
-@pytest.mark.skipif(
+_needs_readr = pytest.mark.skipif(
     shutil.which("Rscript") is None
     or subprocess.run(
         ["Rscript", "-e", "library(readr)"], check=False, capture_output=True
@@ -287,6 +290,9 @@ _NOTATION_CSV = (
     != 0,
     reason="needs R with readr",
 )
+
+
+@_needs_readr
 def test_generated_r_keeps_decimal_commas(tmp_path):
     source = tmp_path / "origen.csv"
     source.write_text(_NOTATION_CSV, encoding="utf-8")
@@ -320,3 +326,103 @@ async def test_tar_gz_is_not_unzipped(monkeypatch, headers, declared):
 
     assert data["file_name"] == "datos.tar.gz"
     assert "unzip(" not in data["script"]
+
+
+@_needs_readr
+@pytest.mark.parametrize("encoding", ["utf-8", "cp1252", "utf-16"])
+def test_generated_r_keeps_accents_that_start_after_line_10000(tmp_path, encoding):
+    # guess_encoding() reads 10,000 lines and answers "ASCII" for this file.
+    source = tmp_path / "origen.csv"
+    rows = "".join(f"0{i};nombre\n" for i in range(12_000))
+    source.write_bytes(f"cod;nombre\n{rows}0101;Peñafiel Ñandú\n".encode(encoding))
+    script = build_r_script(source.as_uri(), "v.csv", ".csv", None, 1)
+    script += '\nwriteLines(enc2utf8(unlist(tail(v, 1))), "salida.txt", useBytes = TRUE)\n'
+    (tmp_path / "s.R").write_text(script, encoding="utf-8")
+
+    run = subprocess.run(["Rscript", "s.R"], check=False, cwd=tmp_path, capture_output=True)
+
+    assert run.returncode == 0, run.stderr
+    salida = (tmp_path / "salida.txt").read_text(encoding="utf-8")
+    assert salida.split("\n")[:2] == ["0101", "Peñafiel Ñandú"]
+
+
+def test_scripts_keep_codes_with_leading_zeros_as_text():
+    r_script = build_r_script("https://x/v.csv", "v.csv", ".csv", None, 10)
+    py_script = build_python_script("https://x/v.csv", "v.csv", ".csv", None, 10)
+
+    assert 'if (any(grepl("^-?0[0-9]+$", values))) return("codigo")' in r_script
+    assert 'if values.str.contains(r"^-?0[0-9]+$").any():\n        return "codigo"' in py_script
+
+
+def test_generated_python_keeps_leading_zeros(tmp_path):
+    pytest.importorskip("polars")
+    source = tmp_path / "origen.csv"
+    source.write_text(
+        "cod;ruc;valor;n\n01;0190000000001;12,5;10\n12;1790000000001;1.250,75;0\n",
+        encoding="utf-8",
+    )
+    script = build_python_script(source.as_uri(), "v.csv", ".csv", None, 1)
+    (tmp_path / "s.py").write_text(script + "\nprint(v.rows())\n", encoding="utf-8")
+
+    run = subprocess.run(
+        [sys.executable, "s.py"], check=False, cwd=tmp_path, capture_output=True, text=True
+    )
+
+    assert run.returncode == 0, run.stderr
+    assert run.stdout.strip() == (
+        "[('01', '0190000000001', 12.5, 10), ('12', '1790000000001', 1250.75, 0)]"
+    )
+
+
+def _zip_with_member(name: str, encoding: str) -> bytes:
+    """A .zip whose member name is written in cp850, or in UTF-8 with its flag."""
+    buf = io.BytesIO()
+    stored = name if encoding == "utf-8" else name.encode("cp850").decode("latin-1")
+    placeholder = "".join(c if c.isascii() else "~" for c in stored)
+    with zipfile.ZipFile(buf, "w") as archive:
+        archive.writestr("otro.pdf", b"otro")
+        archive.writestr(name if encoding == "utf-8" else placeholder, b"contenido")
+    if encoding == "utf-8":
+        return buf.getvalue()
+    return buf.getvalue().replace(placeholder.encode(), name.encode("cp850"))
+
+
+@pytest.mark.parametrize("encoding", ["utf-8", "cp850"])
+@pytest.mark.parametrize("member", ["RÍOS/mapa.pdf", "región/año.pdf"])
+@pytest.mark.parametrize(
+    "language",
+    [
+        "python",
+        pytest.param(
+            "r", marks=pytest.mark.skipif(shutil.which("Rscript") is None, reason="needs R")
+        ),
+    ],
+)
+def test_generated_scripts_extract_accented_members(tmp_path, language, member, encoding):
+    source = tmp_path / "origen.zip"
+    source.write_bytes(_zip_with_member(member, encoding))
+    if language == "r":
+        script = build_r_script(source.as_uri(), "a.zip", ".zip", member, 1)
+        command = ["Rscript", "s.txt"]
+    else:
+        script = build_python_script(source.as_uri(), "a.zip", ".zip", member, 1)
+        command = [sys.executable, "s.txt"]
+    (tmp_path / "s.txt").write_text(script, encoding="utf-8")
+
+    run = subprocess.run(command, check=False, cwd=tmp_path, capture_output=True)
+
+    assert run.returncode == 0, run.stderr
+    assert (tmp_path / "data/raw/a" / member).read_bytes() == b"contenido"
+    assert not (tmp_path / "data/raw/a.zip").exists()
+
+
+@pytest.mark.skipif(shutil.which("Rscript") is None, reason="needs R")
+def test_generated_r_keeps_the_zip_when_the_member_is_missing(tmp_path):
+    source = tmp_path / "origen.zip"
+    source.write_bytes(_zip_with_member("otra.pdf", "utf-8"))
+    script = build_r_script(source.as_uri(), "a.zip", ".zip", "mapa.pdf", 1)
+    (tmp_path / "s.R").write_text(script, encoding="utf-8")
+
+    subprocess.run(["Rscript", "s.R"], check=False, cwd=tmp_path, capture_output=True)
+
+    assert (tmp_path / "data/raw/a.zip").exists()

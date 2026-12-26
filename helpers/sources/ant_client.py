@@ -18,6 +18,7 @@ two reliable channels, which this module combines:
 import asyncio
 import logging
 import re
+from collections.abc import Callable
 from typing import Any
 
 from helpers.cache import TtlCache
@@ -48,8 +49,8 @@ NOTA = (
     "ant.gob.ec y ecu911.gob.ec no aceptan conexiones desde este servidor "
     "(el TLS se corta); las cifras de siniestros de ANT se publican vía INEC "
     "(registros administrativos de ANT) y el portal CKAN. Para el detalle "
-    "descarga los archivos con download_resource/preview_resource_data/"
-    "read_pdf, o usa get_inec_publicacion_archivos con el id."
+    "abre las URL con read_pdf, read_zip_member (member='' para un XLSX) o "
+    "aggregate_csv, o usa get_inec_publicacion_archivos con el id."
 )
 
 
@@ -59,8 +60,40 @@ def _matches(text: str, query: str) -> bool:
     return all(w in low for w in words)
 
 
+_YEAR_RANGE_RE = re.compile(r"(?<!\d)((?:19|20)\d{2})\s*(?:-|–|al?)\s*((?:19|20)\d{2})(?!\d)")
+
+
 def _years(text: str) -> set[int]:
-    return {int(y) for y in _YEAR_RE.findall(text)}
+    """Years named in a text, with the ones inside a range ("2016-2021")."""
+    years = {int(y) for y in _YEAR_RE.findall(text)}
+    for first, last in _YEAR_RANGE_RE.findall(text):
+        years.update(range(int(first), int(last) + 1))
+    return years
+
+
+def _filter_year(
+    items: list[dict[str, Any]],
+    anio: int,
+    title: Callable[[dict[str, Any]], str],
+    files: Callable[[dict[str, Any]], str] = lambda item: "",
+) -> list[dict[str, Any]]:
+    """Items of one year, then those whose title names no year.
+
+    A multi-year series (SPPAT deaths, INEC's historical file) carries no
+    year in its title, so it is kept and marked with `anio_nota` instead of
+    being dropped as if it did not cover the year.
+    """
+    matched = [i for i in items if anio in _years(title(i))]
+    unknown = []
+    for item in items:
+        if _years(title(item)):
+            continue
+        in_files = sorted(_years(files(item)))
+        nota = "el título no indica el año"
+        if in_files:
+            nota += f"; sus archivos nombran {', '.join(map(str, in_files))}"
+        unknown.append({**item, "anio_nota": nota})
+    return matched + unknown
 
 
 async def _gather_bounded(coros: list[Any], sem: asyncio.Semaphore) -> list[Any]:
@@ -83,7 +116,8 @@ def _raise_first(results: list[Any]) -> None:
 
 async def _inec_posts(
     query: str, anio: int, limit: int, sem: asyncio.Semaphore
-) -> list[dict[str, Any]]:
+) -> tuple[list[dict[str, Any]], int]:
+    """The newest matching releases, and how many matched in all."""
     posts: dict[int, dict[str, Any]] = {}
     results = await _gather_bounded(
         [inec_client.search_publicaciones(base, limit=100) for base in _INEC_QUERIES], sem
@@ -94,17 +128,18 @@ async def _inec_posts(
             if _INEC_TITLE_RE.search(post["titulo"]):
                 posts.setdefault(post["id"], post)
     found = list(posts.values())
-    if anio:
-        found = [p for p in found if anio in _years(p["titulo"])]
     if query:
         found = [p for p in found if _matches(p["titulo"], query)]
     found.sort(key=lambda p: p["fecha_publicacion"], reverse=True)
-    return found[:limit]
+    if anio:
+        found = _filter_year(found, anio, lambda p: p["titulo"])
+    return found[:limit], len(found)
 
 
 async def _ckan_datasets(
     query: str, anio: int, limit: int, sem: asyncio.Semaphore
-) -> list[dict[str, Any]]:
+) -> tuple[list[dict[str, Any]], int]:
+    """Matching datasets, and how many matched in all."""
     datasets: dict[str, dict[str, Any]] = {}
     queries = (
         [f"{base} {query}".strip() for base in _CKAN_QUERIES] if query else list(_CKAN_QUERIES)
@@ -124,10 +159,15 @@ async def _ckan_datasets(
         datasets.setdefault(pkg["name"], pkg)
     found = list(datasets.values())
     if anio:
-        found = [p for p in found if anio in _years(p.get("title", "") + p.get("name", ""))]
+        found = _filter_year(
+            found,
+            anio,
+            lambda p: f"{p.get('title', '')} {p.get('name', '')}",
+            lambda p: " ".join(str(r.get("name") or "") for r in p.get("resources", [])),
+        )
     if query:
         found = [p for p in found if _matches(p.get("title", ""), query)]
-    return [
+    datos = [
         {
             "id": p["name"],
             "titulo": p.get("title", ""),
@@ -141,9 +181,11 @@ async def _ckan_datasets(
                 }
                 for r in p.get("resources", [])
             ],
+            **({"anio_nota": p["anio_nota"]} if "anio_nota" in p else {}),
         }
         for p in found[:limit]
     ]
+    return datos, len(found)
 
 
 async def search_siniestros(
@@ -173,16 +215,17 @@ async def search_siniestros(
     avisos: list[str] = []
     publicaciones: list[dict[str, Any]] = []
     datasets: list[dict[str, Any]] = []
+    total_inec = total_ckan = None
     if isinstance(inec_res, BaseException):
         logger.warning("ANT/INEC search failed: %s", inec_res)
         avisos.append(f"INEC (ecuadorencifras.gob.ec) no respondió: {inec_res}")
     else:
-        publicaciones = inec_res
+        publicaciones, total_inec = inec_res
     if isinstance(ckan_res, BaseException):
         logger.warning("ANT/CKAN search failed: %s", ckan_res)
         avisos.append(f"Portal CKAN no respondió: {ckan_res}")
     else:
-        datasets = ckan_res
+        datasets, total_ckan = ckan_res
 
     # Attach file links to the newest releases only, one request each.
     attach = publicaciones[:con_archivos]
@@ -200,6 +243,9 @@ async def search_siniestros(
     result = {
         "query": query,
         "anio": anio or None,
+        # Matches before the `limit` cut; null when that source failed.
+        "total_publicaciones_inec": total_inec,
+        "total_datasets_ckan": total_ckan,
         "publicaciones_inec": publicaciones,
         "datasets_ckan": datasets,
         "avisos": avisos,

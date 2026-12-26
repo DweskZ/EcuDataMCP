@@ -89,7 +89,7 @@ import re
 import zlib
 from html import unescape
 from typing import Any
-from urllib.parse import urlparse
+from urllib.parse import urljoin, urlparse
 
 from helpers import download_monitor
 from helpers.cache import TtlCache
@@ -314,27 +314,40 @@ async def list_eventos_sitrep(query: str = "") -> dict[str, Any]:
 # --- SITREP archive (one event's PDF list) ---
 
 _PDF_LINK_RE = re.compile(
-    r'<a\s+href="(?P<url>https?://[^"]*gestionderiesgos\.gob\.ec/wp-content/uploads/[^"]+\.pdf)"'
-    r"[^>]*>(?P<label>[^<]+)</a>",
-    re.IGNORECASE,
+    r'<a\s(?:[^>]*?\s)?href="'
+    r'(?P<url>https?://[^"]*gestionderiesgos\.gob\.ec/wp-content/uploads/[^"]+\.pdf)"'
+    r"[^>]*>(?P<label>.*?)</a>",
+    re.IGNORECASE | re.DOTALL,
+)
+# Any link to an uploaded PDF, to count the ones the pattern above misses.
+_PDF_HREF_RE = re.compile(
+    r"""href\s*=\s*["'](?P<url>[^"']*/wp-content/uploads/[^"']+\.pdf)["']""", re.IGNORECASE
 )
 # Section headings on an event page (e.g. "SITREP NACIONALES:", "SITREP
 # PROVINCIALES – AZUAY:") are plain bold/heading text ending in a colon --
-# matched generically rather than enumerating every province name.
+# matched generically rather than enumerating every province name. They may
+# hold a <span> or other inline tag, but not a link or another heading.
 _HEADING_RE = re.compile(
-    r"<(?:strong|h[1-6])[^>]*>\s*(?P<heading>[A-ZÁÉÍÓÚÑ0-9][^<:]{2,80}:)\s*</(?:strong|h[1-6])>"
+    r"<(?:strong|h[1-6])\b[^>]*>(?P<heading>(?:(?!</?(?:strong|h[1-6]|a)\b).)*)"
+    r"</(?:strong|h[1-6])>",
+    re.DOTALL,
 )
+_HEADING_TEXT_RE = re.compile(r"[A-ZÁÉÍÓÚÑ0-9][^:]{2,80}:")
 
 
-def _parse_sitrep_event(html: str) -> list[dict[str, Any]]:
+def _parse_sitrep_event(html: str) -> tuple[list[dict[str, Any]], int]:
+    """The page's reports, and how many linked PDFs could not be read."""
     events: list[tuple[int, str, dict[str, Any] | None]] = []
     for m in _HEADING_RE.finditer(html):
-        events.append((m.start(), "heading", {"heading": _clean(m.group("heading"))}))
+        heading = _clean(m.group("heading"))
+        if _HEADING_TEXT_RE.fullmatch(heading):
+            events.append((m.start(), "heading", {"heading": heading}))
     for m in _PDF_LINK_RE.finditer(html):
         url = m.group("url")
-        if not _is_gestionderiesgos_url(url):
+        label = _clean(m.group("label"))
+        if not label or not _is_gestionderiesgos_url(url):
             continue
-        events.append((m.start(), "pdf", {"url": url, "label": _clean(m.group("label"))}))
+        events.append((m.start(), "pdf", {"url": url, "label": label}))
     events.sort(key=lambda e: e[0])
 
     archivos: list[dict[str, Any]] = []
@@ -352,7 +365,9 @@ def _parse_sitrep_event(html: str) -> list[dict[str, Any]]:
         archivos.append(
             {"grupo": current_grupo, "titulo": data["label"], "url": url, "formato": "PDF"}
         )
-    return archivos
+    enlazados = {urljoin(_BASE, m.group("url")) for m in _PDF_HREF_RE.finditer(html)}
+    sin_leer = sum(1 for url in enlazados - seen if _is_gestionderiesgos_url(url))
+    return archivos, sin_leer
 
 
 async def get_sitrep_archivos(evento_url: str) -> dict[str, Any]:
@@ -384,12 +399,22 @@ async def get_sitrep_archivos(evento_url: str) -> dict[str, Any]:
             raise ValueError(f"La página de {evento_url} superó el límite de descarga.")
         html = content.decode("utf-8", errors="replace")
 
-        archivos = _parse_sitrep_event(html)
+        archivos, sin_leer = _parse_sitrep_event(html)
         result = {
             "url": evento_url,
             "total": len(archivos),
             "source": "SGR — Informes de Situación (SITREP), gestionderiesgos.gob.ec",
             "archivos": archivos,
+            **(
+                {
+                    "aviso": (
+                        f"{sin_leer} enlace(s) a PDF de la página no se pudieron leer y pueden "
+                        "faltar en esta lista; revisa la página del evento."
+                    )
+                }
+                if sin_leer
+                else {}
+            ),
         }
         if archivos:
             _sitrep_event_cache.set(evento_url, result)

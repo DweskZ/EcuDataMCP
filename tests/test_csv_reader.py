@@ -1158,3 +1158,118 @@ async def test_preview_zip_names_the_files_it_does_not_show(httpx_mock, _allow_t
 
     assert result["member_name"] == "2023.csv"
     assert result["other_members"] == ["2024.csv"]
+
+
+def _ods_typed(cells: list[tuple[dict, str, str]]) -> bytes:
+    """One row of (cell attributes, displayed text, comment) under a header."""
+    from odf.office import Annotation
+    from odf.opendocument import OpenDocumentSpreadsheet
+    from odf.table import Table, TableCell, TableRow
+    from odf.text import P
+
+    doc = OpenDocumentSpreadsheet()
+    table = Table(name="Hoja1")
+    header, row = TableRow(), TableRow()
+    for i, (attributes, shown, comment) in enumerate(cells):
+        title = TableCell(valuetype="string")
+        title.addElement(P(text=f"c{i}"))
+        header.addElement(title)
+        cell = TableCell(**attributes)
+        if comment:
+            note = Annotation()
+            note.addElement(P(text=comment))
+            cell.addElement(note)
+        if shown:
+            cell.addElement(P(text=shown))
+        row.addElement(cell)
+    table.addElement(header)
+    table.addElement(row)
+    doc.spreadsheet.addElement(table)
+    buf = io.BytesIO()
+    doc.write(buf)
+    return buf.getvalue()
+
+
+@pytest.mark.parametrize(
+    ("attributes", "shown", "comment", "expected"),
+    [
+        ({"valuetype": "float", "value": "1234"}, "1.234", "", ["1234"]),
+        ({"valuetype": "float", "value": "12.3456"}, "12,3", "", ["12.3456"]),
+        ({"valuetype": "float", "value": "0.004"}, "0,00", "", ["0.004"]),
+        ({"valuetype": "float", "value": "0"}, "", "", ["0"]),
+        ({"valuetype": "float", "value": "500"}, "500", "revisar 2019", ["500"]),
+        ({"valuetype": "float", "value": "0"}, "#¡DIV/0!", "", ["#¡DIV/0!"]),
+        ({"valuetype": "percentage", "value": "0.125"}, "12,5%", "", ["0.125"]),
+        (
+            {"valuetype": "currency", "currency": "USD", "value": "1500.5"},
+            "$1.500,50",
+            "",
+            ["1500.5"],
+        ),
+        ({"valuetype": "date", "datevalue": "2024-01-31"}, "31/01/24", "", ["2024-01-31"]),
+        (
+            {"valuetype": "date", "datevalue": "2024-01-31T10:30:00"},
+            "31/01/24",
+            "",
+            ["2024-01-31 10:30:00"],
+        ),
+        ({"valuetype": "boolean", "booleanvalue": "true"}, "VERDADERO", "", ["True"]),
+        ({"valuetype": "boolean", "booleanvalue": "false"}, "FALSO", "", ["False"]),
+        ({"valuetype": "string"}, "1.234", "nota", ["1.234"]),
+        ({"valuetype": "string"}, "", "solo una nota", [""]),
+        (
+            {"valuetype": "float", "value": "1234", "numbercolumnsrepeated": 3},
+            "1.234",
+            "",
+            ["1234"] * 3,
+        ),
+    ],
+)
+def test_ods_cells_return_the_stored_value(attributes, shown, comment, expected):
+    end = ({"valuetype": "string"}, "fin", "")
+    raw = _ods_typed([(attributes, shown, comment), end])
+
+    assert tabular._parse_ods_bytes(raw, 20, False)["rows"] == [[*expected, "fin"]]
+
+
+async def test_preview_json_reads_the_records_inside_an_api_answer(httpx_mock):
+    url = "https://www.datosabiertos.gob.ec/api.json"
+    records = [{"anio": 2000, "v": i} for i in range(50)]
+    httpx_mock.add_response(url=url, json={"success": True, "total": 900, "data": records})
+
+    result = await tabular.preview_json(url, max_rows=5)
+
+    assert (result["headers"], result["rows"][1]) == (["anio", "v"], ["2000", "1"])
+    assert (result["total_records"], result["truncated"]) == (50, True)
+    assert result["records_key"] == "data"
+    assert result["other_keys"] == {"success": "True", "total": "900"}
+
+
+async def test_preview_json_of_a_plain_object_does_not_count_its_keys_as_records(httpx_mock):
+    url = "https://www.datosabiertos.gob.ec/objeto.json"
+    httpx_mock.add_response(url=url, json={"nombre": "x", "serie": list(range(500))})
+    httpx_mock.add_response(url=url, json={"nombre": "x", "anio": 2024})
+
+    cut = await tabular.preview_json(url)
+    whole = await tabular.preview_json(url)
+
+    assert "total_records" not in cut and "total_records" not in whole
+    assert cut["truncated"] is True and cut["rows"][1][1].endswith("…")
+    assert whole["truncated"] is False and whole["rows"] == [["nombre", "x"], ["anio", "2024"]]
+
+
+async def test_preview_json_marks_the_cells_it_cuts(httpx_mock):
+    url = "https://www.datosabiertos.gob.ec/largo.json"
+    httpx_mock.add_response(url=url, json=[{"id": 1, "texto": "a" * 300}])
+
+    result = await tabular.preview_json(url)
+
+    assert result["rows"] == [["1", "a" * 120 + "…"]]
+    assert (result["truncated"], result["cut_columns"]) == (True, ["texto"])
+
+
+def test_csv_with_a_title_line_counts_every_column():
+    raw = b"Ventas por provincia\nprovincia,mes,valor\nAzuay,1,10\nGuayas,1,20,\n"
+    result = tabular._parse_csv_bytes(raw, 20)
+    assert result["headers"] == ["Ventas por provincia", "", ""]
+    assert result["rows"][1] == ["Azuay", "1", "10"]

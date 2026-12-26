@@ -464,3 +464,44 @@ async def test_months_without_a_year_do_not_prove_overlap(monkeypatch, header, e
         assert payload["reason"] == "periodo_sin_anio"
         text = (await _make_tool()(**args)).content[0].text
         assert "INDETERMINADO" in text and "2024 y 2025" in text
+
+
+@pytest.mark.parametrize(
+    ("old", "new", "keys_old", "keys_new", "expected"),
+    [
+        ("Bono enero 2025", "Bono febrero 2025", ["2025"], ["2025"], "indeterminado"),
+        (
+            "Bono enero 2025",
+            "Bono febrero 2025",
+            ["2024", "2025"],
+            ["2024", "2025"],
+            "indeterminado",
+        ),
+        ("Bono semana 1", "Bono semana 2", ["2025-01"], ["2025-01"], "indeterminado"),
+        ("Bono 2024", "Bono 2025", ["2023", "2024"], ["2023", "2024", "2025"], "acumulado"),
+        ("Bono enero 2025", "Bono febrero 2025", ["2025-01"], ["2025-01", "2025-02"], "acumulado"),
+    ],
+)
+async def test_a_period_coarser_than_the_files_does_not_prove_overlap(
+    monkeypatch, old, new, keys_old, keys_new, expected
+):
+    async def fake_get_resource(resource_id, source="nacional", session=None):
+        return _resource(resource_id, "https://x/a.csv")
+
+    async def fake_fetch_table(res):
+        keys = keys_new if res["name"] == new else keys_old
+        rows = [[k, "Azuay", "10"] for k in keys]
+        return {"headers": ["Año", "Provincia", "Total"], "rows": rows, "truncated": False}
+
+    monkeypatch.setattr(ckan_client, "get_resource", fake_get_resource)
+    monkeypatch.setattr(detect_series_pattern_module, "_fetch_table", fake_fetch_table)
+    args = {"dataset_id": "d1", "resource_id_new": new, "resource_id_old": old}
+
+    payload = (await _make_tool()(**args, format="json")).structured_content
+    text = (await _make_tool()(**args)).content[0].text
+
+    assert payload["classification"] == expected
+    assert expected.upper() in text
+    if expected == "indeterminado":
+        assert payload["reason"] == "periodo_no_distingue_archivos"
+        assert "No descartes el archivo antiguo" in text

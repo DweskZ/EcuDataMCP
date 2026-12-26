@@ -76,7 +76,7 @@ def register_search_anda_tool(mcp: MCPServer) -> None:
         Census "direct" although no file is attached. If a check fails the
         result falls back to the catalog flag with tipo_acceso "desconocido".
         verificar_acceso="auto" (default) checks only the first 10 results of the
-        page and marks the rest "desconocido" (with a hint); true checks them
+        page that have microdata and marks the rest "desconocido" (with a hint); true checks them
         all (slower on a long page: up to 2 requests per result, 8 at a time);
         false trusts the catalog flag. Verified answers are cached per study
         on disk, so repeated searches get faster.
@@ -91,7 +91,7 @@ def register_search_anda_tool(mcp: MCPServer) -> None:
             limit: Results per page (default: 10, max: 50)
             page: Page of results, 1-based (default: 1); see total/total_pages
             verificar_acceso: auto (default) = check the real download page of
-                the first 10 results; true = check all of them (2 extra
+                the first 10 results with microdata; true = check all of them (2 extra
                 requests each, 8 in parallel); false = trust the catalog flag
                 (fastest). Checks are cached per study (6 h memory, 7 days disk)
             format: text | json
@@ -131,8 +131,8 @@ def register_search_anda_tool(mcp: MCPServer) -> None:
                 accesses = {}
         unverified = {
             str(r.get("id"))
-            for r in shown[top:]
-            if top is not None and anda_client.has_microdata(r)
+            for r in shown
+            if top is not None and anda_client.has_microdata(r) and str(r.get("id")) not in accesses
         }
         payload = {
             "query": query,
@@ -157,9 +157,11 @@ def register_search_anda_tool(mcp: MCPServer) -> None:
             ],
         }
         if unverified:
+            verified = sum(a is not None for a in accesses.values())
             payload["aviso_verificacion"] = (
-                f"Solo se verificó el acceso real de los primeros {anda_client.AUTO_VERIFY_TOP} "
-                f"resultados; {len(unverified)} más figuran como tipo_acceso 'desconocido'. "
+                f"Se verificó el acceso real de {verified} resultado(s) con microdatos "
+                f"(verificar_acceso=auto comprueba los primeros {anda_client.AUTO_VERIFY_TOP}); "
+                f"{len(unverified)} más figuran como tipo_acceso 'desconocido'. "
                 "Usa verificar_acceso=true para verificarlos todos."
             )
 

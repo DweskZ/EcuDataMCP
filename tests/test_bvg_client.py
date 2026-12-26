@@ -133,9 +133,10 @@ async def test_page_without_links_is_not_cached(httpx_mock):
         url=f"{client._BASE}/boletines/historicos/dividendos-totales.xlsx", status_code=503
     )
 
-    result = await client.get_seccion_archivos("dividendos")
+    # An outage is an error that names the files, not an empty section.
+    with pytest.raises(ConnectionError, match="Dividendos Entregados.*no significa"):
+        await client.get_seccion_archivos("dividendos")
 
-    assert result["total"] == 0
     assert client._page_cache.get("html") is None
     assert client._seccion_cache.get("dividendos") is None
 
@@ -236,10 +237,9 @@ async def test_known_path_answering_with_html_is_dropped(httpx_mock):
         html=_SPA_HTML,
     )
 
-    result = await client.get_seccion_archivos("valoracion")
+    with pytest.raises(ConnectionError, match="Valores Permitidos"):
+        await client.get_seccion_archivos("valoracion")
 
-    assert result["total"] == 0
-    assert "descripcion" not in result
     assert client._seccion_cache.get("valoracion") is None
 
 

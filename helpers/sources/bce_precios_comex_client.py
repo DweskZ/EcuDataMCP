@@ -67,6 +67,7 @@ from urllib.parse import urljoin
 from helpers.cache import TtlCache
 from helpers.csv_reader import download_bytes
 from helpers.logging import MAIN_LOGGER_NAME
+from helpers.sources.bce_client import raise_if_rejected
 from helpers.text_utils import strip_accents as _strip
 
 logger = logging.getLogger(MAIN_LOGGER_NAME)
@@ -152,7 +153,7 @@ def _parse_download_list(html: str) -> list[dict[str, str]]:
 
 
 async def _fetch_pagina(pagina: dict[str, str]) -> list[dict[str, str]] | str:
-    """The page's file links, or its URL when it could not be downloaded."""
+    """The page's file links, or its URL when it could not be read."""
     try:
         content, truncated = await download_bytes(pagina["url"])
         if truncated:
@@ -161,6 +162,7 @@ async def _fetch_pagina(pagina: dict[str, str]) -> list[dict[str, str]] | str:
                 pagina["url"],
             )
             return pagina["url"]
+        raise_if_rejected(content)
         html = content.decode("utf-8", errors="replace")
     except Exception as exc:
         logger.warning(
@@ -170,6 +172,9 @@ async def _fetch_pagina(pagina: dict[str, str]) -> list[dict[str, str]] | str:
         )
         return pagina["url"]
 
+    if not _DOWNLOAD_LIST_RE.search(html):
+        logger.warning("La página %s no trae la lista de descargas esperada", pagina["url"])
+        return pagina["url"]
     return [
         {
             "pagina_id": pagina["pagina_id"],
@@ -182,7 +187,7 @@ async def _fetch_pagina(pagina: dict[str, str]) -> list[dict[str, str]] | str:
 
 
 async def _fetch_files() -> tuple[list[dict[str, str]], list[str]]:
-    """The file links plus the URLs of pages that failed to download."""
+    """The file links plus the URLs of pages that could not be read."""
     cached = _files_cache.get("files")
     if cached is not None:
         return cached, []
