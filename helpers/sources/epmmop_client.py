@@ -35,6 +35,7 @@ from helpers.cache import TtlCache
 from helpers.download import download_bytes, post_json_bytes
 from helpers.geo_proxy import unreachable_hint
 from helpers.text_utils import SPANISH_MONTHS_FULL, strip_accents
+from helpers.tool_errors import unrecognised_page
 
 _SITE = "https://epmmop.quito.gob.ec"
 _LIBRARY_URL = f"{_SITE}/wp-json/filebird/v1/get-attachments"
@@ -199,10 +200,7 @@ async def _page(url: str) -> str:
 
 def _unrecognised(path: str) -> ValueError:
     """A 200 page without its file list is a failure, not "no files"."""
-    return ValueError(
-        f"La página {_SITE}/{path}/ no trae la lista de archivos (mantenimiento o cambio de "
-        "diseño). Reintenta más tarde."
-    )
+    return unrecognised_page(f"La página {_SITE}/{path}/ no trae la lista de archivos")
 
 
 async def _fetch_table(anio: int, mes: int | None) -> list[dict[str, Any]]:

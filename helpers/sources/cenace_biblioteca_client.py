@@ -33,6 +33,7 @@ from helpers.csv_reader import download_bytes
 from helpers.logging import MAIN_LOGGER_NAME
 from helpers.sources.senescyt_biblioteca_client import _top_level_categorias
 from helpers.text_utils import strip_accents as _strip
+from helpers.tool_errors import unrecognised_page
 
 logger = logging.getLogger(MAIN_LOGGER_NAME)
 
@@ -92,9 +93,8 @@ async def _fetch_biblioteca_html() -> str:
         # A page without the library root is a maintenance or error page: an
         # error, not an empty library.
         if not download_monitor.ROOT_UL_RE.search(html):
-            raise ValueError(
-                "La página de la Biblioteca de CENACE no trae la lista de documentos "
-                "(¿mantenimiento o cambio de diseño?); reintenta más tarde."
+            raise unrecognised_page(
+                "La página de la Biblioteca de CENACE no trae la lista de documentos"
             )
         _page_cache.set("html", html)
         return html

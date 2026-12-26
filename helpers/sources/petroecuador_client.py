@@ -41,6 +41,7 @@ from helpers.cache import TtlCache
 from helpers.csv_reader import download_bytes
 from helpers.logging import MAIN_LOGGER_NAME
 from helpers.text_utils import strip_accents as _strip
+from helpers.tool_errors import unrecognised_page
 
 logger = logging.getLogger(MAIN_LOGGER_NAME)
 
@@ -134,9 +135,8 @@ async def _fetch_html() -> str:
         # A page without sections is a maintenance page or a redesign: an error,
         # not an archive with nothing in it.
         if not _HEADER_RE.search(html):
-            raise ValueError(
-                "La página de Cifras Institucionales de Petroecuador no trae sus secciones "
-                "(¿mantenimiento o cambio de diseño?); reintenta más tarde."
+            raise unrecognised_page(
+                "La página de Cifras Institucionales de Petroecuador no trae sus secciones"
             )
         _page_cache.set("html", html)
         return html

@@ -73,6 +73,7 @@ from helpers.cache import TtlCache
 from helpers.csv_reader import download_bytes
 from helpers.logging import MAIN_LOGGER_NAME
 from helpers.text_utils import strip_accents
+from helpers.tool_errors import unrecognised_page
 
 logger = logging.getLogger(MAIN_LOGGER_NAME)
 
@@ -403,10 +404,7 @@ async def _get_page_secciones(pagina: str) -> dict[str, dict[str, Any]]:
 
         parsed = _parse_page(html)
         if not parsed:
-            raise ValueError(
-                f"La página {url} de SEPS no trae sus paneles de archivos (mantenimiento o "
-                "cambio de diseño). Reintenta más tarde."
-            )
+            raise unrecognised_page(f"La página {url} de SEPS no trae sus paneles de archivos")
         _page_cache.set(pagina, parsed)
         return parsed
 

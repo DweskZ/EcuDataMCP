@@ -25,7 +25,7 @@ from urllib.parse import urljoin
 
 from helpers.cache import TtlCache
 from helpers.download import download_bytes
-from helpers.text_utils import strip_accents
+from helpers.text_match import matches_all_words
 
 _VISOR_URL = "https://datos.quitocomovamos.org/index.html"
 _INFORMES_URL = "https://quitocomovamos.org/explora-los-datos/"
@@ -179,17 +179,12 @@ async def search_archivos(query: str = "") -> dict[str, Any]:
     groups = await asyncio.gather(
         *(_cached(k) for k in ("bases", "informes_encuesta", "informes_calidad", "fichas"))
     )
-    archivos = [item for group in groups for item in group]
-    words = strip_accents(query).split()
-    if words:
-        archivos = [
-            a
-            for a in archivos
-            if all(
-                w in strip_accents(f"{a['titulo']} {a['tipo']} {a.get('anio') or ''}")
-                for w in words
-            )
-        ]
+    archivos = [
+        a
+        for group in groups
+        for a in group
+        if matches_all_words(query, a["titulo"], a["tipo"], str(a.get("anio") or ""))
+    ]
     return {
         "source": "Quito Cómo Vamos (sociedad civil)",
         "url_fuente": _INFORMES_URL,

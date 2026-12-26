@@ -110,6 +110,7 @@ from helpers.csv_reader import download_bytes
 from helpers.http_client import base_client, os_trust_client
 from helpers.logging import MAIN_LOGGER_NAME
 from helpers.tls import should_retry_with_os_trust
+from helpers.tool_errors import unrecognised_page
 from helpers.user_agent import USER_AGENT
 
 logger = logging.getLogger(MAIN_LOGGER_NAME)
@@ -776,10 +777,7 @@ def _require_listing(html: str, url: str) -> None:
         and "ShareoneDrive" not in html
         and not _WPCP_TOKEN_RE.search(html)
     ):
-        raise ValueError(
-            f"La página {url} no trae tablas ni carpetas de archivos (mantenimiento o cambio "
-            "de diseño). Reintenta más tarde."
-        )
+        raise unrecognised_page(f"La página {url} no trae tablas ni carpetas de archivos")
 
 
 async def _pagina_generica(
@@ -1011,9 +1009,8 @@ async def _fetch_seccion_fresh(seccion: str, info: dict[str, Any]) -> dict[str, 
         if seccion == "calendario_estadistico":
             archivos = _parse_calendario(html)
             if not archivos:
-                raise ValueError(
-                    f"La página {info['url']} no trae el calendario estadístico "
-                    "(mantenimiento o cambio de diseño). Reintenta más tarde."
+                raise unrecognised_page(
+                    f"La página {info['url']} no trae el calendario estadístico"
                 )
         else:
             _require_listing(html, info["url"])

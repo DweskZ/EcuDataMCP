@@ -19,7 +19,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
-from helpers.text_utils import strip_accents as _strip_accents
+from helpers.text_match import matches_all_words
 
 BIINEC_URL = "https://aplicaciones3.ecuadorencifras.gob.ec/BIINEC-war/index.xhtml"
 
@@ -34,9 +34,8 @@ def list_extras() -> list[dict[str, Any]]:
 
 def search_extras(query: str = "") -> list[dict[str, Any]]:
     """Entries whose name/description contain every query word (accent-insensitive)."""
-    words = _strip_accents(query).split()
     return [
         item
         for item in list_extras()
-        if all(w in _strip_accents(f"{item['nombre']} {item['descripcion']}") for w in words)
+        if matches_all_words(query, item["nombre"], item["descripcion"])
     ]

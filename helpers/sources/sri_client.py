@@ -39,6 +39,7 @@ from helpers.http_client import base_client
 from helpers.logging import MAIN_LOGGER_NAME
 from helpers.text_utils import strip_accents as _strip
 from helpers.timeout_retry import SLOW_HOST_TIMEOUT, retry_on_timeout
+from helpers.tool_errors import unrecognised_page
 
 logger = logging.getLogger(MAIN_LOGGER_NAME)
 
@@ -125,9 +126,8 @@ async def _fetch_files() -> list[dict[str, str]]:
         # The page always lists files: none means a maintenance page or a
         # redesign, not an empty catalog (same as contraloria_client).
         if not files:
-            raise ValueError(
-                f"La página de datasets del SRI ({SRI_DATASETS_URL}) no trae la lista de "
-                "archivos (mantenimiento o cambio de diseño). Reintenta más tarde."
+            raise unrecognised_page(
+                f"La página de datasets del SRI ({SRI_DATASETS_URL}) no trae la lista de archivos"
             )
         _files_cache.set("files", files)
         logger.info("Página de datasets del SRI cargada: %d archivos", len(files))
@@ -201,10 +201,8 @@ async def _fetch_estadisticas_files() -> list[dict[str, str]]:
         files = _parse_estadisticas_files(html)
         # Same rationale as _fetch_files: no links is a failure, not an empty list.
         if not files:
-            raise ValueError(
-                "La página de Estadísticas de Recaudación del SRI "
-                f"({SRI_ESTADISTICAS_URL}) no trae la lista de archivos (mantenimiento o "
-                "cambio de diseño). Reintenta más tarde."
+            raise unrecognised_page(
+                f"La página de Estadísticas de Recaudación del SRI ({SRI_ESTADISTICAS_URL}) no trae la lista de archivos"
             )
         _estadisticas_cache.set("files", files)
         logger.info(
