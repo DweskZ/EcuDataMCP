@@ -1,5 +1,5 @@
 {
- "generado": "2026-12-26T23:25:33+00:00",
+ "generado": "2026-12-27T17:11:01+00:00",
  "cards": {
   "economia": {
    "riesgo_pais": {
@@ -377,7 +377,7 @@
      }
     },
     "url": "https://contenido.bce.fin.ec/wp-content/uploads/ESTADISTICAS-ECONOMICAS/indicadores/datos_formulario.json",
-    "consultado": "2026-12-26T23:25:33+00:00"
+    "consultado": "2026-12-27T17:11:01+00:00"
    },
    "reservas": {
     "indicador": "Reservas Internacionales",
@@ -490,7 +490,7 @@
      }
     },
     "url": "https://contenido.bce.fin.ec/wp-content/uploads/ESTADISTICAS-ECONOMICAS/indicadores/datos.json",
-    "consultado": "2026-12-26T23:25:33+00:00"
+    "consultado": "2026-12-27T17:11:01+00:00"
    },
    "desempleo": {
     "indicador": "Tasa de desempleo nacional",
@@ -603,7 +603,7 @@
      }
     },
     "url": "https://contenido.bce.fin.ec/wp-content/uploads/ESTADISTICAS-ECONOMICAS/indicadores/datos_tes.json",
-    "consultado": "2026-12-26T23:25:33+00:00"
+    "consultado": "2026-12-27T17:11:01+00:00"
    }
   },
   "petroleo": {
@@ -982,7 +982,7 @@
      }
     },
     "url": "https://contenido.bce.fin.ec/wp-content/uploads/ESTADISTICAS-ECONOMICAS/indicadores/datos_hid.json",
-    "consultado": "2026-12-26T23:25:33+00:00"
+    "consultado": "2026-12-27T17:11:01+00:00"
    },
    "wti": {
     "indicador": "Precio Petróleo (WTI)",
@@ -1359,7 +1359,7 @@
      }
     },
     "url": "https://contenido.bce.fin.ec/wp-content/uploads/ESTADISTICAS-ECONOMICAS/indicadores/datos_diarios.json",
-    "consultado": "2026-12-26T23:25:33+00:00"
+    "consultado": "2026-12-27T17:11:01+00:00"
    }
   },
   "electricidad": {
@@ -1378,7 +1378,7 @@
      }
     },
     "url": "https://www.cenace.gob.ec/info-operativa/InformacionOperativa.htm",
-    "consultado": "2026-12-26T23:25:33+00:00"
+    "consultado": "2026-12-27T17:11:01+00:00"
    },
    "anio": {
     "periodo": "2026 (hasta el día 22 de diciembre)",
@@ -1395,27 +1395,12 @@
      }
     },
     "url": "https://www.cenace.gob.ec/info-operativa/InformacionOperativa.htm",
-    "consultado": "2026-12-26T23:25:33+00:00"
+    "consultado": "2026-12-27T17:11:01+00:00"
    }
   },
   "cortes": {
    "eeasa": {
     "avisos": [
-     {
-      "fecha": "sábado, 26 - diciembre - 2026",
-      "horario": "03:00-06:00",
-      "lugar": "CANTÓN AMBATO, CALLES QUITO, ANTONIO J. DE SUCRE, ROCAFUERTE, GUAYAQUIL, CASTILLO, SECTOR UNIVERSIDAD INDOAMÉRICA"
-     },
-     {
-      "fecha": "sábado, 26 - diciembre - 2026",
-      "horario": "03:00-06:00",
-      "lugar": "CANTÓN AMBATO, CALLES BOLIVAR ENTRE GUAYAQUIL Y CONSTANTINO FERNANDEZ, ELOY ALFARO TOMAS SEVILLA EUGENIO ESPEJO, MARIANO EGUEZ, LALAMA, LUIS A MARTÍNEZ, MERA, MONTALVO, CUENCA, FRANCISCO DE ORELLANA ROCAFUERTE, COLON, FRANCISCO DE ARAUJO, GARCIA MORENO, LIZARDO RUIZ,"
-     },
-     {
-      "fecha": "sábado, 26 - diciembre - 2026",
-      "horario": "07:00-09:00",
-      "lugar": "Sectores sin servicio: canton Pastaza: Av. 9 de octubre entre Gonzales Suarez y Av. 13 de abril; Dr. Guillermo Real; German Valverde; Rafael María Moya; Eduardo Flores Torres;"
-     },
      {
       "fecha": "domingo, 27 - diciembre - 2026",
       "horario": "03:00-06:00",
@@ -1440,7 +1425,7 @@
      }
     },
     "url": "https://www.eeasa.com.ec/trabajos-programados/",
-    "consultado": "2026-12-26T23:25:33+00:00"
+    "consultado": "2026-12-27T17:11:01+00:00"
    },
    "emelnorte": {
     "avisos": [
@@ -1499,7 +1484,7 @@
      }
     },
     "url": "https://www.elecgalapagos.com.ec/2026/12/15/mantenimientos-programados-isabela-16-de-diciembre-de-2026/",
-    "consultado": "2026-12-26T23:25:33+00:00"
+    "consultado": "2026-12-27T17:11:01+00:00"
    }
   },
   "sismos": {
@@ -1714,52 +1699,19 @@
      }
     },
     "url": "https://www.igepn.edu.ec/portal/eventos/www/events.csv",
-    "consultado": "2026-12-26T23:25:33+00:00"
+    "consultado": "2026-12-27T17:11:01+00:00"
    }
   },
   "clima": {
    "guayaquil": {
     "localidad": "Guayaquil",
-    "fecha": "2026-12-26",
-    "temp_min_c": 25.5,
-    "temp_max_c": 31.5,
+    "fecha": "2026-12-27",
+    "temp_min_c": 24.0,
+    "temp_max_c": 34.0,
     "periodos": [
      {
       "periodo": "Madrugada",
-      "condicion": "Chubasco débil"
-     },
-     {
-      "periodo": "Mañana",
-      "condicion": "Llovizna aislada dia"
-     },
-     {
-      "periodo": "Tarde",
-      "condicion": "Chubasco aislado dia"
-     },
-     {
-      "periodo": "Noche",
-      "condicion": "Llovizna aislada noche"
-     }
-    ],
-    "llamada": {
-     "tool": "get_tiempo_inamhi",
-     "args": {
-      "canton": "Guayaquil",
-      "provincia": "Guayas"
-     }
-    },
-    "url": "https://www.inamhi.gob.ec/",
-    "consultado": "2026-12-26T23:25:33+00:00"
-   },
-   "esmeraldas": {
-    "localidad": "Esmeraldas",
-    "fecha": "2026-12-26",
-    "temp_min_c": 24.5,
-    "temp_max_c": 31.5,
-    "periodos": [
-     {
-      "periodo": "Madrugada",
-      "condicion": "Llovizna,nublado"
+      "condicion": "Mayormente nublado noche"
      },
      {
       "periodo": "Mañana",
@@ -1777,30 +1729,63 @@
     "llamada": {
      "tool": "get_tiempo_inamhi",
      "args": {
+      "canton": "Guayaquil",
+      "provincia": "Guayas"
+     }
+    },
+    "url": "https://www.inamhi.gob.ec/",
+    "consultado": "2026-12-27T17:11:01+00:00"
+   },
+   "esmeraldas": {
+    "localidad": "Esmeraldas",
+    "fecha": "2026-12-27",
+    "temp_min_c": 23.0,
+    "temp_max_c": 32.0,
+    "periodos": [
+     {
+      "periodo": "Madrugada",
+      "condicion": "Llovizna aislada noche"
+     },
+     {
+      "periodo": "Mañana",
+      "condicion": "Mayormente nublado dia"
+     },
+     {
+      "periodo": "Tarde",
+      "condicion": "Llovizna aislada dia"
+     },
+     {
+      "periodo": "Noche",
+      "condicion": "Lluvia ocasional noche"
+     }
+    ],
+    "llamada": {
+     "tool": "get_tiempo_inamhi",
+     "args": {
       "canton": "Esmeraldas",
       "provincia": "Esmeraldas"
      }
     },
     "url": "https://www.inamhi.gob.ec/",
-    "consultado": "2026-12-26T23:25:33+00:00"
+    "consultado": "2026-12-27T17:11:01+00:00"
    },
    "santa cruz": {
     "localidad": "Santa Cruz",
-    "fecha": "2026-12-26",
-    "temp_min_c": 25.5,
-    "temp_max_c": 33.0,
+    "fecha": "2026-12-27",
+    "temp_min_c": 28.0,
+    "temp_max_c": 34.0,
     "periodos": [
      {
       "periodo": "Madrugada",
-      "condicion": "Llovizna ocasional noche"
+      "condicion": "Mayormente nublado noche"
      },
      {
       "periodo": "Mañana",
-      "condicion": "Llovizna aislada dia"
+      "condicion": "Parcial nublado dia"
      },
      {
       "periodo": "Tarde",
-      "condicion": "Nublado con claros dia"
+      "condicion": "Llovizna aislada dia"
      },
      {
       "periodo": "Noche",
@@ -1815,7 +1800,7 @@
      }
     },
     "url": "https://www.inamhi.gob.ec/",
-    "consultado": "2026-12-26T23:25:33+00:00"
+    "consultado": "2026-12-27T17:11:01+00:00"
    }
   }
  }
