@@ -1,6 +1,6 @@
 {
-  "extracted_at": "2026-12-07",
-  "server_version": "0.15.3",
+  "extracted_at": "2026-12-28",
+  "server_version": "0.16.0",
   "answers": [
     {
       "id": "pasaporte",
@@ -13,7 +13,7 @@
     {
       "id": "sismos",
       "question": "¿Hubo temblores fuertes en Ecuador esta semana?",
-      "answer": "El más fuerte en territorio ecuatoriano fue de magnitud 3,8, a 27,4 km de Puyo (Pastaza), el 5 de diciembre a las 04:12, a 154,6 km de profundidad. También hubo uno de 3,7 cerca de Quito (Pichincha).",
+      "answer": "El más fuerte en territorio ecuatoriano fue de magnitud 3,5, a 20,1 km de La Troncal (Canar), el 24 de diciembre a las 06:21, a 62,0 km de profundidad.",
       "tools": ["search_sismos"],
       "source": "IG-EPN · catálogo sísmico",
       "url": "https://www.igepn.edu.ec/portal/eventos/www/events.csv"
@@ -47,7 +47,7 @@
     {
       "id": "cortes-luz",
       "question": "¿Hay cortes de luz programados en Ambato o el Puyo?",
-      "answer": "Sí, 3 avisos vigentes. Por ejemplo: martes 8 de diciembre, de 09:30 a 13:30, en Provincia: Pastaza, Cantón: Pastaza, Parroquia: Puyo, Sector: Primavera, Santa Rosa y Te Zulay; martes 8, de 10:30 a 14:00, en Avenida los Andes Entre Cotacachi y Avenida el Rey de la Ciudadela Ferroviaria.",
+      "answer": "Sí, 3 avisos vigentes. Por ejemplo: miércoles 30 de diciembre, de 03:00 a 06:00, en Cantón Ambato Calles: Av 12 de Noviembre Entre Maldonado y Av el Rey, Abdon Calderon, Av Cevallos Entre Abdon Calderon y Aillon, Primera Imprenta, Darquea, Bolivar, Rocafuerte, Colon. Cuenca, Pedro Moncayo, Lopez de Solís, Av Unidad Nacional, Filomentor Cuesta,miguel Suarez, Todo el Sector Sector la Merced; miércoles 30, de 09:00 a 15:00, en Cantón Píllaro: Calles Rocafuerte y Atipillahuazo, Sectores Cochalo, Tunguipamba, Guanguivana, Tasinteo y Curiquingue.",
       "tools": ["search_cortes", "get_cortes_horarios"],
       "source": "EEASA · trabajos programados",
       "url": "https://www.eeasa.com.ec/trabajos-programados/"
