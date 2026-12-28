@@ -1,5 +1,5 @@
 {
- "generado": "2026-12-27T17:11:01+00:00",
+ "generado": "2026-12-28T21:15:13+00:00",
  "cards": {
   "economia": {
    "riesgo_pais": {
@@ -377,7 +377,7 @@
      }
     },
     "url": "https://contenido.bce.fin.ec/wp-content/uploads/ESTADISTICAS-ECONOMICAS/indicadores/datos_formulario.json",
-    "consultado": "2026-12-27T17:11:01+00:00"
+    "consultado": "2026-12-28T21:15:13+00:00"
    },
    "reservas": {
     "indicador": "Reservas Internacionales",
@@ -490,7 +490,7 @@
      }
     },
     "url": "https://contenido.bce.fin.ec/wp-content/uploads/ESTADISTICAS-ECONOMICAS/indicadores/datos.json",
-    "consultado": "2026-12-27T17:11:01+00:00"
+    "consultado": "2026-12-28T21:15:13+00:00"
    },
    "desempleo": {
     "indicador": "Tasa de desempleo nacional",
@@ -603,7 +603,7 @@
      }
     },
     "url": "https://contenido.bce.fin.ec/wp-content/uploads/ESTADISTICAS-ECONOMICAS/indicadores/datos_tes.json",
-    "consultado": "2026-12-27T17:11:01+00:00"
+    "consultado": "2026-12-28T21:15:13+00:00"
    }
   },
   "petroleo": {
@@ -612,26 +612,6 @@
     "unidad": "Barriles",
     "periodicidad": "D",
     "puntos": [
-     [
-      "2026-09-24",
-      461735.3
-     ],
-     [
-      "2026-09-25",
-      462371.3
-     ],
-     [
-      "2026-09-26",
-      461879.18
-     ],
-     [
-      "2026-09-27",
-      458171.23
-     ],
-     [
-      "2026-09-28",
-      461777.79
-     ],
      [
       "2026-09-29",
       461129.83
@@ -971,6 +951,26 @@
      [
       "2026-12-22",
       453138.15
+     ],
+     [
+      "2026-12-23",
+      456884.87
+     ],
+     [
+      "2026-12-24",
+      457432.59
+     ],
+     [
+      "2026-12-25",
+      454847.4
+     ],
+     [
+      "2026-12-26",
+      458808.97
+     ],
+     [
+      "2026-12-27",
+      459266.17
      ]
     ],
     "llamada": {
@@ -982,17 +982,13 @@
      }
     },
     "url": "https://contenido.bce.fin.ec/wp-content/uploads/ESTADISTICAS-ECONOMICAS/indicadores/datos_hid.json",
-    "consultado": "2026-12-27T17:11:01+00:00"
+    "consultado": "2026-12-28T21:15:13+00:00"
    },
    "wti": {
     "indicador": "Precio Petróleo (WTI)",
     "unidad": "USD por barril",
     "periodicidad": "D",
     "puntos": [
-     [
-      "2026-09-25",
-      99.12
-     ],
      [
       "2026-09-26",
       99.12
@@ -1348,6 +1344,10 @@
      [
       "2026-12-23",
       81.71
+     ],
+     [
+      "2026-12-24",
+      81.25
      ]
     ],
     "llamada": {
@@ -1359,18 +1359,18 @@
      }
     },
     "url": "https://contenido.bce.fin.ec/wp-content/uploads/ESTADISTICAS-ECONOMICAS/indicadores/datos_diarios.json",
-    "consultado": "2026-12-27T17:11:01+00:00"
+    "consultado": "2026-12-28T21:15:13+00:00"
    }
   },
   "electricidad": {
    "ayer": {
-    "periodo": "Martes, 22 de diciembre de 2026",
-    "total": 106166,
-    "hidraulica": 75257,
-    "termica": 29872,
-    "no_convencional": 920,
-    "importacion": 116,
-    "exportacion": 149,
+    "periodo": "Domingo, 27 de diciembre de 2026",
+    "total": 101132,
+    "hidraulica": 71199,
+    "termica": 29416,
+    "no_convencional": 390,
+    "importacion": 126,
+    "exportacion": 267,
     "llamada": {
      "tool": "get_cenace_tablero",
      "args": {
@@ -1378,15 +1378,15 @@
      }
     },
     "url": "https://www.cenace.gob.ec/info-operativa/InformacionOperativa.htm",
-    "consultado": "2026-12-27T17:11:01+00:00"
+    "consultado": "2026-12-28T21:15:13+00:00"
    },
    "anio": {
-    "periodo": "2026 (hasta el día 22 de diciembre)",
-    "total": 36322,
-    "hidraulica": 27621,
-    "termica": 8027,
-    "no_convencional": 374,
-    "importacion": 299,
+    "periodo": "2026 (hasta el día 27 de diciembre)",
+    "total": 36828,
+    "hidraulica": 27980,
+    "termica": 8172,
+    "no_convencional": 376,
+    "importacion": 300,
     "exportacion": 35,
     "llamada": {
      "tool": "get_cenace_tablero",
@@ -1395,21 +1395,16 @@
      }
     },
     "url": "https://www.cenace.gob.ec/info-operativa/InformacionOperativa.htm",
-    "consultado": "2026-12-27T17:11:01+00:00"
+    "consultado": "2026-12-28T21:15:13+00:00"
    }
   },
   "cortes": {
    "eeasa": {
     "avisos": [
      {
-      "fecha": "domingo, 27 - diciembre - 2026",
-      "horario": "03:00-06:00",
-      "lugar": "PASO LATERAL SUR Y MIRADOR DE HUACHI SAN FRANCISCO DEL CANTÓN AMBATO"
-     },
-     {
-      "fecha": "domingo, 27 - diciembre - 2026",
-      "horario": "06:30-08:30",
-      "lugar": "CLIENTES DEL SECTOR CALLE ANTONIO VALLEJO VIA AL CEMENTERIO"
+      "fecha": "miércoles, 30 - diciembre - 2026",
+      "horario": "09:00-15:00",
+      "lugar": "CANTÓN PILLARO: CALLES ROCAFUERTE Y ATIPILLAHUAZO, SECTORES COCHALO, TUNGUIPAMBA, GUANGUIVANA, TASINTEO Y CURIQUINGUE"
      },
      {
       "fecha": "jueves, 31 - diciembre - 2026",
@@ -1425,7 +1420,7 @@
      }
     },
     "url": "https://www.eeasa.com.ec/trabajos-programados/",
-    "consultado": "2026-12-27T17:11:01+00:00"
+    "consultado": "2026-12-28T21:15:13+00:00"
    },
    "emelnorte": {
     "avisos": [
@@ -1484,7 +1479,7 @@
      }
     },
     "url": "https://www.elecgalapagos.com.ec/2026/12/15/mantenimientos-programados-isabela-16-de-diciembre-de-2026/",
-    "consultado": "2026-12-27T17:11:01+00:00"
+    "consultado": "2026-12-28T21:15:13+00:00"
    }
   },
   "sismos": {
@@ -1699,31 +1694,31 @@
      }
     },
     "url": "https://www.igepn.edu.ec/portal/eventos/www/events.csv",
-    "consultado": "2026-12-27T17:11:01+00:00"
+    "consultado": "2026-12-28T21:15:13+00:00"
    }
   },
   "clima": {
    "guayaquil": {
     "localidad": "Guayaquil",
-    "fecha": "2026-12-27",
-    "temp_min_c": 24.0,
-    "temp_max_c": 34.0,
+    "fecha": "2026-12-28",
+    "temp_min_c": 26.5,
+    "temp_max_c": 32.7,
     "periodos": [
      {
       "periodo": "Madrugada",
-      "condicion": "Mayormente nublado noche"
+      "condicion": "Ocasional nublado"
      },
      {
       "periodo": "Mañana",
-      "condicion": "Mayormente nublado dia"
+      "condicion": "Parcial nublado dia"
      },
      {
       "periodo": "Tarde",
-      "condicion": "Nublado con claros dia"
+      "condicion": "Chubasco aislado dia"
      },
      {
       "periodo": "Noche",
-      "condicion": "Llovizna aislada noche"
+      "condicion": "Lluvia, nublado"
      }
     ],
     "llamada": {
@@ -1734,29 +1729,29 @@
      }
     },
     "url": "https://www.inamhi.gob.ec/",
-    "consultado": "2026-12-27T17:11:01+00:00"
+    "consultado": "2026-12-28T21:15:13+00:00"
    },
    "esmeraldas": {
     "localidad": "Esmeraldas",
-    "fecha": "2026-12-27",
-    "temp_min_c": 23.0,
-    "temp_max_c": 32.0,
+    "fecha": "2026-12-28",
+    "temp_min_c": 26.0,
+    "temp_max_c": 31.5,
     "periodos": [
      {
       "periodo": "Madrugada",
-      "condicion": "Llovizna aislada noche"
+      "condicion": "Llovizna,nublado"
      },
      {
       "periodo": "Mañana",
-      "condicion": "Mayormente nublado dia"
+      "condicion": "Parcial nublado dia"
      },
      {
       "periodo": "Tarde",
-      "condicion": "Llovizna aislada dia"
+      "condicion": "Lluvia, nublado"
      },
      {
       "periodo": "Noche",
-      "condicion": "Lluvia ocasional noche"
+      "condicion": "Lluvia, nublado"
      }
     ],
     "llamada": {
@@ -1767,29 +1762,29 @@
      }
     },
     "url": "https://www.inamhi.gob.ec/",
-    "consultado": "2026-12-27T17:11:01+00:00"
+    "consultado": "2026-12-28T21:15:13+00:00"
    },
    "santa cruz": {
     "localidad": "Santa Cruz",
-    "fecha": "2026-12-27",
-    "temp_min_c": 28.0,
-    "temp_max_c": 34.0,
+    "fecha": "2026-12-28",
+    "temp_min_c": 26.0,
+    "temp_max_c": 33.0,
     "periodos": [
      {
       "periodo": "Madrugada",
-      "condicion": "Mayormente nublado noche"
+      "condicion": "Poco nuboso noche"
      },
      {
       "periodo": "Mañana",
-      "condicion": "Parcial nublado dia"
+      "condicion": "Nublado con claros dia"
      },
      {
       "periodo": "Tarde",
-      "condicion": "Llovizna aislada dia"
+      "condicion": "Parcial nublado dia"
      },
      {
       "periodo": "Noche",
-      "condicion": "Nublado con claros noche"
+      "condicion": "Mayormente nublado noche"
      }
     ],
     "llamada": {
@@ -1800,7 +1795,7 @@
      }
     },
     "url": "https://www.inamhi.gob.ec/",
-    "consultado": "2026-12-27T17:11:01+00:00"
+    "consultado": "2026-12-28T21:15:13+00:00"
    }
   }
  }
