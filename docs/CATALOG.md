@@ -3,7 +3,7 @@
 Generado por `scripts/generate_catalog.py` desde `resources/catalog.py` y las
 descripciones de `tools/*.py`; no editar a mano.
 
-76 fuentes, 103 tools públicas.
+77 fuentes, 104 tools públicas.
 
 ## Datos Abiertos CKAN
 
@@ -18,7 +18,7 @@ descripciones de `tools/*.py`; no editar a mano.
 - `download_resource`: Raw bytes of a CKAN resource, base64-encoded, for formats the preview can't parse. Max 5 MB. Use format="json"; text only confirms the download.
 - `query_resource_data`: Query a tabular CKAN resource through the DataStore without downloading it: full-text query, exact filters (filters_json), sort and pagination.
 - `detect_series_pattern`: Tell whether a dataset's periodic files are cumulative (newest file suffices) or incremental (combine all) by comparing period values in the two newest files. Heuristic over up to 500 rows each.
-- `read_pdf`: Extract text from a PDF at a direct URL (max 50 MB, 20 pages per call; pages selects a range), or pass query to find the pages where a text appears. No OCR: scanned PDFs come back empty.
+- `read_pdf`: Extract text from a PDF at a direct URL (max 50 MB, 20 pages per call; pages selects a range), or pass query to find the pages where a text appears; member reads a PDF inside a ZIP; layout keeps table columns. No OCR: scanned PDFs come back empty.
 - `search_organizations`: Search the institutions publishing on a CKAN portal (98+ on the national one: INEC, SRI, MSP, BCE...). Returns the slugs get_organization_info takes; to find datasets by topic use search_datasets.
 - `get_organization_info`: One CKAN organization and its datasets, the way to browse a large publisher (e.g. sri-servicio-de-rentas-internas). Take the slug from search_organizations; query filters dataset titles. To search by topic across publishers use search_datasets.
 - `list_categories`: Thematic categories of a CKAN portal with dataset counts; pass a name as search_datasets' category.
@@ -37,7 +37,7 @@ descripciones de `tools/*.py`; no editar a mano.
 - `download_resource`: Raw bytes of a CKAN resource, base64-encoded, for formats the preview can't parse. Max 5 MB. Use format="json"; text only confirms the download.
 - `query_resource_data`: Query a tabular CKAN resource through the DataStore without downloading it: full-text query, exact filters (filters_json), sort and pagination.
 - `detect_series_pattern`: Tell whether a dataset's periodic files are cumulative (newest file suffices) or incremental (combine all) by comparing period values in the two newest files. Heuristic over up to 500 rows each.
-- `read_pdf`: Extract text from a PDF at a direct URL (max 50 MB, 20 pages per call; pages selects a range), or pass query to find the pages where a text appears. No OCR: scanned PDFs come back empty.
+- `read_pdf`: Extract text from a PDF at a direct URL (max 50 MB, 20 pages per call; pages selects a range), or pass query to find the pages where a text appears; member reads a PDF inside a ZIP; layout keeps table columns. No OCR: scanned PDFs come back empty.
 - `search_organizations`: Search the institutions publishing on a CKAN portal (98+ on the national one: INEC, SRI, MSP, BCE...). Returns the slugs get_organization_info takes; to find datasets by topic use search_datasets.
 - `get_organization_info`: One CKAN organization and its datasets, the way to browse a large publisher (e.g. sri-servicio-de-rentas-internas). Take the slug from search_organizations; query filters dataset titles. To search by topic across publishers use search_datasets.
 - `list_categories`: Thematic categories of a CKAN portal with dataset counts; pass a name as search_datasets' category.
@@ -56,7 +56,7 @@ descripciones de `tools/*.py`; no editar a mano.
 - `download_resource`: Raw bytes of a CKAN resource, base64-encoded, for formats the preview can't parse. Max 5 MB. Use format="json"; text only confirms the download.
 - `query_resource_data`: Query a tabular CKAN resource through the DataStore without downloading it: full-text query, exact filters (filters_json), sort and pagination.
 - `detect_series_pattern`: Tell whether a dataset's periodic files are cumulative (newest file suffices) or incremental (combine all) by comparing period values in the two newest files. Heuristic over up to 500 rows each.
-- `read_pdf`: Extract text from a PDF at a direct URL (max 50 MB, 20 pages per call; pages selects a range), or pass query to find the pages where a text appears. No OCR: scanned PDFs come back empty.
+- `read_pdf`: Extract text from a PDF at a direct URL (max 50 MB, 20 pages per call; pages selects a range), or pass query to find the pages where a text appears; member reads a PDF inside a ZIP; layout keeps table columns. No OCR: scanned PDFs come back empty.
 - `search_organizations`: Search the institutions publishing on a CKAN portal (98+ on the national one: INEC, SRI, MSP, BCE...). Returns the slugs get_organization_info takes; to find datasets by topic use search_datasets.
 - `get_organization_info`: One CKAN organization and its datasets, the way to browse a large publisher (e.g. sri-servicio-de-rentas-internas). Take the slug from search_organizations; query filters dataset titles. To search by topic across publishers use search_datasets.
 - `list_categories`: Thematic categories of a CKAN portal with dataset counts; pass a name as search_datasets' category.
@@ -69,6 +69,7 @@ descripciones de `tools/*.py`; no editar a mano.
 
 - `search_archivos`: File links from one institution's catalog, filtered by text: SRI, MEF, SENAE, Census 2022, MINEDEC, SENESCYT, MSP, CNIG, Trabajo, ARCOTEL and BCE, Turismo, FEDEXPOR, AEADE, ARCOTEL series, MSP drug prices and open data, MIT roads, SNI evaluations, MEF public debt, Quito (IIC, Quito Cómo Vamos, EPMMOP, EEQ). Links, not contents.
 - `get_sri_ruc_info`: Public SRI record for one 13-digit RUC: name, status, type, activity, dates and registered establishments. No tax amounts.
+- `get_ficha_ruc`: One 13-digit RUC across sources in a single call: SRI record, Supercías registry and latest balance sheets. Each section reports its own status, so one source being down does not hide the others.
 - `search_sri_ruc`: Find SRI taxpayers by partial razón social or trade name (min 4 characters) when the RUC is unknown. SRI caps results at 100.
 
 ## ARCSA Base de Registros Emitidos (registro sanitario vigente)
@@ -99,7 +100,7 @@ descripciones de `tools/*.py`; no editar a mano.
 
 - `search_contratos`: Search SERCOP public procurement (OCDS) by keyword (min 3 characters), year, buyer or supplier.
 - `get_contrato_info`: Full OCDS record of one SERCOP procurement process (ocid from search_contratos): buyer, tender, awards, contracts.
-- `get_resumen_compras`: Summarize one buyer's SERCOP procurement in a year: process count, total amount, by procedure type, by month and top suppliers. Reads up to 300 processes, or a prebuilt yearly file if installed; says when partial.
+- `get_resumen_compras`: Summarize one buyer's SERCOP procurement in a year: process count, total amount, by type and month, top suppliers and largest processes. Reads up to 300 processes, or a prebuilt yearly file if installed; says when partial.
 
 ## SGR Gestión de Riesgos (COE + SAT)
 
@@ -163,9 +164,16 @@ descripciones de `tools/*.py`; no editar a mano.
 - Id: `igepn`
 - Base: https://www.igepn.edu.ec/portal/eventos/www/
 
-- `search_sismos`: Recent earthquakes from the IG-EPN catalog feed: magnitude, depth, coordinates, time and place. Filter by text, minimum magnitude and days.
+- `search_sismos`: Earthquakes in Ecuador: magnitude, depth, coordinates, time and place. fuente='igepn' (default) is the official feed, about the last month; fuente='usgs' goes back to 1900, e.g. the largest of a year with desde, hasta and orden='magnitud'.
 - `search_informes_igepn`: Search IG-EPN's PDF report archive: seismic bulletins and volcanic alerts/reports, by year and group. Next: get_informe_igepn to read one. For raw earthquake data use search_sismos.
 - `get_informe_igepn`: Download and extract the text of one IG-EPN report from search_informes_igepn, re-located by exact nombre, grupo and anio (plus volcan when names repeat). pages limits the range (max 20/call).
+
+## USGS (catálogo sísmico histórico, desde 1900)
+
+- Id: `usgs`
+- Base: https://earthquake.usgs.gov/fdsnws/event/1/
+
+- `search_sismos`: Earthquakes in Ecuador: magnitude, depth, coordinates, time and place. fuente='igepn' (default) is the official feed, about the last month; fuente='usgs' goes back to 1900, e.g. the largest of a year with desde, hasta and orden='magnitud'.
 
 ## DPA provincias, cantones y parroquias (referencia offline INEC)
 
@@ -252,7 +260,7 @@ descripciones de `tools/*.py`; no editar a mano.
 - `get_precios_combustibles`: Fuel prices at EP Petroecuador terminals by product and sector (gasoline, diesel, jet fuel, LPG...), with unit, IVA and validity dates. In force by default; anio/mes for the history since 2018. Not the pump price.
 - `list_archivo_secciones`: List the sections of one institution's document archive (ARCSA, Superbancos, SEPS, INEVAL, SGR, Educación Superior, SIPA, Petroecuador, Energy Ministry, CNE, BVG, BVQ, CENACE, ARCONEL, EEASA). Next: get_archivo_seccion(fuente, seccion).
 - `get_archivo_seccion`: List the downloadable files (title, URL, format) in one section from list_archivo_secciones. Returns links, not file contents; download large files directly (preview/download tools cap at 5 MB).
-- `read_pdf`: Extract text from a PDF at a direct URL (max 50 MB, 20 pages per call; pages selects a range), or pass query to find the pages where a text appears. No OCR: scanned PDFs come back empty.
+- `read_pdf`: Extract text from a PDF at a direct URL (max 50 MB, 20 pages per call; pages selects a range), or pass query to find the pages where a text appears; member reads a PDF inside a ZIP; layout keeps table columns. No OCR: scanned PDFs come back empty.
 
 ## Ministerio de Ambiente y Energía (estadística de hidrocarburos, minería y Balance Energético Nacional)
 
@@ -261,7 +269,7 @@ descripciones de `tools/*.py`; no editar a mano.
 
 - `list_archivo_secciones`: List the sections of one institution's document archive (ARCSA, Superbancos, SEPS, INEVAL, SGR, Educación Superior, SIPA, Petroecuador, Energy Ministry, CNE, BVG, BVQ, CENACE, ARCONEL, EEASA). Next: get_archivo_seccion(fuente, seccion).
 - `get_archivo_seccion`: List the downloadable files (title, URL, format) in one section from list_archivo_secciones. Returns links, not file contents; download large files directly (preview/download tools cap at 5 MB).
-- `read_pdf`: Extract text from a PDF at a direct URL (max 50 MB, 20 pages per call; pages selects a range), or pass query to find the pages where a text appears. No OCR: scanned PDFs come back empty.
+- `read_pdf`: Extract text from a PDF at a direct URL (max 50 MB, 20 pages per call; pages selects a range), or pass query to find the pages where a text appears; member reads a PDF inside a ZIP; layout keeps table columns. No OCR: scanned PDFs come back empty.
 
 ## Bolsa de Valores de Guayaquil (estadísticas históricas)
 
@@ -667,7 +675,7 @@ descripciones de `tools/*.py`; no editar a mano.
 
 - Id: `utilidades`
 
-- `search_ecuador`: Unified first-step search across CKAN datasets, organizations, gob.ec trámites and regulations, public contracts (where this server reaches them) and SGR risk events, a few hits per source. Not for INEC or BCE figures (inflation, jobs, GDP, exports): use search_inec_publicaciones or search_indicadores_bce.
+- `search_ecuador`: Unified first-step search across CKAN datasets, organizations, gob.ec trámites and regulations, public contracts (where this server reaches them) and SGR risk events, a few hits per source. Also names the tool that holds a figure (inflation, jobs, GDP, taxes, companies), which it does not read itself.
 - `investigate_dataset`: One-step shortcut: search CKAN, pick the top dataset and preview its first readable resource. Use the individual tools when the top hit isn't the right one.
 - `list_zip_contents`: List a remote ZIP's members (name, size) via HTTP Range requests, without downloading it; works for archives far beyond 5 MB, ZIP64 included.
 - `read_zip_member`: Read one CSV/TSV/TXT or XLSX/XLS/XLSB/ODS file inside a remote ZIP as a table, fetching only that file's bytes via HTTP Range (a CSV is read from its first 5 MB; for totals over a whole CSV use aggregate_csv); any sheet, a zip inside the zip (inner_member), or with member='' a spreadsheet published at the URL itself. Names from list_zip_contents.

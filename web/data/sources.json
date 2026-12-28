@@ -206,6 +206,20 @@
         ]
       },
       {
+        "name": "USGS",
+        "sources": [
+          {
+            "id": "usgs-sismos",
+            "name": "Catálogo sísmico histórico",
+            "tag": "USGS",
+            "description": "Sismos en Ecuador y su entorno desde 1900, por fecha y magnitud",
+            "coverage": "earthquake.usgs.gov",
+            "url": "https://earthquake.usgs.gov/earthquakes/search/",
+            "status": "live"
+          }
+        ]
+      },
+      {
         "name": "INAMHI",
         "sources": [
           {

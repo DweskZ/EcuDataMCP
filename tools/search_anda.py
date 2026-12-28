@@ -20,13 +20,16 @@ from helpers.tool_meta import READ_ONLY
 
 _strip_accents = partial(strip_accents, lower=False)
 
+# Every study matches these, so they say nothing about a match.
+_STOPWORDS = {"de", "del", "la", "las", "el", "los", "en", "por", "para", "con"}
 
-def _matches_query(row: dict, words: list[str]) -> bool:
+
+def _matched_words(row: dict, words: list[str]) -> int:
     blob = _strip_accents(
         f"{row.get('title', '')} {row.get('subtitle', '')} "
         f"{row.get('idno', '')} {row.get('authoring_entity', '')}"
     ).lower()
-    return all(w in blob for w in words)
+    return sum(w in blob for w in words)
 
 
 _UNVERIFIED_HINT = (
@@ -83,6 +86,10 @@ def register_search_anda_tool(mcp: MCPServer) -> None:
         Studies hosted elsewhere: get_inec_estadistica_files or
         search_archivos(fuente="censo").
 
+        A study must carry every word of the query in its title, id or entity.
+        When none does, the ones with some of the words come back, best first,
+        with an `aviso`.
+
         Follow up with get_anda_survey_info(idno) for full metadata on one survey.
         The numeric "id" also works as the identifier in the follow-up tools.
 
@@ -98,11 +105,20 @@ def register_search_anda_tool(mcp: MCPServer) -> None:
         """
         limit = min(max(limit, 1), 50)
         page = max(page, 1)
-        words = [_strip_accents(w.lower()) for w in query.split() if len(w) >= 2]
+        words = [
+            _strip_accents(w) for w in query.lower().split() if len(w) >= 2 and w not in _STOPWORDS
+        ]
+        partial = False
         with tool_errors("Error al buscar en ANDA"):
             if query:
                 candidates = await anda_client.search_catalog_all(query=query)
-                matched = [r for r in candidates if _matches_query(r, words)]
+                matched = [r for r in candidates if _matched_words(r, words) == len(words)]
+                if not matched:
+                    # "ENEMDU anual 2023": one word that no title has must not
+                    # hide the studies ANDA did find. Most words first.
+                    ranked = sorted(candidates, key=lambda r: -_matched_words(r, words))
+                    matched = [r for r in ranked if _matched_words(r, words)]
+                    partial = bool(matched)
                 total_scanned = len(candidates)
                 total_catalog = len(matched)
             else:
@@ -156,6 +172,11 @@ def register_search_anda_tool(mcp: MCPServer) -> None:
                 for r in shown
             ],
         }
+        if partial:
+            payload["aviso"] = (
+                "Ningún estudio trae todas las palabras de la búsqueda. Estos traen solo "
+                "algunas, primero los que más: revisa el título y el año antes de usarlos."
+            )
         if unverified:
             verified = sum(a is not None for a in accesses.values())
             payload["aviso_verificacion"] = (
@@ -173,6 +194,8 @@ def register_search_anda_tool(mcp: MCPServer) -> None:
                 f"Se encontraron {data['total']} encuesta(s) en ANDA para: '{data['query']}'",
                 f"Página {data['page']} de {data['total_pages']} ({len(rows)} resultados):\n",
             ]
+            if data.get("aviso"):
+                parts.insert(1, f"⚠ {data['aviso']}")
             for i, r in enumerate(rows, 1):
                 parts.append(f"{i}. {r.get('titulo', 'Sin título')} ({r.get('anio', '?')})")
                 parts.append(f"   ID: {r.get('id')} · idno: {r.get('idno')}")

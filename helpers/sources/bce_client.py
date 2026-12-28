@@ -667,7 +667,8 @@ async def get_indicador(
             None,
         )
         if match is None:
-            disponibles = ", ".join(unidades_disponibles)
+            # Some units carry commas of their own, so commas cannot separate them.
+            disponibles = "; ".join(f"'{u}'" for u in unidades_disponibles)
             raise ValueError(
                 f"Unidad inválida '{unidad}' para el grupo {id_grupo} y frecuencia "
                 f"{freq}. Disponibles: {disponibles}"

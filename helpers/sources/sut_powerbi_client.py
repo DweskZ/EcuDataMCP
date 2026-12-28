@@ -1080,6 +1080,30 @@ def _repeated_within_groups(
     return repetidas
 
 
+_NUMBER_RE = re.compile(r"-?\d+(\.\d+)?([eE][+-]?\d+)?")
+
+
+def _rows_by_campo(
+    campos: list[str], specs: list[dict[str, Any]], filas: list[dict[str, Any]]
+) -> list[dict[str, Any]]:
+    """Rows keyed by the campos asked for, with the figures as numbers.
+
+    Power BI names its columns another way ("suma(T.Valor)" for "T.Valor
+    [suma]") and sends some decimals as text ("2558409.9799999995") next to
+    others as numbers. Plain columns stay as sent: a code such as "0801" is text.
+    """
+    figures = ("measure", "aggregation", "aggregated_sum")
+    label = {spec["query_name"]: campo for campo, spec in zip(campos, specs, strict=True)}
+    numeric = {spec["query_name"] for spec in specs if spec["kind"] in figures}
+
+    def value(name: str, raw: Any) -> Any:
+        if name in numeric and isinstance(raw, str) and _NUMBER_RE.fullmatch(raw):
+            return int(raw) if raw.lstrip("-").isdigit() else float(raw)
+        return raw
+
+    return [{label.get(name, name): value(name, raw) for name, raw in f.items()} for f in filas]
+
+
 async def query_indicador(
     indicador: str,
     campos: list[str],
@@ -1242,7 +1266,7 @@ async def query_indicador(
         "fuente": fuente,
         "nombre": info["nombre"],
         "campos": campos,
-        "filas": filas,
+        "filas": _rows_by_campo(campos, select_specs, filas),
         "limite": limite,
         # The window cap filled up: Power BI reports no "more rows" signal,
         # so hitting the cap exactly is the only hint the result is partial.

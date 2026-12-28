@@ -828,6 +828,31 @@
         "long_description": "Historial financiero de una compañía a partir de los balances de Supercías. Devuelve ingresos, activos, patrimonio, utilidad, cantidad de empleados y ratios financieros (liquidez, endeudamiento, rentabilidad) por año fiscal, del más reciente al más antiguo. Cubre todos los años fiscales que publica Supercías, de 2008 al último (metadatos.base_local.anios_disponibles los lista; el último puede estar incompleto). Los ratios empiezan en 2018 (los de rentabilidad, margen y rotación, en 2019) y el CIIU en 2009. Supercías publica ROE, ROA y márgenes netos sin signo: roe_con_signo y similares lo agregan. Los años anteriores solo traen ingresos, activos, patrimonio, utilidad, impuesto a la renta y empleados. Un año sin estado financiero se marca como tal. Complementa get_compania_info, que tiene datos legales/de registro pero no financieros."
       },
       {
+        "name": "get_ficha_ruc",
+        "description": "Reúne en una consulta lo que publican el SRI y Supercías sobre un RUC: registro, compañía y últimos balances.",
+        "params": [
+          {
+            "name": "ruc",
+            "type": "str",
+            "default": null,
+            "description": "RUC de 13 dígitos"
+          },
+          {
+            "name": "anios",
+            "type": "int",
+            "default": "3",
+            "description": "Últimos años fiscales de balances a incluir (1-20)"
+          },
+          {
+            "name": "format",
+            "type": "Literal['text', 'json']",
+            "default": "'text'",
+            "description": "text | json"
+          }
+        ],
+        "long_description": "Consulta a la vez get_sri_ruc_info, get_compania_info y get_financials. Cada sección indica su estado: ok, sin_registro (la fuente respondió y no tiene ese RUC) o error (no se pudo leer). No incluye contratos públicos, porque SERCOP busca por nombre y no por RUC."
+      },
+      {
         "name": "search_auditores",
         "description": "Buscar en el registro de auditores externos autorizados (1,447 firmas/personas, por nombre o identificación, provincia).",
         "params": [
@@ -1112,7 +1137,7 @@
       },
       {
         "name": "search_sismos",
-        "description": "Sismos recientes del catálogo del Instituto Geofísico (IG-EPN): magnitud, profundidad, ubicación y estado de revisión.",
+        "description": "Sismos del Instituto Geofísico (IG-EPN, último mes) o del USGS (desde 1900): magnitud, profundidad, ubicación y estado de revisión.",
         "params": [
           {
             "name": "query",
@@ -1139,13 +1164,37 @@
             "description": "Máximo de eventos a devolver (default 15, máx. 100)"
           },
           {
+            "name": "fuente",
+            "type": "Literal['igepn', 'usgs']",
+            "default": "'igepn'",
+            "description": "igepn (oficial, último mes) | usgs (desde 1900)"
+          },
+          {
+            "name": "desde",
+            "type": "str",
+            "default": "''",
+            "description": "Primera fecha local, AAAA-MM-DD"
+          },
+          {
+            "name": "hasta",
+            "type": "str",
+            "default": "''",
+            "description": "Última fecha local, AAAA-MM-DD, incluida"
+          },
+          {
+            "name": "orden",
+            "type": "Literal['fecha', 'magnitud']",
+            "default": "'fecha'",
+            "description": "fecha (más reciente primero) | magnitud (mayor primero)"
+          },
+          {
             "name": "format",
             "type": "Literal['text', 'json']",
             "default": "'text'",
             "description": "Formato de salida: `text` (default) o `json`."
           }
         ],
-        "long_description": "Busca sismos recientes en Ecuador del Instituto Geofísico (IG-EPN). Devuelve el feed del catálogo sísmico del IG-EPN: magnitud, profundidad, coordenadas, hora local/UTC, estado de revisión y descripción del lugar más cercano. Los eventos traen el id del IG-EPN pero no un enlace a su página: las páginas estáticas por evento del IG-EPN no se actualizan desde junio de 2026, así que los enlaces a eventos recientes devuelven 404. La fuente es el feed de `url_fuente`. Los datos se cachean ~2 minutos."
+        "long_description": "Busca sismos en Ecuador, del Instituto Geofísico (IG-EPN, por defecto) o del USGS. Devuelve el feed del catálogo sísmico del IG-EPN: magnitud, profundidad, coordenadas, hora local/UTC, estado de revisión y descripción del lugar más cercano. Los eventos traen el id del IG-EPN pero no un enlace a su página: las páginas estáticas por evento del IG-EPN no se actualizan desde junio de 2026, así que los enlaces a eventos recientes devuelven 404. La fuente es el feed de `url_fuente`. Los datos se cachean ~2 minutos. Con fuente=\"usgs\" consulta el catálogo del USGS desde 1900, útil para preguntas sobre un año o más; sus magnitudes pueden diferir de las del IG-EPN y su área incluye el norte de Perú, el sur de Colombia y mar abierto."
       },
       {
         "name": "search_sgr_sitreps",
@@ -2391,6 +2440,18 @@
             "type": "str",
             "default": "''",
             "description": "Palabra o frase exacta a buscar; devuelve los números de página con un extracto en vez del texto."
+          },
+          {
+            "name": "member",
+            "type": "str",
+            "default": "''",
+            "description": "PDF que se lee dentro del .zip de la URL, con el nombre que da list_zip_contents"
+          },
+          {
+            "name": "layout",
+            "type": "bool",
+            "default": "False",
+            "description": "Mantiene cada valor bajo su columna con espacios (tablas con celdas vacías)"
           },
           {
             "name": "format",

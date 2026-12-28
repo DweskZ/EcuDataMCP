@@ -213,6 +213,6 @@ async def test_a_period_longer_than_the_feed_is_declared(monkeypatch):
     year = await igepn_client.list_earthquakes(dias=365)
     week = await igepn_client.list_earthquakes(dias=7)
 
-    assert "no cubre los 365 días pedidos" in year["aviso"]
+    assert "no cubre todo el período pedido" in year["aviso"]
     assert year["feed_desde"][:10] == (now - timedelta(days=29)).date().isoformat()
     assert "aviso" not in week

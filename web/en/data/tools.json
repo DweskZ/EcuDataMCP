@@ -828,6 +828,31 @@
         "long_description": "Get a company's financial history from Supercías balance-sheet filings. Returns revenue, assets, equity, profit, employee count and financial ratios (liquidity, leverage, profitability) per fiscal year, most recent first. Covers every fiscal year Supercías publishes, 2008 to the latest (metadatos.base_local.anios_disponibles lists them; the latest may still be incomplete). Ratios start in 2018 (profitability, margin and turnover ones in 2019) and CIIU in 2009. Supercías publishes ROE, ROA and net margins without sign: roe_con_signo and the like add it. Earlier years only have revenue, assets, equity, profit, income tax and employees. A year with no financial statement is flagged as such. Complements get_compania_info, which has legal/registry data but no financials."
       },
       {
+        "name": "get_ficha_ruc",
+        "description": "Joins what the SRI and Supercías publish about one RUC: tax record, company registry and latest balance sheets.",
+        "params": [
+          {
+            "name": "ruc",
+            "type": "str",
+            "default": null,
+            "description": "13-digit RUC"
+          },
+          {
+            "name": "anios",
+            "type": "int",
+            "default": "3",
+            "description": "Latest fiscal years of balance sheets to include (1-20)"
+          },
+          {
+            "name": "format",
+            "type": "Literal['text', 'json']",
+            "default": "'text'",
+            "description": "text | json"
+          }
+        ],
+        "long_description": "Runs get_sri_ruc_info, get_compania_info and get_financials together. Each section states its status: ok, sin_registro (the source answered and has no such RUC) or error (it could not be read). Public contracts are not included, because SERCOP searches by name, not RUC."
+      },
+      {
         "name": "search_auditores",
         "description": "Search the registry of authorized external auditors (1,447 firms/individuals, by name or ID, province).",
         "params": [
@@ -1112,7 +1137,7 @@
       },
       {
         "name": "search_sismos",
-        "description": "Recent earthquakes from the Geophysical Institute's (IG-EPN) catalog: magnitude, depth, location, and review status.",
+        "description": "Earthquakes from the Instituto Geofísico (IG-EPN, last month) or the USGS (since 1900): magnitude, depth, location and review status.",
         "params": [
           {
             "name": "query",
@@ -1139,13 +1164,37 @@
             "description": "Max events to return (default 15, max 100)"
           },
           {
+            "name": "fuente",
+            "type": "Literal['igepn', 'usgs']",
+            "default": "'igepn'",
+            "description": "igepn (official, last month) | usgs (since 1900)"
+          },
+          {
+            "name": "desde",
+            "type": "str",
+            "default": "''",
+            "description": "First local date, YYYY-MM-DD"
+          },
+          {
+            "name": "hasta",
+            "type": "str",
+            "default": "''",
+            "description": "Last local date, YYYY-MM-DD, inclusive"
+          },
+          {
+            "name": "orden",
+            "type": "Literal['fecha', 'magnitud']",
+            "default": "'fecha'",
+            "description": "fecha (newest first) | magnitud (largest first)"
+          },
+          {
             "name": "format",
             "type": "Literal['text', 'json']",
             "default": "'text'",
             "description": "Output format: `text` (default) or `json`."
           }
         ],
-        "long_description": "Search recent earthquakes in Ecuador from the Instituto Geofísico (IG-EPN). Returns the IG-EPN seismic catalog feed: magnitude, depth, coordinates, local/UTC time, review status and nearest-place description. Events carry the IG-EPN event id but no page link: IG-EPN's static per-event pages have not been updated since June 2026, so links to recent events return 404. The source is the feed in `url_fuente`. Data is cached ~2 minutes."
+        "long_description": "Search earthquakes in Ecuador, from the Instituto Geofísico (IG-EPN, default) or the USGS. Returns the IG-EPN seismic catalog feed: magnitude, depth, coordinates, local/UTC time, review status and nearest-place description. Events carry the IG-EPN event id but no page link: IG-EPN's static per-event pages have not been updated since June 2026, so links to recent events return 404. The source is the feed in `url_fuente`. Data is cached ~2 minutes. With fuente=\"usgs\" it reads the USGS catalog since 1900, for questions about a year or longer; its magnitudes can differ from the IG-EPN's and its area takes in northern Peru, southern Colombia and open sea."
       },
       {
         "name": "search_sgr_sitreps",
@@ -2391,6 +2440,18 @@
             "type": "str",
             "default": "''",
             "description": "Word or exact phrase to find; returns page numbers with an excerpt instead of the text."
+          },
+          {
+            "name": "member",
+            "type": "str",
+            "default": "''",
+            "description": "PDF to read inside the .zip at the URL, as named by list_zip_contents"
+          },
+          {
+            "name": "layout",
+            "type": "bool",
+            "default": "False",
+            "description": "Keeps each value under its column with spaces (tables with blank cells)"
           },
           {
             "name": "format",

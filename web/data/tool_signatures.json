@@ -1148,6 +1148,33 @@
       "format": "text | json"
     }
   },
+  "get_ficha_ruc": {
+    "file": "get_ficha_ruc.py",
+    "params": [
+      {
+        "name": "ruc",
+        "type": "str",
+        "default": null
+      },
+      {
+        "name": "anios",
+        "type": "int",
+        "default": "3"
+      },
+      {
+        "name": "format",
+        "type": "Literal['text', 'json']",
+        "default": "'text'"
+      }
+    ],
+    "description": "One 13-digit RUC across sources in a single call: SRI record, Supercías registry and latest balance sheets. Each section reports its own status, so one source being down does not hide the others.",
+    "summary": "Join what the SRI and Supercías publish about one RUC. Runs get_sri_ruc_info, get_compania_info and get_financials at the same time and returns their results under `secciones`: `sri`, `supercias` and `financieros`. Each has `estado`: `ok` (with `datos`), `sin_registro` (the source answered and does not have that RUC; normal in Supercías for people, public bodies and some closed companies), `ambiguo` (several companies share the RUC: call get_financials with one of the expedientes in `detalle`) or `error` (the source could not be read; `detalle` says why, and it does not mean there is no record). Fails only when no section is `ok`. SRI establishments are left out: get_sri_ruc_info has them. Public contracts are not joined: SERCOP's search takes names, not RUCs, so a match would not prove it is the same supplier. Use search_contratos with the name instead.",
+    "args_doc": {
+      "ruc": "13-digit RUC. By name, use search_sri_ruc or search_companias",
+      "anios": "Latest fiscal years of balance sheets to include (1-20)",
+      "format": "text | json"
+    }
+  },
   "get_financials": {
     "file": "get_financials.py",
     "params": [
@@ -2343,17 +2370,29 @@
         "default": "''"
       },
       {
+        "name": "member",
+        "type": "str",
+        "default": "''"
+      },
+      {
+        "name": "layout",
+        "type": "bool",
+        "default": "False"
+      },
+      {
         "name": "format",
         "type": "Literal['text', 'json']",
         "default": "'text'"
       }
     ],
-    "description": "Extract text from a PDF at a direct URL (max 50 MB, 20 pages per call; pages selects a range), or pass query to find the pages where a text appears. No OCR: scanned PDFs come back empty.",
-    "summary": "Extract text from a PDF document at a direct URL. Useful for PDFs linked from other tools' results, e.g. get_regulacion_info's Registro Oficial file, or a dataset resource that turned out to be a PDF bulletin instead of a tabular file. No OCR: a scanned PDF with no embedded text layer will come back empty. Max download size: 50 MB (larger files return an explicit error instead of a partial read -- PDFs can't be parsed from a truncated download); max 20 pages extracted per call (call again with a different `pages` range for the rest). In a long document, find the page with `query` first, then read it with `pages`.",
+    "description": "Extract text from a PDF at a direct URL (max 50 MB, 20 pages per call; pages selects a range), or pass query to find the pages where a text appears; member reads a PDF inside a ZIP; layout keeps table columns. No OCR: scanned PDFs come back empty.",
+    "summary": "Extract text from a PDF document at a direct URL. Useful for PDFs linked from other tools' results, e.g. get_regulacion_info's Registro Oficial file, or a dataset resource that turned out to be a PDF bulletin instead of a tabular file. No OCR: a scanned PDF with no embedded text layer will come back empty. Max download size: 50 MB (larger files return an explicit error instead of a partial read -- PDFs can't be parsed from a truncated download); max 20 pages extracted per call (call again with a different `pages` range for the rest). In a long document, find the page with `query` first, then read it with `pages`. Tables: plain extraction drops empty cells, so the later values of a row look like they belong to an earlier column. If a row has fewer values than the header, read the page again with layout=true: spaces then keep each value under its column, at the cost of longer text.",
     "args_doc": {
       "url": "Direct URL to the PDF file",
       "pages": "Page range, 1-indexed (e.g. \"3\", \"1-5\", \"1,4,9\"). Empty means the whole document, still capped at 20 pages per call. A range past the last page is an error that gives the page count.",
       "query": "Word or exact phrase to find (case, accents and line breaks ignored). Returns page numbers with a short excerpt instead of the text, searching all pages or those in `pages`. A search stops at 30 pages with matches or 45 seconds; `next_pages` is then the range left to search.",
+      "member": "PDF to read inside the .zip at `url`, as named by list_zip_contents",
+      "layout": "Keep each value under its column with spaces (tables with blank cells)",
       "format": "text | json"
     }
   },
@@ -2444,7 +2483,7 @@
       }
     ],
     "description": "Search INEC's ANDA catalog of 437+ surveys and censuses; the broadest INEC index. Entries without microdata point to search_inec_estadisticas. Next: get_anda_survey_info.",
-    "summary": "Search INEC's ANDA catalog (anda.inec.gob.ec) of surveys and censuses. ANDA runs on NADA (World Bank/IHSN), separate from datosabiertos.gob.ec. It catalogs 437+ INEC surveys/censuses with metadata (title, year, authoring entity). Not every entry has downloadable microdata — many are aggregate-only publications (e.g. price indices); each result says so. Start any INEC search here — it's the broadest index. When a result shows microdatos_disponibles=false, the operation exists but its actual published data lives on ecuadorencifras.gob.ec instead: try search_inec_estadisticas with the same query. microdatos_disponibles is checked against each study's real download page (verificar_acceso), and tipo_acceso says how: directo (files in ANDA), enlace_externo (ANDA only links to another site, e.g. the 2022 Census to censoecuador.gob.ec), registro (ANDA login), solicitud or ninguno. ANDA shows that page only after its one-click usage-terms form (statistical/research use, no re-identification, cite the source), so the check submits the form for each study it verifies; no data is downloaded, and verificar_acceso=false skips it. The catalog flag alone is unreliable: it marks the 2022 Census \"direct\" although no file is attached. If a check fails the result falls back to the catalog flag with tipo_acceso \"desconocido\". verificar_acceso=\"auto\" (default) checks only the first 10 results of the page that have microdata and marks the rest \"desconocido\" (with a hint); true checks them all (slower on a long page: up to 2 requests per result, 8 at a time); false trusts the catalog flag. Verified answers are cached per study on disk, so repeated searches get faster. Studies hosted elsewhere: get_inec_estadistica_files or search_archivos(fuente=\"censo\"). Follow up with get_anda_survey_info(idno) for full metadata on one survey. The numeric \"id\" also works as the identifier in the follow-up tools.",
+    "summary": "Search INEC's ANDA catalog (anda.inec.gob.ec) of surveys and censuses. ANDA runs on NADA (World Bank/IHSN), separate from datosabiertos.gob.ec. It catalogs 437+ INEC surveys/censuses with metadata (title, year, authoring entity). Not every entry has downloadable microdata — many are aggregate-only publications (e.g. price indices); each result says so. Start any INEC search here — it's the broadest index. When a result shows microdatos_disponibles=false, the operation exists but its actual published data lives on ecuadorencifras.gob.ec instead: try search_inec_estadisticas with the same query. microdatos_disponibles is checked against each study's real download page (verificar_acceso), and tipo_acceso says how: directo (files in ANDA), enlace_externo (ANDA only links to another site, e.g. the 2022 Census to censoecuador.gob.ec), registro (ANDA login), solicitud or ninguno. ANDA shows that page only after its one-click usage-terms form (statistical/research use, no re-identification, cite the source), so the check submits the form for each study it verifies; no data is downloaded, and verificar_acceso=false skips it. The catalog flag alone is unreliable: it marks the 2022 Census \"direct\" although no file is attached. If a check fails the result falls back to the catalog flag with tipo_acceso \"desconocido\". verificar_acceso=\"auto\" (default) checks only the first 10 results of the page that have microdata and marks the rest \"desconocido\" (with a hint); true checks them all (slower on a long page: up to 2 requests per result, 8 at a time); false trusts the catalog flag. Verified answers are cached per study on disk, so repeated searches get faster. Studies hosted elsewhere: get_inec_estadistica_files or search_archivos(fuente=\"censo\"). A study must carry every word of the query in its title, id or entity. When none does, the ones with some of the words come back, best first, with an `aviso`. Follow up with get_anda_survey_info(idno) for full metadata on one survey. The numeric \"id\" also works as the identifier in the follow-up tools.",
     "args_doc": {
       "query": "Search keywords (e.g. \"empleo\", \"REEM\", \"censo agropecuario\")",
       "limit": "Results per page (default: 10, max: 50)",
@@ -3485,18 +3524,42 @@
         "default": "15"
       },
       {
+        "name": "fuente",
+        "type": "Literal['igepn', 'usgs']",
+        "default": "'igepn'"
+      },
+      {
+        "name": "desde",
+        "type": "str",
+        "default": "''"
+      },
+      {
+        "name": "hasta",
+        "type": "str",
+        "default": "''"
+      },
+      {
+        "name": "orden",
+        "type": "Literal['fecha', 'magnitud']",
+        "default": "'fecha'"
+      },
+      {
         "name": "format",
         "type": "Literal['text', 'json']",
         "default": "'text'"
       }
     ],
-    "description": "Recent earthquakes from the IG-EPN catalog feed: magnitude, depth, coordinates, time and place. Filter by text, minimum magnitude and days.",
-    "summary": "Search recent earthquakes in Ecuador from the Instituto Geofísico (IG-EPN). Returns the IG-EPN seismic catalog feed: magnitude, depth, coordinates, local/UTC time, review status and nearest-place description. Events carry the IG-EPN event id but no page link: IG-EPN's static per-event pages have not been updated since June 2026, so links to recent events return 404. The source is the feed in `url_fuente`. Data is cached ~2 minutes.",
+    "description": "Earthquakes in Ecuador: magnitude, depth, coordinates, time and place. fuente='igepn' (default) is the official feed, about the last month; fuente='usgs' goes back to 1900, e.g. the largest of a year with desde, hasta and orden='magnitud'.",
+    "summary": "Search earthquakes in Ecuador, from the Instituto Geofísico (IG-EPN) or the USGS. Returns the IG-EPN seismic catalog feed: magnitude, depth, coordinates, local/UTC time, review status and nearest-place description. Events carry the IG-EPN event id but no page link: IG-EPN's static per-event pages have not been updated since June 2026, so links to recent events return 404. The source is the feed in `url_fuente`. Data is cached ~2 minutes. The feed holds only about the last month (`feed_desde`): a longer period comes back with an `aviso` and is not a full count. fuente=\"usgs\" reads the USGS catalog instead, from 1900, for questions about a year or a longer period. It is another agency's catalog: its magnitude and epicentre can differ from the IG-EPN's, it misses many events under magnitude 4, and its area is a box that takes in northern Peru, southern Colombia and open sea. Its place names the nearest town, not the country: query=\"Ecuador\" keeps epicentres in Peru that are near an Ecuadorian town and drops some in Ecuador near a foreign one. Check distance and coordinates before saying an event was in Ecuador.",
     "args_doc": {
       "query": "Free text over location/id (e.g. \"Quito\", \"Esmeraldas\")",
       "magnitud_minima": "Minimum magnitude (e.g. 4.0)",
-      "dias": "Only events from the last N days (0 = all available). The feed holds only about the last month (`feed_desde`); a longer period comes back with an `aviso` and is not a full count",
+      "dias": "Only events from the last N days (0 = all available)",
       "limit": "Max events to return (default 15, max 100)",
+      "fuente": "igepn (official, last month) | usgs (from 1900)",
+      "desde": "First local date, YYYY-MM-DD",
+      "hasta": "Last local date, YYYY-MM-DD, inclusive",
+      "orden": "fecha (newest first) | magnitud (largest first)",
       "format": "text | json"
     }
   },

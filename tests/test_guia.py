@@ -30,11 +30,22 @@ async def test_every_call_in_the_guide_is_one_the_server_accepts():
         ("nivel de actividad del volcán Sangay", "search_informes_igepn"),
         ("utilidad neta de una compañía en 2025", "get_financials"),
         ("precio de la gasolina extra", "get_precios_combustibles"),
+        ("total nacional de compras públicas adjudicado en 2025", "read_pdf"),
+        ("monto máximo de ínfima cuantía", "read_pdf"),
+        ("producción de gasolina por refinería Esmeraldas", "list_archivo_secciones"),
         ("cuántas personas murieron en siniestros de tránsito", "search_siniestros_ant"),
     ],
 )  # fmt: skip
 def test_a_question_reaches_the_tool_that_holds_the_figure(question, tool):
     assert tool in [s["llamada"].split("(")[0] for s in sugerir(question)]
+
+
+def test_the_first_suggestion_for_the_open_benchmark_questions():
+    assert 'fuente="usgs"' in sugerir("sismo de mayor magnitud en Ecuador en 2026")[0]["llamada"]
+    assert "10.000" in sugerir("monto máximo de ínfima cuantía")[0]["nota"]
+    assert "7.318,7" in sugerir("total nacional de compras públicas adjudicado en 2025")[0]["nota"]
+    assert "petroecuador" in sugerir("inventario combustibles terminales despachos")[0]["llamada"]
+    assert "afiliados_activos_cantonal" in sugerir("afiliados activos IESS cantón")[0]["nota"]
 
 
 def test_no_match_suggests_nothing():

@@ -412,7 +412,7 @@ async def test_query_indicador_encuentra_empleo_uses_aggregation_and_decodes_row
     assert result["filas"] == [
         {
             "CONSOLIDADO.Encuentra Empleo": "REGISTRADOS",
-            "Sum(CONSOLIDADO.Número de Personas)": 26033,
+            "CONSOLIDADO.Número de Personas [medida]": 26033,
         }
     ]
     request = httpx_mock.get_requests(url=f"{sut._BASE}/public/reports/querydata?synchronous=true")[
@@ -542,7 +542,7 @@ async def test_judicatura_query_posts_to_its_cluster_with_aggregation_and_filter
         fuente="judicatura",
     )
 
-    assert result["filas"] == [{"CUB EST_PROD.Juez": "ANA", "suma(CUB EST_PROD.Tramite)": 12}]
+    assert result["filas"] == [{"CUB EST_PROD.Juez": "ANA", "CUB EST_PROD.Tramite [suma]": 12}]
     request = httpx_mock.get_requests(url=f"{_JUD_BASE}/public/reports/querydata?synchronous=true")[
         0
     ]
@@ -1087,4 +1087,32 @@ async def test_the_warning_names_the_field_the_total_repeats_across(httpx_mock, 
     result = await sut.query_indicador("contratos", [*_MES_X_CONTRATOS, label])
 
     assert "no cambia con 'fecha_inicio_new [Año]'" in result["aviso"]
-    assert result["filas"] == filas
+    assert [row[label] for row in result["filas"]] == [2024, 2025, 2024, 2025]
+
+
+def test_rows_use_the_campos_asked_for_and_figures_are_numbers():
+    campos = ["T.Periodo [Año]", "T.Codigo", "T.Valor [suma]"]
+    specs = [
+        {"query_name": "T.Periodo.Variación.Jerarquía.Año", "kind": "hierarchy"},
+        {"query_name": "T.Codigo", "kind": "column"},
+        {"query_name": "suma(T.Valor)", "kind": "aggregation"},
+    ]
+    filas = [
+        {
+            "T.Periodo.Variación.Jerarquía.Año": 2017,
+            "T.Codigo": "0801",
+            "suma(T.Valor)": 2130835.94,
+        },
+        {
+            "T.Periodo.Variación.Jerarquía.Año": 2018,
+            "T.Codigo": "0801",
+            "suma(T.Valor)": "2558409.98",
+        },
+        {"T.Periodo.Variación.Jerarquía.Año": 2019, "T.Codigo": "0802", "suma(T.Valor)": "-12"},
+        {"T.Periodo.Variación.Jerarquía.Año": 2020, "T.Codigo": "0802", "suma(T.Valor)": None},
+    ]
+    rows = sut._rows_by_campo(campos, specs, filas)
+
+    assert [list(row) for row in rows] == [campos] * 4
+    assert [row["T.Valor [suma]"] for row in rows] == [2130835.94, 2558409.98, -12, None]
+    assert rows[0]["T.Codigo"] == "0801"

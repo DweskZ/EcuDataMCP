@@ -46,6 +46,7 @@ from tools.get_contrato_info import register_get_contrato_info_tool
 from tools.get_dataset_info import register_get_dataset_info_tool
 from tools.get_download_script import register_get_download_script_tool
 from tools.get_estadistica_electrica import register_get_estadistica_electrica_tool
+from tools.get_ficha_ruc import register_get_ficha_ruc_tool
 from tools.get_financials import register_get_financials_tool
 from tools.get_iess_archivos import register_get_iess_archivos_tool
 from tools.get_indicador_bce import register_get_indicador_bce_tool
@@ -183,6 +184,7 @@ def register_tools(mcp: MCPServer) -> None:
     register_get_category_info_tool(mcp)
     register_get_sri_ruc_info_tool(mcp)
     register_search_sri_ruc_tool(mcp)
+    register_get_ficha_ruc_tool(mcp)
     register_read_pdf_tool(mcp)
     register_list_zip_contents_tool(mcp)
     register_read_zip_member_tool(mcp)

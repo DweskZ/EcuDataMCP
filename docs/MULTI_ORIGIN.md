@@ -84,6 +84,8 @@ debe listar solo lo que ningún origen alcanza.
 | `get_cenace_tablero`, `get_cenace_boletin` | `oracle`, `render` |
 | `search_archivos` solo con `fuente="epmmop"` | `render` |
 
+`get_ficha_ruc` no tiene ruta propia: cada sección usa la de su herramienta.
+
 Cada copia reenvía siempre lo que su origen no puede servir (`oracle` reenvía 2
 herramientas a `render` y `render` reenvía 9 a `oracle`) y decide en cada
 llamada las que pueden correr en ambas (los auditores y CENACE).

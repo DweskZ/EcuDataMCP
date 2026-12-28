@@ -14,7 +14,7 @@ links. Links are a mix of direct `wp-content/uploads/...pdf` files and
 the id is stable while the file behind it is replaced), some of them
 relative (`wp-content/plugins/...`), plus one link to another WordPress page
 (`?p=8062`, "Precios de Venta en Terminales") and one to the `eppintranet`
-subdomain. Some `<li>` carry text only, with no link (production cost per
+subdomain, which does not resolve outside Petroecuador (`accesible: false`). Some `<li>` carry text only, with no link (production cost per
 barrel); those are not files and are not listed.
 
 The "Producción de Campo BPPD" link text embeds the day's figure and
@@ -114,13 +114,17 @@ def _secciones(html: str) -> list[dict[str, Any]]:
                 )
                 continue
             seen.add(url)
-            archivos.append(
-                {
-                    "titulo": _clean(lm.group("label")),
-                    "url": url,
-                    "formato": _formato(url),
-                }
-            )
+            archivo: dict[str, Any] = {
+                "titulo": _clean(lm.group("label")),
+                "url": url,
+                "formato": _formato(url),
+            }
+            if (urlparse(url).hostname or "").startswith("eppintranet."):
+                archivo["accesible"] = False
+                archivo["descripcion"] = (
+                    "No accesible: la página de Petroecuador enlaza a su red interna."
+                )
+            archivos.append(archivo)
         secciones.append({"id": _slug(nombre), "nombre": nombre, "archivos": archivos})
     return secciones
 

@@ -120,6 +120,9 @@ async def test_page_and_intranet_links_are_kept(httpx_mock):
     formatos = {a["titulo"]: a["formato"] for a in result["archivos"]}
     assert formatos["Precios de Venta en Terminales"] == "HTML"
     assert formatos["Análisis de Stock por Terminal y Producto"] == "PDF"
+    # The intranet does not resolve outside Petroecuador.
+    marcados = [a["titulo"] for a in result["archivos"] if a.get("accesible") is False]
+    assert marcados == ["Análisis de Stock por Terminal y Producto"]
 
 
 @pytest.mark.asyncio
