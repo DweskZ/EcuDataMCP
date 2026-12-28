@@ -37,6 +37,12 @@ def test_a_question_reaches_the_tool_that_holds_the_figure(question, tool):
     assert tool in [s["llamada"].split("(")[0] for s in sugerir(question)]
 
 
+def test_deposits_and_loans_by_canton_reach_banks_and_cooperatives():
+    calls = [s["llamada"] for s in sugerir("depósitos y créditos por cantón")]
+    assert 'get_archivo_seccion(fuente="superbancos", seccion="cartera_depositos")' in calls
+    assert 'get_archivo_seccion(fuente="seps", seccion="sfps_datos_captaciones_mensuales")' in calls
+
+
 def test_no_match_suggests_nothing():
     assert sugerir("xyz") == []
 

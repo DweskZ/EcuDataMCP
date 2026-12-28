@@ -304,16 +304,27 @@ _GUIA: tuple[tuple[str, str, str, str], ...] = (
         "",
     ),
     (
-        "Bancos: boletines financieros, morosidad y solvencia",
-        "banco bancari morosidad solvencia superbancos cartera",
-        'list_archivo_secciones(fuente="superbancos")',
-        "",
+        "Bancos: depósitos, créditos y cartera por cantón; boletines, morosidad y solvencia",
+        (
+            "banco bancari morosidad solvencia superbancos cartera "
+            "deposito credito captacion colocacion canton"
+        ),
+        'get_archivo_seccion(fuente="superbancos", seccion="cartera_depositos")',
+        (
+            "Depósitos y cartera de bancos por cantón y mes. Morosidad y solvencia: "
+            'seccion="indicadores_solidez". Otras secciones: '
+            'list_archivo_secciones(fuente="superbancos").'
+        ),
     ),
     (
-        "Cooperativas de ahorro y crédito",
-        "cooperativa seps popular solidaria",
-        'list_archivo_secciones(fuente="seps")',
-        "",
+        "Cooperativas de ahorro y crédito: depósitos, créditos y cartera por cantón",
+        "cooperativa seps popular solidaria deposito credito captacion colocacion canton",
+        'get_archivo_seccion(fuente="seps", seccion="sfps_datos_captaciones_mensuales")',
+        (
+            "Captaciones (depósitos) de cooperativas por cantón y mes. Colocaciones (créditos): "
+            'seccion="sfps_datos_colocaciones_mensuales". Otras secciones: '
+            'list_archivo_secciones(fuente="seps").'
+        ),
     ),
     (
         "Agricultura: producción, precios y superficie",
