@@ -719,6 +719,19 @@ async def _read_direct_file(
     return name, ext, raw, truncated, len(raw)
 
 
+def _unsupported_method_error(name: str, method: int) -> ValueError:
+    message = (
+        f"'{name}' usa un método de compresión no soportado ({method}); "
+        "solo se leen miembros sin comprimir (stored) o deflate."
+    )
+    if method == 9:
+        message += (
+            " El método 9 es Deflate64, que este servidor no descomprime; "
+            "abra el .zip con 7-Zip y extraiga el archivo."
+        )
+    return ValueError(message)
+
+
 async def read_zip_member(
     url: str,
     member: str,
@@ -775,10 +788,7 @@ async def read_zip_member(
         raise ValueError(f"'{name}' está cifrado con contraseña; no se puede leer.")
     method = info["compression_method"]
     if method not in (0, 8):
-        raise ValueError(
-            f"'{name}' usa un método de compresión no soportado ({method}); "
-            "solo se leen miembros sin comprimir (stored) o deflate."
-        )
+        raise _unsupported_method_error(name, method)
     if 0xFFFFFFFF in (
         info["compressed_size"],
         info["uncompressed_size"],
@@ -1003,10 +1013,7 @@ async def locate_zip_member(
         raise ValueError(f"'{name}' está cifrado con contraseña; no se puede leer.")
     method = info["compression_method"]
     if method not in (0, 8):
-        raise ValueError(
-            f"'{name}' usa un método de compresión no soportado ({method}); "
-            "solo se leen miembros sin comprimir (stored) o deflate."
-        )
+        raise _unsupported_method_error(name, method)
     compressed_size = info["compressed_size"]
     uncompressed_size = info["uncompressed_size"]
     if 0xFFFFFFFF in (compressed_size, uncompressed_size, info["local_header_offset"]):
