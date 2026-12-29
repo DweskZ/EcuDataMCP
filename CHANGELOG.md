@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 0.17.0 — 2026-12-29
+
+- **`read_zip_member` explains Deflate64** (#244, jay23606): the error for compression
+  method 9 names it and suggests extracting the file with 7-Zip.
+- **Deposits and credit by canton** (#245, jay23606): `search_ecuador` points to the
+  Superbancos and SEPS sections that hold them.
+
 - **RUC profile, earthquakes since 1900 and seven reported problems** (2026-12-28)
   - New tool `get_ficha_ruc`: the SRI record, Supercías registry and latest balance sheets
     of one RUC in a single call. Each source reports its own status, so one being down does
