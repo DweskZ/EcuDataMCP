@@ -192,6 +192,9 @@ async def list_earthquakes(
     min_magnitud: float = 0.0,
     dias: int = 0,
     limit: int = 15,
+    desde: str = "",
+    hasta: str = "",
+    orden: str = "fecha",
 ) -> dict[str, Any]:
     """
     Fetch recent earthquakes from the IG-EPN catalog and filter client-side.
@@ -202,6 +205,8 @@ async def list_earthquakes(
         dias: Keep events from the last N days (0 = no date filter). The feed
             holds about a month; `aviso` says when N goes further back.
         limit: Max events returned (1-100).
+        desde, hasta: Local dates (YYYY-MM-DD), both inclusive.
+        orden: "fecha" (newest first) or "magnitud" (largest first).
     """
     events = await _fetch_events()
 
@@ -214,22 +219,32 @@ async def list_earthquakes(
             continue
         if cutoff and ev["tiempo_utc"] < cutoff:
             continue
+        day = ev["tiempo_local"][:10]
+        if (desde and day < desde) or (hasta and day > hasta):
+            continue
         if q:
             blob = _strip(f"{ev['localizacion']} {ev['id']} {ev['estado']}")
             if q not in blob:
                 continue
         matched.append(ev)
+    if orden == "magnitud":
+        matched.sort(key=lambda ev: ev["magnitud"], reverse=True)
 
     limit = min(max(limit, 1), 100)
     # The feed is a rolling window of about a month, not the whole catalog.
-    desde = events[-1]["tiempo_utc"] if events else None
-    hasta = events[0]["tiempo_utc"] if events else None
+    feed_desde = events[-1]["tiempo_utc"] if events else None
+    feed_hasta = events[0]["tiempo_utc"] if events else None
     aviso = None
-    if desde and cutoff and cutoff < desde:
-        aviso = (
-            f"El feed solo trae sismos desde {desde[:10]}: no cubre los {dias} días pedidos. "
-            "`total` no es el número de sismos de ese período."
-        )
+    if feed_desde:
+        first_day = events[-1]["tiempo_local"][:10]
+        # `dias` and `desde` both apply, so the later one starts the search.
+        start = max(desde, cutoff[:10])
+        if any(day and day < first_day for day in (start, hasta)):
+            aviso = (
+                f"El feed solo trae sismos desde {feed_desde[:10]}: no cubre todo el período "
+                "pedido, y `total` no es el número de sismos de ese período. Para fechas "
+                "anteriores usa fuente='usgs'."
+            )
     return {
         "total": len(matched),
         "source": "IG-EPN catálogo sísmico (events.csv)",
@@ -239,8 +254,8 @@ async def list_earthquakes(
             "tiempo_local es la misma hora en hora continental de Ecuador "
             "(UTC-05:00)"
         ),
-        "feed_desde": desde,
-        "feed_hasta": hasta,
+        "feed_desde": feed_desde,
+        "feed_hasta": feed_hasta,
         **({"aviso": aviso} if aviso else {}),
         "events": matched[:limit],
     }

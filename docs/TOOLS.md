@@ -1,6 +1,6 @@
 # Herramientas disponibles
 
-Referencia detallada de las 103 herramientas MCP del perfil público (por defecto)
+Referencia detallada de las 104 herramientas MCP del perfil público (por defecto)
 de EcuDataMCP, más 2 herramientas de mantenimiento (`audit_bce_catalog` y
 `compare_bce_sources`) que solo se registran con otro `MCP_PROFILE`. Casi todas
 aceptan `format="json"` además de texto.
@@ -63,6 +63,7 @@ Los tools CKAN genéricos aceptan `source="nacional"` (default), `source="cuenca
 | `get_compania_info` | Ficha completa de una compañía por RUC: representante legal, capital suscrito, CIIU, dirección. |
 | `search_ranking` | Rankear/filtrar compañías por indicadores financieros (año, CIIU, provincia, tamaño, cualquier columna), o totales y medianas con `agrupar`; requiere el build local de la base financiera. |
 | `get_financials` | Historial financiero de una compañía por expediente o RUC: ingresos, activos, patrimonio, ~38 ratios (liquidez, endeudamiento, rentabilidad). |
+| `get_ficha_ruc` | Reúne en una consulta lo que publican el SRI y Supercías sobre un RUC: registro, compañía y últimos balances, con el estado de cada fuente. |
 | `search_auditores` | Buscar en el registro de auditores externos autorizados (1,447 firmas/personas, por nombre o identificación, provincia). |
 | `get_auditor_info` | Ficha completa de un auditor externo por identificación: resolución de autorización, nacionalidad, dirección, contacto. |
 
@@ -82,7 +83,7 @@ Los tools CKAN genéricos aceptan `source="nacional"` (default), `source="cuenca
 |------|-------------|
 | `search_eventos_riesgo` | Eventos de emergencia/riesgo del COE (deslizamientos, inundaciones, etc.). |
 | `list_sat_tsunami` | Estaciones SAT de alerta temprana por tsunami. |
-| `search_sismos` | Sismos recientes del catálogo del Instituto Geofísico (IG-EPN): magnitud, profundidad, ubicación y estado de revisión. |
+| `search_sismos` | Sismos del catálogo del Instituto Geofísico (IG-EPN, último mes) o, con `fuente="usgs"`, del USGS desde 1900: magnitud, profundidad, ubicación y estado de revisión. Filtra por fechas y ordena por magnitud. |
 | `search_sgr_sitreps` | Archivo histórico de eventos adversos de la SGR (2016-2026). |
 | `get_sgr_sitrep_archivos` | Reportes SITREP en PDF de un evento adverso de la SGR. |
 | `list_archivo_secciones` (`fuente="sgr"`) | Categorías de la biblioteca documental de la SGR (~1660 documentos). |
@@ -185,7 +186,7 @@ Los tools CKAN genéricos aceptan `source="nacional"` (default), `source="cuenca
 | `read_zip_member` | Lee como tabla un archivo (CSV/TSV/TXT, XLSX/XLS/XLSB/ODS) dentro de un .zip remoto, bajando solo los bytes de ese miembro vía HTTP Range. Un CSV/TSV/TXT de cualquier tamaño se lee desde su inicio (baja a lo más 5 MB y marca `truncated`; para totales sobre un CSV entero, `aggregate_csv`); las hojas de cálculo y los .zip internos se abren completos y pueden pesar hasta 20 MB. Detecta el encabezado bajo el bloque de título de los tabulados y omite columnas vacías. `sheet` elige la hoja por nombre o número y la respuesta lista todas; `inner_member` lee un archivo dentro de un .zip que está dentro del .zip; con `member=''` lee una hoja de cálculo publicada directamente en la URL (hasta 20 MB). |
 | `aggregate_csv` | Agrupa y suma un CSV/TSV/TXT completo desde una URL (hasta 30 MB, no solo su inicio; o un CSV dentro de un .zip con `member`, hasta 2 GB descomprimido): `group_by`, `sum_columns`, filtros exactos (`filters_json`), orden y `limit`. Lee coma decimal, delimitador `\|`, `;`, coma o tabulador y BOM, y ajusta la codificación (UTF-8 o Windows 1252); las columnas se nombran sin importar mayúsculas ni tildes. Suma con precisión decimal exacta y cuenta aparte las celdas vacías y no numéricas. Pensado para los CSV de ventas del SRI (`sri_ventas_AAAA.csv`, ~5,5 MB cada uno): ventas y compras por provincia, cantón y sector. Con `member` lee un CSV dentro de un .zip mientras lo descomprime, sin guardar sus filas: sirve el RUC de Pichincha del SRI (156 MB comprimido, 740 MB de texto). Las hojas de cálculo van por `read_zip_member`. |
 | `get_download_script` | Para un archivo demasiado grande para el MCP (más de 5 MB, o un CSV completo dentro de un .zip): lee solo metadatos (tamaño en las cabeceras y, para un .zip, la lista de archivos vía HTTP Range) y devuelve un script listo en R o Python (`language`) que lo baja a `data/raw/`, extrae el archivo de datos (`member`, o el CSV elegido como en `preview_resource_data`), borra el .zip y lo lee: R con readr (adivina separador y codificación) o readxl, Python con polars (UTF-8 o Windows-1252, separador detectado). Acepta `url` o `resource_id` de CKAN. Pensado para los `balances_*` de Supercías y los microdatos del INEC. |
-| `read_pdf` | Extrae texto de un PDF en una URL directa (hasta 50 MB); con `query` devuelve las páginas donde aparece un texto. |
+| `read_pdf` | Extrae texto de un PDF en una URL directa (hasta 50 MB); con `query` devuelve las páginas donde aparece un texto, con `member` lee un PDF dentro de un ZIP y con `layout=true` conserva las columnas de las tablas con celdas vacías. |
 
 ## SEPS y economía popular
 

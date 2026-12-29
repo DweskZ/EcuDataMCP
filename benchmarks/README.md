@@ -71,7 +71,7 @@ atribuibles al alojamiento.
 - El feed de sismos del IG-EPN solo cubre el último mes, así que no sirve para "el mayor sismo del año" (Q17).
 - La lista de unidades que devuelve `get_indicador_bce` viene mal separada.
 
-### Cambios desde la corrida (2026-12-26)
+### Cambios desde la corrida (2026-12-28)
 
 El puntaje de arriba no se ha vuelto a medir. Estos huecos ya tienen respuesta, comprobada
 llamando a las tools, no con un modelo:
@@ -84,8 +84,17 @@ llamando a las tools, no con un modelo:
 - **Q18:** el archivo de informes del IG-EPN volvió a responder.
 - **Todas:** `search_ecuador` dice qué tool tiene la cifra, y un parámetro mal escrito da error.
 
-Siguen sin respuesta el total nacional de compras (Q01), el monto de ínfima cuantía (Q04), el
-mayor sismo del año (Q17) y el costo de los trámites (Q23).
+- **Q01:** `search_ecuador` lleva al informe de rendición de cuentas 2025 del SERCOP, que
+  `read_pdf` lee: USD 7.318,7 millones adjudicados en 2025, dato provisional.
+- **Q04:** `search_ecuador` lleva al artículo 50 de la ley de contratación pública: hasta
+  USD 10.000 desde la reforma del 7 de octubre de 2025.
+- **Q17:** `search_sismos(fuente="usgs", desde=..., orden="magnitud")` ordena los sismos del año
+  por magnitud. Es el catálogo del USGS, no el del IG-EPN, e incluye zonas de Perú y Colombia.
+- **Q23:** `get_tramite_info` trae el costo del trámite en `costo_detalle`.
+- **Unidades del BCE:** `get_indicador_bce` pone cada unidad entre comillas en su lista de válidas.
+
+Q01 y Q04 dependen de que el servidor llegue a `portal.compraspublicas.gob.ec`, que no responde
+desde algunas redes fuera de Ecuador. La sugerencia de `search_ecuador` ya trae la cifra.
 
 ## Cómo se hizo
 

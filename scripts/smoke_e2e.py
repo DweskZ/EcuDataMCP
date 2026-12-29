@@ -540,6 +540,12 @@ CHECKS: list[tuple[str, dict, list[str], Rows]] = [
     ("get_archivo_seccion", {"fuente": "arconel", "seccion": "regulaciones"}, [], "archivos"),
     ("list_archivo_secciones", {"fuente": "cenace"}, ["Informes de Gestión"], "secciones"),
     ("search_sismos", {"limit": 3}, [], "events"),
+    (
+        "search_sismos",
+        {"fuente": "usgs", "desde": "2016-04-16", "hasta": "2016-04-16", "orden": "magnitud"},
+        ["7.8", "Muisne"],
+        "events",
+    ),
     ("search_informes_igepn", {"anio": 2022, "grupo": "sismico", "limit": 3}, [], "informes"),
     ("search_companias", {"query": "BANCO", "limit": 3}, [], "companias"),
     ("search_auditores", {"query": "AUDIT", "limit": 3}, [], "auditores"),
@@ -817,6 +823,7 @@ CHECKS: list[tuple[str, dict, list[str], Rows]] = [
         None,
     ),
     ("get_compania_info", {"ruc": FIXED_RUC, "format": "json"}, ["CORPORACION FAVORITA"], None),
+    ("get_ficha_ruc", {"ruc": FIXED_RUC, "format": "json"}, ["CORPORACION FAVORITA"], None),
     (
         "get_financials",
         {"expediente_or_ruc": FIXED_RUC, "desde": 2023, "format": "json"},

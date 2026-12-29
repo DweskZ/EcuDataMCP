@@ -569,7 +569,7 @@ comprobar el 2026-11-29 con una petición cada una.
 | API de ODS de la ONU | `unstats.un.org/sdgs/UNSDGAPIV5/v1/sdg/Series/Data?seriesCode=SI_POV_DAY1&areaCode=218`: 162 observaciones | — | Más adelante; se solapa con CEPALSTAT |
 | HDX (CKAN) | `data.humdata.org/api/3/action/package_search?fq=groups:ecu`: 265 datasets | `ckan_client`, `source="hdx"` | Más adelante; mucho es republicación |
 | Open-Meteo, calidad del aire | Respondió PM2.5 y PM10 por hora para Quito, sin llave | — | Más adelante; es modelo, no monitores, y faltan sus términos de uso |
-| USGS, catálogo sísmico | 62 eventos en 2026 en el recuadro de Ecuador | Opción de `search_sismos` | Más adelante; aporta poco sobre el IG-EPN |
+| USGS, catálogo sísmico | 62 eventos en 2026 en el recuadro de Ecuador | Opción de `search_sismos` | Más adelante; aporta poco sobre el IG-EPN. Construido el 2026-12-24 como `search_sismos(fuente="usgs")`: el feed del IG-EPN solo cubre cerca de un mes |
 
 No se comparó la lista de indicadores de las fuentes internacionales con lo que
 ya devuelven CEPALSTAT, WDI, OMS y OIT, así que el solapamiento es desconocido.

@@ -57,4 +57,4 @@ async def test_text_declares_the_feed_window_even_without_matches(mcp):
 async def test_text_warns_when_the_period_is_longer_than_the_feed(mcp):
     text = (await mcp.call_tool("search_sismos", {"dias": 36500})).content[0].text
 
-    assert "no cubre los 36500 días pedidos" in text
+    assert "no cubre todo el período pedido" in text

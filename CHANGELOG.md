@@ -2,6 +2,25 @@
 
 ## Unreleased
 
+- **RUC profile, earthquakes since 1900 and seven reported problems** (2026-12-28)
+  - New tool `get_ficha_ruc`: the SRI record, Supercías registry and latest balance sheets
+    of one RUC in a single call. Each source reports its own status, so one being down does
+    not hide the others. Contracts are not joined: SERCOP searches by name, not by RUC.
+  - `search_sismos` takes `desde`, `hasta` and `orden="magnitud"`, and `fuente="usgs"` reads
+    the USGS catalog since 1900. The IG-EPN feed only holds about a month.
+  - `search_ecuador` points to the SERCOP report with the national procurement total and to
+    the article of the law with the ínfima cuantía limit (USD 10,000 since October 2025), to
+    Petroecuador's reports (#235) and to the affiliates by canton since 2018 (#238).
+  - `read_pdf`: `layout=true` keeps each value under its column in tables with blank cells
+    (#234), and `member` reads a PDF inside a ZIP (#240).
+  - `search_anda` returns the studies that match some of the words, with a warning, when none
+    matches them all. It returned nothing (#237).
+  - `query_sut_indicador`: rows are keyed by the `campos` asked for, and sums and measures are
+    always numbers (#239). **Code that read the old Power BI names must use the new ones.**
+  - `get_archivo_seccion` marks Petroecuador's intranet links with `accesible: false` (#236).
+  - `get_indicador_bce` quotes each valid unit in its error: some contain commas, and the
+    list could not be told apart.
+
 - **Questions the benchmark showed we missed** (2026-12-26)
   - `search_ecuador` starts with `herramientas_sugeridas`: the tools that hold the figure
     asked for, with the call to make (`helpers/guia.py`).
