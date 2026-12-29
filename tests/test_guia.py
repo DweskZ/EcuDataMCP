@@ -48,6 +48,12 @@ def test_the_first_suggestion_for_the_open_benchmark_questions():
     assert "afiliados_activos_cantonal" in sugerir("afiliados activos IESS cantón")[0]["nota"]
 
 
+def test_deposits_and_loans_by_canton_reach_banks_and_cooperatives():
+    calls = [s["llamada"] for s in sugerir("depósitos y créditos por cantón")]
+    assert 'get_archivo_seccion(fuente="superbancos", seccion="cartera_depositos")' in calls
+    assert 'get_archivo_seccion(fuente="seps", seccion="sfps_datos_captaciones_mensuales")' in calls
+
+
 def test_no_match_suggests_nothing():
     assert sugerir("xyz") == []
 
