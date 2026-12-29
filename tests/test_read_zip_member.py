@@ -235,6 +235,16 @@ async def test_rejects_an_unsupported_compression_method(httpx_mock):
         await read_zip_member(URL, "a.csv")
 
 
+async def test_unsupported_deflate64_error_suggests_7zip(httpx_mock):
+    _serve(httpx_mock, _raw_zip("2026_COL_MEN.txt", b"a\n1\n", method=9))
+
+    with pytest.raises(ValueError, match="compresión no soportado") as raised:
+        await read_zip_member(URL, "2026_COL_MEN.txt")
+
+    assert "Deflate64" in str(raised.value)
+    assert "7-Zip" in str(raised.value)
+
+
 async def test_rejects_a_spreadsheet_too_big_to_open_whole(httpx_mock, monkeypatch):
     monkeypatch.setattr(csv_reader, "_MAX_DECOMPRESSED_BYTES", 100)
     _serve(
