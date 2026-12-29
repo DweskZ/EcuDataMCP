@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Referencia – EcuDataMCP</title>
-<meta name="description" content="Los 103 tools de EcuDataMCP, con descripción completa y enlace directo a cada uno.">
+<meta name="description" content="Los 104 tools de EcuDataMCP, con descripción completa y enlace directo a cada uno.">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="canonical" href="https://dweskz.github.io/EcuDataMCP/atlas.html">
 <link rel="alternate" hreflang="es" href="https://dweskz.github.io/EcuDataMCP/atlas.html">
 <link rel="alternate" hreflang="en" href="https://dweskz.github.io/EcuDataMCP/en/atlas.html">
 <link rel="alternate" hreflang="x-default" href="https://dweskz.github.io/EcuDataMCP/atlas.html">
 <meta property="og:title" content="Referencia – EcuDataMCP">
-<meta property="og:description" content="Los 103 tools de EcuDataMCP, con descripción completa y enlace directo a cada uno.">
+<meta property="og:description" content="Los 104 tools de EcuDataMCP, con descripción completa y enlace directo a cada uno.">
 <meta property="og:url" content="https://dweskz.github.io/EcuDataMCP/atlas.html">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="es_EC">
@@ -77,13 +77,13 @@
 <section class="landing hero">
 <div class="container-page">
 <p class="kicker">Referencia</p>
-<h1>Los <span class="accent">103 tools</span>, uno por uno.</h1>
+<h1>Los <span class="accent">104 tools</span>, uno por uno.</h1>
 <p class="hero-sub">Encuentra un tool por nombre, fuente o tarea. Abre solo el grupo y el detalle que necesitas.</p>
 <div class="atlas-filter-wrap">
 <input type="text" id="atlas-filter" class="atlas-filter" placeholder="Filtrar por nombre o palabra clave…" autocomplete="off">
 </div>
 <div class="atlas-toolbar" aria-live="polite">
-<p id="atlas-result-count">103 tools · abre un grupo para ver sus detalles.</p>
+<p id="atlas-result-count">104 tools · abre un grupo para ver sus detalles.</p>
 <div class="atlas-actions">
 <button type="button" data-atlas-action="open">Expandir grupos</button>
 <button type="button" data-atlas-action="close">Cerrar grupos</button>
@@ -709,7 +709,7 @@
 
 <details class="atlas-category">
 <summary class="atlas-category-summary">
-<span class="atlas-category-title">Compañías (Supercías)<span class="tag">6</span></span>
+<span class="atlas-category-title">Compañías (Supercías)<span class="tag">7</span></span>
 <span class="atlas-category-action">Mostrar</span>
 </summary>
 <div class="atlas-category-tools">
@@ -825,6 +825,30 @@
 <tr><td><code>hasta</code></td><td><code>int | None</code></td><td><code>ninguno</code></td><td>Último año fiscal opcional de un rango (inclusive). No combinar desde/hasta con anio.</td></tr>
 
 <tr><td><code>format</code></td><td><code>Literal[&#39;text&#39;, &#39;json&#39;]</code></td><td><code>text</code></td><td>Formato de salida: `text` (default) o `json`.</td></tr>
+
+</tbody>
+</table>
+
+</div>
+</details>
+
+<details class="atlas-tool" id="tool-get_ficha_ruc" data-search="get_ficha_ruc reúne en una consulta lo que publican el sri y supercías sobre un ruc: registro, compañía y últimos balances. consulta a la vez get_sri_ruc_info, get_compania_info y get_financials. cada sección indica su estado: ok, sin_registro (la fuente respondió y no tiene ese ruc) o error (no se pudo leer). no incluye contratos públicos, porque sercop busca por nombre y no por ruc. ruc ruc de 13 dígitos anios últimos años fiscales de balances a incluir (1-20) format text | json">
+<summary class="atlas-tool-summary">
+<code class="atlas-tool-name">get_ficha_ruc</code>
+<span class="atlas-tool-desc">Reúne en una consulta lo que publican el SRI y Supercías sobre un RUC: registro, compañía y últimos balances.</span>
+</summary>
+<div class="atlas-tool-body">
+<p class="atlas-tool-long">Consulta a la vez get_sri_ruc_info, get_compania_info y get_financials. Cada sección indica su estado: ok, sin_registro (la fuente respondió y no tiene ese RUC) o error (no se pudo leer). No incluye contratos públicos, porque SERCOP busca por nombre y no por RUC.</p>
+
+<table class="atlas-params">
+<thead><tr><th>Parámetro</th><th>Tipo</th><th>Default</th><th>Descripción</th></tr></thead>
+<tbody>
+
+<tr><td><code>ruc</code></td><td><code>str</code></td><td><code>requerido</code></td><td>RUC de 13 dígitos</td></tr>
+
+<tr><td><code>anios</code></td><td><code>int</code></td><td><code>3</code></td><td>Últimos años fiscales de balances a incluir (1-20)</td></tr>
+
+<tr><td><code>format</code></td><td><code>Literal[&#39;text&#39;, &#39;json&#39;]</code></td><td><code>text</code></td><td>text | json</td></tr>
 
 </tbody>
 </table>
@@ -1084,13 +1108,13 @@
 </div>
 </details>
 
-<details class="atlas-tool" id="tool-search_sismos" data-search="search_sismos sismos recientes del catálogo del instituto geofísico (ig-epn): magnitud, profundidad, ubicación y estado de revisión. busca sismos recientes en ecuador del instituto geofísico (ig-epn). devuelve el feed del catálogo sísmico del ig-epn: magnitud, profundidad, coordenadas, hora local/utc, estado de revisión y descripción del lugar más cercano. los eventos traen el id del ig-epn pero no un enlace a su página: las páginas estáticas por evento del ig-epn no se actualizan desde junio de 2026, así que los enlaces a eventos recientes devuelven 404. la fuente es el feed de `url_fuente`. los datos se cachean ~2 minutos. query texto libre sobre ubicación/id (ej. &quot;quito&quot;, &quot;esmeraldas&quot;) magnitud_minima magnitud mínima (ej. 4.0) dias solo eventos de los últimos n días (0 = todos los disponibles) limit máximo de eventos a devolver (default 15, máx. 100) format formato de salida: `text` (default) o `json`.">
+<details class="atlas-tool" id="tool-search_sismos" data-search="search_sismos sismos del instituto geofísico (ig-epn, último mes) o del usgs (desde 1900): magnitud, profundidad, ubicación y estado de revisión. busca sismos en ecuador, del instituto geofísico (ig-epn, por defecto) o del usgs. devuelve el feed del catálogo sísmico del ig-epn: magnitud, profundidad, coordenadas, hora local/utc, estado de revisión y descripción del lugar más cercano. los eventos traen el id del ig-epn pero no un enlace a su página: las páginas estáticas por evento del ig-epn no se actualizan desde junio de 2026, así que los enlaces a eventos recientes devuelven 404. la fuente es el feed de `url_fuente`. los datos se cachean ~2 minutos. con fuente=&quot;usgs&quot; consulta el catálogo del usgs desde 1900, útil para preguntas sobre un año o más; sus magnitudes pueden diferir de las del ig-epn y su área incluye el norte de perú, el sur de colombia y mar abierto. query texto libre sobre ubicación/id (ej. &quot;quito&quot;, &quot;esmeraldas&quot;) magnitud_minima magnitud mínima (ej. 4.0) dias solo eventos de los últimos n días (0 = todos los disponibles) limit máximo de eventos a devolver (default 15, máx. 100) fuente igepn (oficial, último mes) | usgs (desde 1900) desde primera fecha local, aaaa-mm-dd hasta última fecha local, aaaa-mm-dd, incluida orden fecha (más reciente primero) | magnitud (mayor primero) format formato de salida: `text` (default) o `json`.">
 <summary class="atlas-tool-summary">
 <code class="atlas-tool-name">search_sismos</code>
-<span class="atlas-tool-desc">Sismos recientes del catálogo del Instituto Geofísico (IG-EPN): magnitud, profundidad, ubicación y estado de revisión.</span>
+<span class="atlas-tool-desc">Sismos del Instituto Geofísico (IG-EPN, último mes) o del USGS (desde 1900): magnitud, profundidad, ubicación y estado de revisión.</span>
 </summary>
 <div class="atlas-tool-body">
-<p class="atlas-tool-long">Busca sismos recientes en Ecuador del Instituto Geofísico (IG-EPN). Devuelve el feed del catálogo sísmico del IG-EPN: magnitud, profundidad, coordenadas, hora local/UTC, estado de revisión y descripción del lugar más cercano. Los eventos traen el id del IG-EPN pero no un enlace a su página: las páginas estáticas por evento del IG-EPN no se actualizan desde junio de 2026, así que los enlaces a eventos recientes devuelven 404. La fuente es el feed de `url_fuente`. Los datos se cachean ~2 minutos.</p>
+<p class="atlas-tool-long">Busca sismos en Ecuador, del Instituto Geofísico (IG-EPN, por defecto) o del USGS. Devuelve el feed del catálogo sísmico del IG-EPN: magnitud, profundidad, coordenadas, hora local/UTC, estado de revisión y descripción del lugar más cercano. Los eventos traen el id del IG-EPN pero no un enlace a su página: las páginas estáticas por evento del IG-EPN no se actualizan desde junio de 2026, así que los enlaces a eventos recientes devuelven 404. La fuente es el feed de `url_fuente`. Los datos se cachean ~2 minutos. Con fuente=&#34;usgs&#34; consulta el catálogo del USGS desde 1900, útil para preguntas sobre un año o más; sus magnitudes pueden diferir de las del IG-EPN y su área incluye el norte de Perú, el sur de Colombia y mar abierto.</p>
 
 <table class="atlas-params">
 <thead><tr><th>Parámetro</th><th>Tipo</th><th>Default</th><th>Descripción</th></tr></thead>
@@ -1103,6 +1127,14 @@
 <tr><td><code>dias</code></td><td><code>int</code></td><td><code>0</code></td><td>Solo eventos de los últimos N días (0 = todos los disponibles)</td></tr>
 
 <tr><td><code>limit</code></td><td><code>int</code></td><td><code>15</code></td><td>Máximo de eventos a devolver (default 15, máx. 100)</td></tr>
+
+<tr><td><code>fuente</code></td><td><code>Literal[&#39;igepn&#39;, &#39;usgs&#39;]</code></td><td><code>igepn</code></td><td>igepn (oficial, último mes) | usgs (desde 1900)</td></tr>
+
+<tr><td><code>desde</code></td><td><code>str</code></td><td><code>vacío</code></td><td>Primera fecha local, AAAA-MM-DD</td></tr>
+
+<tr><td><code>hasta</code></td><td><code>str</code></td><td><code>vacío</code></td><td>Última fecha local, AAAA-MM-DD, incluida</td></tr>
+
+<tr><td><code>orden</code></td><td><code>Literal[&#39;fecha&#39;, &#39;magnitud&#39;]</code></td><td><code>fecha</code></td><td>fecha (más reciente primero) | magnitud (mayor primero)</td></tr>
 
 <tr><td><code>format</code></td><td><code>Literal[&#39;text&#39;, &#39;json&#39;]</code></td><td><code>text</code></td><td>Formato de salida: `text` (default) o `json`.</td></tr>
 
@@ -2148,7 +2180,7 @@
 </div>
 </details>
 
-<details class="atlas-tool" id="tool-read_pdf" data-search="read_pdf extrae texto de un pdf en una url directa, o encuentra las páginas donde aparece un texto. extrae texto de un documento pdf en una url directa. útil para pdfs enlazados desde el resultado de otros tools, ej. el archivo del registro oficial de get_regulacion_info, o un recurso de dataset que resultó ser un boletín pdf en vez de un archivo tabular. sin ocr: un pdf escaneado sin capa de texto embebida vendrá vacío. tamaño máximo de descarga: 50 mb (los archivos más grandes devuelven un error explícito en vez de una lectura parcial -- los pdf no se pueden parsear desde una descarga truncada); máximo 20 páginas extraídas por llamada (vuelve a llamar con un rango de `pages` distinto para el resto). en un documento largo, busca primero la página con `query` y luego léela con `pages`. url url directa al archivo pdf pages rango de páginas, indexado desde 1 (ej. &quot;3&quot;, &quot;1-5&quot;, &quot;1,4,9&quot;). vacío significa el documento completo, con tope de 20 páginas por llamada. query palabra o frase exacta a buscar; devuelve los números de página con un extracto en vez del texto. format text | json">
+<details class="atlas-tool" id="tool-read_pdf" data-search="read_pdf extrae texto de un pdf en una url directa, o encuentra las páginas donde aparece un texto. extrae texto de un documento pdf en una url directa. útil para pdfs enlazados desde el resultado de otros tools, ej. el archivo del registro oficial de get_regulacion_info, o un recurso de dataset que resultó ser un boletín pdf en vez de un archivo tabular. sin ocr: un pdf escaneado sin capa de texto embebida vendrá vacío. tamaño máximo de descarga: 50 mb (los archivos más grandes devuelven un error explícito en vez de una lectura parcial -- los pdf no se pueden parsear desde una descarga truncada); máximo 20 páginas extraídas por llamada (vuelve a llamar con un rango de `pages` distinto para el resto). en un documento largo, busca primero la página con `query` y luego léela con `pages`. url url directa al archivo pdf pages rango de páginas, indexado desde 1 (ej. &quot;3&quot;, &quot;1-5&quot;, &quot;1,4,9&quot;). vacío significa el documento completo, con tope de 20 páginas por llamada. query palabra o frase exacta a buscar; devuelve los números de página con un extracto en vez del texto. member pdf que se lee dentro del .zip de la url, con el nombre que da list_zip_contents layout mantiene cada valor bajo su columna con espacios (tablas con celdas vacías) format text | json">
 <summary class="atlas-tool-summary">
 <code class="atlas-tool-name">read_pdf</code>
 <span class="atlas-tool-desc">Extrae texto de un PDF en una URL directa, o encuentra las páginas donde aparece un texto.</span>
@@ -2165,6 +2197,10 @@
 <tr><td><code>pages</code></td><td><code>str</code></td><td><code>vacío</code></td><td>Rango de páginas, indexado desde 1 (ej. &#34;3&#34;, &#34;1-5&#34;, &#34;1,4,9&#34;). Vacío significa el documento completo, con tope de 20 páginas por llamada.</td></tr>
 
 <tr><td><code>query</code></td><td><code>str</code></td><td><code>vacío</code></td><td>Palabra o frase exacta a buscar; devuelve los números de página con un extracto en vez del texto.</td></tr>
+
+<tr><td><code>member</code></td><td><code>str</code></td><td><code>vacío</code></td><td>PDF que se lee dentro del .zip de la URL, con el nombre que da list_zip_contents</td></tr>
+
+<tr><td><code>layout</code></td><td><code>bool</code></td><td><code>False</code></td><td>Mantiene cada valor bajo su columna con espacios (tablas con celdas vacías)</td></tr>
 
 <tr><td><code>format</code></td><td><code>Literal[&#39;text&#39;, &#39;json&#39;]</code></td><td><code>text</code></td><td>text | json</td></tr>
 
@@ -3192,7 +3228,7 @@ window.SITE_SEARCH_EMPTY_LABEL = "Sin resultados.";
     var count = visibleTools().length;
     resultCount.textContent = query
       ? count + " tool" + (count === 1 ? "" : "s") + " coincide" + (count === 1 ? "" : "n") + "."
-      : "103 tools · abre un grupo para ver sus detalles.";
+      : "104 tools · abre un grupo para ver sus detalles.";
   }
 
   function applyFilter(query) {

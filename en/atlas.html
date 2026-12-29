@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Reference – EcuDataMCP</title>
-<meta name="description" content="EcuDataMCP&#39;s 103 tools, with a full description and a direct link to each one.">
+<meta name="description" content="EcuDataMCP&#39;s 104 tools, with a full description and a direct link to each one.">
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
 <link rel="canonical" href="https://dweskz.github.io/EcuDataMCP/en/atlas.html">
 <link rel="alternate" hreflang="es" href="https://dweskz.github.io/EcuDataMCP/atlas.html">
 <link rel="alternate" hreflang="en" href="https://dweskz.github.io/EcuDataMCP/en/atlas.html">
 <link rel="alternate" hreflang="x-default" href="https://dweskz.github.io/EcuDataMCP/atlas.html">
 <meta property="og:title" content="Reference – EcuDataMCP">
-<meta property="og:description" content="EcuDataMCP&#39;s 103 tools, with a full description and a direct link to each one.">
+<meta property="og:description" content="EcuDataMCP&#39;s 104 tools, with a full description and a direct link to each one.">
 <meta property="og:url" content="https://dweskz.github.io/EcuDataMCP/en/atlas.html">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="en_US">
@@ -77,13 +77,13 @@
 <section class="landing hero">
 <div class="container-page">
 <p class="kicker">Reference</p>
-<h1>All <span class="accent">103 tools</span>, one by one.</h1>
+<h1>All <span class="accent">104 tools</span>, one by one.</h1>
 <p class="hero-sub">Find a tool by name, source, or task. Open only the group and detail you need.</p>
 <div class="atlas-filter-wrap">
 <input type="text" id="atlas-filter" class="atlas-filter" placeholder="Filter by name or keyword…" autocomplete="off">
 </div>
 <div class="atlas-toolbar" aria-live="polite">
-<p id="atlas-result-count">103 tools · open a group to see its details.</p>
+<p id="atlas-result-count">104 tools · open a group to see its details.</p>
 <div class="atlas-actions">
 <button type="button" data-atlas-action="open">Expand groups</button>
 <button type="button" data-atlas-action="close">Collapse groups</button>
@@ -709,7 +709,7 @@
 
 <details class="atlas-category">
 <summary class="atlas-category-summary">
-<span class="atlas-category-title">Companies (Supercías)<span class="tag">6</span></span>
+<span class="atlas-category-title">Companies (Supercías)<span class="tag">7</span></span>
 <span class="atlas-category-action">Show</span>
 </summary>
 <div class="atlas-category-tools">
@@ -825,6 +825,30 @@
 <tr><td><code>hasta</code></td><td><code>int | None</code></td><td><code>none</code></td><td>Optional last fiscal year of a range (inclusive). Don&#39;t combine desde/hasta with anio.</td></tr>
 
 <tr><td><code>format</code></td><td><code>Literal[&#39;text&#39;, &#39;json&#39;]</code></td><td><code>text</code></td><td>Output format: `text` (default) or `json`.</td></tr>
+
+</tbody>
+</table>
+
+</div>
+</details>
+
+<details class="atlas-tool" id="tool-get_ficha_ruc" data-search="get_ficha_ruc joins what the sri and supercías publish about one ruc: tax record, company registry and latest balance sheets. runs get_sri_ruc_info, get_compania_info and get_financials together. each section states its status: ok, sin_registro (the source answered and has no such ruc) or error (it could not be read). public contracts are not included, because sercop searches by name, not ruc. ruc 13-digit ruc anios latest fiscal years of balance sheets to include (1-20) format text | json">
+<summary class="atlas-tool-summary">
+<code class="atlas-tool-name">get_ficha_ruc</code>
+<span class="atlas-tool-desc">Joins what the SRI and Supercías publish about one RUC: tax record, company registry and latest balance sheets.</span>
+</summary>
+<div class="atlas-tool-body">
+<p class="atlas-tool-long">Runs get_sri_ruc_info, get_compania_info and get_financials together. Each section states its status: ok, sin_registro (the source answered and has no such RUC) or error (it could not be read). Public contracts are not included, because SERCOP searches by name, not RUC.</p>
+
+<table class="atlas-params">
+<thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>Description</th></tr></thead>
+<tbody>
+
+<tr><td><code>ruc</code></td><td><code>str</code></td><td><code>required</code></td><td>13-digit RUC</td></tr>
+
+<tr><td><code>anios</code></td><td><code>int</code></td><td><code>3</code></td><td>Latest fiscal years of balance sheets to include (1-20)</td></tr>
+
+<tr><td><code>format</code></td><td><code>Literal[&#39;text&#39;, &#39;json&#39;]</code></td><td><code>text</code></td><td>text | json</td></tr>
 
 </tbody>
 </table>
@@ -1084,13 +1108,13 @@
 </div>
 </details>
 
-<details class="atlas-tool" id="tool-search_sismos" data-search="search_sismos recent earthquakes from the geophysical institute's (ig-epn) catalog: magnitude, depth, location, and review status. search recent earthquakes in ecuador from the instituto geofísico (ig-epn). returns the ig-epn seismic catalog feed: magnitude, depth, coordinates, local/utc time, review status and nearest-place description. events carry the ig-epn event id but no page link: ig-epn's static per-event pages have not been updated since june 2026, so links to recent events return 404. the source is the feed in `url_fuente`. data is cached ~2 minutes. query free text over location/id (e.g. &quot;quito&quot;, &quot;esmeraldas&quot;) magnitud_minima minimum magnitude (e.g. 4.0) dias only events from the last n days (0 = all available) limit max events to return (default 15, max 100) format output format: `text` (default) or `json`.">
+<details class="atlas-tool" id="tool-search_sismos" data-search="search_sismos earthquakes from the instituto geofísico (ig-epn, last month) or the usgs (since 1900): magnitude, depth, location and review status. search earthquakes in ecuador, from the instituto geofísico (ig-epn, default) or the usgs. returns the ig-epn seismic catalog feed: magnitude, depth, coordinates, local/utc time, review status and nearest-place description. events carry the ig-epn event id but no page link: ig-epn's static per-event pages have not been updated since june 2026, so links to recent events return 404. the source is the feed in `url_fuente`. data is cached ~2 minutes. with fuente=&quot;usgs&quot; it reads the usgs catalog since 1900, for questions about a year or longer; its magnitudes can differ from the ig-epn's and its area takes in northern peru, southern colombia and open sea. query free text over location/id (e.g. &quot;quito&quot;, &quot;esmeraldas&quot;) magnitud_minima minimum magnitude (e.g. 4.0) dias only events from the last n days (0 = all available) limit max events to return (default 15, max 100) fuente igepn (official, last month) | usgs (since 1900) desde first local date, yyyy-mm-dd hasta last local date, yyyy-mm-dd, inclusive orden fecha (newest first) | magnitud (largest first) format output format: `text` (default) or `json`.">
 <summary class="atlas-tool-summary">
 <code class="atlas-tool-name">search_sismos</code>
-<span class="atlas-tool-desc">Recent earthquakes from the Geophysical Institute&#39;s (IG-EPN) catalog: magnitude, depth, location, and review status.</span>
+<span class="atlas-tool-desc">Earthquakes from the Instituto Geofísico (IG-EPN, last month) or the USGS (since 1900): magnitude, depth, location and review status.</span>
 </summary>
 <div class="atlas-tool-body">
-<p class="atlas-tool-long">Search recent earthquakes in Ecuador from the Instituto Geofísico (IG-EPN). Returns the IG-EPN seismic catalog feed: magnitude, depth, coordinates, local/UTC time, review status and nearest-place description. Events carry the IG-EPN event id but no page link: IG-EPN&#39;s static per-event pages have not been updated since June 2026, so links to recent events return 404. The source is the feed in `url_fuente`. Data is cached ~2 minutes.</p>
+<p class="atlas-tool-long">Search earthquakes in Ecuador, from the Instituto Geofísico (IG-EPN, default) or the USGS. Returns the IG-EPN seismic catalog feed: magnitude, depth, coordinates, local/UTC time, review status and nearest-place description. Events carry the IG-EPN event id but no page link: IG-EPN&#39;s static per-event pages have not been updated since June 2026, so links to recent events return 404. The source is the feed in `url_fuente`. Data is cached ~2 minutes. With fuente=&#34;usgs&#34; it reads the USGS catalog since 1900, for questions about a year or longer; its magnitudes can differ from the IG-EPN&#39;s and its area takes in northern Peru, southern Colombia and open sea.</p>
 
 <table class="atlas-params">
 <thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>Description</th></tr></thead>
@@ -1103,6 +1127,14 @@
 <tr><td><code>dias</code></td><td><code>int</code></td><td><code>0</code></td><td>Only events from the last N days (0 = all available)</td></tr>
 
 <tr><td><code>limit</code></td><td><code>int</code></td><td><code>15</code></td><td>Max events to return (default 15, max 100)</td></tr>
+
+<tr><td><code>fuente</code></td><td><code>Literal[&#39;igepn&#39;, &#39;usgs&#39;]</code></td><td><code>igepn</code></td><td>igepn (official, last month) | usgs (since 1900)</td></tr>
+
+<tr><td><code>desde</code></td><td><code>str</code></td><td><code>empty</code></td><td>First local date, YYYY-MM-DD</td></tr>
+
+<tr><td><code>hasta</code></td><td><code>str</code></td><td><code>empty</code></td><td>Last local date, YYYY-MM-DD, inclusive</td></tr>
+
+<tr><td><code>orden</code></td><td><code>Literal[&#39;fecha&#39;, &#39;magnitud&#39;]</code></td><td><code>fecha</code></td><td>fecha (newest first) | magnitud (largest first)</td></tr>
 
 <tr><td><code>format</code></td><td><code>Literal[&#39;text&#39;, &#39;json&#39;]</code></td><td><code>text</code></td><td>Output format: `text` (default) or `json`.</td></tr>
 
@@ -2148,7 +2180,7 @@
 </div>
 </details>
 
-<details class="atlas-tool" id="tool-read_pdf" data-search="read_pdf extract text from a pdf at a direct url, or find the pages where a text appears. extract text from a pdf document at a direct url. useful for pdfs linked from other tools' results, e.g. get_regulacion_info's registro oficial file, or a dataset resource that turned out to be a pdf bulletin instead of a tabular file. no ocr: a scanned pdf with no embedded text layer will come back empty. max download size: 50 mb (larger files return an explicit error instead of a partial read -- pdfs can't be parsed from a truncated download); max 20 pages extracted per call (call again with a different `pages` range for the rest). in a long document, find the page with `query` first, then read it with `pages`. url direct url to the pdf file pages page range, 1-indexed (e.g. &quot;3&quot;, &quot;1-5&quot;, &quot;1,4,9&quot;). empty means the whole document, still capped at 20 pages per call. query word or exact phrase to find; returns page numbers with an excerpt instead of the text. format text | json">
+<details class="atlas-tool" id="tool-read_pdf" data-search="read_pdf extract text from a pdf at a direct url, or find the pages where a text appears. extract text from a pdf document at a direct url. useful for pdfs linked from other tools' results, e.g. get_regulacion_info's registro oficial file, or a dataset resource that turned out to be a pdf bulletin instead of a tabular file. no ocr: a scanned pdf with no embedded text layer will come back empty. max download size: 50 mb (larger files return an explicit error instead of a partial read -- pdfs can't be parsed from a truncated download); max 20 pages extracted per call (call again with a different `pages` range for the rest). in a long document, find the page with `query` first, then read it with `pages`. url direct url to the pdf file pages page range, 1-indexed (e.g. &quot;3&quot;, &quot;1-5&quot;, &quot;1,4,9&quot;). empty means the whole document, still capped at 20 pages per call. query word or exact phrase to find; returns page numbers with an excerpt instead of the text. member pdf to read inside the .zip at the url, as named by list_zip_contents layout keeps each value under its column with spaces (tables with blank cells) format text | json">
 <summary class="atlas-tool-summary">
 <code class="atlas-tool-name">read_pdf</code>
 <span class="atlas-tool-desc">Extract text from a PDF at a direct URL, or find the pages where a text appears.</span>
@@ -2165,6 +2197,10 @@
 <tr><td><code>pages</code></td><td><code>str</code></td><td><code>empty</code></td><td>Page range, 1-indexed (e.g. &#34;3&#34;, &#34;1-5&#34;, &#34;1,4,9&#34;). Empty means the whole document, still capped at 20 pages per call.</td></tr>
 
 <tr><td><code>query</code></td><td><code>str</code></td><td><code>empty</code></td><td>Word or exact phrase to find; returns page numbers with an excerpt instead of the text.</td></tr>
+
+<tr><td><code>member</code></td><td><code>str</code></td><td><code>empty</code></td><td>PDF to read inside the .zip at the URL, as named by list_zip_contents</td></tr>
+
+<tr><td><code>layout</code></td><td><code>bool</code></td><td><code>False</code></td><td>Keeps each value under its column with spaces (tables with blank cells)</td></tr>
 
 <tr><td><code>format</code></td><td><code>Literal[&#39;text&#39;, &#39;json&#39;]</code></td><td><code>text</code></td><td>text | json</td></tr>
 
@@ -3192,7 +3228,7 @@ window.SITE_SEARCH_EMPTY_LABEL = "No results.";
     var count = visibleTools().length;
     resultCount.textContent = query
       ? count + " tool" + (count === 1 ? "" : "s") + " match" + (count === 1 ? "es" : "") + "."
-      : "103 tools · open a group to see its details.";
+      : "104 tools · open a group to see its details.";
   }
 
   function applyFilter(query) {

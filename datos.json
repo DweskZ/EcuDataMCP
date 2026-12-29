@@ -1,5 +1,5 @@
 {
- "generado": "2026-12-28T21:15:13+00:00",
+ "generado": "2026-12-29T04:31:17+00:00",
  "cards": {
   "economia": {
    "riesgo_pais": {
@@ -7,10 +7,6 @@
     "unidad": "Puntos Básicos",
     "periodicidad": "D",
     "puntos": [
-     [
-      "2026-09-09",
-      435.877225
-     ],
      [
       "2026-09-10",
       436.323393
@@ -366,6 +362,10 @@
      [
       "2026-12-24",
       542.03
+     ],
+     [
+      "2026-12-28",
+      549.73
      ]
     ],
     "llamada": {
@@ -377,7 +377,7 @@
      }
     },
     "url": "https://contenido.bce.fin.ec/wp-content/uploads/ESTADISTICAS-ECONOMICAS/indicadores/datos_formulario.json",
-    "consultado": "2026-12-28T21:15:13+00:00"
+    "consultado": "2026-12-29T04:31:17+00:00"
    },
    "reservas": {
     "indicador": "Reservas Internacionales",
@@ -490,7 +490,7 @@
      }
     },
     "url": "https://contenido.bce.fin.ec/wp-content/uploads/ESTADISTICAS-ECONOMICAS/indicadores/datos.json",
-    "consultado": "2026-12-28T21:15:13+00:00"
+    "consultado": "2026-12-29T04:31:17+00:00"
    },
    "desempleo": {
     "indicador": "Tasa de desempleo nacional",
@@ -603,7 +603,7 @@
      }
     },
     "url": "https://contenido.bce.fin.ec/wp-content/uploads/ESTADISTICAS-ECONOMICAS/indicadores/datos_tes.json",
-    "consultado": "2026-12-28T21:15:13+00:00"
+    "consultado": "2026-12-29T04:31:17+00:00"
    }
   },
   "petroleo": {
@@ -982,7 +982,7 @@
      }
     },
     "url": "https://contenido.bce.fin.ec/wp-content/uploads/ESTADISTICAS-ECONOMICAS/indicadores/datos_hid.json",
-    "consultado": "2026-12-28T21:15:13+00:00"
+    "consultado": "2026-12-29T04:31:17+00:00"
    },
    "wti": {
     "indicador": "Precio Petróleo (WTI)",
@@ -1359,7 +1359,7 @@
      }
     },
     "url": "https://contenido.bce.fin.ec/wp-content/uploads/ESTADISTICAS-ECONOMICAS/indicadores/datos_diarios.json",
-    "consultado": "2026-12-28T21:15:13+00:00"
+    "consultado": "2026-12-29T04:31:17+00:00"
    }
   },
   "electricidad": {
@@ -1378,7 +1378,7 @@
      }
     },
     "url": "https://www.cenace.gob.ec/info-operativa/InformacionOperativa.htm",
-    "consultado": "2026-12-28T21:15:13+00:00"
+    "consultado": "2026-12-29T04:31:17+00:00"
    },
    "anio": {
     "periodo": "2026 (hasta el día 27 de diciembre)",
@@ -1395,12 +1395,22 @@
      }
     },
     "url": "https://www.cenace.gob.ec/info-operativa/InformacionOperativa.htm",
-    "consultado": "2026-12-28T21:15:13+00:00"
+    "consultado": "2026-12-29T04:31:17+00:00"
    }
   },
   "cortes": {
    "eeasa": {
     "avisos": [
+     {
+      "fecha": "martes, 29 - diciembre - 2026",
+      "horario": "09:30-11:30",
+      "lugar": "SECTOR WUAMANLOMA DE LA PARROQUIA SALASACA"
+     },
+     {
+      "fecha": "miércoles, 30 - diciembre - 2026",
+      "horario": "03:00-06:00",
+      "lugar": "CANTÓN AMBATO CALLES: AV 12 DE NOVIEMBRE ENTRE MALDONADO Y AV EL REY, ABDON CALDERON, AV CEVALLOS ENTRE ABDON CALDERON Y AILLON, PRIMERA IMPRENTA, DARQUEA, BOLIVAR, ROCAFUERTE, COLON. CUENCA, PEDRO MONCAYO, LOPEZ DE SOLÍS, AV UNIDAD NACIONAL, FILOMENTOR CUESTA,MIGUEL SUAREZ, TODO EL SECTOR SECTOR LA MERCED"
+     },
      {
       "fecha": "miércoles, 30 - diciembre - 2026",
       "horario": "09:00-15:00",
@@ -1420,10 +1430,15 @@
      }
     },
     "url": "https://www.eeasa.com.ec/trabajos-programados/",
-    "consultado": "2026-12-28T21:15:13+00:00"
+    "consultado": "2026-12-29T04:31:17+00:00"
    },
    "emelnorte": {
     "avisos": [
+     {
+      "fecha": "2026-12-28",
+      "titulo": "Suspensión de Servicio Eléctrico martes 29 de diciembre de 2026",
+      "url": "https://www.emelnorte.com/suspension-de-servicio-electrico-martes-29-de-diciembre-de-2026/"
+     },
      {
       "fecha": "2026-12-21",
       "titulo": "Suspensión de Servicio Eléctrico lunes 21 de diciembre de 2026",
@@ -1438,11 +1453,6 @@
       "fecha": "2026-12-18",
       "titulo": "Suspensión de Servicio Eléctrico lunes 21 de diciembre de 2026",
       "url": "https://www.emelnorte.com/suspension-de-servicio-electrico-lunes-21-de-diciembre-de-2026/"
-     },
-     {
-      "fecha": "2026-12-18",
-      "titulo": "Suspensión de Servicio Eléctrico Viernes 18 de diciembre de 2026",
-      "url": "https://www.emelnorte.com/suspension-de-servicio-electrico-viernes-18-de-diciembre-de-2026-2/"
      }
     ],
     "llamada": {
@@ -1451,8 +1461,8 @@
       "distribuidora": "emelnorte"
      }
     },
-    "url": "https://www.emelnorte.com/suspension-de-servicio-electrico-lunes-21-de-diciembre-de-2026-3/",
-    "consultado": "2026-12-25T17:26:31+00:00"
+    "url": "https://www.emelnorte.com/suspension-de-servicio-electrico-martes-29-de-diciembre-de-2026/",
+    "consultado": "2026-12-29T04:31:17+00:00"
    },
    "elecgalapagos": {
     "avisos": [
@@ -1479,7 +1489,7 @@
      }
     },
     "url": "https://www.elecgalapagos.com.ec/2026/12/15/mantenimientos-programados-isabela-16-de-diciembre-de-2026/",
-    "consultado": "2026-12-28T21:15:13+00:00"
+    "consultado": "2026-12-29T04:31:17+00:00"
    }
   },
   "sismos": {
@@ -1694,7 +1704,7 @@
      }
     },
     "url": "https://www.igepn.edu.ec/portal/eventos/www/events.csv",
-    "consultado": "2026-12-28T21:15:13+00:00"
+    "consultado": "2026-12-29T04:31:17+00:00"
    }
   },
   "clima": {
@@ -1729,7 +1739,7 @@
      }
     },
     "url": "https://www.inamhi.gob.ec/",
-    "consultado": "2026-12-28T21:15:13+00:00"
+    "consultado": "2026-12-29T04:31:17+00:00"
    },
    "esmeraldas": {
     "localidad": "Esmeraldas",
@@ -1762,7 +1772,7 @@
      }
     },
     "url": "https://www.inamhi.gob.ec/",
-    "consultado": "2026-12-28T21:15:13+00:00"
+    "consultado": "2026-12-29T04:31:17+00:00"
    },
    "santa cruz": {
     "localidad": "Santa Cruz",
@@ -1795,7 +1805,7 @@
      }
     },
     "url": "https://www.inamhi.gob.ec/",
-    "consultado": "2026-12-28T21:15:13+00:00"
+    "consultado": "2026-12-29T04:31:17+00:00"
    }
   }
  }
