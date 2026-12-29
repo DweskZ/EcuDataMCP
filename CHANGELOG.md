@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.17.1 — 2026-12-29
+
 - **Seven reported tool problems** (2026-12-29)
   - A private CKAN dataset is reported as not public, not as a country block (#246).
   - `search_ecuador` suggests the SUT contracts and the notarial sales by canton (#247).
