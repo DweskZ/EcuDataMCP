@@ -1,13 +1,15 @@
 import io
 import socket
+import zipfile
 
 import pytest
 
-from helpers import pdf_reader
+from helpers import csv_reader, pdf_reader
 from helpers.csv_reader import MAX_DOWNLOAD_BYTES
 from helpers.pdf_reader import (
     MAX_HITS,
     MAX_PAGES_PER_CALL,
+    _extract_text,
     _parse_pages,
     extract_text_from_bytes,
     read_pdf,
@@ -289,3 +291,52 @@ def test_a_pdf_with_a_user_password_is_reported_as_protected():
 
     with pytest.raises(ValueError, match="protegido con contraseña"):
         extract_text_from_bytes(raw)
+
+
+def _table_pdf() -> bytes:
+    """Two rows under days 1 to 3; the second has no value on day 2."""
+    from fpdf import FPDF
+
+    pdf = FPDF()
+    pdf.add_page()
+    pdf.set_font("Courier", size=10)
+    rows = [("DIA", "1", "2", "3"), ("AMBATO", "310", "305", "309"), ("RIOBAMBA", "141", "", "119")]
+    for i, row in enumerate(rows):
+        for x, value in zip((10, 60, 90, 120), row, strict=True):
+            if value:
+                pdf.text(x, 20 + 8 * i, value)
+    return bytes(pdf.output())
+
+
+def test_layout_keeps_values_under_their_column_when_a_cell_is_blank():
+    raw = _table_pdf()
+    plain = extract_text_from_bytes(raw)["pages"][0]["text"]
+    assert "141" in plain
+
+    text = _extract_text(io.BytesIO(raw), "", layout=True)["pages"][0]["text"]
+    header, _, blank = text.splitlines()
+    assert abs(blank.index("119") - header.index("3")) <= 2
+    assert blank[header.index("2") - 1 : header.index("2") + 2].strip() == ""
+
+
+async def test_member_reads_a_pdf_inside_a_zip(httpx_mock, monkeypatch):
+    _fake_dns(monkeypatch)
+    csv_reader._blob_cache.clear()
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as zf:
+        zf.writestr("docs/Metodología.pdf", _make_pdf(["Alcance", "Registro de afiliados"]))
+        zf.writestr("tabla.csv", "a,b\n1,2\n")
+    # A host without Range: the .zip arrives whole.
+    url = "https://example.com/metodologia.zip"
+    httpx_mock.add_response(url=url, content=buffer.getvalue(), is_reusable=True)
+
+    result = await read_pdf(url, member="Metodología.pdf", pages="2")
+    assert result["pages"] == [{"page": 2, "text": "Registro de afiliados"}]
+    found = await read_pdf(url, member="Metodología.pdf", query="afiliados")
+    assert [hit["page"] for hit in found["hits"]] == [2]
+
+    with pytest.raises(ValueError, match="no es un PDF"):
+        await read_pdf(url, member="tabla.csv")
+    with pytest.raises(ValueError, match="read_pdf"):
+        await csv_reader.read_zip_member(url, "docs/Metodología.pdf")
+    csv_reader._blob_cache.clear()

@@ -12,6 +12,7 @@ import httpx
 # despite being exported by csv_reader.py -- every other non-tabular download
 # in this project reuses it the same way.
 from helpers.csv_reader import download_bytes, run_parser_off_loop, sniff_content_type
+from helpers.remote_zip import read_pdf_member
 from helpers.text_utils import strip_accents
 
 if TYPE_CHECKING:
@@ -117,7 +118,22 @@ def extract_text_from_bytes(raw: bytes, pages: str = "") -> dict[str, Any]:
     return _extract_text(io.BytesIO(raw), pages)
 
 
-def _extract_text(file: IO[bytes], pages: str) -> dict[str, Any]:
+def _page_text(page: Any, layout: bool) -> str:
+    """Text of a page; with `layout`, spaces keep each column where it is printed.
+
+    Plain extraction drops the empty cells of a table, which moves every later
+    value of the row to the wrong column.
+    """
+    if not layout:
+        return (page.extract_text() or "").strip()
+    text = page.extract_text(extraction_mode="layout", layout_mode_space_vertically=False) or ""
+    lines = [line.rstrip() for line in text.splitlines() if line.strip()]
+    # A margin shared by every line says nothing about the columns.
+    margin = min((len(line) - len(line.lstrip()) for line in lines), default=0)
+    return "\n".join(line[margin:] for line in lines)
+
+
+def _extract_text(file: IO[bytes], pages: str, layout: bool = False) -> dict[str, Any]:
     """Text of the pages in `pages` (same spec as `read_pdf`)."""
     reader = _open_pdf(file)
     total_pages = len(reader.pages)
@@ -127,8 +143,7 @@ def _extract_text(file: IO[bytes], pages: str) -> dict[str, Any]:
     selected, pages_capped = _parse_pages(pages, total_pages)
 
     page_results = [
-        {"page": idx + 1, "text": (reader.pages[idx].extract_text() or "").strip()}
-        for idx in selected
+        {"page": idx + 1, "text": _page_text(reader.pages[idx], layout)} for idx in selected
     ]
 
     return {
@@ -190,20 +205,33 @@ def _find_text(file: IO[bytes], query: str, pages: str) -> dict[str, Any]:
 
 
 async def read_pdf(
-    url: str, pages: str = "", session: httpx.AsyncClient | None = None, query: str = ""
+    url: str,
+    pages: str = "",
+    session: httpx.AsyncClient | None = None,
+    query: str = "",
+    member: str = "",
+    layout: bool = False,
 ) -> dict[str, Any]:
     """Extract text from a PDF at `url`, or find the pages where `query` appears.
 
     `pages` is a 1-indexed range spec ("3", "1-5", "1,4,9"); empty means the
     whole document. Extraction is capped at MAX_PAGES_PER_CALL pages per call.
+    `member` names the PDF inside the .zip at `url`; `layout` keeps table columns.
     """
+    if member.strip():
+        raw = await read_pdf_member(url, member, MAX_PDF_BYTES, session=session)
+        if query.strip():
+            return await run_parser_off_loop(_find_text, io.BytesIO(raw), query, pages)
+        return await run_parser_off_loop(_extract_text, io.BytesIO(raw), pages, layout)
+
     path = urlsplit(url).path.lower()
     if path.endswith(_NON_PDF_EXTENSIONS):
         ext = path.rsplit(".", 1)[-1]
         raise ValueError(
             f"La URL termina en .{ext}, no en .pdf -- read_pdf solo lee PDFs. "
             "Si el archivo viene de un recurso CKAN, prueba download_resource "
-            "o preview_resource_data; si no, descárgalo directamente desde el enlace."
+            "o preview_resource_data; si es un PDF dentro de un .zip, pasa su nombre en "
+            "member; si no, descárgalo directamente desde el enlace."
         )
     if not path.endswith(".pdf"):
         # No recognizable extension either way (e.g. a query-string-only
@@ -237,4 +265,4 @@ async def read_pdf(
         # streams); keep it off the event loop and under the shared time bound.
         if query.strip():
             return await run_parser_off_loop(_find_text, file, query, pages)
-        return await run_parser_off_loop(_extract_text, file, pages)
+        return await run_parser_off_loop(_extract_text, file, pages, layout)

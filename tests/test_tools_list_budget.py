@@ -28,8 +28,9 @@ from helpers.mcp_server import param_descriptions, strip_schema_titles
 # get_banderas_rojas (96 tools), to 122k with
 # search_funcionarios_patrimonio (97 tools), and to 124k with
 # get_observatorio_judicial (98 tools). Raised to 130k with bills of the
-# Assembly, the budget proforma, fuel prices and the basic wage (103 tools).
-TOOLS_LIST_BUDGET_CHARS = 130_000
+# Assembly, the budget proforma, fuel prices and the basic wage (103 tools), and to 132k
+# with get_ficha_ruc and new search_sismos and read_pdf parameters (104 tools).
+TOOLS_LIST_BUDGET_CHARS = 132_000
 DESCRIPTION_MAX_CHARS = 350
 
 

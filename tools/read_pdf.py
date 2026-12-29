@@ -52,7 +52,8 @@ def register_read_pdf_tool(mcp: MCPServer) -> None:
         description=(
             "Extract text from a PDF at a direct URL (max 50 MB, 20 pages per call; "
             "pages selects a range), or pass query to find the pages where a text "
-            "appears. No OCR: scanned PDFs come back empty."
+            "appears; member reads a PDF inside a ZIP; layout keeps table columns. "
+            "No OCR: scanned PDFs come back empty."
         ),
         annotations=READ_ONLY,
     )
@@ -61,6 +62,8 @@ def register_read_pdf_tool(mcp: MCPServer) -> None:
         url: str,
         pages: str = "",
         query: str = "",
+        member: str = "",
+        layout: bool = False,
         format: Literal["text", "json"] = "text",
     ) -> Annotated[CallToolResult, ResultadoFicha]:
         """
@@ -75,6 +78,11 @@ def register_read_pdf_tool(mcp: MCPServer) -> None:
         (call again with a different `pages` range for the rest). In a long
         document, find the page with `query` first, then read it with `pages`.
 
+        Tables: plain extraction drops empty cells, so the later values of a
+        row look like they belong to an earlier column. If a row has fewer
+        values than the header, read the page again with layout=true: spaces
+        then keep each value under its column, at the cost of longer text.
+
         Args:
             url: Direct URL to the PDF file
             pages: Page range, 1-indexed (e.g. "3", "1-5", "1,4,9"). Empty means
@@ -85,6 +93,8 @@ def register_read_pdf_tool(mcp: MCPServer) -> None:
                    the text, searching all pages or those in `pages`. A search
                    stops at 30 pages with matches or 45 seconds; `next_pages` is
                    then the range left to search.
+            member: PDF to read inside the .zip at `url`, as named by list_zip_contents
+            layout: Keep each value under its column with spaces (tables with blank cells)
             format: text | json
         """
         with tool_errors(
@@ -94,7 +104,9 @@ def register_read_pdf_tool(mcp: MCPServer) -> None:
                 httpx.HTTPError: "Error al descargar el archivo: download_failed",
             },
         ):
-            result = await extract_pdf_text(url, pages=pages, query=query)
+            result = await extract_pdf_text(
+                url, pages=pages, query=query, member=member, layout=layout
+            )
 
         if "hits" in result:
             if result["pages_searched"] == result["pages_without_text"]:

@@ -500,3 +500,18 @@ async def test_get_indicador_names_the_series_that_do_not_fit(monkeypatch):
     assert len(data["series"]) + len(omitted) == len(series)
     assert omitted[-1] == f"{series[-1]['label']} ({series[-1]['ruta']})"
     assert "Series omitidas: " in result.content[0].text
+
+
+async def test_an_invalid_unit_lists_each_valid_one_in_quotes(monkeypatch):
+    bundle = {
+        "contexto": {"id_grupo": 10},
+        "frecuencias": ["Anual"],
+        "unidades": {"Anual": ["Millones de USD con año de referencia 2018 , 2018=100", "Numero"]},
+    }
+
+    async def fake_fetch_bundle(id_grupo):
+        return {**_BUNDLE_10, **bundle}
+
+    monkeypatch.setattr(bce_client, "_fetch_bundle", fake_fetch_bundle)
+    with pytest.raises(ValueError, match="'Millones de USD .* , 2018=100'; 'Numero'"):
+        await bce_client.get_indicador(id_grupo=10, unidad="Kilos")

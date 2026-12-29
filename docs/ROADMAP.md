@@ -59,6 +59,7 @@ de cobertura que falta en cada una.
 |---|---|---|
 | Directorio de compañías | `search_companias`, `get_compania_info` | 226k+ compañías, actualizado a diario desde el export Excel estático del portal → RESEARCH.md § Superintendencia de Compañías (Supercías) |
 | Ranking financiero | `search_ranking`, `get_financials` | ~38 ratios financieros por compañía/año fiscal, incluido `n_empleados` (número de empleados — el único campo de plantilla laboral por empresa en todo el proyecto, corregido 2026-09-21: estaba en `NULL` para el 100% de las filas por un bug de conversión, no por falta de dato en la fuente), años fiscales 2008-2025 (ratios desde 2018, CIIU desde 2009), `search_ranking(agrupar=...)` da suma, mediana y número de compañías por año, CIIU, provincia o tamaño; los montos que la fuente trae en 0 en 2010, 2011 y 2014 salen como desconocidos. Sobre SQLite local (`helpers/sources/supercias_financials_build.py`) — ver Pendiente para portabilidad/actualización → RESEARCH.md § Trigésima pasada y § Supercías — cobertura por año del Ranking de Compañías y § Quincuagésima quinta pasada |
+| Ficha por RUC | `get_ficha_ruc` | Une `get_sri_ruc_info`, `get_compania_info` y `get_financials` para un RUC, con el estado de cada fuente. Sin contratos: SERCOP busca por nombre, no por RUC |
 | Auditores externos | `search_auditores`, `get_auditor_info` | Registro de auditores externos |
 
 ### SIPA (Ministerio de Agricultura)
@@ -114,7 +115,8 @@ de cobertura que falta en cada una.
 
 | Fuente | Herramientas | Qué cubre |
 |---|---|---|
-| Catálogo sísmico | `search_sismos` | Feed CSV de sismos en casi tiempo real |
+| Catálogo sísmico | `search_sismos` | Feed CSV de sismos en casi tiempo real (cerca de un mes) |
+| Catálogo sísmico histórico (USGS) | `search_sismos(fuente="usgs")` | Sismos desde 1900 en un rectángulo sobre Ecuador, con fechas y orden por magnitud. Es el catálogo de otra agencia: sus magnitudes pueden diferir de las del IG-EPN |
 | Archivo de informes | `search_informes_igepn`, `get_informe_igepn` | App JSF/PrimeFaces separada, sesión+ViewState+POST; solo Tipo/Año filtran de verdad en servidor → RESEARCH.md § Undécima pasada |
 
 ### SGR (Secretaría de Gestión de Riesgos)

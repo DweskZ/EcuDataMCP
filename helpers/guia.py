@@ -23,8 +23,22 @@ _GUIA: tuple[tuple[str, str, str, str], ...] = (
         "compra contrat adjudic proveedor sercop licitacion proceso presupuest comprador",
         'get_resumen_compras(comprador="...", year=...)',
         (
-            "Con desde/hasta acota las fechas. No hay un total nacional: lo publica el SERCOP en su "
-            "rendición de cuentas (portal.compraspublicas.gob.ec), que ninguna herramienta lee."
+            "Con desde/hasta acota las fechas. Es de una institución: el total del país está en el "
+            "informe anual del SERCOP."
+        ),
+    ),
+    (
+        "Total nacional de compras públicas en un año, por procedimiento y tipo de compra",
+        "compra contrat adjudic monto total nacional pais. sercop infima cuantia catalogo",
+        (
+            'read_pdf(url="https://portal.compraspublicas.gob.ec/sercop/wp-content/uploads/2026/04/'
+            'Informe_narrativo_final_RDC2025-signed-signed-signed.pdf", pages="12-19")'
+        ),
+        (
+            "Informe de rendición de cuentas 2025 del SERCOP: USD 7.318,7 millones adjudicados en "
+            "2025 (dato provisional) y la serie desde 2016. No lo compares con la suma de "
+            "search_contratos, que no trae todos los procesos. El portal no responde desde algunas "
+            "redes fuera de Ecuador."
         ),
     ),
     (
@@ -34,12 +48,16 @@ _GUIA: tuple[tuple[str, str, str, str], ...] = (
         "Lista procesos; no sirve para sumar.",
     ),
     (
-        "Umbrales de contratación pública (ínfima y menor cuantía)",
-        "infima cuantia umbral contratacion",
-        'search_regulaciones(query="contratación pública")',
+        "Monto máximo de la ínfima cuantía y otros umbrales de contratación pública",
+        "infima cuantia umbral contratacion monto maximo tope",
         (
-            "Ninguna herramienta da el monto vigente. El SERCOP lo publica cada año en "
-            "portal.compraspublicas.gob.ec, «Montos de contratación pública»."
+            'read_pdf(url="https://portal.compraspublicas.gob.ec/sercop/wp-content/uploads/2025/12/'
+            'LOSNCP.pdf", pages="28-31")'
+        ),
+        (
+            "Ley de contratación pública (LOSNCP), art. 50: hasta USD 10.000 desde la reforma del "
+            "7 de octubre de 2025. Antes era un coeficiente del presupuesto del Estado que cambiaba "
+            "cada año. Comprueba si hubo una reforma posterior."
         ),
     ),
     (
@@ -143,7 +161,7 @@ _GUIA: tuple[tuple[str, str, str, str], ...] = (
     ),
     (
         "Precios de combustibles (gasolina extra, ecopaís, súper, diésel)",
-        "combustible gasolina extra. ecopais super. diesel gas. glp",
+        "precio combustible gasolina extra. ecopais super. diesel gas. glp",
         "get_precios_combustibles()",
         "Son precios en terminal, no los de la gasolinera.",
     ),
@@ -178,10 +196,13 @@ _GUIA: tuple[tuple[str, str, str, str], ...] = (
         "",
     ),
     (
-        "Afiliados activos del IESS, por mes",
+        "Afiliados activos del IESS, por mes y por cantón",
         "afiliad iess seguro social seguridad cotizante",
         'get_sut_indicador_schema(fuente="iess", indicador="afiliados_activos")',
-        "Luego query_sut_indicador con la fecha: cada mes es un corte, no se suman.",
+        (
+            "Luego query_sut_indicador con la fecha: cada mes es un corte, no se suman. Esa serie "
+            'empieza en 2025; por cantón o desde 2018 usa indicador="afiliados_activos_cantonal".'
+        ),
     ),
     (
         "Pensionistas, jubilados y estudios actuariales del IESS",
@@ -193,9 +214,15 @@ _GUIA: tuple[tuple[str, str, str, str], ...] = (
         "Sismos recientes del Instituto Geofísico",
         "sismo temblor terremoto magnitud epicentro",
         "search_sismos(magnitud_minima=...)",
+        ("Solo cubre cerca del último mes. La lista incluye sismos de países vecinos."),
+    ),
+    (
+        "Sismos de un año o de una fecha pasada, y el mayor de un periodo (USGS, desde 1900)",
+        "sismo temblor terremoto magnitud mayor historic",
+        'search_sismos(fuente="usgs", desde="...", hasta="...", orden="magnitud")',
         (
-            "Solo cubre cerca del último mes: no sirve para «el mayor del año». La lista incluye "
-            "sismos de países vecinos."
+            "Catálogo del USGS, no del Instituto Geofísico: dilo al citarlo. Incluye el norte de "
+            "Perú y el sur de Colombia; revisa las coordenadas."
         ),
     ),
     (
@@ -320,6 +347,18 @@ _GUIA: tuple[tuple[str, str, str, str], ...] = (
         "agricol agropecuari cosecha arroz maiz cacao banano sipa cultivo",
         "get_sipa_resumen_indicadores()",
         'Archivos: list_archivo_secciones(fuente="sipa").',
+    ),
+    (
+        "Petroecuador: producción por refinería, importación y despachos de combustibles",
+        (
+            "petroecuador refineri refinacion gasolina diesel nafta derivado combustible despacho "
+            "terminal importacion inventario existencia"
+        ),
+        'list_archivo_secciones(fuente="petroecuador")',
+        (
+            "Informes estadísticos mensuales (producción, importación) y comercialización "
+            "(despachos por terminal). Son PDF: en las tablas usa read_pdf(..., layout=true)."
+        ),
     ),
     (
         "Producción de petróleo y minería",

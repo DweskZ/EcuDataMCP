@@ -592,6 +592,9 @@ _ZIP_NESTED_EXTS = (".zip",)
 
 
 def _check_readable_ext(name: str, ext: str, *, allow_zip: bool) -> None:
+    # `allow_zip` marks a member of the .zip at the URL, which read_pdf can reach.
+    if ext == ".pdf" and allow_zip:
+        raise ValueError(f"'{name}' es un PDF: léelo con read_pdf(url, member='{name}').")
     allowed = (*_ZIP_TEXT_EXTS, *_ZIP_SHEET_PARSERS, *(_ZIP_NESTED_EXTS if allow_zip else ()))
     if ext not in allowed:
         raise ValueError(
@@ -981,8 +984,9 @@ async def locate_zip_member(
     max_compressed: int,
     max_uncompressed: int,
     session: httpx.AsyncClient | None = None,
+    pdf: bool = False,
 ) -> ZipMemberSpan:
-    """Find a CSV/TSV/TXT member of a remote .zip and get its bytes within reach.
+    """Find a CSV/TSV/TXT member (or, with `pdf`, a PDF) and get its bytes within reach.
 
     Meant for reading the whole member (iter_zip_member), however large: a
     member over `max_compressed` or `max_uncompressed` bytes is refused rather
@@ -1008,7 +1012,11 @@ async def locate_zip_member(
     if 0xFFFFFFFF in (compressed_size, uncompressed_size, info["local_header_offset"]):
         raise ValueError(f"'{name}': el .zip está corrupto (tamaño ZIP64 sin su campo extra).")
     ext = _ext_of(name)
-    if ext not in _ZIP_TEXT_EXTS:
+    if pdf and ext != ".pdf":
+        raise ValueError(
+            f"'{name}' no es un PDF ({ext or 'sin extensión'}). Una tabla va por read_zip_member."
+        )
+    if not pdf and ext not in _ZIP_TEXT_EXTS:
         raise ValueError(
             f"'{name}' no es texto delimitado ({ext or 'sin extensión'}); este tool lee "
             f"{', '.join(_ZIP_TEXT_EXTS)}. Una hoja de cálculo va por read_zip_member."
@@ -1020,8 +1028,12 @@ async def locate_zip_member(
         if size > limit:
             raise ValueError(
                 f"'{name}' pesa {size / (1024 * 1024):,.0f} MB {what}, por encima del "
-                f"límite de {limit // (1024 * 1024)} MB: sumarlo incompleto daría "
-                "totales falsos, así que no se lee."
+                f"límite de {limit // (1024 * 1024)} MB: "
+                + (
+                    "un PDF incompleto no se puede abrir."
+                    if pdf
+                    else "sumarlo incompleto daría totales falsos, así que no se lee."
+                )
             )
 
     start = info["local_header_offset"]
@@ -1120,3 +1132,18 @@ def iter_zip_member(span: ZipMemberSpan) -> Iterator[bytes]:
         raise ValueError(f"{corrupt} (tamaño descomprimido inesperado).")
     if crc != span.crc32:
         raise ValueError(f"{corrupt} (CRC32 no coincide).")
+
+
+async def read_pdf_member(
+    url: str, member: str, max_bytes: int, session: httpx.AsyncClient | None = None
+) -> bytes:
+    """The bytes of a PDF inside a remote .zip, checked against its CRC32."""
+    span = await locate_zip_member(
+        url,
+        member,
+        max_compressed=max_bytes,
+        max_uncompressed=max_bytes,
+        session=session,
+        pdf=True,
+    )
+    return await asyncio.to_thread(lambda: b"".join(iter_zip_member(span)))

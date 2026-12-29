@@ -84,6 +84,7 @@ def _all_fuentes() -> dict:
                 "tools": [
                     "search_archivos",
                     "get_sri_ruc_info",
+                    "get_ficha_ruc",
                     "search_sri_ruc",
                 ],
             },
@@ -173,6 +174,12 @@ def _all_fuentes() -> dict:
                     "search_informes_igepn",
                     "get_informe_igepn",
                 ],
+            },
+            {
+                "id": "usgs",
+                "nombre": "USGS (catálogo sísmico histórico, desde 1900)",
+                "base": "https://earthquake.usgs.gov/fdsnws/event/1/",
+                "tools": ["search_sismos"],
             },
             {
                 "id": "geo",
