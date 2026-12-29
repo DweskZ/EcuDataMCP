@@ -1,5 +1,10 @@
 [
   {
+    "version": "0.17.1",
+    "date": "2026-12-29",
+    "summary": "Siete problemas reportados, corregidos. query_sut_indicador suma los contratos por mes o año (periodo) y devuelve las fechas como AAAA-MM-DD también en JSON: el código que leía milisegundos debe cambiar. read_zip_member lee un .zip dentro de otro de hasta 200 MB (establecimientos del REEM); un .ods de más de 200 MB muestra sus primeras filas; download_anda_microdata entrega un script que acepta los términos de ANDA y descarga; un dataset privado ya no se reporta como bloqueo por país; search_ecuador sugiere contratos del SUT, compraventas notariales y el directorio de establecimientos."
+  },
+  {
     "version": "0.17.0",
     "date": "2026-12-29",
     "summary": "104 tools en el perfil por defecto. Nuevas: get_ficha_ruc (registro del SRI, Supercías y últimos balances de un RUC en una llamada), search_proyectos_ley y get_proyecto_ley_documentos (proyectos de ley desde 2009), get_proforma_pge, get_precios_combustibles y get_salario_basico, entre otras. search_sismos lee el catálogo del USGS desde 1900; read_pdf lee PDF de hasta 50 MB; search_ecuador sugiere la herramienta que tiene cada cifra, incluidos depósitos y créditos por cantón; IESS con afiliados activos por mes. Correcciones de cifras erróneas y de fuentes caídas que se reportaban como \"sin resultados\", y endurecimiento de seguridad en las copias alojadas. Cambio incompatible: query_sut_indicador nombra las columnas como se piden, no con el nombre interno de Power BI."
