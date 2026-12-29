@@ -1273,3 +1273,28 @@ def test_csv_with_a_title_line_counts_every_column():
     result = tabular._parse_csv_bytes(raw, 20)
     assert result["headers"] == ["Ventas por provincia", "", ""]
     assert result["rows"][1] == ["Azuay", "1", "10"]
+
+
+def test_a_huge_ods_gives_its_first_rows(monkeypatch):
+    ns = (
+        'xmlns:o="urn:oasis:names:tc:opendocument:xmlns:office:1.0" '
+        'xmlns:t="urn:oasis:names:tc:opendocument:xmlns:table:1.0" '
+        'xmlns:x="urn:oasis:names:tc:opendocument:xmlns:text:1.0"'
+    )
+    name = '<t:table-cell o:value-type="string"><x:p>{}</x:p></t:table-cell>'
+    number = '<t:table-cell o:value-type="float" o:value="1234"><x:p>1.234</x:p></t:table-cell>'
+    header = f"<t:table-row>{name.format('canton')}{name.format('causas')}</t:table-row>"
+    row = f"<t:table-row>{name.format('CUENCA')}{number}</t:table-row>"
+    body = f'<t:table t:name="Hoja1">{header}{row * 50}</t:table>'
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as zf:
+        zf.writestr("content.xml", f"<o:document-content {ns}>{body}</o:document-content>")
+    monkeypatch.setattr(tabular, "_expanded_size", lambda raw: 10**12)
+    monkeypatch.setattr(tabular, "_MAX_CONTAINER_UNCOMPRESSED_BYTES", 10**6)
+
+    result = tabular._parse_ods_bytes(buf.getvalue(), 2, False)
+
+    assert result["headers"] == ["canton", "causas"]
+    assert result["rows"] == [["CUENCA", "1234"], ["CUENCA", "1234"]]
+    assert result["sheet"] == "Hoja1"
+    assert result["truncated"]

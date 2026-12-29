@@ -62,3 +62,9 @@ async def test_a_misspelled_parameter_is_an_error():
     # The SDK drops unknown arguments, so this returned every earthquake.
     with pytest.raises(ToolError, match="¿Quisiste decir magnitud_minima"):
         await main.mcp.call_tool("search_sismos", {"magnitud_min": 5})
+
+
+def test_suggestions_for_contracts_sales_and_establishments():
+    assert 'indicador="contratos"' in sugerir("contratos laborales por cantón")[0]["llamada"]
+    assert 'indicador="notarial"' in sugerir("compraventa de inmuebles por cantón")[0]["llamada"]
+    assert 'idno="512"' in sugerir("directorio de establecimientos 2012")[0]["nota"]

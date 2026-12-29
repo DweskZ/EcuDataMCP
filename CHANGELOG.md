@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+## 0.17.1 — 2026-12-29
+
+- **Seven reported tool problems** (2026-12-29)
+  - A private CKAN dataset is reported as not public, not as a country block (#246).
+  - `search_ecuador` suggests the SUT contracts and the notarial sales by canton (#247).
+  - `query_sut_indicador` takes `periodo="mes"` or `"anio"` for `contratos`, and dates come
+    as `AAAA-MM-DD` in JSON too (#248). **Code that read epoch milliseconds must change.**
+  - `read_zip_member` reads a .zip inside a .zip up to 200 MB, such as REEM's
+    establishments (#252).
+  - A .ods that expands past 200 MB gives its first rows, and a DataStore error 500 says
+    what to use instead (#253).
+  - The Directorio de Empresas says its 2009-2012 establishments are in ANDA (#255).
+  - `download_anda_microdata` returns a script that accepts ANDA's terms and downloads in
+    the same session: the bare links answer HTTP 500 (#256).
+
 ## 0.17.0 — 2026-12-29
 
 - **`read_zip_member` explains Deflate64** (#244, jay23606): the error for compression

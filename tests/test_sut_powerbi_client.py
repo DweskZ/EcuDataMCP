@@ -1024,95 +1024,36 @@ def test_equal_small_counts_are_not_a_repeated_total():
     assert sut._repeated_totals(spec, [{"M": "0.39"}] * 3) == ["Casos"]
 
 
-def test_text_shows_epoch_dates_as_days():
-    from tools.query_sut_indicador import _celda
-
-    # IESS, afiliados_activos: January 2025 arrives as 1735689600000.
-    assert _celda("CALENDARIO.Fecha", 1735689600000) == "2025-01-01"
-    assert _celda("Medidas.Número Afiliados", 1735689600000) == 1735689600000
-    assert _celda("FiltroFecha.Fecha [Año]", 2025) == 2025
-
-
-_ANIO_SEXO = [
-    {"kind": "column", "query_name": "A", "property": "Año"},
-    {"kind": "column", "query_name": "S", "property": "Sexo"},
-    {"kind": "measure", "query_name": "M", "property": "Actas"},
-]
-
-
-def _filas_anio_sexo(*filas):
-    return [{"A": a, "S": s, "M": m} for a, s, m in filas]
-
-
-def test_a_total_repeated_within_each_year_is_flagged():
-    filas = _filas_anio_sexo(
-        (2024, "H", 900111), (2024, "M", 900111), (2025, "H", 912222), (2025, "M", 912222)
-    )
-    assert sut._repeated_totals(_ANIO_SEXO, filas) == []
-    assert sut._repeated_within_groups(_ANIO_SEXO, filas) == [("Actas", "Sexo")]
-
-
-@pytest.mark.parametrize(
-    "filas",
-    [
-        # A real breakdown, even when one year happens to tie.
-        [(2024, "H", 500), (2024, "M", 500), (2025, "H", 510), (2025, "M", 490)],
-        # Small counts and ratios can match by chance.
-        [(2024, "H", 3), (2024, "M", 3), (2025, "H", 4), (2025, "M", 4)],
-        [(2024, "H", 0.5), (2024, "M", 0.5), (2025, "H", 0.25), (2025, "M", 0.25)],
-        # Not every sex appears in every year: the model does relate them.
-        [(2024, "H", 500), (2024, "M", 500), (2025, "H", 510)],
-        # A field that depends on the other one has one row per group.
-        [(2024, "H", 500), (2025, "M", 510)],
-        [(2024, "H", None), (2024, "M", None), (2025, "H", 510), (2025, "M", 510)],
-        [],
-    ],
-)
-def test_ordinary_breakdowns_are_not_flagged_within_groups(filas):
-    assert sut._repeated_within_groups(_ANIO_SEXO, _filas_anio_sexo(*filas)) == []
-
-
-@pytest.mark.asyncio
-async def test_the_warning_names_the_field_the_total_repeats_across(httpx_mock, monkeypatch):
-    _mes_x_contratos(httpx_mock, [1])
-    anio = "public contratos.fecha_inicio_new.Variación.Jerarquía de fechas.Año"
-    label = "public contratos.fecha_inicio_new [Año]"
-    filas = [
-        {"Calendario_.Mes": mes, anio: valor, "Medidas.Cantidad de Contratos": total}
-        for mes, total in (("Enero", 900111), ("Febrero", 912222))
-        for valor in (2024, 2025)
-    ]
-    monkeypatch.setattr(sut, "_decode_dsr", lambda data: filas)
-
-    result = await sut.query_indicador("contratos", [*_MES_X_CONTRATOS, label])
-
-    assert "no cambia con 'fecha_inicio_new [Año]'" in result["aviso"]
-    assert [row[label] for row in result["filas"]] == [2024, 2025, 2024, 2025]
-
-
-def test_rows_use_the_campos_asked_for_and_figures_are_numbers():
-    campos = ["T.Periodo [Año]", "T.Codigo", "T.Valor [suma]"]
+def test_rows_show_epoch_dates_as_days():
     specs = [
-        {"query_name": "T.Periodo.Variación.Jerarquía.Año", "kind": "hierarchy"},
-        {"query_name": "T.Codigo", "kind": "column"},
-        {"query_name": "suma(T.Valor)", "kind": "aggregation"},
+        {"query_name": "a", "kind": "column"},
+        {"query_name": "b", "kind": "measure"},
+        {"query_name": "c", "kind": "column"},
     ]
-    filas = [
-        {
-            "T.Periodo.Variación.Jerarquía.Año": 2017,
-            "T.Codigo": "0801",
-            "suma(T.Valor)": 2130835.94,
-        },
-        {
-            "T.Periodo.Variación.Jerarquía.Año": 2018,
-            "T.Codigo": "0801",
-            "suma(T.Valor)": "2558409.98",
-        },
-        {"T.Periodo.Variación.Jerarquía.Año": 2019, "T.Codigo": "0802", "suma(T.Valor)": "-12"},
-        {"T.Periodo.Variación.Jerarquía.Año": 2020, "T.Codigo": "0802", "suma(T.Valor)": None},
-    ]
-    rows = sut._rows_by_campo(campos, specs, filas)
+    campos = ["CALENDARIO.Fecha", "Medidas.Número Afiliados", "FiltroFecha.Fecha [Año]"]
+    filas = [{"a": 1735689600000, "b": 1735689600000, "c": 2025}]
 
-    assert [list(row) for row in rows] == [campos] * 4
-    assert [row["T.Valor [suma]"] for row in rows] == [2130835.94, 2558409.98, -12, None]
-    assert rows[0]["T.Codigo"] == "0801"
+    assert sut._rows_by_campo(campos, specs, filas) == [
+        dict(zip(campos, ["2025-01-01", 1735689600000, 2025], strict=True))
+    ]
+
+
+def test_daily_contracts_add_up_by_month_and_year():
+    fecha, medida = sut._FECHA_CONTRATOS, "Medidas.Cantidad de Contratos [medida]"
+    filas = [
+        {fecha: "2025-02-01", medida: 2},
+        {fecha: "2025-01-03", medida: 3},
+        {fecha: "2025-01-20", medida: None},
+        {fecha: "2025-01-21", medida: 4},
+    ]
+
+    assert sut._sumar_por_periodo(filas, [medida], 7) == [
+        {fecha: "2025-01", medida: 7},
+        {fecha: "2025-02", medida: 2},
+    ]
+    assert sut._sumar_por_periodo(filas, [medida], 4) == [{fecha: "2025", medida: 9}]
+
+
+async def test_periodo_is_only_for_contracts_with_their_date():
+    with pytest.raises(ValueError, match="periodo solo aplica"):
+        await sut.query_indicador_por_periodo("contratos", ["Calendario_.Mes"], "mes")

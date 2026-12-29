@@ -47,6 +47,14 @@ def _forbidden_message(host: str) -> str:
 CkanSource = Literal["nacional", "cuenca", "latacunga", "iadb"]
 
 
+def _not_public(resp: httpx.Response) -> bool:
+    """CKAN's own 403, for a private or withdrawn record; a geoblock is not JSON."""
+    try:
+        return resp.json()["error"]["__type"] == "Authorization Error"
+    except (ValueError, KeyError, TypeError):
+        return False
+
+
 def _solr_quote(value: str) -> str:
     """Quote a Solr filter value so spaces, colons or parentheses in it cannot
     change the query."""
@@ -79,6 +87,12 @@ async def _fetch_json(
             )
             async with base_client(url, verify=False) as insecure_session:
                 resp = await insecure_session.get(url, params=params, timeout=_TIMEOUT)
+        if resp.status_code == 403 and _not_public(resp):
+            raise RuntimeError(
+                f"El portal {httpx.URL(url).host} dice que ese dataset o recurso no es público: "
+                "existe, pero es privado o fue retirado. No es un bloqueo por país y cambiar de "
+                "conexión no lo abre."
+            )
         if resp.status_code == 403:
             # The national portal rejects connections from outside Ecuador (see
             # _forbidden_message). Give callers a message that points at the

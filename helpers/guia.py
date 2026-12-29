@@ -148,6 +148,31 @@ _GUIA: tuple[tuple[str, str, str, str], ...] = (
         'Operaciones fiscales: search_archivos(fuente="mef").',
     ),
     (
+        "Contratos de trabajo registrados en el SUT, por cantón, actividad y fecha",
+        "contrat laboral empleo trabajo trabajador registrad sut canton",
+        'query_sut_indicador(indicador="contratos", campos=[...])',
+        (
+            'Cantón: "public contratos.canton_contrato"; fecha: "public contratos.'
+            'fecha_inicio_new", que con periodo="mes" o "anio" llega sumada. Son contratos '
+            "registrados, no personas empleadas."
+        ),
+    ),
+    (
+        "Compraventas de inmuebles y otros actos notariales por cantón",
+        "compraventa inmueble notari escritura predio vivienda canton",
+        'query_sut_indicador(fuente="judicatura", indicador="notarial", campos=[...])',
+        'Filtra el campo Acto con "COMPRAVENTA". Por cantón y año, desde 2017.',
+    ),
+    (
+        "Directorio de Empresas y Establecimientos (DIEE, REEM): empleo por establecimiento",
+        "directorio establecimiento diee reem empresas empleo canton",
+        'search_inec_publicaciones(query="directorio de empresas")',
+        (
+            "Las bases de establecimientos como dato abierto empiezan en 2013; la de 2009-2012 "
+            'está en ANDA (download_anda_microdata(idno="512")). Solo desde 2015 traen id_empresa.'
+        ),
+    ),
+    (
         "Proforma del Presupuesto General del Estado",
         "proforma presupuest estado pge",
         "get_proforma_pge(anio=...)",

@@ -1039,6 +1039,12 @@ def _extract_files_from_html(html: str) -> list[dict[str, str]]:
     return [{"label": _label_from_url(url), "url": url, "format": fmt} for url, fmt in seen.items()]
 
 
+_DIEE_ANTERIOR = (
+    "La base de establecimientos como dato abierto empieza en 2013. La de 2009-2012 está en "
+    'ANDA, con términos de uso: download_anda_microdata(idno="512").'
+)
+
+
 async def get_publicacion_files(post: int | str) -> dict[str, Any]:
     """
     Fetch one INEC publication (a WordPress post) and extract its direct
@@ -1077,6 +1083,8 @@ async def get_publicacion_files(post: int | str) -> dict[str, Any]:
             }
             if not result["archivos"]:
                 result.update(await _linked_posts_files(html, session))
+        if any("bdd_establecimientos_2013" in f.get("url", "") for f in result["archivos"]):
+            result["nota"] = _DIEE_ANTERIOR
         _publicacion_files_cache.set(cache_key, result)
 
     year = _REESS_YEAR_PAGE_RE.search(_strip_accents(result["titulo"]))
