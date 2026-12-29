@@ -367,3 +367,12 @@ async def test_organization_by_uuid_lists_its_datasets_by_slug(httpx_mock):
     org = await ckan_client.get_organization("uuid-1")
 
     assert [p["name"] for p in org["packages"]] == ["ruc"]
+
+
+async def test_a_private_dataset_is_not_reported_as_a_geoblock(httpx_mock):
+    httpx_mock.add_response(
+        status_code=403, json={"success": False, "error": {"__type": "Authorization Error"}}
+    )
+
+    with pytest.raises(RuntimeError, match="no es público"):
+        await ckan_client.get_dataset("teletrabajo")

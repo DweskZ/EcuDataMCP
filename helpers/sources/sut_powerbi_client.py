@@ -63,6 +63,7 @@ import asyncio
 import json
 import logging
 import re
+from datetime import UTC, datetime
 from typing import Any
 
 import httpx
@@ -110,7 +111,7 @@ _INDICADORES: list[dict[str, str]] = [
         "nombre": "Contratos MDT v1 — contratos registrados en el SUT",
         "resource_key": "19718e1d-8f2d-4aa5-9528-80af28eaacfa",
         "nota": (
-            "'public contratos.fecha_inicio_new' es diaria y empieza el 2015-12-31, fecha que "
+            "'public contratos.fecha_inicio_new' es diaria (periodo='mes' o 'anio' la suma) y empieza el 2015-12-31, fecha que "
             "acumula 3,45 millones de contratos (parece reunir los anteriores): no la leas como "
             "un solo día. 'Calendario_.Mes' junta el mismo mes de todos los años. Las actas de "
             "finiquito solo se desagregan por campos de 'public acta_finiquito'."
@@ -231,7 +232,7 @@ _IESS_INDICADORES: list[dict[str, str]] = [
         "resource_key": "7c11d7c3-8329-480b-87c8-6e4cd95ac7f7",
         "url_fuente": "https://www.iess.gob.ec/visor-afiliados-activos/",
         "nota": (
-            "Incluye siempre 'CALENDARIO.Fecha' (mes, en milisegundos epoch; serie desde "
+            "Incluye siempre 'CALENDARIO.Fecha' (primer día de cada mes; serie desde "
             "enero de 2025) en campos: sin él, 'Medidas.Número Afiliados [medida]' suma "
             "todos los meses. Cubre el Seguro General Obligatorio y el Régimen Especial del "
             "Seguro Voluntario, sin afiliaciones simultáneas. El Seguro Social Campesino va "
@@ -239,7 +240,7 @@ _IESS_INDICADORES: list[dict[str, str]] = [
             "'FiltroFecha.Mes' (p. ej. 'Noviembre'); 'Medidas.Número Afiliados [medida]' no "
             "responde a FiltroFecha. Provincia y cantón son los de la sucursal del empleador. "
             "Para filtrar por 'CALENDARIO.Fecha' usa el primer día del mes como texto "
-            "(p. ej. '2025-11-01'), no los milisegundos que devuelven las filas."
+            "(p. ej. '2025-11-01')."
         ),
     },
     {
@@ -1097,11 +1098,71 @@ def _rows_by_campo(
     numeric = {spec["query_name"] for spec in specs if spec["kind"] in figures}
 
     def value(name: str, raw: Any) -> Any:
+        campo = label.get(name, name)
+        # Power BI sends dates as epoch milliseconds.
+        es_fecha = campo.rsplit(".", 1)[-1].lower().startswith("fecha")
+        if es_fecha and isinstance(raw, int | float) and abs(raw) >= 1e11:
+            return datetime.fromtimestamp(raw / 1000, UTC).date().isoformat()
         if name in numeric and isinstance(raw, str) and _NUMBER_RE.fullmatch(raw):
             return int(raw) if raw.lstrip("-").isdigit() else float(raw)
         return raw
 
     return [{label.get(name, name): value(name, raw) for name, raw in f.items()} for f in filas]
+
+
+_PERIODOS = {"mes": 7, "anio": 4}
+_FECHA_CONTRATOS = "public contratos.fecha_inicio_new"
+
+
+def _sumar_por_periodo(
+    filas: list[dict[str, Any]], medidas: list[str], largo: int
+) -> list[dict[str, Any]]:
+    """Add the daily rows up by month (largo=7) or year (largo=4)."""
+    totales: dict[tuple, dict[str, Any]] = {}
+    for fila in filas:
+        fecha = fila.get(_FECHA_CONTRATOS)
+        llave = {k: v for k, v in fila.items() if k not in medidas}
+        llave[_FECHA_CONTRATOS] = fecha[:largo] if isinstance(fecha, str) else fecha
+        total = totales.setdefault(tuple(llave.items()), {**llave, **{m: 0 for m in medidas}})
+        for medida in medidas:
+            total[medida] += fila.get(medida) or 0
+    return sorted(totales.values(), key=lambda f: str(f[_FECHA_CONTRATOS]))
+
+
+async def query_indicador_por_periodo(
+    indicador: str,
+    campos: list[str],
+    periodo: str,
+    filtros: dict[str, str] | None = None,
+    limite: int = _DEFAULT_ROW_LIMIT,
+    fuente: str = "sut",
+) -> dict[str, Any]:
+    """query_indicador for "contratos", with its daily dates added up by period."""
+    medidas = [c for c in campos if c.endswith(("[medida]", "[suma]"))]
+    if (fuente, indicador) != ("sut", "contratos") or _FECHA_CONTRATOS not in campos:
+        raise ValueError(
+            f'periodo solo aplica a indicador="contratos" con "{_FECHA_CONTRATOS}" en campos.'
+        )
+    if not medidas or any("promedio" in m.lower() or "%" in m for m in medidas):
+        raise ValueError("periodo necesita una medida que se pueda sumar, como una cantidad.")
+    result = await query_indicador(
+        indicador, campos, filtros=filtros, limite=_MAX_ROW_LIMIT, fuente=fuente
+    )
+    if result["truncado"]:
+        raise ValueError(
+            f"Hay más de {_MAX_ROW_LIMIT} filas diarias y sumarlas incompletas daría totales "
+            "falsos: acota con filtros (p. ej. un cantón)."
+        )
+    filas = _sumar_por_periodo(result["filas"], medidas, _PERIODOS[periodo])
+    result.update(
+        {
+            "filas": filas[:limite],
+            "periodo": periodo,
+            "limite": limite,
+            "truncado": len(filas) > limite,
+        }
+    )
+    return result
 
 
 async def query_indicador(

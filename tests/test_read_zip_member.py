@@ -1114,3 +1114,15 @@ async def test_a_page_cut_by_size_says_so_and_gives_the_next_offset(httpx_mock, 
     assert data["truncated"] is True
     assert f"Filas mostradas: {kept} desde offset=10" in text
     assert f"faltan {100 - kept}. Para verlas: seguir con offset={10 + kept}." in text
+
+
+async def test_a_large_zip_inside_the_zip_is_read_through_disk(httpx_mock, monkeypatch):
+    monkeypatch.setattr("helpers.remote_zip._MAX_DECOMPRESSED_BYTES", 100)
+    inner = _make_zip({"datos.csv": b"a;b\n" + b"1;2\n" * 200}, zipfile.ZIP_STORED)
+    _serve(httpx_mock, _make_zip({"interno.zip": inner}))
+
+    result = await read_zip_member(URL, "interno.zip", max_rows=2, inner_member="datos.csv")
+
+    assert result["headers"] == ["a", "b"]
+    assert result["rows"] == [["1", "2"], ["1", "2"]]
+    assert result["outer_member"] == "interno.zip"

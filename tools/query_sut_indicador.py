@@ -1,5 +1,4 @@
-from datetime import UTC, datetime
-from typing import Annotated, Any, Literal
+from typing import Annotated, Literal
 
 from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
@@ -12,14 +11,6 @@ from helpers.sources import sut_powerbi_client
 from helpers.tool_meta import READ_ONLY
 
 _TEXT_ROW_CAP = 200
-
-
-def _celda(campo: str, valor: Any) -> Any:
-    """Power BI sends dates as epoch milliseconds; the text shows the day."""
-    es_fecha = campo.rsplit(".", 1)[-1].lower().startswith("fecha")
-    if es_fecha and isinstance(valor, int | float) and abs(valor) >= 1e11:
-        return datetime.fromtimestamp(valor / 1000, UTC).date().isoformat()
-    return valor
 
 
 def register_query_sut_indicador_tool(mcp: MCPServer) -> None:
@@ -36,6 +27,7 @@ def register_query_sut_indicador_tool(mcp: MCPServer) -> None:
         limite: int = 500,
         fuente: Literal["sut", "judicatura", "cfn", "iess"] = "sut",
         format: Literal["text", "json"] = "text",
+        periodo: Literal["", "mes", "anio"] = "",
     ) -> Annotated[CallToolResult, ResultadoSerie]:
         """
         Run a live query against one SUT Power BI dashboard's underlying
@@ -44,8 +36,8 @@ def register_query_sut_indicador_tool(mcp: MCPServer) -> None:
         gender, contract status — none of this is in the
         ministerio-del-trabajo CKAN datasets, which are a single
         current-snapshot stock count with no time dimension). Its date,
-        "public contratos.fecha_inicio_new", is daily: add up the days for
-        a month. The first one, 2015-12-31, holds 3.45 million contracts
+        "public contratos.fecha_inicio_new", is daily: pass periodo="mes" or
+        "anio" to get it added up. The first one, 2015-12-31, holds 3.45 million contracts
         (apparently all the earlier ones), and "Calendario_.Mes" merges the
         same month of every year.
 
@@ -97,11 +89,17 @@ def register_query_sut_indicador_tool(mcp: MCPServer) -> None:
                 the cap was reached).
             fuente: sut (default) | judicatura | cfn | iess
             format: text | json
+            periodo: "mes" or "anio" adds up the daily dates of "contratos"
         """
         try:
-            result = await sut_powerbi_client.query_indicador(
-                indicador, campos, filtros=filtros, limite=limite, fuente=fuente
-            )
+            if periodo:
+                result = await sut_powerbi_client.query_indicador_por_periodo(
+                    indicador, campos, periodo, filtros=filtros, limite=limite, fuente=fuente
+                )
+            else:
+                result = await sut_powerbi_client.query_indicador(
+                    indicador, campos, filtros=filtros, limite=limite, fuente=fuente
+                )
         except ValueError as e:
             raise ToolError(str(e)) from e
         except Exception as e:
@@ -129,7 +127,7 @@ def register_query_sut_indicador_tool(mcp: MCPServer) -> None:
                 parts += [f"Aviso: {data['aviso']}", ""]
             shown = filas[:_TEXT_ROW_CAP]
             for row in shown:
-                parts.append(" | ".join(f"{k}={_celda(k, v)}" for k, v in row.items()))
+                parts.append(" | ".join(f"{k}={v}" for k, v in row.items()))
             if len(filas) > _TEXT_ROW_CAP:
                 parts.append(
                     f'... ({len(filas) - _TEXT_ROW_CAP} fila(s) más — usa format="json" '
