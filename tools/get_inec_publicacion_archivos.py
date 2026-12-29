@@ -57,6 +57,8 @@ def register_get_inec_publicacion_archivos_tool(mcp: MCPServer) -> None:
                 f"URL: {data.get('url')}",
                 "",
             ]
+            if data.get("nota"):
+                parts += [data["nota"], ""]
             parts.extend(inec_client.unpublished_lines(data))
             enlazadas = data.get("publicaciones_enlazadas") or []
             if enlazadas:

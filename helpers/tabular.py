@@ -12,6 +12,7 @@ import zipfile
 import zlib
 from collections.abc import Callable, Iterator
 from typing import Any, TypeVar
+from xml.etree import ElementTree
 
 import httpx
 
@@ -169,6 +170,15 @@ def _decode_text(raw: bytes, truncated: bool = False) -> str:
 _MAX_CONTAINER_UNCOMPRESSED_BYTES = 200 * 1024 * 1024
 
 
+def _expanded_size(raw: bytes) -> int:
+    """Size of a .zip-based file once expanded; 0 when it cannot be opened."""
+    try:
+        with zipfile.ZipFile(io.BytesIO(raw)) as zf:
+            return sum(info.file_size for info in zf.infolist())
+    except zipfile.BadZipFile:
+        return 0  # the real parser reports the corrupt container
+
+
 def _check_zip_container_size(raw: bytes, label: str) -> None:
     """Reject a .xlsx/.ods whose parts expand far beyond the download cap.
 
@@ -176,12 +186,7 @@ def _check_zip_container_size(raw: bytes, label: str) -> None:
     shared strings / content.xml fully into memory, so a hostile file could
     expand to gigabytes.
     """
-    try:
-        with zipfile.ZipFile(io.BytesIO(raw)) as zf:
-            total = sum(info.file_size for info in zf.infolist())
-    except zipfile.BadZipFile:
-        return  # the real parser reports the corrupt container
-    if total > _MAX_CONTAINER_UNCOMPRESSED_BYTES:
+    if _expanded_size(raw) > _MAX_CONTAINER_UNCOMPRESSED_BYTES:
         raise ValueError(
             f"El archivo {label} se expande a más de "
             f"{_MAX_CONTAINER_UNCOMPRESSED_BYTES // (1024 * 1024)} MB al "
@@ -772,7 +777,8 @@ def _parse_ods_bytes(raw: bytes, max_rows: int, truncated: bool, sheet: str = ""
     from odf.opendocument import load
     from odf.table import CoveredTableCell, Table, TableCell, TableRow
 
-    _check_zip_container_size(raw, ".ods")
+    if _expanded_size(raw) > _MAX_CONTAINER_UNCOMPRESSED_BYTES:
+        return _parse_ods_head(raw, max_rows, sheet)
     doc = load(io.BytesIO(raw))
     tables = doc.spreadsheet.getElementsByType(Table)
     empty = {
@@ -844,6 +850,112 @@ def _parse_ods_bytes(raw: bytes, max_rows: int, truncated: bool, sheet: str = ""
         "sheet": table.getAttribute("name"),
         "sheets": names,
     }
+
+
+_ODS_TABLE_NS = "urn:oasis:names:tc:opendocument:xmlns:table:1.0"
+_ODS_OFFICE_NS = "urn:oasis:names:tc:opendocument:xmlns:office:1.0"
+_ODS_TEXT_NS = "urn:oasis:names:tc:opendocument:xmlns:text:1.0"
+
+
+def _ods_stream_cell(cell: ElementTree.Element) -> str:
+    """_ods_cell_text for a cell read straight from content.xml."""
+    text = "\n".join("".join(p.itertext()) for p in cell.findall(f"{{{_ODS_TEXT_NS}}}p")).strip()
+
+    def stored(name: str) -> str:
+        return cell.get(f"{{{_ODS_OFFICE_NS}}}{name}", "")
+
+    kind = stored("value-type")
+    if kind in _ODS_NUMBER_TYPES and not _ODS_ERROR_RE.match(text):
+        try:
+            return _cell_text(float(stored("value")))
+        except ValueError:
+            return text
+    if kind == "date":
+        return stored("date-value").replace("T", " ") or text
+    if kind == "boolean" and stored("boolean-value"):
+        return str(stored("boolean-value") == "true")
+    return text or stored("string-value").strip()
+
+
+def _parse_ods_head(raw: bytes, max_rows: int, sheet: str) -> dict[str, Any]:
+    """First rows of one sheet of an .ods too large to load whole.
+
+    content.xml is read as a stream and reading stops at the last row wanted,
+    so memory does not grow with the file. The other sheets are not listed.
+    """
+    wanted = sheet.strip()
+    row_tag = f"{{{_ODS_TABLE_NS}}}table-row"
+    table_tag = f"{{{_ODS_TABLE_NS}}}table"
+    cells = (f"{{{_ODS_TABLE_NS}}}table-cell", f"{{{_ODS_TABLE_NS}}}covered-table-cell")
+    all_rows: list[list[str]] = []
+    name = ""
+    number = 0
+    inside = False
+    with zipfile.ZipFile(io.BytesIO(raw)) as zf, zf.open("content.xml") as fh:
+        stream = _CappedReader(fh, _MAX_CONTAINER_UNCOMPRESSED_BYTES)
+        for event, element in ElementTree.iterparse(stream, events=("start", "end")):
+            if element.tag == table_tag:
+                if event == "start":
+                    number += 1
+                    current = element.get(f"{{{_ODS_TABLE_NS}}}name", "")
+                    inside = not wanted or wanted in (current, str(number))
+                    name = current if inside else name
+                elif inside:
+                    break
+                continue
+            if event != "end" or element.tag != row_tag:
+                continue
+            if inside:
+                values: list[str] = []
+                blanks = 0
+                for cell in element:
+                    if cell.tag not in cells:
+                        continue
+                    repeat = int(cell.get(f"{{{_ODS_TABLE_NS}}}number-columns-repeated", "1"))
+                    text = "" if cell.tag == cells[1] else _ods_stream_cell(cell)
+                    if not text:
+                        blanks += repeat
+                        continue
+                    if len(values) + blanks + repeat > _ODS_MAX_COLUMNS:
+                        raise ValueError(
+                            f"La hoja .ods tiene más de {_ODS_MAX_COLUMNS:,} columnas."
+                        )
+                    values.extend([""] * blanks + [text] * repeat)
+                    blanks = 0
+                if values:
+                    times = int(element.get(f"{{{_ODS_TABLE_NS}}}number-rows-repeated", "1"))
+                    all_rows.extend([values] * min(times, max_rows + 2 - len(all_rows)))
+                if len(all_rows) > max_rows + 1:
+                    break
+            element.clear()
+    if wanted and not name:
+        raise ValueError(f"No hay una hoja '{sheet}' en la parte leída del .ods.")
+    return {
+        "headers": all_rows[0] if all_rows else [],
+        "rows": all_rows[1 : max_rows + 1],
+        "total_rows_in_preview": len(all_rows[1 : max_rows + 1]),
+        "truncated": True,
+        "format": "ods",
+        "sheet": name,
+        "sheets": [name],
+    }
+
+
+class _CappedReader:
+    """A file that refuses to hand out more than `limit` bytes."""
+
+    def __init__(self, fh: Any, limit: int) -> None:
+        self._fh = fh
+        self._left = limit
+
+    def read(self, size: int = -1) -> bytes:
+        data = self._fh.read(size)
+        self._left -= len(data)
+        if self._left < 0:
+            raise ValueError(
+                "La hoja pedida está después de los primeros 200 MB del .ods; no se lee."
+            )
+        return data
 
 
 async def preview_xlsx(

@@ -6,12 +6,13 @@ import io
 import logging
 import re
 import struct
+import tempfile
 import weakref
 import zipfile
 import zlib
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
-from typing import Any
+from typing import IO, Any
 from urllib.parse import parse_qsl, unquote, urlsplit
 
 import httpx
@@ -589,6 +590,8 @@ def _ext_of(name: str) -> str:
 
 
 _ZIP_NESTED_EXTS = (".zip",)
+# A .zip inside the .zip past 20 MB goes through a temporary file (REEM's is 32 MB).
+_MAX_NESTED_ZIP_BYTES = 200 * 1024 * 1024
 
 
 def _check_readable_ext(name: str, ext: str, *, allow_zip: bool) -> None:
@@ -645,16 +648,18 @@ async def _parse_table_bytes(
 
 
 def _read_nested_member(
-    outer_name: str, outer: bytes, inner_member: str
+    outer_name: str, outer: bytes | IO[bytes], inner_member: str
 ) -> tuple[str, bytes, bool, int, int]:
     """Pick one file out of a .zip that was itself a member of the remote .zip.
 
     Returns (display name, bytes, truncated, compressed size, uncompressed
     size) of the inner file, so the caller reports the sizes of what it read.
     """
-    _check_zip_container_size(outer, outer_name)
+    # A file on disk is only read up to the cap below, so its total size is moot.
+    if isinstance(outer, bytes):
+        _check_zip_container_size(outer, outer_name)
     try:
-        zf = zipfile.ZipFile(io.BytesIO(outer))
+        zf = zipfile.ZipFile(io.BytesIO(outer) if isinstance(outer, bytes) else outer)
     except zipfile.BadZipFile as e:
         raise ValueError(f"'{outer_name}' no es un .zip válido ({e}).") from e
     with zf:
@@ -804,6 +809,10 @@ async def read_zip_member(
         raise ValueError(
             f"'{name}' no es un .zip; inner_member solo aplica a un .zip dentro del .zip."
         )
+    if is_nested and max(compressed_size, info["uncompressed_size"]) > _MAX_DECOMPRESSED_BYTES:
+        return await _read_large_nested(
+            url, name, inner_member, max_rows, skip_rows, sheet, session
+        )
     # Spreadsheets and nested zips are opened whole, so they must be complete
     # and fit the 20 MB cap, compressed (what is downloaded) and expanded.
     is_sheet = ext in _ZIP_SHEET_PARSERS or is_nested
@@ -926,6 +935,50 @@ _STREAM_READ_BYTES = 1024 * 1024
 _STREAM_OUT_BYTES = 4 * 1024 * 1024
 
 
+def _nested_from_disk(span: ZipMemberSpan, inner_member: str) -> tuple[str, bytes, bool, int, int]:
+    """Expand a .zip member to a temporary file and read one file inside it."""
+    with tempfile.TemporaryFile() as fh:
+        for chunk in iter_zip_member(span):
+            fh.write(chunk)
+        return _read_nested_member(span.name, fh, inner_member)
+
+
+async def _read_large_nested(
+    url: str,
+    member: str,
+    inner_member: str,
+    max_rows: int,
+    skip_rows: int,
+    sheet: str,
+    session: httpx.AsyncClient | None,
+) -> dict[str, Any]:
+    async with zip_work_slots("member"):
+        span = await locate_zip_member(
+            url,
+            member,
+            max_compressed=_MAX_NESTED_ZIP_BYTES,
+            max_uncompressed=_MAX_NESTED_ZIP_BYTES,
+            session=session,
+            nested=True,
+        )
+        read_name, out, truncated, packed, size = await run_parser_off_loop(
+            _nested_from_disk, span, inner_member
+        )
+    result = await _parse_table_bytes(
+        read_name, _ext_of(read_name), out, truncated, max_rows, skip_rows, sheet
+    )
+    result.update(
+        {
+            "member_name": read_name,
+            "compressed_size": packed,
+            "uncompressed_size": size,
+            "url": url,
+            "outer_member": span.name,
+        }
+    )
+    return result
+
+
 async def _spool_member_data(
     url: str, start: int, end: int, session: httpx.AsyncClient | None
 ) -> SpooledBlob:
@@ -995,6 +1048,7 @@ async def locate_zip_member(
     max_uncompressed: int,
     session: httpx.AsyncClient | None = None,
     pdf: bool = False,
+    nested: bool = False,
 ) -> ZipMemberSpan:
     """Find a CSV/TSV/TXT member (or, with `pdf`, a PDF) and get its bytes within reach.
 
@@ -1023,7 +1077,7 @@ async def locate_zip_member(
         raise ValueError(
             f"'{name}' no es un PDF ({ext or 'sin extensión'}). Una tabla va por read_zip_member."
         )
-    if not pdf and ext not in _ZIP_TEXT_EXTS:
+    if not pdf and ext not in (_ZIP_NESTED_EXTS if nested else _ZIP_TEXT_EXTS):
         raise ValueError(
             f"'{name}' no es texto delimitado ({ext or 'sin extensión'}); este tool lee "
             f"{', '.join(_ZIP_TEXT_EXTS)}. Una hoja de cálculo va por read_zip_member."

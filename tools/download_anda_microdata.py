@@ -3,6 +3,7 @@ from typing import Annotated, Literal
 from mcp.server.mcpserver import MCPServer
 from mcp.types import CallToolResult
 
+from helpers import env_config
 from helpers.format_out import render_structured
 from helpers.logging import log_tool
 from helpers.result_types import ResultadoArchivos
@@ -26,6 +27,27 @@ def _next_step(links: list[dict[str, str]]) -> str | None:
             "publicados en ecuadorencifras.gob.ec."
         )
     return None
+
+
+def _script(survey_id: int | str, url: str) -> str:
+    """Python that accepts ANDA's terms and downloads in the same session."""
+    page = f"{env_config.get_base_url('anda_site')}index.php/catalog/{survey_id}/get-microdata"
+    return f"""# {anda_client.TERMS_OF_USE.split(" Esta consulta")[0]}
+# Ejecutar este script acepta esos términos en ANDA.
+import http.cookiejar, re, shutil, urllib.parse, urllib.request
+
+web = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
+html = web.open({page!r}).read().decode("utf-8", "replace")
+token = re.search(r'name="ncsrf"\\s+value="([a-f0-9]+)"', html).group(1)
+form = urllib.parse.urlencode({{"ncsrf": token, "accept": "Aceptar"}}).encode()
+web.open({page!r}, form).read()
+# Cambia la URL por otra de la lista para bajar otro archivo.
+with web.open({url!r}) as response:
+    name = response.headers.get_filename() or "microdatos_anda.zip"
+    with open(name, "wb") as out:
+        shutil.copyfileobj(response, out)
+print(name)
+"""
 
 
 def register_download_anda_microdata_tool(mcp: MCPServer) -> None:
@@ -62,7 +84,9 @@ def register_download_anda_microdata_tool(mcp: MCPServer) -> None:
         conditions accepted; pass them on to whoever will use the data.
 
         Returns URLs, not file contents — ANDA files are typically multi-MB ZIPs
-        (SPSS .sav inside), too large to embed in a tool result.
+        (SPSS .sav inside), too large to embed in a tool result. A URL opened
+        without accepting the terms fails (HTTP 500), so `script_descarga` is a
+        Python script that accepts them and downloads in one session.
 
         Args:
             idno: Survey idno or numeric id from search_anda (the "idno" or "id" field)
@@ -107,6 +131,8 @@ def register_download_anda_microdata_tool(mcp: MCPServer) -> None:
         }
         if access.get("nota"):
             payload["motivo"] = access["nota"]
+        if files:
+            payload["script_descarga"] = _script(survey_id, files[0]["url"])
         siguiente = _next_step(links)
         if siguiente:
             payload["siguiente_paso"] = siguiente
@@ -130,6 +156,17 @@ def register_download_anda_microdata_tool(mcp: MCPServer) -> None:
                 for f in data["archivos"]:
                     parts.append(f"- {f['filename']}")
                     parts.append(f"  {f['url']}")
+            if data.get("script_descarga"):
+                parts += [
+                    "",
+                    (
+                        "Los enlaces solo sirven en una sesión que aceptó los términos. Este script "
+                        "de Python los acepta y descarga (muéstrale los términos a quien lo ejecute):"
+                    ),
+                    "```python",
+                    data["script_descarga"],
+                    "```",
+                ]
             if data["enlaces_externos"]:
                 parts.append("Enlaces externos (no son descargas directas de ANDA):")
                 for link in data["enlaces_externos"]:

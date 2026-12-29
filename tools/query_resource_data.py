@@ -87,6 +87,13 @@ def register_query_resource_data_tool(mcp: MCPServer) -> None:
                     f"Error: recurso '{resource_id}' no encontrado o sin DataStore. "
                     "Prueba preview_resource_data para descargar el archivo."
                 ) from e
+            if e.response.status_code >= 500:
+                raise ToolError(
+                    f"Error: el DataStore respondió HTTP {e.response.status_code} para "
+                    f"'{resource_id}'; suele pasar cuando el archivo no está cargado en el "
+                    "DataStore. Toma su URL con get_resource_info y léela con "
+                    "read_zip_member(url=..., member='') o aggregate_csv."
+                ) from e
             raise ToolError(f"Error: HTTP {e.response.status_code} - {e}") from e
         except ValueError as e:
             raise ToolError(
