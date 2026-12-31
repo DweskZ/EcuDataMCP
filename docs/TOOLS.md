@@ -1,6 +1,6 @@
 # Herramientas disponibles
 
-Referencia detallada de las 104 herramientas MCP del perfil público (por defecto)
+Referencia detallada de las 106 herramientas MCP del perfil público (por defecto)
 de EcuDataMCP, más 2 herramientas de mantenimiento (`audit_bce_catalog` y
 `compare_bce_sources`) que solo se registran con otro `MCP_PROFILE`. Casi todas
 aceptan `format="json"` además de texto.
@@ -125,6 +125,8 @@ Los tools CKAN genéricos aceptan `source="nacional"` (default), `source="cuenca
 |------|-------------|
 | `get_inec_estadistica_files` | Lista los enlaces directos a archivos publicados en una página de tema estadístico del INEC. |
 | `get_inec_publicacion_archivos` | Lista los enlaces directos a archivos (PDF/XLSX/CSV/ZIP) incrustados en una publicación del INEC encontrada vía search_inec_publicaciones. |
+| `ipc_indice_personal` | Calcula la inflación del gasto de una persona o un hogar por rubro del IPC, junto a la oficial, con el aporte de cada rubro. Es una estimación, no una estadística oficial; ver docs/IPC_PERSONAL.md. |
+| `ipc_ponderaciones` | Muestra la canasta del IPC (13 divisiones o 43 grupos): ponderación, último índice y variación en 12 meses, nacional, por región o en 9 ciudades. |
 | `search_biinec_extras` | Revisa el BIINEC ("Banco de Datos Abiertos") del INEC en busca de datos que no aparecen en search_anda ni en search_inec_estadisticas. |
 | `search_archivos` (`fuente="censo"`) | Busca en el micrositio dedicado del Censo 2022 del INEC (censoecuador.gob.ec) enlaces directos a los tabulados de resultados (XLSX/CSV, incl. TIC de hogares), microdatos (CSV/SPSS/REDATAM), diccionarios y metodología. Una consulta también busca dentro de los tabulados (títulos de tabla, niveles geográficos y columnas, de un índice incluido) y devuelve `tablas_coincidentes`. |
 | `search_inec_estadisticas` | Busca en las páginas de temas estadísticos del INEC (ecuadorencifras.gob.ec). |

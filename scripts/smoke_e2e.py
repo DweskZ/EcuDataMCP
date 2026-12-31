@@ -671,6 +671,14 @@ CHECKS: list[tuple[str, dict, list[str], Rows]] = [
     ("get_proforma_pge", {"anio": 2027, "query": "por entidad"}, ["GASTOS"], "archivos"),
     ("get_precios_combustibles", {"query": "extra automotriz"}, ["USD/galón"], "precios"),
     ("get_salario_basico", {"anio": 2026}, ["482"], "salarios"),
+    ("ipc_ponderaciones", {"ciudad": "quito"}, ["01 Alimentos"], "filas"),
+    # The published rate of November 2026 (Boletín Técnico 11-2026-IPC).
+    (
+        "ipc_indice_personal",
+        {"gasto": {"01": 250, "041": 300}, "periodo": "2026-11"},
+        ["Inflación oficial: 2,00 %"],
+        "rubros",
+    ),
     (
         "get_bce_pagina_archivos",
         {"catalogo": "series", "pagina_id": "deuda-externa-total"},

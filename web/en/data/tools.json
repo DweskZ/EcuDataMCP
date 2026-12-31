@@ -1664,6 +1664,68 @@
         "long_description": "List the direct file links (PDF/XLSX/CSV/ZIP) embedded in one INEC publication found via search_inec_publicaciones."
       },
       {
+        "name": "ipc_ponderaciones",
+        "description": "INEC's CPI basket by division or group: official weight, latest index and 12-month change, national or for 9 cities.",
+        "params": [
+          {
+            "name": "ciudad",
+            "type": "Literal['nacional', 'costa', 'sierra', 'quito', 'guayaquil', 'cuenca', 'ambato', 'loja', 'esmeraldas', 'machala', 'manta', 'santo_domingo']",
+            "default": "'nacional'",
+            "description": "One of 9 cities, a region or nacional (default)."
+          },
+          {
+            "name": "nivel",
+            "type": "Literal['division', 'grupo']",
+            "default": "'division'",
+            "description": "division (13) or grupo (43, e.g. 041 rent)."
+          },
+          {
+            "name": "format",
+            "type": "Literal['text', 'json']",
+            "default": "'text'",
+            "description": "text | json"
+          }
+        ],
+        "long_description": "Weights and price indices of the CPI basket (base July 2025 - June 2026 = 100). Weights come from the ENIGHUR 2024-2025 survey, are percentages of the chosen place's basket and are at base-year prices. The 12-month change uses INEC's spliced series before July 2026."
+      },
+      {
+        "name": "ipc_indice_personal",
+        "description": "Personal inflation: how much the cost of a person's own spending rose, beside the official rate. An estimate, not an official statistic.",
+        "params": [
+          {
+            "name": "gasto",
+            "type": "dict[str, float] | None",
+            "default": "None",
+            "description": "Spending by CPI code at today's prices, all monthly or all in %, e.g. {\"01\": 250, \"041\": 300, \"07\": 80}. Division or group, not both of the same."
+          },
+          {
+            "name": "ciudad",
+            "type": "Literal['nacional', 'costa', 'sierra', 'quito', 'guayaquil', 'cuenca', 'ambato', 'loja', 'esmeraldas', 'machala', 'manta', 'santo_domingo']",
+            "default": "'nacional'",
+            "description": "Whose prices to use: one of 9 cities, a region or nacional (default)."
+          },
+          {
+            "name": "periodo",
+            "type": "str",
+            "default": "''",
+            "description": "Last month, AAAA-MM; default the latest published."
+          },
+          {
+            "name": "desde",
+            "type": "str",
+            "default": "''",
+            "description": "First month, AAAA-MM, from 2025-07; default 12 months before periodo."
+          },
+          {
+            "name": "format",
+            "type": "Literal['text', 'json']",
+            "default": "'text'",
+            "description": "text | json"
+          }
+        ],
+        "long_description": "Inflation of one person's or household's basket compared with the official CPI, with what each category adds. Spending is turned into quantities at the prices of the last month, and that fixed basket is priced in both months. With no spending given it uses INEC's basket, which gives back the published index from July 2026. A comparison that starts earlier uses INEC's spliced series, which do not add up exactly, and the answer states the gap. Savings and loan payments are not included."
+      },
+      {
         "name": "search_biinec_extras",
         "description": "Check INEC's BIINEC (\"Banco de Datos Abiertos\") for data not found in search_anda or search_inec_estadisticas.",
         "params": [
