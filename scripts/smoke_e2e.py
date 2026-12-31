@@ -672,6 +672,22 @@ CHECKS: list[tuple[str, dict, list[str], Rows]] = [
     ("get_precios_combustibles", {"query": "extra automotriz"}, ["USD/galón"], "precios"),
     ("get_salario_basico", {"anio": 2026}, ["482"], "salarios"),
     (
+        "check_answer",
+        {
+            "cifras": [
+                {
+                    "valor": "482",
+                    "herramienta": "get_salario_basico",
+                    "argumentos": {"anio": 2026},
+                    "periodo": "2026",
+                    "unidad": "USD",
+                }
+            ]
+        },
+        ["1 confirmada(s)"],
+        "confirmadas",
+    ),
+    (
         "get_bce_pagina_archivos",
         {"catalogo": "series", "pagina_id": "deuda-externa-total"},
         [],
@@ -877,6 +893,9 @@ async def main() -> int:
             ("bce: search -> indicador", chain_bce_indicador),
             ("bce: iem -> table", chain_bce_iem),
             ("bce: diarios -> indicador", chain_bce_diario),
+            ("check_answer: bce", chain_verificar_bce),
+            ("check_answer: banco mundial", chain_verificar_wdi),
+            ("check_answer: inec", chain_verificar_inec),
             ("bce: paginas -> archivos", chain_bce_paginas),
             ("cepalstat: search -> indicador", chain_cepalstat),
             ("sri: ventas -> aggregate_csv", chain_sri_ventas),
@@ -1153,6 +1172,81 @@ async def chain_bce_diario(client: httpx.AsyncClient) -> None:
         client,
         "get_bce_indicador_diario",
         {"archivo": serie["archivo"], "codigo": serie["codigo"], "ultimos_n": 3, "format": "json"},
+    )
+
+
+async def verificar_en_vivo(
+    client: httpx.AsyncClient, herramienta: str, argumentos: dict, valor: float, **cita: str
+) -> None:
+    """check_answer must confirm a figure just read from its source and refuse a wrong one."""
+    # One decimal comma and no thousands separator, so the text reads one way only.
+    escritos = [f"{v:.2f}".replace(".", ",") for v in (valor, valor * 1.1 + 1)]
+    cifras = [
+        {"valor": v, "herramienta": herramienta, "argumentos": argumentos, **cita} for v in escritos
+    ]
+    salida = json.loads(
+        await call_chain_step(client, "check_answer", {"cifras": cifras, "format": "json"})
+    )
+    confirmadas = [c["cifra"] for c in salida["confirmadas"]]
+    problemas = [(p["cifra"], p["tipo"]) for p in salida["problemas"]]
+    if confirmadas != [0] or problemas != [(1, "valor")]:
+        raise AssertionError(
+            f"check_answer on {herramienta} {escritos}: confirmadas={confirmadas}, "
+            f"problemas={problemas}, no_verificadas={salida['no_verificadas']}"
+        )
+
+
+async def chain_verificar_bce(client: httpx.AsyncClient) -> None:
+    args = {"archivo": "datos_ipc.json", "codigo": "val_var5", "ultimos_n": 3}
+    datos = json.loads(
+        await call_chain_step(
+            client, "get_bce_indicador_diario", {**args, "format": "json"}, rows="datos"
+        )
+    )
+    ultimo = datos["datos"][-1]
+    await verificar_en_vivo(
+        client,
+        "get_bce_indicador_diario",
+        args,
+        ultimo["valores"]["Anual"],
+        periodo=ultimo["fecha"][:7],
+        serie="Anual",
+        unidad="%",
+    )
+
+
+async def chain_verificar_wdi(client: httpx.AsyncClient) -> None:
+    args = {"fuente": "wdi", "indicador": "SP.DYN.LE00.IN", "desde": "2019"}
+    datos = json.loads(
+        await call_chain_step(
+            client, "get_serie_internacional", {**args, "format": "json"}, rows="serie"
+        )
+    )
+    ultimo = datos["serie"][-1]
+    await verificar_en_vivo(
+        client, "get_serie_internacional", args, ultimo["valor"], periodo=str(ultimo["anio"])
+    )
+
+
+async def chain_verificar_inec(client: httpx.AsyncClient) -> None:
+    # A spreadsheet, the usual form of an INEC result: row and column name the figure.
+    args = {
+        "url": "https://www.ecuadorencifras.gob.ec/documentos/web-inec/EMPLEO/2026/"
+        "Noviembre_2026/202611_Tabulados_Mercado_Laboral_EXCEL.XLSX",
+        "member": "",
+        "sheet": "1. Poblaciones",
+    }
+    datos = json.loads(
+        await call_chain_step(client, "read_zip_member", {**args, "format": "json"}, rows="rows")
+    )
+    fila = next(r for r in datos["rows"] if r[2] == "Empleo")
+    await verificar_en_vivo(
+        client,
+        "read_zip_member",
+        args,
+        float(fila[3]),
+        periodo=fila[1],
+        serie="Empleo|Total",
     )
 
 

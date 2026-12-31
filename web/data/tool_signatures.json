@@ -248,6 +248,27 @@
       "format": "text | json"
     }
   },
+  "check_answer": {
+    "file": "check_answer.py",
+    "params": [
+      {
+        "name": "cifras",
+        "type": "list[CifraCitada]",
+        "default": null
+      },
+      {
+        "name": "format",
+        "type": "Literal['text', 'json']",
+        "default": "'text'"
+      }
+    ],
+    "description": "Check a draft answer's figures against the source before replying: call it once with every figure and the tool call that gave it. It runs those calls again and reports wrong values, periods, series, scales and units, each with a fix, and what it could not check.",
+    "summary": "Check the figures of a draft answer against the source before replying. Each figure names the call that gave it (`herramienta` and `argumentos`). The call runs again and the figure is looked up by `periodo` and `serie`: - problemas: the published value differs, belongs to another period or series, misses a scale (miles, millones) or has the wrong unit. Correct the answer with `correccion`. - no_verificadas: the figure could not be tied to one published number. They are not confirmed; most only need a more precise `serie`. - avisos: newer data, projections, a yearly figure computed from months. - confirmadas: `coincide_con` is the published figure. Check that it is the one the question asks about. The number is compared at the precision written: 41,3 means 41,25 to 41,35. `comparado_con` recomputes a change: valor \"7,9\", unidad \"%\", periodo 2025 and comparado_con 2024 is the growth between those years. Limits. It compares with what the source publishes now, through the same cache as the other tools. It does not judge whether the series is the right one for the question, causes, or text without figures. In a PDF it only matches the figure with the words next to it, and does not read charts or scans. At most 20 figures and 10 different calls each time.",
+    "args_doc": {
+      "cifras": "Every figure the answer reports, up to 20.",
+      "format": "text | json"
+    }
+  },
   "search_cortes": {
     "file": "cortes.py",
     "params": [

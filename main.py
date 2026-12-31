@@ -72,6 +72,9 @@ Convenciones comunes a los tools (no se repiten en cada descripción):
 - La descripción de cada tool es un resumen; la referencia completa
   (alcance, parámetros, límites de la fuente) está en el recurso
   `ecuador://herramientas/{nombre}`.
+- Antes de responder con cifras, llama una vez a `check_answer` con todas y la
+  consulta que dio cada una: dice cuáles no coinciden con la fuente. Una cifra
+  "sin verificar" no está confirmada.
 
 Si un tool falla de forma rara (error inexplicable, resultados incompletos o
 contradictorios con la fuente oficial, un id devuelto por un tool que otro no

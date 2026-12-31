@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- **`check_answer` checks the figures of a draft answer** (2026-12-31)
+  - New tool, after the ones in MapleStats and UnitedStats. Each figure names the tool call
+    that gave it; the call runs again and the figure is confirmed, corrected (value, period,
+    series, scale or unit) or reported as not checked. `comparado_con` recomputes a change.
+  - It reads any tool's result (series, tables, PDF text), so it has no list of sources. In a
+    PDF it only matches a figure with the words next to it.
+
 ## 0.17.1 — 2026-12-29
 
 - **Seven reported tool problems** (2026-12-29)

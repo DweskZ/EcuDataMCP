@@ -1,0 +1,89 @@
+{
+ "source": "Banco Central del Ecuador — Información Estadística Mensual",
+ "tabla": {
+  "table_id": "iem-311-e",
+  "titulo": "Exportaciones FOB por Producto Principal",
+  "url": "https://contenido.bce.fin.ec/documentos/PublicacionesNotas/Catalogo/IEMensual/m2097/IEM-311-e.xlsx",
+  "boletin_numero": 2097,
+  "boletin_mes": 11,
+  "boletin_anio": 2026
+ },
+ "archivo_truncado": false,
+ "formato": "tabla_larga",
+ "encabezado_hoja": [
+  "3.1.1 EXPORTACIONES FOB POR PRODUCTO PRINCIPAL (1)",
+  "Miles de USD"
+ ],
+ "unidad_tabla": "Miles de USD",
+ "encabezados": [
+  "Período",
+  "TOTAL EXPORTACIONES",
+  "TOTAL PRIMARIOS",
+  "PRIMARIOS — Petróleo Crudo",
+  "PRIMARIOS — Banano y plátano",
+  "PRIMARIOS — Café",
+  "PRIMARIOS — Camarón",
+  "PRIMARIOS — Cacao"
+ ],
+ "filas": [
+  [
+   "2024",
+   "34420832.476871",
+   "28440758.388367",
+   "8646543.48002",
+   "3838701.655704",
+   "11364.622665",
+   "6991738.465102",
+   "3351207.11251"
+  ],
+  [
+   "2025",
+   "37151991.801395",
+   "30807218.086347",
+   "6985892.55813",
+   "4262351.912847",
+   "21387.73012",
+   "8401253.486315",
+   "4183885.344427"
+  ],
+  [
+   "2026-08",
+   "3509096.599478",
+   "2894429.443147",
+   "798121.17115",
+   "399217.180578",
+   "1158.85715",
+   "795499.52096",
+   "265857.56257"
+  ],
+  [
+   "2026-09",
+   "3649268.571848",
+   "3039253.742855",
+   "800537.92038",
+   "342069.666641",
+   "1258.54124",
+   "871419.856132",
+   "533067.449965"
+  ],
+  [
+   "2026-10",
+   "3577058.289123",
+   "3007543.301385",
+   "787478.54745",
+   "406437.19809",
+   "2764.01291",
+   "809271.167993",
+   "378342.822945"
+  ]
+ ],
+ "filas_totales": 5,
+ "truncada": false,
+ "niveles_encabezado": 2,
+ "metadatos": {
+  "contrato": "ecudatamcp.response.v1",
+  "fuente": "Banco Central del Ecuador — Información Estadística Mensual",
+  "url_fuente": "https://contenido.bce.fin.ec/documentos/PublicacionesNotas/Catalogo/IEMensual/m2097/IEM-311-e.xlsx",
+  "consultado_en": "2026-12-31T23:32:50+00:00"
+ }
+}

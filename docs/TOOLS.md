@@ -1,6 +1,6 @@
 # Herramientas disponibles
 
-Referencia detallada de las 104 herramientas MCP del perfil público (por defecto)
+Referencia detallada de las 105 herramientas MCP del perfil público (por defecto)
 de EcuDataMCP, más 2 herramientas de mantenimiento (`audit_bce_catalog` y
 `compare_bce_sources`) que solo se registran con otro `MCP_PROFILE`. Casi todas
 aceptan `format="json"` además de texto.
@@ -11,6 +11,7 @@ aceptan `format="json"` además de texto.
 |------|-------------|
 | `search_ecuador` | Busca a la vez en datasets, orgs, trámites, regulaciones, contratos y riesgos. |
 | `lookup_ubicacion` | Provincias, cantones y parroquias (código INEC, región; población y viviendas del Censo 2022 por cantón). |
+| `check_answer` | Verifica las cifras de una respuesta antes de enviarla: repite las consultas que las dieron y dice cuáles no coinciden (valor, período, serie, escala o unidad), con su corrección, y cuáles no pudo comprobar. |
 
 ## Datos Abiertos
 

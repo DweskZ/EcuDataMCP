@@ -30,7 +30,8 @@ from helpers.mcp_server import param_descriptions, strip_schema_titles
 # get_observatorio_judicial (98 tools). Raised to 130k with bills of the
 # Assembly, the budget proforma, fuel prices and the basic wage (103 tools), and to 132k
 # with get_ficha_ruc and new search_sismos and read_pdf parameters (104 tools).
-TOOLS_LIST_BUDGET_CHARS = 132_000
+# Raised to 134k with check_answer (105 tools), whose figures are a typed object.
+TOOLS_LIST_BUDGET_CHARS = 134_000
 DESCRIPTION_MAX_CHARS = 350
 
 
