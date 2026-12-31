@@ -11,6 +11,8 @@ import json
 import sys
 from pathlib import Path
 
+import pytest
+
 WEB = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(WEB / "scripts"))
 
@@ -103,6 +105,12 @@ def fake_caller(failing: set[str] = frozenset()):
     return call
 
 
+@pytest.fixture(autouse=True)
+def without_the_monitor(monkeypatch):
+    """The economy monitor's items have their own tests, in test_economia.py."""
+    monkeypatch.setattr(sd.snapshot_economia, "plan", lambda call: {})
+
+
 def test_every_item_is_fetched_with_its_call_and_source():
     data, warnings, refreshed = asyncio.run(sd.snapshot(fake_caller(), {}))
 
@@ -129,6 +137,17 @@ def test_a_failed_item_keeps_its_previous_version():
     assert data["cards"]["sismos"]["ultimos_30_dias"] == old_quakes
     assert len(warnings) == 1 and warnings[0].startswith("sismos/ultimos_30_dias")
     assert refreshed == 13
+
+
+def test_a_source_that_goes_back_keeps_the_newer_figures(monkeypatch):
+    previous, _, _ = asyncio.run(sd.snapshot(fake_caller(), {}))
+    old_file = {**BCE, "datos": BCE["datos"][:1]}
+    monkeypatch.setitem(RESULTS, "get_bce_indicador_diario", old_file)
+
+    data, warnings, _ = asyncio.run(sd.snapshot(fake_caller(), previous))
+
+    assert data["cards"]["economia"] == previous["cards"]["economia"]
+    assert any("ends before the saved one (2026-12-17)" in w for w in warnings)
 
 
 def test_a_forecast_without_a_temperature_keeps_the_previous_one(monkeypatch):

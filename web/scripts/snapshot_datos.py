@@ -1,4 +1,4 @@
-"""Snapshot the figures shown on the site's "Ecuador en datos" page.
+"""Snapshot the figures shown on the site's "Ecuador en datos" page and economy monitor.
 
 Calls the same MCP tools an assistant would, in-process (no server), and
 writes ``web/data/datos.json``. The page is static: ``build.py`` turns this
@@ -28,6 +28,8 @@ from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
+
+import snapshot_economia
 
 WEB = Path(__file__).resolve().parents[1]
 ROOT = WEB.parent
@@ -226,7 +228,15 @@ def plan_items(call: Caller) -> dict[str, dict[str, Callable[[], Awaitable[dict]
         canton.lower(): (lambda c=canton, p=provincia: fetch_clima(call, c, p))
         for canton, provincia in CITIES
     }
+    cards["monitor"] = snapshot_economia.plan(call)
     return cards
+
+
+def goes_back(new: dict, old: dict | None) -> bool:
+    """A source that serves an old file must not replace newer figures."""
+    if not old or not new.get("puntos") or not old.get("puntos"):
+        return False
+    return new["puntos"][-1][0] < old["puntos"][-1][0]
 
 
 async def snapshot(call: Caller, previous: dict) -> tuple[dict, list[str], int]:
@@ -242,8 +252,10 @@ async def snapshot(call: Caller, previous: dict) -> tuple[dict, list[str], int]:
     refreshed = 0
     old_cards = previous.get("cards", {})
     for (card, item), result in zip(keys, results, strict=True):
+        old = old_cards.get(card, {}).get(item)
+        if not isinstance(result, BaseException) and goes_back(result, old):
+            result = ValueError(f"ends before the saved one ({result['puntos'][-1][0]})")
         if isinstance(result, BaseException):
-            old = old_cards.get(card, {}).get(item)
             if old is not None:
                 cards[card][item] = old
             warnings.append(f"{card}/{item}: {result}")

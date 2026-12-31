@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Economy monitor on the website** (2026-12-31): `economia.html`, in Spanish and English, shows
+  GDP, monthly activity, prices, jobs, trade, remittances, oil, country risk, credit and public
+  finances, each with its period and source. It refreshes with the site's daily run.
+
 ## 0.17.1 — 2026-12-29
 
 - **Seven reported tool problems** (2026-12-29)

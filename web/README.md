@@ -102,6 +102,19 @@ del CENACE, cortes de luz programados, sismos de 30 días en el mapa y pronósti
 uv run python web/scripts/snapshot_datos.py   # desde la raíz, con el entorno del servidor
 ```
 
+## Monitor de la economía (`economia.html`)
+
+PIB, actividad mensual, precios, empleo, comercio, remesas, petróleo, riesgo país, crédito y finanzas
+públicas en una sola página, con el periodo de cada cifra, su fuente y la llamada que la trajo.
+
+- `scripts/snapshot_economia.py` trae las series. `snapshot_datos.py` lo ejecuta junto con lo suyo, así
+  que comparte la corrida diaria y `data/datos.json` (tarjeta `monitor`): no tiene workflow propio ni
+  abre PRs. Una fuente que falla, o que entrega un archivo más viejo que el guardado, no reemplaza nada.
+- `economia.py` arma cada frase, gráfico y tabla con esas cifras, sin IA. Si una fuente cambia de forma,
+  solo su sección queda sin datos y el build lo avisa.
+- El cambio del PIB en un año sale de encadenar los cuatro últimos cambios trimestrales (grupo 95 de
+  BCEData), porque el BCE los publica antes de actualizar su archivo de cambios interanuales.
+
 ## Cómo se genera
 
 ```bash

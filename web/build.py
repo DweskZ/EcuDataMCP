@@ -16,7 +16,9 @@ import re
 import shutil
 from pathlib import Path
 
+import economia
 import jinja2
+from formato import format_fetched, format_long_date, format_number
 from markupsafe import Markup
 
 WEB = Path(__file__).parent
@@ -40,7 +42,7 @@ def _asset_version() -> str:
 ASSET_VERSION = _asset_version()
 SITE = WEB / "_site"
 
-PAGES = ["index", "datos", "atlas", "examples", "releases", "about", "colaborar"]
+PAGES = ["index", "datos", "economia", "atlas", "examples", "releases", "about", "colaborar"]
 
 # Pages that only exist in one language so far. Rendered in addition to
 # PAGES for that language only; excluded from the other language's sitemap
@@ -140,6 +142,7 @@ FOOTER = {
         "product_links": [
             ("Cómo funciona", "index.html#como-funciona"),
             ("Ecuador en datos", "datos.html"),
+            ("Monitor de la economía", "economia.html"),
             ("Fuentes", "fuentes.html"),
             ("Referencia de tools", "atlas.html"),
             ("Ejemplos", "examples.html"),
@@ -162,6 +165,7 @@ FOOTER = {
         "product_links": [
             ("How it works", "index.html#how-it-works"),
             ("Ecuador in numbers", "datos.html"),
+            ("Economy monitor", "economia.html"),
             ("Sources", "fuentes.html"),
             ("Tool reference", "atlas.html"),
             ("Examples", "examples.html"),
@@ -173,37 +177,6 @@ FOOTER = {
         ],
         "install_href": "index.html#connect",
     },
-}
-
-MONTHS = {
-    "es": [
-        "enero",
-        "febrero",
-        "marzo",
-        "abril",
-        "mayo",
-        "junio",
-        "julio",
-        "agosto",
-        "septiembre",
-        "octubre",
-        "noviembre",
-        "diciembre",
-    ],
-    "en": [
-        "January",
-        "February",
-        "March",
-        "April",
-        "May",
-        "June",
-        "July",
-        "August",
-        "September",
-        "October",
-        "November",
-        "December",
-    ],
 }
 
 NAV = {
@@ -245,6 +218,7 @@ PAGE_TITLES = {
     "es": {
         "index": "Datos abiertos de Ecuador para tu asistente de IA",
         "datos": "Ecuador en datos",
+        "economia": "Monitor de la economía",
         "atlas": "Referencia",
         "examples": "Ejemplos",
         "releases": "Releases",
@@ -255,6 +229,7 @@ PAGE_TITLES = {
     "en": {
         "index": "Ecuador open data for your AI assistant",
         "datos": "Ecuador in numbers",
+        "economia": "Economy monitor",
         "atlas": "Reference",
         "examples": "Examples",
         "releases": "Releases",
@@ -268,6 +243,7 @@ PAGE_DESCRIPTIONS = {
     "es": {
         "index": "Servidor MCP de código abierto: {n_sources} fuentes oficiales y {n} tools para consultar los datos abiertos de Ecuador desde tu asistente de IA, con la fuente citada.",
         "datos": "Riesgo país, petróleo, electricidad, cortes de luz, sismos y clima de Ecuador, actualizados cada día desde las fuentes oficiales con EcuDataMCP.",
+        "economia": "La economía del Ecuador en una página: PIB, precios, empleo, comercio, remesas, petróleo, riesgo país y finanzas públicas, con la fuente de cada cifra.",
         "atlas": "Los {n} tools de EcuDataMCP, con descripción completa y enlace directo a cada uno.",
         "examples": "Once preguntas reales, respondidas con EcuDataMCP: sin inventar datos de Ecuador.",
         "releases": "Historial de versiones de EcuDataMCP y el ritmo real de los releases.",
@@ -278,6 +254,7 @@ PAGE_DESCRIPTIONS = {
     "en": {
         "index": "Open-source MCP server: {n_sources} official sources and {n} tools to query Ecuador's open data from your AI assistant, with the source cited.",
         "datos": "Ecuador's country risk, oil, electricity, power cuts, earthquakes and weather, refreshed daily from official sources with EcuDataMCP.",
+        "economia": "Ecuador's economy on one page: GDP, prices, jobs, trade, remittances, oil, country risk and public finances, with the source of each figure.",
         "atlas": "EcuDataMCP's {n} tools, with a full description and a direct link to each one.",
         "examples": "Eleven real questions, answered with EcuDataMCP: no invented data about Ecuador.",
         "releases": "EcuDataMCP's version history and the real pace of its releases.",
@@ -462,13 +439,6 @@ def complete_tool_catalog(
 
 
 _NUM_RE = re.compile(r"-?\d+(?:\.\d+)?")
-
-
-def format_long_date(iso: str, lang: str) -> str:
-    """'2026-11-08' -> '8 de noviembre de 2026' / 'November 8, 2026'."""
-    year, month, day = (int(part) for part in iso.split("-"))
-    name = MONTHS[lang][month - 1]
-    return f"{day} de {name} de {year}" if lang == "es" else f"{name} {day}, {year}"
 
 
 def load_provinces() -> dict:
@@ -664,22 +634,6 @@ DATOS_TEXT = {
 MAP_LON_WEST, MAP_LON_EAST, MAP_LAT_NORTH = -81.08, -75.19, 1.45
 
 
-def format_number(value: float, decimals: int, lang: str) -> str:
-    """1234.5 -> '1.234,5' (es) / '1,234.5' (en)."""
-    text = f"{value:,.{decimals}f}"
-    if lang == "es":
-        text = text.replace(",", "_").replace(".", ",").replace("_", ".")
-    return text
-
-
-def format_fetched(iso: str, lang: str) -> str:
-    """UTC timestamp -> date and time in Ecuador (UTC-5), e.g. '19 de diciembre de 2026, 06:02'."""
-    from datetime import datetime, timedelta, timezone
-
-    local = datetime.fromisoformat(iso).astimezone(timezone(timedelta(hours=-5)))
-    return f"{format_long_date(local.date().isoformat(), lang)}, {local:%H:%M}"
-
-
 _SMALL_WORDS = {"a", "al", "de", "del", "e", "el", "en", "la", "las", "los", "por", "y"}
 
 
@@ -853,6 +807,15 @@ def build_datos(lang: str) -> dict | None:
     return view
 
 
+def build_economia(lang: str) -> dict | None:
+    """View model of economia.html, from the same snapshot; None when it has no such figures."""
+    path = DATA / "datos.json"
+    snapshot = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {"cards": {}}
+    if not snapshot["cards"].get("monitor"):
+        return None
+    return economia.build(snapshot["cards"], snapshot["generado"], lang)
+
+
 def build_env() -> jinja2.Environment:
     env = jinja2.Environment(
         loader=jinja2.FileSystemLoader(str(TEMPLATES)),
@@ -901,6 +864,7 @@ def render_lang(env: jinja2.Environment, lang: str) -> list[dict]:
 
     home = build_home(lang, source_themes, tool_count)
     datos = build_datos(lang)
+    monitor = build_economia(lang)
 
     search_entries = []
 
@@ -948,6 +912,7 @@ def render_lang(env: jinja2.Environment, lang: str) -> list[dict]:
             tools=tools,
             home=home,
             datos=datos,
+            economia=monitor,
             status_labels=STATUS_LABELS[lang],
             footer=FOOTER[lang],
             releases=releases,

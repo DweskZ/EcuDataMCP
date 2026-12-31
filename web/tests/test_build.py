@@ -163,8 +163,9 @@ def test_datos_page_shows_the_snapshot(site, lang):
     # The latest country-risk value, in the page language's number format.
     riesgo = snapshot["cards"]["economia"]["riesgo_pais"]["puntos"][-1][1]
     assert build.format_number(riesgo, 0, lang) in page
-    # Every card names the tool call behind it.
-    for items in snapshot["cards"].values():
+    # Every card names the tool call behind it. The economy monitor has its own page.
+    cards = {name: items for name, items in snapshot["cards"].items() if name != "monitor"}
+    for items in cards.values():
         for item in items.values():
             assert item["llamada"]["tool"] in page
     # One map dot per earthquake inside the mainland map.
