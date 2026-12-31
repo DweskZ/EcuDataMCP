@@ -1,5 +1,5 @@
 {
- "generado": "2026-12-31T23:35:26+00:00",
+ "generado": "2026-12-31T23:55:30+00:00",
  "cards": {
   "economia": {
    "riesgo_pais": {
@@ -377,7 +377,7 @@
      }
     },
     "url": "https://contenido.bce.fin.ec/wp-content/uploads/ESTADISTICAS-ECONOMICAS/indicadores/datos_formulario.json",
-    "consultado": "2026-12-31T18:18:59+00:00"
+    "consultado": "2026-12-31T23:55:30+00:00"
    },
    "reservas": {
     "indicador": "Reservas Internacionales",
@@ -490,7 +490,7 @@
      }
     },
     "url": "https://contenido.bce.fin.ec/wp-content/uploads/ESTADISTICAS-ECONOMICAS/indicadores/datos.json",
-    "consultado": "2026-12-31T18:18:59+00:00"
+    "consultado": "2026-12-31T23:55:30+00:00"
    },
    "desempleo": {
     "indicador": "Tasa de desempleo nacional",
@@ -603,7 +603,7 @@
      }
     },
     "url": "https://contenido.bce.fin.ec/wp-content/uploads/ESTADISTICAS-ECONOMICAS/indicadores/datos_tes.json",
-    "consultado": "2026-12-31T18:18:59+00:00"
+    "consultado": "2026-12-31T23:55:30+00:00"
    }
   },
   "petroleo": {
@@ -982,7 +982,7 @@
      }
     },
     "url": "https://contenido.bce.fin.ec/wp-content/uploads/ESTADISTICAS-ECONOMICAS/indicadores/datos_hid.json",
-    "consultado": "2026-12-31T18:18:59+00:00"
+    "consultado": "2026-12-31T23:55:30+00:00"
    },
    "wti": {
     "indicador": "Precio Petróleo (WTI)",
@@ -1359,7 +1359,7 @@
      }
     },
     "url": "https://contenido.bce.fin.ec/wp-content/uploads/ESTADISTICAS-ECONOMICAS/indicadores/datos_diarios.json",
-    "consultado": "2026-12-31T18:18:59+00:00"
+    "consultado": "2026-12-31T23:55:30+00:00"
    }
   },
   "electricidad": {
@@ -1378,7 +1378,7 @@
      }
     },
     "url": "https://www.cenace.gob.ec/info-operativa/InformacionOperativa.htm",
-    "consultado": "2026-12-31T18:18:59+00:00"
+    "consultado": "2026-12-31T23:55:30+00:00"
    },
    "anio": {
     "periodo": "2026 (hasta el día 30 de diciembre)",
@@ -1395,7 +1395,7 @@
      }
     },
     "url": "https://www.cenace.gob.ec/info-operativa/InformacionOperativa.htm",
-    "consultado": "2026-12-31T18:18:59+00:00"
+    "consultado": "2026-12-31T23:55:30+00:00"
    }
   },
   "cortes": {
@@ -1405,6 +1405,11 @@
       "fecha": "jueves, 31 - diciembre - 2026",
       "horario": "10:00-12:30",
       "lugar": "PROVINCIA: PASTAZA, CANTÓN: SANTA CLARA, SECTOR: PERPETUO SOCORRO"
+     },
+     {
+      "fecha": "lunes, 04 - enero - 2027",
+      "horario": "09:00-15:00",
+      "lugar": "CANTÓN PILLARO CALLE ATIPILLAHUAZO"
      }
     ],
     "llamada": {
@@ -1415,7 +1420,7 @@
      }
     },
     "url": "https://www.eeasa.com.ec/trabajos-programados/",
-    "consultado": "2026-12-31T18:18:59+00:00"
+    "consultado": "2026-12-31T23:55:30+00:00"
    },
    "emelnorte": {
     "avisos": [
@@ -1447,7 +1452,7 @@
      }
     },
     "url": "https://www.emelnorte.com/suspension-de-servicio-electrico-martes-29-de-diciembre-de-2026/",
-    "consultado": "2026-12-31T18:18:59+00:00"
+    "consultado": "2026-12-31T23:55:30+00:00"
    },
    "elecgalapagos": {
     "avisos": [
@@ -1474,7 +1479,7 @@
      }
     },
     "url": "https://www.elecgalapagos.com.ec/2026/12/15/mantenimientos-programados-isabela-16-de-diciembre-de-2026/",
-    "consultado": "2026-12-31T18:18:59+00:00"
+    "consultado": "2026-12-31T23:55:30+00:00"
    }
   },
   "sismos": {
@@ -1716,7 +1721,7 @@
      }
     },
     "url": "https://www.igepn.edu.ec/portal/eventos/www/events.csv",
-    "consultado": "2026-12-31T18:18:59+00:00"
+    "consultado": "2026-12-31T23:55:30+00:00"
    }
   },
   "clima": {
@@ -1751,7 +1756,7 @@
      }
     },
     "url": "https://www.inamhi.gob.ec/",
-    "consultado": "2026-12-31T18:18:59+00:00"
+    "consultado": "2026-12-31T23:55:30+00:00"
    },
    "esmeraldas": {
     "localidad": "Esmeraldas",
@@ -1784,7 +1789,7 @@
      }
     },
     "url": "https://www.inamhi.gob.ec/",
-    "consultado": "2026-12-31T18:18:59+00:00"
+    "consultado": "2026-12-31T23:55:30+00:00"
    },
    "santa cruz": {
     "localidad": "Santa Cruz",
@@ -1817,7 +1822,7 @@
      }
     },
     "url": "https://www.inamhi.gob.ec/",
-    "consultado": "2026-12-31T18:18:59+00:00"
+    "consultado": "2026-12-31T23:55:30+00:00"
    }
   },
   "monitor": {
@@ -2073,7 +2078,7 @@
      }
     },
     "url": "https://contenido.bce.fin.ec/wp-content/uploads/ESTADISTICAS-ECONOMICAS/indicadores/datos_cxt.json",
-    "consultado": "2026-12-31T23:35:00+00:00"
+    "consultado": "2026-12-31T23:55:30+00:00"
    },
    "saldo_comercial": {
     "puntos": [
@@ -2327,7 +2332,7 @@
      }
     },
     "url": "https://contenido.bce.fin.ec/wp-content/uploads/ESTADISTICAS-ECONOMICAS/indicadores/datos_cxt.json",
-    "consultado": "2026-12-31T23:35:00+00:00"
+    "consultado": "2026-12-31T23:55:30+00:00"
    },
    "saldo_no_petrolero": {
     "puntos": [
@@ -2437,7 +2442,7 @@
      }
     },
     "url": "https://contenido.bce.fin.ec/wp-content/uploads/ESTADISTICAS-ECONOMICAS/indicadores/datos_cxt.json",
-    "consultado": "2026-12-31T23:35:00+00:00"
+    "consultado": "2026-12-31T23:55:30+00:00"
    },
    "remesas": {
     "puntos": [
@@ -2547,7 +2552,7 @@
      }
     },
     "url": "https://contenido.bce.fin.ec/wp-content/uploads/ESTADISTICAS-ECONOMICAS/indicadores/datos_bpa.json",
-    "consultado": "2026-12-31T23:35:00+00:00"
+    "consultado": "2026-12-31T23:55:30+00:00"
    },
    "crudo": {
     "puntos": [
@@ -2753,7 +2758,7 @@
      }
     },
     "url": "https://contenido.bce.fin.ec/wp-content/uploads/ESTADISTICAS-ECONOMICAS/indicadores/datos_hid.json",
-    "consultado": "2026-12-31T23:35:00+00:00"
+    "consultado": "2026-12-31T23:55:30+00:00"
    },
    "reservas": {
     "puntos": [
@@ -2959,7 +2964,7 @@
      }
     },
     "url": "https://contenido.bce.fin.ec/wp-content/uploads/ESTADISTICAS-ECONOMICAS/indicadores/datos.json",
-    "consultado": "2026-12-31T23:35:00+00:00"
+    "consultado": "2026-12-31T23:55:30+00:00"
    },
    "credito": {
     "puntos": [
@@ -3213,7 +3218,7 @@
      }
     },
     "url": "https://contenido.bce.fin.ec/wp-content/uploads/ESTADISTICAS-ECONOMICAS/indicadores/datos.json",
-    "consultado": "2026-12-31T23:35:00+00:00"
+    "consultado": "2026-12-31T23:55:30+00:00"
    },
    "tasa_activa": {
     "puntos": [
@@ -3419,7 +3424,7 @@
      }
     },
     "url": "https://contenido.bce.fin.ec/wp-content/uploads/ESTADISTICAS-ECONOMICAS/indicadores/datos.json",
-    "consultado": "2026-12-31T23:35:00+00:00"
+    "consultado": "2026-12-31T23:55:30+00:00"
    },
    "tasa_pasiva": {
     "puntos": [
@@ -3625,7 +3630,7 @@
      }
     },
     "url": "https://contenido.bce.fin.ec/wp-content/uploads/ESTADISTICAS-ECONOMICAS/indicadores/datos.json",
-    "consultado": "2026-12-31T23:35:00+00:00"
+    "consultado": "2026-12-31T23:55:30+00:00"
    },
    "resultado_fiscal": {
     "puntos": [
@@ -3735,7 +3740,7 @@
      }
     },
     "url": "https://contenido.bce.fin.ec/wp-content/uploads/ESTADISTICAS-ECONOMICAS/indicadores/datos_fiscales.json",
-    "consultado": "2026-12-31T23:35:00+00:00"
+    "consultado": "2026-12-31T23:55:30+00:00"
    },
    "pib": {
     "puntos": [
@@ -4224,7 +4229,7 @@
       ]
      ]
     },
-    "consultado": "2026-12-31T23:35:00+00:00"
+    "consultado": "2026-12-31T23:55:30+00:00"
    },
    "actividad": {
     "puntos": [
@@ -4431,7 +4436,7 @@
      }
     },
     "url": "https://contenido.bce.fin.ec/documentos/PublicacionesNotas/Catalogo/IMAEc/IMAEc_202610.xlsx",
-    "consultado": "2026-12-31T23:35:00+00:00"
+    "consultado": "2026-12-31T23:55:30+00:00"
    },
    "inflacion": {
     "puntos": [
@@ -4831,7 +4836,7 @@
       0.16
      ]
     ],
-    "consultado": "2026-12-31T23:35:00+00:00"
+    "consultado": "2026-12-31T23:55:30+00:00"
    },
    "empleo": {
     "puntos": [
@@ -5426,7 +5431,7 @@
       2.769
      ]
     ],
-    "consultado": "2026-12-31T23:35:00+00:00"
+    "consultado": "2026-12-31T23:55:30+00:00"
    },
    "riesgo_pais": {
     "puntos": [
@@ -5633,7 +5638,7 @@
      }
     },
     "url": "https://contenido.bce.fin.ec/bcedata/",
-    "consultado": "2026-12-31T23:35:00+00:00"
+    "consultado": "2026-12-31T23:55:30+00:00"
    },
    "deuda_externa": {
     "puntos": [
@@ -5769,7 +5774,7 @@
       53055.9615
      ]
     ],
-    "consultado": "2026-12-31T23:35:00+00:00"
+    "consultado": "2026-12-31T23:55:30+00:00"
    },
    "calendario": {
     "hasta": "2026-12-31",
@@ -5831,7 +5836,7 @@
      }
     },
     "url": "https://contenido.bce.fin.ec/calendario-estadistico/",
-    "consultado": "2026-12-31T23:35:00+00:00"
+    "consultado": "2026-12-31T23:55:30+00:00"
    }
   }
  }

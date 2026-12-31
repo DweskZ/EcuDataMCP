@@ -168,8 +168,15 @@ def test_the_site_builds_with_the_monitor_and_without_it(lang, tmp_path, monkeyp
     assert links and set(links) <= ids
     assert "{{" not in html
 
-    # The saved copy of the first run after a merge has no monitor yet.
+    # A new year starts before the BCE posts its calendar.
     snapshot = copy.deepcopy(SNAPSHOT)
+    snapshot["generado"] = "2027-01-01T11:05:00+00:00"
+    (data / "datos.json").write_text(json.dumps(snapshot), encoding="utf-8")
+    build.render_lang(build.build_env(), lang)
+    html = (folder / "economia.html").read_text(encoding="utf-8")
+    assert ("no trae más fechas" if lang == "es" else "has no more dates") in html
+
+    # The saved copy of the first run after a merge has no monitor yet.
     del snapshot["cards"]["monitor"]
     (data / "datos.json").write_text(json.dumps(snapshot), encoding="utf-8")
     build.render_lang(build.build_env(), lang)

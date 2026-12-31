@@ -66,8 +66,10 @@
 {% endfor %}
 </ul>
 {% endif %}
-{% if economia.next.until %}
+{% if economia.next.rows %}
 <p class="eco-watch">{% if es %}Según el <a href="{{ economia.next.url }}" target="_blank" rel="noopener">calendario del Banco Central</a>, que llega hasta el {{ economia.next.until }}. El INEC publica antes la inflación y el empleo, y esas fechas no están aquí.{% else %}From the <a href="{{ economia.next.url }}" target="_blank" rel="noopener">Central Bank's calendar</a>, which runs to {{ economia.next.until }}. INEC publishes inflation and jobs earlier, and those dates are not here.{% endif %}</p>
+{% elif economia.next.until %}
+<p class="eco-watch">{% if es %}El <a href="{{ economia.next.url }}" target="_blank" rel="noopener">calendario del Banco Central</a> llega hasta el {{ economia.next.until }} y no trae más fechas de estas cifras.{% else %}The <a href="{{ economia.next.url }}" target="_blank" rel="noopener">Central Bank's calendar</a> runs to {{ economia.next.until }} and has no more dates for these figures.{% endif %}</p>
 {% else %}
 <p class="dato-missing">{{ datos.text.sin_dato }}</p>
 {% endif %}
