@@ -179,7 +179,7 @@
 </div>
 </details>
 
-<details class="atlas-tool" id="tool-get_ficha_canton" data-search="get_ficha_canton joins what five official sources publish about one canton: population, formal jobs, tax collection, homicides and climate. joins what five official sources publish about one canton. `poblacion`: inhabitants and dwellings, 2022 census (inec). `empleo_formal`: employees affiliated to the iess in the latest month and a year before, and all active affiliates, which add self-employed, voluntary and unpaid home work; counted where the employer's branch is. `recaudacion`: taxes collected by the sri since january of the current year, assigned to the taxpayer's fiscal address. `homicidios`: intentional homicides by year since 2014, by canton of occurrence (inec), published months late. `clima`: rain and temperature of the last 12 months from nasa power, for a grid cell of tens of kilometres. each section gives its period, its source and its `estado`: `ok`, `sin_dato` (the source answered and does not list that canton) or `error` (it could not be read). no rates per inhabitant are calculated. canton canton name or 4-digit inec code (e.g. &quot;pedernales&quot;, &quot;1317&quot;) provincia optional province, for the names two cantons share (bolívar, olmedo) format text | json">
+<details class="atlas-tool" id="tool-get_ficha_canton" data-search="get_ficha_canton joins what five official sources publish about one canton: population, formal jobs, tax collection, homicides and climate. joins what five official sources publish about one canton. `poblacion`: inhabitants and dwellings, 2022 census (inec). `empleo_formal`: employees affiliated to the iess in the latest month and a year before, and all active affiliates, which add self-employed, voluntary and unpaid home work; counted where the employer's branch is. `recaudacion`: taxes collected by the sri since january of the current year, assigned to the taxpayer's fiscal address. `homicidios`: intentional homicides by year since 2014, by canton of occurrence (inec), published months late. `clima`: rain and temperature of the last 12 months from nasa power, for a grid cell of tens of kilometres. each section gives its period, its source and its `estado`: `ok`, `sin_dato` (the source answered and does not list that canton) or `error` (it could not be read). no rates per inhabitant are calculated. canton canton name or 4-digit inec code (e.g. &quot;pedernales&quot;, &quot;1317&quot;) provincia optional province, for the names two cantons share (bolívar, olmedo) anio_ranking year of the night-lights ranking; latest by default. format text | json">
 <summary class="atlas-tool-summary">
 <code class="atlas-tool-name">get_ficha_canton</code>
 <span class="atlas-tool-desc">Joins what five official sources publish about one canton: population, formal jobs, tax collection, homicides and climate.</span>
@@ -191,9 +191,11 @@
 <thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>Description</th></tr></thead>
 <tbody>
 
-<tr><td><code>canton</code></td><td><code>str</code></td><td><code>required</code></td><td>Canton name or 4-digit INEC code (e.g. &#34;Pedernales&#34;, &#34;1317&#34;)</td></tr>
+<tr><td><code>canton</code></td><td><code>str</code></td><td><code>empty</code></td><td>Canton name or 4-digit INEC code (e.g. &#34;Pedernales&#34;, &#34;1317&#34;)</td></tr>
 
 <tr><td><code>provincia</code></td><td><code>str</code></td><td><code>empty</code></td><td>Optional province, for the names two cantons share (Bolívar, Olmedo)</td></tr>
+
+<tr><td><code>anio_ranking</code></td><td><code>int | None</code></td><td><code>none</code></td><td>Year of the night-lights ranking; latest by default.</td></tr>
 
 <tr><td><code>format</code></td><td><code>Literal[&#39;text&#39;, &#39;json&#39;]</code></td><td><code>text</code></td><td>text | json</td></tr>
 

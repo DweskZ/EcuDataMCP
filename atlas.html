@@ -179,7 +179,7 @@
 </div>
 </details>
 
-<details class="atlas-tool" id="tool-get_ficha_canton" data-search="get_ficha_canton reúne en una consulta lo que publican cinco fuentes oficiales sobre un cantón: población, empleo formal, recaudación, homicidios y clima. une lo que publican cinco fuentes oficiales sobre un cantón. `poblacion`: habitantes y viviendas del censo 2022 (inec). `empleo_formal`: trabajadores en relación de dependencia afiliados al iess en el último mes y un año antes, y el total de afiliados activos, que suma independientes, voluntarios y trabajo no remunerado del hogar; se cuentan donde está la sucursal del empleador. `recaudacion`: impuestos recaudados por el sri desde enero del año en curso, asignados al domicilio fiscal del contribuyente. `homicidios`: homicidios intencionales por año desde 2014 según el cantón donde ocurrieron (inec), con meses de rezago. `clima`: lluvia y temperatura de los últimos 12 meses de nasa power, para una celda de decenas de kilómetros. cada sección trae su período, su fuente y su `estado`: `ok`, `sin_dato` (la fuente respondió y no tiene ese cantón) o `error` (no se pudo leer). no calcula tasas por habitante. canton nombre del cantón o código inec de 4 dígitos (p. ej. &quot;pedernales&quot;, &quot;1317&quot;) provincia provincia opcional, para los nombres que comparten dos cantones (bolívar, olmedo) format text | json">
+<details class="atlas-tool" id="tool-get_ficha_canton" data-search="get_ficha_canton reúne en una consulta lo que publican cinco fuentes oficiales sobre un cantón: población, empleo formal, recaudación, homicidios y clima. une lo que publican cinco fuentes oficiales sobre un cantón. `poblacion`: habitantes y viviendas del censo 2022 (inec). `empleo_formal`: trabajadores en relación de dependencia afiliados al iess en el último mes y un año antes, y el total de afiliados activos, que suma independientes, voluntarios y trabajo no remunerado del hogar; se cuentan donde está la sucursal del empleador. `recaudacion`: impuestos recaudados por el sri desde enero del año en curso, asignados al domicilio fiscal del contribuyente. `homicidios`: homicidios intencionales por año desde 2014 según el cantón donde ocurrieron (inec), con meses de rezago. `clima`: lluvia y temperatura de los últimos 12 meses de nasa power, para una celda de decenas de kilómetros. cada sección trae su período, su fuente y su `estado`: `ok`, `sin_dato` (la fuente respondió y no tiene ese cantón) o `error` (no se pudo leer). no calcula tasas por habitante. canton nombre del cantón o código inec de 4 dígitos (p. ej. &quot;pedernales&quot;, &quot;1317&quot;) provincia provincia opcional, para los nombres que comparten dos cantones (bolívar, olmedo) anio_ranking year of the night-lights ranking; latest by default. format text | json">
 <summary class="atlas-tool-summary">
 <code class="atlas-tool-name">get_ficha_canton</code>
 <span class="atlas-tool-desc">Reúne en una consulta lo que publican cinco fuentes oficiales sobre un cantón: población, empleo formal, recaudación, homicidios y clima.</span>
@@ -191,9 +191,11 @@
 <thead><tr><th>Parámetro</th><th>Tipo</th><th>Default</th><th>Descripción</th></tr></thead>
 <tbody>
 
-<tr><td><code>canton</code></td><td><code>str</code></td><td><code>requerido</code></td><td>Nombre del cantón o código INEC de 4 dígitos (p. ej. &#34;Pedernales&#34;, &#34;1317&#34;)</td></tr>
+<tr><td><code>canton</code></td><td><code>str</code></td><td><code>vacío</code></td><td>Nombre del cantón o código INEC de 4 dígitos (p. ej. &#34;Pedernales&#34;, &#34;1317&#34;)</td></tr>
 
 <tr><td><code>provincia</code></td><td><code>str</code></td><td><code>vacío</code></td><td>Provincia opcional, para los nombres que comparten dos cantones (Bolívar, Olmedo)</td></tr>
+
+<tr><td><code>anio_ranking</code></td><td><code>int | None</code></td><td><code>ninguno</code></td><td>Year of the night-lights ranking; latest by default.</td></tr>
 
 <tr><td><code>format</code></td><td><code>Literal[&#39;text&#39;, &#39;json&#39;]</code></td><td><code>text</code></td><td>text | json</td></tr>
 
