@@ -1,0 +1,36 @@
+{
+ "archivo": "datos_cna.json",
+ "codigo": "val_var20",
+ "indicador": "Crecimiento Interanual PIB",
+ "periodicidad": "T",
+ "unidad": "Porcentaje-Trimestral",
+ "rango_completo": {
+  "desde": "2000-01-01",
+  "hasta": "2026-04-01",
+  "n_datos": 106
+ },
+ "observaciones_en_rango": null,
+ "truncado": false,
+ "filas_sin_fecha": 0,
+ "fechas_en_conflicto": [],
+ "datos": [
+  {
+   "fecha": "2025-10-01",
+   "valor": 5
+  },
+  {
+   "fecha": "2026-01-01",
+   "valor": 2.1
+  },
+  {
+   "fecha": "2026-04-01",
+   "valor": 2.1
+  }
+ ],
+ "metadatos": {
+  "contrato": "ecudatamcp.response.v1",
+  "fuente": null,
+  "url_fuente": null,
+  "consultado_en": "2026-12-31T23:32:50+00:00"
+ }
+}

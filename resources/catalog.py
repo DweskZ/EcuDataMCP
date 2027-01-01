@@ -207,6 +207,8 @@ def _all_fuentes() -> dict:
                     "get_inec_estadistica_files",
                     "search_inec_publicaciones",
                     "get_inec_publicacion_archivos",
+                    "ipc_ponderaciones",
+                    "ipc_indice_personal",
                 ],
             },
             {
@@ -688,6 +690,7 @@ def _all_fuentes() -> dict:
                     "read_zip_member",
                     "aggregate_csv",
                     "get_download_script",
+                    "check_answer",
                 ],
             },
         ]

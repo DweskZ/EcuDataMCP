@@ -1,0 +1,59 @@
+{
+ "fuente": "who",
+ "indicador": "WHOSIS_000001",
+ "nombre": null,
+ "pais": "ECU",
+ "total_registros": 6,
+ "serie": [
+  {
+   "anio": 2022,
+   "desglose": "SEX_BTSX",
+   "valor": 77.3,
+   "bajo": 76.4,
+   "alto": 78.1
+  },
+  {
+   "anio": 2022,
+   "desglose": "SEX_FMLE",
+   "valor": 80.3,
+   "bajo": 79.6,
+   "alto": 81.1
+  },
+  {
+   "anio": 2022,
+   "desglose": "SEX_MLE",
+   "valor": 74.3,
+   "bajo": 73.4,
+   "alto": 75.2
+  },
+  {
+   "anio": 2023,
+   "desglose": "SEX_BTSX",
+   "valor": 77.6,
+   "bajo": 76.6,
+   "alto": 78.7
+  },
+  {
+   "anio": 2023,
+   "desglose": "SEX_FMLE",
+   "valor": 81.2,
+   "bajo": 80.3,
+   "alto": 82
+  },
+  {
+   "anio": 2023,
+   "desglose": "SEX_MLE",
+   "valor": 74.2,
+   "bajo": 73,
+   "alto": 75.3
+  }
+ ],
+ "source": "Global Health Observatory — OMS",
+ "url_fuente": "https://www.who.int/data/gho/data/indicators/indicator-details/GHO/WHOSIS_000001",
+ "metadatos": {
+  "contrato": "ecudatamcp.response.v1",
+  "fuente": "Global Health Observatory — OMS",
+  "url_fuente": "https://www.who.int/data/gho/data/indicators/indicator-details/GHO/WHOSIS_000001",
+  "consultado_en": "2026-12-31T23:32:50+00:00"
+ }
+}

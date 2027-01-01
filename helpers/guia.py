@@ -73,6 +73,15 @@ _GUIA: tuple[tuple[str, str, str, str], ...] = (
         "El boletín del mes trae la inflación mensual, anual y acumulada.",
     ),
     (
+        "Inflación personal: cuánto subió el costo de lo que gasta una persona u hogar",
+        "inflacion propia ponderacion",
+        'ipc_indice_personal(gasto={"01": 250, "041": 300, "07": 80})',
+        (
+            "Pide el gasto por rubro; los códigos están en ipc_ponderaciones. Es una estimación, "
+            "no una estadística oficial."
+        ),
+    ),
+    (
         "Pobreza, pobreza extrema y desigualdad (Gini)",
         "pobreza pobre gini desigualdad",
         'search_inec_publicaciones(query="pobreza")',

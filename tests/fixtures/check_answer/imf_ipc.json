@@ -1,0 +1,71 @@
+{
+ "fuente": "imf",
+ "flujo": "CPI",
+ "clave_consulta": "ECU.CPI._T.IX.M",
+ "titulo": "Consumer Price Index (CPI)",
+ "dimensiones": [
+  {
+   "posicion": 1,
+   "id": "COUNTRY",
+   "nombre": "Country",
+   "valores_en_respuesta": 1
+  }
+ ],
+ "total_series": 1,
+ "series_truncadas": false,
+ "series": [
+  {
+   "clave": "ECU.CPI._T.IX.M",
+   "dimensiones": {
+    "COUNTRY": {
+     "codigo": "ECU",
+     "nombre": "Ecuador"
+    },
+    "INDEX_TYPE": {
+     "codigo": "CPI",
+     "nombre": "Consumer price index (CPI)"
+    },
+    "COICOP_1999": {
+     "codigo": "_T",
+     "nombre": "All Items"
+    },
+    "TYPE_OF_TRANSFORMATION": {
+     "codigo": "IX",
+     "nombre": "Index"
+    },
+    "FREQUENCY": {
+     "codigo": "M",
+     "nombre": "Monthly"
+    }
+   },
+   "unidad": null,
+   "multiplicador": null,
+   "observaciones": [
+    {
+     "periodo": "2026-M04",
+     "valor": 100.7828840868268
+    },
+    {
+     "periodo": "2026-M05",
+     "valor": 99.7878052426862
+    },
+    {
+     "periodo": "2026-M06",
+     "valor": 100.9467174107919
+    },
+    {
+     "periodo": "2026-M07",
+     "valor": 100.794745032771
+    }
+   ]
+  }
+ ],
+ "source": "FMI — SDMX (IMF.STA)",
+ "url_fuente": "https://data.imf.org/en/datasets/IMF.STA:CPI",
+ "metadatos": {
+  "contrato": "ecudatamcp.response.v1",
+  "fuente": "FMI — SDMX (IMF.STA)",
+  "url_fuente": "https://data.imf.org/en/datasets/IMF.STA:CPI",
+  "consultado_en": "2026-12-31T23:32:50+00:00"
+ }
+}

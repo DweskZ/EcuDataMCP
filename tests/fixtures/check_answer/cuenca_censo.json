@@ -1,0 +1,29 @@
+{
+ "nivel": "canton",
+ "provincias": [],
+ "cantones": [
+  {
+   "codigo": "0101",
+   "nombre": "Cuenca",
+   "provincia_codigo": "01",
+   "provincia": "Azuay",
+   "region": "Sierra",
+   "area_km2": 3189.4401003062117,
+   "poblacion": 596101,
+   "viviendas": 242491
+  }
+ ],
+ "cantones_total": 1,
+ "parroquias": [],
+ "parroquias_total": 0,
+ "parroquias_urbanas": [],
+ "parroquias_urbanas_total": 0,
+ "clasificador_anio": 2026,
+ "poblacion_nota": "`poblacion` y `viviendas` son del Censo 2022 del INEC.",
+ "metadatos": {
+  "contrato": "ecudatamcp.response.v1",
+  "fuente": null,
+  "url_fuente": null,
+  "consultado_en": "2026-12-31T23:32:50+00:00"
+ }
+}

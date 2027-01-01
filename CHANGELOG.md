@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+- **`check_answer` checks the figures of a draft answer** (2026-12-31)
+  - New tool, after the ones in MapleStats and UnitedStats. Each figure names the tool call
+    that gave it; the call runs again and the figure is confirmed, corrected (value, period,
+    series, scale or unit) or reported as not checked. `comparado_con` recomputes a change.
+  - It reads any tool's result (series, tables, PDF text), so it has no list of sources. In a
+    PDF it only matches a figure with the words next to it.
+- **Personal inflation from the INEC CPI** (2026-12-31)
+  - New tool `ipc_ponderaciones`: official weight, latest index and 12-month change of the 13
+    divisions or 43 groups, national, for two regions or for nine cities.
+  - New tool `ipc_indice_personal`: inflation of a person's own spending beside the official
+    rate, with what each category adds. It is an estimate, not an official statistic.
+  - With INEC's own weights the method gives back the published index exactly from July 2026.
+    A comparison that starts earlier uses INEC's spliced series and is off by up to 0.10
+    points nationally and 0.18 in the cities checked; every answer states its own gap.
+    Method: `docs/IPC_PERSONAL.md`.
 - **"Ecuador en datos" becomes an economy monitor too** (2026-12-31): `datos.html` adds GDP,
   monthly activity, prices, adequate jobs, trade, remittances, credit and public finances to
   what it had, each with its period, chart and source. It refreshes with the site's daily run.

@@ -1,0 +1,59 @@
+{
+ "source": "Banco Central del Ecuador — BCEData",
+ "url_fuente": "https://contenido.bce.fin.ec/wp-json/bcedata/v1/grid",
+ "id_grupo": 95,
+ "grupo": "indicadores macroeconómicos trimestrales",
+ "frecuencia": "Trimestral",
+ "unidad": "Porcentaje",
+ "desde": "2026-01",
+ "hasta": "2026-09",
+ "periodos": [
+  "2026-I",
+  "2026-II",
+  "2026-III"
+ ],
+ "series": [
+  {
+   "label": "Producto Interno Bruto (PIB)",
+   "ruta": "producto interno bruto (PIB)",
+   "valores": {
+    "2026-I": 0.979061268997117,
+    "2026-II": -1.06198644295121,
+    "2026-III": 2.26126876440755
+   }
+  },
+  {
+   "label": "Gasto de Consumo Final Hogares",
+   "ruta": "gasto de consumo final hogares",
+   "valores": {
+    "2026-I": 1.51040522578989,
+    "2026-II": 0.0742166133059996,
+    "2026-III": 2.75569695233453
+   }
+  },
+  {
+   "label": "Construcción",
+   "ruta": "construcción",
+   "valores": {
+    "2026-I": 12.074949917472,
+    "2026-II": -6.96575114099908,
+    "2026-III": -1.51175475982409
+   }
+  },
+  {
+   "label": "Producto Interno Bruto (PIB)",
+   "ruta": "producto interno bruto (PIB)",
+   "valores": {
+    "2026-I": 0.979061268997117,
+    "2026-II": -1.06198644295121,
+    "2026-III": 2.26126876440755
+   }
+  }
+ ],
+ "metadatos": {
+  "contrato": "ecudatamcp.response.v1",
+  "fuente": "Banco Central del Ecuador — BCEData",
+  "url_fuente": "https://contenido.bce.fin.ec/wp-json/bcedata/v1/grid",
+  "consultado_en": "2026-12-31T23:32:50+00:00"
+ }
+}
