@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Referencia – EcuDataMCP</title>
-<meta name="description" content="Los 104 tools de EcuDataMCP, con descripción completa y enlace directo a cada uno.">
+<meta name="description" content="Los 109 tools de EcuDataMCP, con descripción completa y enlace directo a cada uno.">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="canonical" href="https://dweskz.github.io/EcuDataMCP/atlas.html">
 <link rel="alternate" hreflang="es" href="https://dweskz.github.io/EcuDataMCP/atlas.html">
 <link rel="alternate" hreflang="en" href="https://dweskz.github.io/EcuDataMCP/en/atlas.html">
 <link rel="alternate" hreflang="x-default" href="https://dweskz.github.io/EcuDataMCP/atlas.html">
 <meta property="og:title" content="Referencia – EcuDataMCP">
-<meta property="og:description" content="Los 104 tools de EcuDataMCP, con descripción completa y enlace directo a cada uno.">
+<meta property="og:description" content="Los 109 tools de EcuDataMCP, con descripción completa y enlace directo a cada uno.">
 <meta property="og:url" content="https://dweskz.github.io/EcuDataMCP/atlas.html">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="es_EC">
@@ -22,9 +22,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,700;0,900;1,700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="assets/site.css?v=941de678ed">
+<link rel="stylesheet" href="assets/site.css?v=9f410203e5">
 
-<link rel="stylesheet" href="assets/atlas.css?v=941de678ed">
+<link rel="stylesheet" href="assets/atlas.css?v=9f410203e5">
+
 </head>
 <body>
 <a class="skip-link" href="#main">Saltar al contenido</a>
@@ -77,13 +78,13 @@
 <section class="landing hero">
 <div class="container-page">
 <p class="kicker">Referencia</p>
-<h1>Los <span class="accent">104 tools</span>, uno por uno.</h1>
+<h1>Los <span class="accent">109 tools</span>, uno por uno.</h1>
 <p class="hero-sub">Encuentra un tool por nombre, fuente o tarea. Abre solo el grupo y el detalle que necesitas.</p>
 <div class="atlas-filter-wrap">
 <input type="text" id="atlas-filter" class="atlas-filter" placeholder="Filtrar por nombre o palabra clave…" autocomplete="off">
 </div>
 <div class="atlas-toolbar" aria-live="polite">
-<p id="atlas-result-count">104 tools · abre un grupo para ver sus detalles.</p>
+<p id="atlas-result-count">109 tools · abre un grupo para ver sus detalles.</p>
 <div class="atlas-actions">
 <button type="button" data-atlas-action="open">Expandir grupos</button>
 <button type="button" data-atlas-action="close">Cerrar grupos</button>
@@ -97,7 +98,7 @@
 
 <details class="atlas-category">
 <summary class="atlas-category-summary">
-<span class="atlas-category-title">Entrada unificada<span class="tag">2</span></span>
+<span class="atlas-category-title">Entrada unificada<span class="tag">4</span></span>
 <span class="atlas-category-action">Mostrar</span>
 </summary>
 <div class="atlas-category-tools">
@@ -149,6 +150,52 @@
 <tr><td><code>nivel</code></td><td><code>Literal[&#39;auto&#39;, &#39;provincia&#39;, &#39;canton&#39;, &#39;parroquia&#39;]</code></td><td><code>auto</code></td><td>auto | provincia | canton | parroquia</td></tr>
 
 <tr><td><code>format</code></td><td><code>Literal[&#39;text&#39;, &#39;json&#39;]</code></td><td><code>text</code></td><td>Formato de salida: `text` (default) o `json`.</td></tr>
+
+</tbody>
+</table>
+
+</div>
+</details>
+
+<details class="atlas-tool" id="tool-check_answer" data-search="check_answer verifica las cifras de una respuesta antes de enviarla y dice cuáles corregir. repite las consultas que dieron las cifras y busca cada una por período y serie. devuelve los problemas con su corrección (otro valor, otro período, otra serie, escala o unidad), las cifras que no pudo comprobar, los avisos (hay un dato más reciente, es una proyección) y las confirmadas. compara con la precisión escrita: 41,3 vale entre 41,25 y 41,35. en un pdf solo ata la cifra a las palabras que la acompañan y no lee gráficos. no juzga si la serie elegida es la que pide la pregunta. cifras una lista con cada cifra de la respuesta, hasta 20: `valor` como está escrito, `herramienta` y `argumentos` de la consulta que la dio, y si aplica `periodo`, `serie`, `unidad` y `comparado_con` (cuando la cifra es un cambio desde otro período). format formato de salida: `text` (default) o `json`.">
+<summary class="atlas-tool-summary">
+<code class="atlas-tool-name">check_answer</code>
+<span class="atlas-tool-desc">Verifica las cifras de una respuesta antes de enviarla y dice cuáles corregir.</span>
+</summary>
+<div class="atlas-tool-body">
+<p class="atlas-tool-long">Repite las consultas que dieron las cifras y busca cada una por período y serie. Devuelve los problemas con su corrección (otro valor, otro período, otra serie, escala o unidad), las cifras que no pudo comprobar, los avisos (hay un dato más reciente, es una proyección) y las confirmadas. Compara con la precisión escrita: 41,3 vale entre 41,25 y 41,35. En un PDF solo ata la cifra a las palabras que la acompañan y no lee gráficos. No juzga si la serie elegida es la que pide la pregunta.</p>
+
+<table class="atlas-params">
+<thead><tr><th>Parámetro</th><th>Tipo</th><th>Default</th><th>Descripción</th></tr></thead>
+<tbody>
+
+<tr><td><code>cifras</code></td><td><code>list[CifraCitada]</code></td><td><code>requerido</code></td><td>Una lista con cada cifra de la respuesta, hasta 20: `valor` como está escrito, `herramienta` y `argumentos` de la consulta que la dio, y si aplica `periodo`, `serie`, `unidad` y `comparado_con` (cuando la cifra es un cambio desde otro período).</td></tr>
+
+<tr><td><code>format</code></td><td><code>Literal[&#39;text&#39;, &#39;json&#39;]</code></td><td><code>text</code></td><td>Formato de salida: `text` (default) o `json`.</td></tr>
+
+</tbody>
+</table>
+
+</div>
+</details>
+
+<details class="atlas-tool" id="tool-get_ficha_canton" data-search="get_ficha_canton reúne en una consulta lo que publican cinco fuentes oficiales sobre un cantón: población, empleo formal, recaudación, homicidios y clima. une lo que publican cinco fuentes oficiales sobre un cantón. `poblacion`: habitantes y viviendas del censo 2022 (inec). `empleo_formal`: trabajadores en relación de dependencia afiliados al iess en el último mes y un año antes, y el total de afiliados activos, que suma independientes, voluntarios y trabajo no remunerado del hogar; se cuentan donde está la sucursal del empleador. `recaudacion`: impuestos recaudados por el sri desde enero del año en curso, asignados al domicilio fiscal del contribuyente. `homicidios`: homicidios intencionales por año desde 2014 según el cantón donde ocurrieron (inec), con meses de rezago. `clima`: lluvia y temperatura de los últimos 12 meses de nasa power, para una celda de decenas de kilómetros. cada sección trae su período, su fuente y su `estado`: `ok`, `sin_dato` (la fuente respondió y no tiene ese cantón) o `error` (no se pudo leer). no calcula tasas por habitante. canton nombre del cantón o código inec de 4 dígitos (p. ej. &quot;pedernales&quot;, &quot;1317&quot;) provincia provincia opcional, para los nombres que comparten dos cantones (bolívar, olmedo) format text | json">
+<summary class="atlas-tool-summary">
+<code class="atlas-tool-name">get_ficha_canton</code>
+<span class="atlas-tool-desc">Reúne en una consulta lo que publican cinco fuentes oficiales sobre un cantón: población, empleo formal, recaudación, homicidios y clima.</span>
+</summary>
+<div class="atlas-tool-body">
+<p class="atlas-tool-long">Une lo que publican cinco fuentes oficiales sobre un cantón. `poblacion`: habitantes y viviendas del Censo 2022 (INEC). `empleo_formal`: trabajadores en relación de dependencia afiliados al IESS en el último mes y un año antes, y el total de afiliados activos, que suma independientes, voluntarios y trabajo no remunerado del hogar; se cuentan donde está la sucursal del empleador. `recaudacion`: impuestos recaudados por el SRI desde enero del año en curso, asignados al domicilio fiscal del contribuyente. `homicidios`: homicidios intencionales por año desde 2014 según el cantón donde ocurrieron (INEC), con meses de rezago. `clima`: lluvia y temperatura de los últimos 12 meses de NASA POWER, para una celda de decenas de kilómetros. Cada sección trae su período, su fuente y su `estado`: `ok`, `sin_dato` (la fuente respondió y no tiene ese cantón) o `error` (no se pudo leer). No calcula tasas por habitante.</p>
+
+<table class="atlas-params">
+<thead><tr><th>Parámetro</th><th>Tipo</th><th>Default</th><th>Descripción</th></tr></thead>
+<tbody>
+
+<tr><td><code>canton</code></td><td><code>str</code></td><td><code>requerido</code></td><td>Nombre del cantón o código INEC de 4 dígitos (p. ej. &#34;Pedernales&#34;, &#34;1317&#34;)</td></tr>
+
+<tr><td><code>provincia</code></td><td><code>str</code></td><td><code>vacío</code></td><td>Provincia opcional, para los nombres que comparten dos cantones (Bolívar, Olmedo)</td></tr>
+
+<tr><td><code>format</code></td><td><code>Literal[&#39;text&#39;, &#39;json&#39;]</code></td><td><code>text</code></td><td>text | json</td></tr>
 
 </tbody>
 </table>
@@ -1495,7 +1542,7 @@
 
 <details class="atlas-category">
 <summary class="atlas-category-summary">
-<span class="atlas-category-title">INEC: estadísticas, BIINEC y censo<span class="tag">5</span></span>
+<span class="atlas-category-title">INEC: estadísticas, BIINEC y censo<span class="tag">8</span></span>
 <span class="atlas-category-action">Mostrar</span>
 </summary>
 <div class="atlas-category-tools">
@@ -1537,6 +1584,84 @@
 <tbody>
 
 <tr><td><code>post</code></td><td><code>str</code></td><td><code>requerido</code></td><td>El &#34;id&#34; numérico de search_inec_publicaciones, o la URL completa de la publicación en ecuadorencifras.gob.ec.</td></tr>
+
+<tr><td><code>format</code></td><td><code>Literal[&#39;text&#39;, &#39;json&#39;]</code></td><td><code>text</code></td><td>text | json</td></tr>
+
+</tbody>
+</table>
+
+</div>
+</details>
+
+<details class="atlas-tool" id="tool-ipc_ponderaciones" data-search="ipc_ponderaciones canasta del ipc del inec por división o grupo: ponderación oficial, último índice y variación en 12 meses, nacional o en 9 ciudades. ponderaciones e índices de precios de la canasta del ipc (base julio 2025 - junio 2026 = 100). las ponderaciones salen de la enighur 2024-2025, son porcentajes de la canasta del lugar elegido y están a precios del año base. la variación en 12 meses usa las series empalmadas del inec antes de julio de 2026. ciudad una de las 9 ciudades, una región o nacional (default). nivel division (13) o grupo (43, p. ej. 041 alquiler). format text | json">
+<summary class="atlas-tool-summary">
+<code class="atlas-tool-name">ipc_ponderaciones</code>
+<span class="atlas-tool-desc">Canasta del IPC del INEC por división o grupo: ponderación oficial, último índice y variación en 12 meses, nacional o en 9 ciudades.</span>
+</summary>
+<div class="atlas-tool-body">
+<p class="atlas-tool-long">Ponderaciones e índices de precios de la canasta del IPC (base julio 2025 - junio 2026 = 100). Las ponderaciones salen de la ENIGHUR 2024-2025, son porcentajes de la canasta del lugar elegido y están a precios del año base. La variación en 12 meses usa las series empalmadas del INEC antes de julio de 2026.</p>
+
+<table class="atlas-params">
+<thead><tr><th>Parámetro</th><th>Tipo</th><th>Default</th><th>Descripción</th></tr></thead>
+<tbody>
+
+<tr><td><code>ciudad</code></td><td><code>Ciudad</code></td><td><code>nacional</code></td><td>Una de las 9 ciudades, una región o nacional (default).</td></tr>
+
+<tr><td><code>nivel</code></td><td><code>Literal[&#39;division&#39;, &#39;grupo&#39;]</code></td><td><code>division</code></td><td>division (13) o grupo (43, p. ej. 041 alquiler).</td></tr>
+
+<tr><td><code>format</code></td><td><code>Literal[&#39;text&#39;, &#39;json&#39;]</code></td><td><code>text</code></td><td>text | json</td></tr>
+
+</tbody>
+</table>
+
+</div>
+</details>
+
+<details class="atlas-tool" id="tool-ipc_indice_personal" data-search="ipc_indice_personal inflación personal: cuánto subió el costo de lo que gasta una persona, junto a la inflación oficial. es una estimación, no una estadística oficial. inflación de la canasta de una persona u hogar comparada con el ipc oficial, con el aporte de cada rubro. el gasto se convierte en cantidades a los precios del mes final y esa canasta fija se valora en los dos meses. sin gasto usa la canasta del inec, que reproduce el índice publicado desde julio de 2026. si la comparación empieza antes, usa las series empalmadas del inec, que no suman exacto, y la respuesta dice cuánto se aleja. no incluye ahorro ni pagos de préstamos. gasto gasto por código del ipc a precios de hoy, todo mensual o todo en %, p. ej. {&quot;01&quot;: 250, &quot;041&quot;: 300, &quot;07&quot;: 80}. división o grupo, no ambos de la misma. ciudad de dónde son los precios: una de las 9 ciudades, una región o nacional (default). periodo último mes, aaaa-mm; por defecto, el último publicado. desde primer mes, aaaa-mm, desde 2025-07; por defecto, 12 meses antes de periodo. format text | json">
+<summary class="atlas-tool-summary">
+<code class="atlas-tool-name">ipc_indice_personal</code>
+<span class="atlas-tool-desc">Inflación personal: cuánto subió el costo de lo que gasta una persona, junto a la inflación oficial. Es una estimación, no una estadística oficial.</span>
+</summary>
+<div class="atlas-tool-body">
+<p class="atlas-tool-long">Inflación de la canasta de una persona u hogar comparada con el IPC oficial, con el aporte de cada rubro. El gasto se convierte en cantidades a los precios del mes final y esa canasta fija se valora en los dos meses. Sin gasto usa la canasta del INEC, que reproduce el índice publicado desde julio de 2026. Si la comparación empieza antes, usa las series empalmadas del INEC, que no suman exacto, y la respuesta dice cuánto se aleja. No incluye ahorro ni pagos de préstamos.</p>
+
+<table class="atlas-params">
+<thead><tr><th>Parámetro</th><th>Tipo</th><th>Default</th><th>Descripción</th></tr></thead>
+<tbody>
+
+<tr><td><code>gasto</code></td><td><code>dict[str, float] | None</code></td><td><code>ninguno</code></td><td>Gasto por código del IPC a precios de hoy, todo mensual o todo en %, p. ej. {&#34;01&#34;: 250, &#34;041&#34;: 300, &#34;07&#34;: 80}. División o grupo, no ambos de la misma.</td></tr>
+
+<tr><td><code>ciudad</code></td><td><code>Ciudad</code></td><td><code>nacional</code></td><td>De dónde son los precios: una de las 9 ciudades, una región o nacional (default).</td></tr>
+
+<tr><td><code>periodo</code></td><td><code>str</code></td><td><code>vacío</code></td><td>Último mes, AAAA-MM; por defecto, el último publicado.</td></tr>
+
+<tr><td><code>desde</code></td><td><code>str</code></td><td><code>vacío</code></td><td>Primer mes, AAAA-MM, desde 2025-07; por defecto, 12 meses antes de periodo.</td></tr>
+
+<tr><td><code>format</code></td><td><code>Literal[&#39;text&#39;, &#39;json&#39;]</code></td><td><code>text</code></td><td>text | json</td></tr>
+
+</tbody>
+</table>
+
+</div>
+</details>
+
+<details class="atlas-tool" id="tool-ipc_valores_reales" data-search="ipc_valores_reales valores reales: convierte montos en dólares de varios periodos a dólares constantes de uno, con el ipc del inec, y separa el cambio real de la inflación. lleva montos en dólares de distintos periodos a los precios de uno solo: monto real = monto nominal × ipc del periodo elegido / ipc del periodo del monto. el ipc de un año o trimestre es el promedio de sus meses, y todos deben estar publicados. antes de julio de 2026 usa la serie empalmada del inec, así que la comparación puede cruzar el cambio de base. el ipc nacional empieza en enero de 2000, con el dólar: los montos anteriores estaban en sucres y se rechazan. las ciudades y regiones empiezan en 2005, y santo domingo en 2015. la herramienta no comprueba los montos que recibe. montos monto nominal por periodo, p. ej. {&quot;2015&quot;: 354, &quot;2025&quot;: 470}. los periodos son aaaa, aaaa-mm o un trimestre aaaa-t1. precios_de periodo cuyos precios se usan, o &quot;ultimo&quot; para el último mes publicado; por defecto, el último periodo de montos. ciudad de dónde son los precios: una de las 9 ciudades, una región o nacional (default). format text | json">
+<summary class="atlas-tool-summary">
+<code class="atlas-tool-name">ipc_valores_reales</code>
+<span class="atlas-tool-desc">Valores reales: convierte montos en dólares de varios periodos a dólares constantes de uno, con el IPC del INEC, y separa el cambio real de la inflación.</span>
+</summary>
+<div class="atlas-tool-body">
+<p class="atlas-tool-long">Lleva montos en dólares de distintos periodos a los precios de uno solo: monto real = monto nominal × IPC del periodo elegido / IPC del periodo del monto. El IPC de un año o trimestre es el promedio de sus meses, y todos deben estar publicados. Antes de julio de 2026 usa la serie empalmada del INEC, así que la comparación puede cruzar el cambio de base. El IPC nacional empieza en enero de 2000, con el dólar: los montos anteriores estaban en sucres y se rechazan. Las ciudades y regiones empiezan en 2005, y Santo Domingo en 2015. La herramienta no comprueba los montos que recibe.</p>
+
+<table class="atlas-params">
+<thead><tr><th>Parámetro</th><th>Tipo</th><th>Default</th><th>Descripción</th></tr></thead>
+<tbody>
+
+<tr><td><code>montos</code></td><td><code>dict[str, float]</code></td><td><code>requerido</code></td><td>Monto nominal por periodo, p. ej. {&#34;2015&#34;: 354, &#34;2025&#34;: 470}. Los periodos son AAAA, AAAA-MM o un trimestre AAAA-T1.</td></tr>
+
+<tr><td><code>precios_de</code></td><td><code>str</code></td><td><code>vacío</code></td><td>Periodo cuyos precios se usan, o &#34;ultimo&#34; para el último mes publicado; por defecto, el último periodo de montos.</td></tr>
+
+<tr><td><code>ciudad</code></td><td><code>Ciudad</code></td><td><code>nacional</code></td><td>De dónde son los precios: una de las 9 ciudades, una región o nacional (default).</td></tr>
 
 <tr><td><code>format</code></td><td><code>Literal[&#39;text&#39;, &#39;json&#39;]</code></td><td><code>text</code></td><td>text | json</td></tr>
 
@@ -3212,7 +3337,7 @@ window.SITE_ROOT = "";
 window.COPY_LABEL_COPIED = "¡Copiado!";
 window.SITE_SEARCH_EMPTY_LABEL = "Sin resultados.";
 </script>
-<script src="assets/site.js?v=941de678ed"></script>
+<script src="assets/site.js?v=9f410203e5"></script>
 
 <script>
 (function () {
@@ -3230,7 +3355,7 @@ window.SITE_SEARCH_EMPTY_LABEL = "Sin resultados.";
     var count = visibleTools().length;
     resultCount.textContent = query
       ? count + " tool" + (count === 1 ? "" : "s") + " coincide" + (count === 1 ? "" : "n") + "."
-      : "104 tools · abre un grupo para ver sus detalles.";
+      : "109 tools · abre un grupo para ver sus detalles.";
   }
 
   function applyFilter(query) {

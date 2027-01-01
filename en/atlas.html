@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Reference – EcuDataMCP</title>
-<meta name="description" content="EcuDataMCP&#39;s 104 tools, with a full description and a direct link to each one.">
+<meta name="description" content="EcuDataMCP&#39;s 109 tools, with a full description and a direct link to each one.">
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
 <link rel="canonical" href="https://dweskz.github.io/EcuDataMCP/en/atlas.html">
 <link rel="alternate" hreflang="es" href="https://dweskz.github.io/EcuDataMCP/atlas.html">
 <link rel="alternate" hreflang="en" href="https://dweskz.github.io/EcuDataMCP/en/atlas.html">
 <link rel="alternate" hreflang="x-default" href="https://dweskz.github.io/EcuDataMCP/atlas.html">
 <meta property="og:title" content="Reference – EcuDataMCP">
-<meta property="og:description" content="EcuDataMCP&#39;s 104 tools, with a full description and a direct link to each one.">
+<meta property="og:description" content="EcuDataMCP&#39;s 109 tools, with a full description and a direct link to each one.">
 <meta property="og:url" content="https://dweskz.github.io/EcuDataMCP/en/atlas.html">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="en_US">
@@ -22,9 +22,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,700;0,900;1,700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="../assets/site.css?v=941de678ed">
+<link rel="stylesheet" href="../assets/site.css?v=9f410203e5">
 
-<link rel="stylesheet" href="../assets/atlas.css?v=941de678ed">
+<link rel="stylesheet" href="../assets/atlas.css?v=9f410203e5">
+
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
@@ -77,13 +78,13 @@
 <section class="landing hero">
 <div class="container-page">
 <p class="kicker">Reference</p>
-<h1>All <span class="accent">104 tools</span>, one by one.</h1>
+<h1>All <span class="accent">109 tools</span>, one by one.</h1>
 <p class="hero-sub">Find a tool by name, source, or task. Open only the group and detail you need.</p>
 <div class="atlas-filter-wrap">
 <input type="text" id="atlas-filter" class="atlas-filter" placeholder="Filter by name or keyword…" autocomplete="off">
 </div>
 <div class="atlas-toolbar" aria-live="polite">
-<p id="atlas-result-count">104 tools · open a group to see its details.</p>
+<p id="atlas-result-count">109 tools · open a group to see its details.</p>
 <div class="atlas-actions">
 <button type="button" data-atlas-action="open">Expand groups</button>
 <button type="button" data-atlas-action="close">Collapse groups</button>
@@ -97,7 +98,7 @@
 
 <details class="atlas-category">
 <summary class="atlas-category-summary">
-<span class="atlas-category-title">Unified entry points<span class="tag">2</span></span>
+<span class="atlas-category-title">Unified entry points<span class="tag">4</span></span>
 <span class="atlas-category-action">Show</span>
 </summary>
 <div class="atlas-category-tools">
@@ -149,6 +150,52 @@
 <tr><td><code>nivel</code></td><td><code>Literal[&#39;auto&#39;, &#39;provincia&#39;, &#39;canton&#39;, &#39;parroquia&#39;]</code></td><td><code>auto</code></td><td>auto | provincia | canton | parroquia</td></tr>
 
 <tr><td><code>format</code></td><td><code>Literal[&#39;text&#39;, &#39;json&#39;]</code></td><td><code>text</code></td><td>Output format: `text` (default) or `json`.</td></tr>
+
+</tbody>
+</table>
+
+</div>
+</details>
+
+<details class="atlas-tool" id="tool-check_answer" data-search="check_answer checks the figures of an answer before it is sent and says which ones to correct. runs the calls that gave the figures again and looks each one up by period and series. returns the problems with their fix (another value, period, series, scale or unit), the figures it could not check, notices (newer data, a projection) and the confirmed ones. it compares at the precision written: 41.3 is anything from 41.25 to 41.35. in a pdf it only ties a figure to the words next to it and does not read charts. it does not judge whether the series is the one the question asks for. cifras a list with every figure in the answer, up to 20: `valor` as written, `herramienta` and `argumentos` of the call that gave it and, when they apply, `periodo`, `serie`, `unidad` and `comparado_con` (when the figure is a change since another period). format output format: `text` (default) or `json`.">
+<summary class="atlas-tool-summary">
+<code class="atlas-tool-name">check_answer</code>
+<span class="atlas-tool-desc">Checks the figures of an answer before it is sent and says which ones to correct.</span>
+</summary>
+<div class="atlas-tool-body">
+<p class="atlas-tool-long">Runs the calls that gave the figures again and looks each one up by period and series. Returns the problems with their fix (another value, period, series, scale or unit), the figures it could not check, notices (newer data, a projection) and the confirmed ones. It compares at the precision written: 41.3 is anything from 41.25 to 41.35. In a PDF it only ties a figure to the words next to it and does not read charts. It does not judge whether the series is the one the question asks for.</p>
+
+<table class="atlas-params">
+<thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>Description</th></tr></thead>
+<tbody>
+
+<tr><td><code>cifras</code></td><td><code>list[CifraCitada]</code></td><td><code>required</code></td><td>A list with every figure in the answer, up to 20: `valor` as written, `herramienta` and `argumentos` of the call that gave it and, when they apply, `periodo`, `serie`, `unidad` and `comparado_con` (when the figure is a change since another period).</td></tr>
+
+<tr><td><code>format</code></td><td><code>Literal[&#39;text&#39;, &#39;json&#39;]</code></td><td><code>text</code></td><td>Output format: `text` (default) or `json`.</td></tr>
+
+</tbody>
+</table>
+
+</div>
+</details>
+
+<details class="atlas-tool" id="tool-get_ficha_canton" data-search="get_ficha_canton joins what five official sources publish about one canton: population, formal jobs, tax collection, homicides and climate. joins what five official sources publish about one canton. `poblacion`: inhabitants and dwellings, 2022 census (inec). `empleo_formal`: employees affiliated to the iess in the latest month and a year before, and all active affiliates, which add self-employed, voluntary and unpaid home work; counted where the employer's branch is. `recaudacion`: taxes collected by the sri since january of the current year, assigned to the taxpayer's fiscal address. `homicidios`: intentional homicides by year since 2014, by canton of occurrence (inec), published months late. `clima`: rain and temperature of the last 12 months from nasa power, for a grid cell of tens of kilometres. each section gives its period, its source and its `estado`: `ok`, `sin_dato` (the source answered and does not list that canton) or `error` (it could not be read). no rates per inhabitant are calculated. canton canton name or 4-digit inec code (e.g. &quot;pedernales&quot;, &quot;1317&quot;) provincia optional province, for the names two cantons share (bolívar, olmedo) format text | json">
+<summary class="atlas-tool-summary">
+<code class="atlas-tool-name">get_ficha_canton</code>
+<span class="atlas-tool-desc">Joins what five official sources publish about one canton: population, formal jobs, tax collection, homicides and climate.</span>
+</summary>
+<div class="atlas-tool-body">
+<p class="atlas-tool-long">Joins what five official sources publish about one canton. `poblacion`: inhabitants and dwellings, 2022 census (INEC). `empleo_formal`: employees affiliated to the IESS in the latest month and a year before, and all active affiliates, which add self-employed, voluntary and unpaid home work; counted where the employer&#39;s branch is. `recaudacion`: taxes collected by the SRI since January of the current year, assigned to the taxpayer&#39;s fiscal address. `homicidios`: intentional homicides by year since 2014, by canton of occurrence (INEC), published months late. `clima`: rain and temperature of the last 12 months from NASA POWER, for a grid cell of tens of kilometres. Each section gives its period, its source and its `estado`: `ok`, `sin_dato` (the source answered and does not list that canton) or `error` (it could not be read). No rates per inhabitant are calculated.</p>
+
+<table class="atlas-params">
+<thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>Description</th></tr></thead>
+<tbody>
+
+<tr><td><code>canton</code></td><td><code>str</code></td><td><code>required</code></td><td>Canton name or 4-digit INEC code (e.g. &#34;Pedernales&#34;, &#34;1317&#34;)</td></tr>
+
+<tr><td><code>provincia</code></td><td><code>str</code></td><td><code>empty</code></td><td>Optional province, for the names two cantons share (Bolívar, Olmedo)</td></tr>
+
+<tr><td><code>format</code></td><td><code>Literal[&#39;text&#39;, &#39;json&#39;]</code></td><td><code>text</code></td><td>text | json</td></tr>
 
 </tbody>
 </table>
@@ -1495,7 +1542,7 @@
 
 <details class="atlas-category">
 <summary class="atlas-category-summary">
-<span class="atlas-category-title">INEC: statistics, BIINEC, and census<span class="tag">5</span></span>
+<span class="atlas-category-title">INEC: statistics, BIINEC, and census<span class="tag">8</span></span>
 <span class="atlas-category-action">Show</span>
 </summary>
 <div class="atlas-category-tools">
@@ -1537,6 +1584,84 @@
 <tbody>
 
 <tr><td><code>post</code></td><td><code>str</code></td><td><code>required</code></td><td>Either the numeric &#34;id&#34; from search_inec_publicaciones, or the publication&#39;s full ecuadorencifras.gob.ec URL.</td></tr>
+
+<tr><td><code>format</code></td><td><code>Literal[&#39;text&#39;, &#39;json&#39;]</code></td><td><code>text</code></td><td>text | json</td></tr>
+
+</tbody>
+</table>
+
+</div>
+</details>
+
+<details class="atlas-tool" id="tool-ipc_ponderaciones" data-search="ipc_ponderaciones inec's cpi basket by division or group: official weight, latest index and 12-month change, national or for 9 cities. weights and price indices of the cpi basket (base july 2025 - june 2026 = 100). weights come from the enighur 2024-2025 survey, are percentages of the chosen place's basket and are at base-year prices. the 12-month change uses inec's spliced series before july 2026. ciudad one of 9 cities, a region or nacional (default). nivel division (13) or grupo (43, e.g. 041 rent). format text | json">
+<summary class="atlas-tool-summary">
+<code class="atlas-tool-name">ipc_ponderaciones</code>
+<span class="atlas-tool-desc">INEC&#39;s CPI basket by division or group: official weight, latest index and 12-month change, national or for 9 cities.</span>
+</summary>
+<div class="atlas-tool-body">
+<p class="atlas-tool-long">Weights and price indices of the CPI basket (base July 2025 - June 2026 = 100). Weights come from the ENIGHUR 2024-2025 survey, are percentages of the chosen place&#39;s basket and are at base-year prices. The 12-month change uses INEC&#39;s spliced series before July 2026.</p>
+
+<table class="atlas-params">
+<thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>Description</th></tr></thead>
+<tbody>
+
+<tr><td><code>ciudad</code></td><td><code>Ciudad</code></td><td><code>nacional</code></td><td>One of 9 cities, a region or nacional (default).</td></tr>
+
+<tr><td><code>nivel</code></td><td><code>Literal[&#39;division&#39;, &#39;grupo&#39;]</code></td><td><code>division</code></td><td>division (13) or grupo (43, e.g. 041 rent).</td></tr>
+
+<tr><td><code>format</code></td><td><code>Literal[&#39;text&#39;, &#39;json&#39;]</code></td><td><code>text</code></td><td>text | json</td></tr>
+
+</tbody>
+</table>
+
+</div>
+</details>
+
+<details class="atlas-tool" id="tool-ipc_indice_personal" data-search="ipc_indice_personal personal inflation: how much the cost of a person's own spending rose, beside the official rate. an estimate, not an official statistic. inflation of one person's or household's basket compared with the official cpi, with what each category adds. spending is turned into quantities at the prices of the last month, and that fixed basket is priced in both months. with no spending given it uses inec's basket, which gives back the published index from july 2026. a comparison that starts earlier uses inec's spliced series, which do not add up exactly, and the answer states the gap. savings and loan payments are not included. gasto spending by cpi code at today's prices, all monthly or all in %, e.g. {&quot;01&quot;: 250, &quot;041&quot;: 300, &quot;07&quot;: 80}. division or group, not both of the same. ciudad whose prices to use: one of 9 cities, a region or nacional (default). periodo last month, aaaa-mm; default the latest published. desde first month, aaaa-mm, from 2025-07; default 12 months before periodo. format text | json">
+<summary class="atlas-tool-summary">
+<code class="atlas-tool-name">ipc_indice_personal</code>
+<span class="atlas-tool-desc">Personal inflation: how much the cost of a person&#39;s own spending rose, beside the official rate. An estimate, not an official statistic.</span>
+</summary>
+<div class="atlas-tool-body">
+<p class="atlas-tool-long">Inflation of one person&#39;s or household&#39;s basket compared with the official CPI, with what each category adds. Spending is turned into quantities at the prices of the last month, and that fixed basket is priced in both months. With no spending given it uses INEC&#39;s basket, which gives back the published index from July 2026. A comparison that starts earlier uses INEC&#39;s spliced series, which do not add up exactly, and the answer states the gap. Savings and loan payments are not included.</p>
+
+<table class="atlas-params">
+<thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>Description</th></tr></thead>
+<tbody>
+
+<tr><td><code>gasto</code></td><td><code>dict[str, float] | None</code></td><td><code>none</code></td><td>Spending by CPI code at today&#39;s prices, all monthly or all in %, e.g. {&#34;01&#34;: 250, &#34;041&#34;: 300, &#34;07&#34;: 80}. Division or group, not both of the same.</td></tr>
+
+<tr><td><code>ciudad</code></td><td><code>Ciudad</code></td><td><code>nacional</code></td><td>Whose prices to use: one of 9 cities, a region or nacional (default).</td></tr>
+
+<tr><td><code>periodo</code></td><td><code>str</code></td><td><code>empty</code></td><td>Last month, AAAA-MM; default the latest published.</td></tr>
+
+<tr><td><code>desde</code></td><td><code>str</code></td><td><code>empty</code></td><td>First month, AAAA-MM, from 2025-07; default 12 months before periodo.</td></tr>
+
+<tr><td><code>format</code></td><td><code>Literal[&#39;text&#39;, &#39;json&#39;]</code></td><td><code>text</code></td><td>text | json</td></tr>
+
+</tbody>
+</table>
+
+</div>
+</details>
+
+<details class="atlas-tool" id="tool-ipc_valores_reales" data-search="ipc_valores_reales real values: puts dollar amounts from several periods in constant dollars of one, with inec's cpi, and separates the real change from inflation. puts dollar amounts of different periods at the prices of one: real amount = nominal amount × cpi of the chosen period / cpi of the amount's own period. the cpi of a year or quarter is the average of its months, all of which must be published. before july 2026 it uses inec's spliced series, so a comparison can cross the change of base. the national cpi starts in january 2000, with the dollar: earlier amounts were in sucres and are refused. cities and regions start in 2005, and santo domingo in 2015. the tool does not check the amounts it is given. montos nominal amount by period, e.g. {&quot;2015&quot;: 354, &quot;2025&quot;: 470}. periods are aaaa, aaaa-mm or a quarter aaaa-t1. precios_de period whose prices to use, or &quot;ultimo&quot; for the last month published; default the last period of montos. ciudad whose prices to use: one of 9 cities, a region or nacional (default). format text | json">
+<summary class="atlas-tool-summary">
+<code class="atlas-tool-name">ipc_valores_reales</code>
+<span class="atlas-tool-desc">Real values: puts dollar amounts from several periods in constant dollars of one, with INEC&#39;s CPI, and separates the real change from inflation.</span>
+</summary>
+<div class="atlas-tool-body">
+<p class="atlas-tool-long">Puts dollar amounts of different periods at the prices of one: real amount = nominal amount × CPI of the chosen period / CPI of the amount&#39;s own period. The CPI of a year or quarter is the average of its months, all of which must be published. Before July 2026 it uses INEC&#39;s spliced series, so a comparison can cross the change of base. The national CPI starts in January 2000, with the dollar: earlier amounts were in sucres and are refused. Cities and regions start in 2005, and Santo Domingo in 2015. The tool does not check the amounts it is given.</p>
+
+<table class="atlas-params">
+<thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>Description</th></tr></thead>
+<tbody>
+
+<tr><td><code>montos</code></td><td><code>dict[str, float]</code></td><td><code>required</code></td><td>Nominal amount by period, e.g. {&#34;2015&#34;: 354, &#34;2025&#34;: 470}. Periods are AAAA, AAAA-MM or a quarter AAAA-T1.</td></tr>
+
+<tr><td><code>precios_de</code></td><td><code>str</code></td><td><code>empty</code></td><td>Period whose prices to use, or &#34;ultimo&#34; for the last month published; default the last period of montos.</td></tr>
+
+<tr><td><code>ciudad</code></td><td><code>Ciudad</code></td><td><code>nacional</code></td><td>Whose prices to use: one of 9 cities, a region or nacional (default).</td></tr>
 
 <tr><td><code>format</code></td><td><code>Literal[&#39;text&#39;, &#39;json&#39;]</code></td><td><code>text</code></td><td>text | json</td></tr>
 
@@ -3212,7 +3337,7 @@ window.SITE_ROOT = "";
 window.COPY_LABEL_COPIED = "Copied!";
 window.SITE_SEARCH_EMPTY_LABEL = "No results.";
 </script>
-<script src="../assets/site.js?v=941de678ed"></script>
+<script src="../assets/site.js?v=9f410203e5"></script>
 
 <script>
 (function () {
@@ -3230,7 +3355,7 @@ window.SITE_SEARCH_EMPTY_LABEL = "No results.";
     var count = visibleTools().length;
     resultCount.textContent = query
       ? count + " tool" + (count === 1 ? "" : "s") + " match" + (count === 1 ? "es" : "") + "."
-      : "104 tools · open a group to see its details.";
+      : "109 tools · open a group to see its details.";
   }
 
   function applyFilter(query) {
