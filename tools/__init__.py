@@ -75,6 +75,7 @@ from tools.get_tiempo_inamhi import register_get_tiempo_inamhi_tool
 from tools.get_tramite_estadisticas import register_get_tramite_estadisticas_tool
 from tools.get_tramite_info import register_get_tramite_info_tool
 from tools.investigate_dataset import register_investigate_dataset_tool
+from tools.ipc import register_ipc_tools
 from tools.list_aip_aerodromos import register_list_aip_aerodromos_tool
 from tools.list_asambleistas import register_list_asambleistas_tool
 from tools.list_catalogo import register_list_catalogo_tool
@@ -211,6 +212,7 @@ def register_tools(mcp: MCPServer) -> None:
     register_get_inec_estadistica_files_tool(mcp)
     register_search_inec_publicaciones_tool(mcp)
     register_get_inec_publicacion_archivos_tool(mcp)
+    register_ipc_tools(mcp)
     register_search_biinec_extras_tool(mcp)
     register_search_siniestros_ant_tool(mcp)
     if not hide_geoblocked():

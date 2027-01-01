@@ -1895,6 +1895,72 @@
       "format": "text | json"
     }
   },
+  "ipc_ponderaciones": {
+    "file": "ipc.py",
+    "params": [
+      {
+        "name": "ciudad",
+        "type": "Ciudad",
+        "default": "'nacional'"
+      },
+      {
+        "name": "nivel",
+        "type": "Literal['division', 'grupo']",
+        "default": "'division'"
+      },
+      {
+        "name": "format",
+        "type": "Literal['text', 'json']",
+        "default": "'text'"
+      }
+    ],
+    "description": "Ecuador's CPI (IPC, INEC) basket by CCIF division or group: official weight, latest index and 12-month change, national or for 9 cities. Its codes are what ipc_indice_personal takes.",
+    "summary": "Weights and price indices of the CPI basket (base July 2025 - June 2026 = 100). Weights come from the ENIGHUR 2024-2025 household budget survey and are given as percentages of the chosen domain's basket. They are at the prices of the base year, not today's. The 12-month change uses INEC's spliced series before July 2026.",
+    "args_doc": {
+      "ciudad": "Domain; one of 9 cities, a region or nacional (default).",
+      "nivel": "division (13) or grupo (43, e.g. 041 rent).",
+      "format": "text | json"
+    }
+  },
+  "ipc_indice_personal": {
+    "file": "ipc.py",
+    "params": [
+      {
+        "name": "gasto",
+        "type": "dict[str, float] | None",
+        "default": "None"
+      },
+      {
+        "name": "ciudad",
+        "type": "Ciudad",
+        "default": "'nacional'"
+      },
+      {
+        "name": "periodo",
+        "type": "str",
+        "default": "''"
+      },
+      {
+        "name": "desde",
+        "type": "str",
+        "default": "''"
+      },
+      {
+        "name": "format",
+        "type": "Literal['text', 'json']",
+        "default": "'text'"
+      }
+    ],
+    "description": "Personal inflation in Ecuador: price change of a person's own spending by CPI category, beside INEC's official rate, with what each category adds. An estimate, not an official statistic. Codes from ipc_ponderaciones; the official CPI alone is in search_inec_publicaciones.",
+    "summary": "Inflation of one person's or household's basket, compared with the official CPI. The spending is turned into quantities at the prices of `periodo` and that fixed basket is priced in both months. Categories left out count as zero. With no `gasto` the basket is INEC's own, which gives back the published index from July 2026 on; do not pass INEC's weights as `gasto`, since they are at base-year prices. When the comparison starts before July 2026 it uses INEC's spliced series and does not add up exactly: `verificacion` gives the gap for the official basket. The divisions are 01 food, 02 alcohol and tobacco, 03 clothing, 04 housing, water, electricity and gas, 05 furniture and household goods, 06 health, 07 transport, 08 information and communication, 09 recreation, 10 education, 11 restaurants and hotels, 12 insurance and financial services, 13 personal care and other. Groups have three digits: 041 is rent. Leave out savings and loan payments.",
+    "args_doc": {
+      "gasto": "Spending by CCIF code at today's prices, all monthly or all in %, e.g. {\"01\": 250, \"041\": 300, \"07\": 80}. Division or group, not both of the same.",
+      "ciudad": "Whose prices to use; one of 9 cities, a region or nacional (default).",
+      "periodo": "Last month, AAAA-MM; default the latest published.",
+      "desde": "First month, AAAA-MM, from 2025-07; default 12 months before periodo.",
+      "format": "text | json"
+    }
+  },
   "list_aip_aerodromos": {
     "file": "list_aip_aerodromos.py",
     "params": [
