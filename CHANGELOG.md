@@ -2,9 +2,9 @@
 
 ## Unreleased
 
-- **Economy monitor on the website** (2026-12-31): `economia.html`, in Spanish and English, shows
-  GDP, monthly activity, prices, jobs, trade, remittances, oil, country risk, credit and public
-  finances, each with its period and source. It refreshes with the site's daily run.
+- **"Ecuador en datos" becomes an economy monitor too** (2026-12-31): `datos.html` adds GDP,
+  monthly activity, prices, adequate jobs, trade, remittances, credit and public finances to
+  what it had, each with its period, chart and source. It refreshes with the site's daily run.
 
 ## 0.17.1 — 2026-12-29
 

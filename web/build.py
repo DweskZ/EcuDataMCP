@@ -42,7 +42,7 @@ def _asset_version() -> str:
 ASSET_VERSION = _asset_version()
 SITE = WEB / "_site"
 
-PAGES = ["index", "datos", "economia", "atlas", "examples", "releases", "about", "colaborar"]
+PAGES = ["index", "datos", "atlas", "examples", "releases", "about", "colaborar"]
 
 # Pages that only exist in one language so far. Rendered in addition to
 # PAGES for that language only; excluded from the other language's sitemap
@@ -142,7 +142,6 @@ FOOTER = {
         "product_links": [
             ("Cómo funciona", "index.html#como-funciona"),
             ("Ecuador en datos", "datos.html"),
-            ("Monitor de la economía", "economia.html"),
             ("Fuentes", "fuentes.html"),
             ("Referencia de tools", "atlas.html"),
             ("Ejemplos", "examples.html"),
@@ -165,7 +164,6 @@ FOOTER = {
         "product_links": [
             ("How it works", "index.html#how-it-works"),
             ("Ecuador in numbers", "datos.html"),
-            ("Economy monitor", "economia.html"),
             ("Sources", "fuentes.html"),
             ("Tool reference", "atlas.html"),
             ("Examples", "examples.html"),
@@ -218,7 +216,6 @@ PAGE_TITLES = {
     "es": {
         "index": "Datos abiertos de Ecuador para tu asistente de IA",
         "datos": "Ecuador en datos",
-        "economia": "Monitor de la economía",
         "atlas": "Referencia",
         "examples": "Ejemplos",
         "releases": "Releases",
@@ -229,7 +226,6 @@ PAGE_TITLES = {
     "en": {
         "index": "Ecuador open data for your AI assistant",
         "datos": "Ecuador in numbers",
-        "economia": "Economy monitor",
         "atlas": "Reference",
         "examples": "Examples",
         "releases": "Releases",
@@ -242,8 +238,7 @@ PAGE_TITLES = {
 PAGE_DESCRIPTIONS = {
     "es": {
         "index": "Servidor MCP de código abierto: {n_sources} fuentes oficiales y {n} tools para consultar los datos abiertos de Ecuador desde tu asistente de IA, con la fuente citada.",
-        "datos": "Riesgo país, petróleo, electricidad, cortes de luz, sismos y clima de Ecuador, actualizados cada día desde las fuentes oficiales con EcuDataMCP.",
-        "economia": "La economía del Ecuador en una página: PIB, precios, empleo, comercio, remesas, petróleo, riesgo país y finanzas públicas, con la fuente de cada cifra.",
+        "datos": "La economía del Ecuador, la luz, los sismos y el clima en una página: PIB, precios, empleo, comercio, petróleo y riesgo país, cada día y con la fuente de cada cifra.",
         "atlas": "Los {n} tools de EcuDataMCP, con descripción completa y enlace directo a cada uno.",
         "examples": "Once preguntas reales, respondidas con EcuDataMCP: sin inventar datos de Ecuador.",
         "releases": "Historial de versiones de EcuDataMCP y el ritmo real de los releases.",
@@ -253,8 +248,7 @@ PAGE_DESCRIPTIONS = {
     },
     "en": {
         "index": "Open-source MCP server: {n_sources} official sources and {n} tools to query Ecuador's open data from your AI assistant, with the source cited.",
-        "datos": "Ecuador's country risk, oil, electricity, power cuts, earthquakes and weather, refreshed daily from official sources with EcuDataMCP.",
-        "economia": "Ecuador's economy on one page: GDP, prices, jobs, trade, remittances, oil, country risk and public finances, with the source of each figure.",
+        "datos": "Ecuador's economy, power, earthquakes and weather on one page: GDP, prices, jobs, trade, oil and country risk, daily and with the source of each figure.",
         "atlas": "EcuDataMCP's {n} tools, with a full description and a direct link to each one.",
         "examples": "Eleven real questions, answered with EcuDataMCP: no invented data about Ecuador.",
         "releases": "EcuDataMCP's version history and the real pace of its releases.",
@@ -559,34 +553,12 @@ def build_home(lang: str, source_themes: list[dict], tool_count: int) -> dict:
 # "Ecuador en datos" page (datos.html). The figures come from data/datos.json,
 # written by scripts/snapshot_datos.py; labels and units live here, per language.
 
-DATOS_SERIES = {
-    "es": {
-        "riesgo_pais": ("Riesgo país", "puntos básicos", 0),
-        "reservas": ("Reservas internacionales", "millones de US$", 0),
-        "desempleo": ("Desempleo nacional", "%", 2),
-        "produccion": ("Producción de petróleo", "barriles por día", 0),
-        "wti": ("Precio del petróleo WTI", "US$ por barril", 2),
-    },
-    "en": {
-        "riesgo_pais": ("Country risk (EMBI)", "basis points", 0),
-        "reservas": ("International reserves", "US$ million", 0),
-        "desempleo": ("National unemployment", "%", 2),
-        "produccion": ("Oil production", "barrels per day", 0),
-        "wti": ("WTI oil price", "US$ per barrel", 2),
-    },
-}
-
 DATOS_TEXT = {
     "es": {
         "fuente": "Fuente",
         "consultado": "Consultado el",
-        "tool": "Tool",
         "sin_dato": "Este dato no se pudo obtener todavía.",
         "sin_avisos": "Sin avisos vigentes en la fecha de consulta.",
-        "desde": "desde",
-        "ultimos_dias": "Últimos {n} días con dato",
-        "ultimos_meses": "Últimos {n} meses",
-        "ultimos_trimestres": "Últimos {n} trimestres",
         "hidraulica": "Hidráulica",
         "termica": "Térmica",
         "no_convencional": "Renovable no convencional",
@@ -599,19 +571,12 @@ DATOS_TEXT = {
         "magnitud": "Magnitud",
         "profundidad": "profundidad",
         "fuera_mapa": "fuera del mapa",
-        "minima": "mín.",
-        "maxima": "máx.",
     },
     "en": {
         "fuente": "Source",
         "consultado": "Fetched on",
-        "tool": "Tool",
         "sin_dato": "This figure could not be fetched yet.",
         "sin_avisos": "No active notices at the time of the query.",
-        "desde": "since",
-        "ultimos_dias": "Last {n} days with data",
-        "ultimos_meses": "Last {n} months",
-        "ultimos_trimestres": "Last {n} quarters",
         "hidraulica": "Hydro",
         "termica": "Thermal",
         "no_convencional": "Non-conventional renewable",
@@ -624,8 +589,6 @@ DATOS_TEXT = {
         "magnitud": "Magnitude",
         "profundidad": "depth",
         "fuera_mapa": "outside the map",
-        "minima": "min",
-        "maxima": "max",
     },
 }
 
@@ -646,53 +609,6 @@ def unshout(text: str) -> str:
     return " ".join(
         w if i and w in _SMALL_WORDS else w[:1].upper() + w[1:] for i, w in enumerate(words)
     )
-
-
-def sparkline(points: list[list], width: int = 300, height: int = 70) -> dict:
-    """SVG path of a small line chart, plus the last point to mark it."""
-    values = [p[1] for p in points]
-    low, high = min(values), max(values)
-    span = (high - low) or 1.0
-    step = width / max(len(values) - 1, 1)
-    coords = [
-        (round(i * step, 1), round(4 + (height - 8) * (1 - (v - low) / span), 1))
-        for i, v in enumerate(values)
-    ]
-    line = "M" + "L".join(f"{x},{y}" for x, y in coords)
-    area = f"{line}L{coords[-1][0]},{height}L0,{height}Z"
-    return {
-        "line": line,
-        "area": area,
-        "last_x": coords[-1][0],
-        "last_y": coords[-1][1],
-        "width": width,
-        "height": height,
-    }
-
-
-def build_series(item_id: str, item: dict, lang: str) -> dict:
-    label, unit, decimals = DATOS_SERIES[lang][item_id]
-    text = DATOS_TEXT[lang]
-    points = item["puntos"]
-    last_date, last_value = points[-1]
-    first_value = points[0][1]
-    window = {"D": "ultimos_dias", "M": "ultimos_meses", "T": "ultimos_trimestres"}
-    return {
-        "id": item_id,
-        "label": label,
-        "unit": unit,
-        "value": format_number(last_value, decimals, lang),
-        "date": format_long_date(last_date[:10], lang),
-        "window": text[window.get(item["periodicidad"], "ultimos_meses")].format(n=len(points)),
-        "low": format_number(min(p[1] for p in points), decimals, lang),
-        "high": format_number(max(p[1] for p in points), decimals, lang),
-        "change": format_number(last_value - first_value, decimals, lang),
-        "up": last_value >= first_value,
-        "chart": sparkline(points),
-        "call": item["llamada"],
-        "url": item["url"],
-        "fetched": format_fetched(item["consultado"], lang),
-    }
 
 
 def build_power(item: dict, lang: str) -> dict:
@@ -782,10 +698,6 @@ def build_datos(lang: str) -> dict | None:
         return None
     cards = json.loads(path.read_text(encoding="utf-8"))["cards"]
     view = {"text": DATOS_TEXT[lang]}
-    for card in ("economia", "petroleo"):
-        view[card] = [
-            build_series(item_id, item, lang) for item_id, item in cards.get(card, {}).items()
-        ]
     power = cards.get("electricidad", {})
     view["electricidad"] = {k: build_power(v, lang) for k, v in power.items()}
     view["cortes"] = {
@@ -808,7 +720,7 @@ def build_datos(lang: str) -> dict | None:
 
 
 def build_economia(lang: str) -> dict | None:
-    """View model of economia.html, from the same snapshot; None when it has no such figures."""
+    """The economy part of datos.html, from the same snapshot; None when it has no such figures."""
     path = DATA / "datos.json"
     snapshot = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {"cards": {}}
     if not snapshot["cards"].get("monitor"):

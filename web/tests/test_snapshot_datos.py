@@ -107,7 +107,7 @@ def fake_caller(failing: set[str] = frozenset()):
 
 @pytest.fixture(autouse=True)
 def without_the_monitor(monkeypatch):
-    """The economy monitor's items have their own tests, in test_economia.py."""
+    """The economy's items have their own tests, in test_economia.py."""
     monkeypatch.setattr(sd.snapshot_economia, "plan", lambda call: {})
 
 
@@ -115,7 +115,7 @@ def test_every_item_is_fetched_with_its_call_and_source():
     data, warnings, refreshed = asyncio.run(sd.snapshot(fake_caller(), {}))
 
     assert warnings == []
-    assert refreshed == 14
+    assert refreshed == 12
     riesgo = data["cards"]["economia"]["riesgo_pais"]
     assert riesgo["puntos"] == [["2026-12-17", 565.63], ["2026-12-18", 549.26]]
     assert riesgo["llamada"] == {
@@ -136,7 +136,7 @@ def test_a_failed_item_keeps_its_previous_version():
 
     assert data["cards"]["sismos"]["ultimos_30_dias"] == old_quakes
     assert len(warnings) == 1 and warnings[0].startswith("sismos/ultimos_30_dias")
-    assert refreshed == 13
+    assert refreshed == 11
 
 
 def test_a_source_that_goes_back_keeps_the_newer_figures(monkeypatch):

@@ -1,4 +1,4 @@
-"""Snapshot the figures shown on the site's "Ecuador en datos" page and economy monitor.
+"""Snapshot the figures shown on the site's "Ecuador en datos" page.
 
 Calls the same MCP tools an assistant would, in-process (no server), and
 writes ``web/data/datos.json``. The page is static: ``build.py`` turns this
@@ -46,8 +46,6 @@ Caller = Callable[..., Awaitable[dict]]
 BCE_SERIES = {
     "economia": [
         ("riesgo_pais", "datos_formulario.json", "1", 90),
-        ("reservas", "datos.json", "805", 24),
-        ("desempleo", "datos_tes.json", "val_var50", 24),
     ],
     "petroleo": [
         ("produccion", "datos_hid.json", "val_var5", 90),

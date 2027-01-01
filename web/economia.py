@@ -1,4 +1,4 @@
-"""The economy monitor (economia.html): figures, sentences and charts from datos.json.
+"""The economy part of datos.html: figures, sentences and charts from datos.json.
 
 scripts/snapshot_economia.py fetches the figures. No figure or verb is typed
 here: each one is read or computed from the snapshot, and each sentence takes its
@@ -927,8 +927,8 @@ def sections(w: Words) -> list[tuple[Section, Callable[[Section, dict, Words], N
                 say(
                     "son estimaciones de una encuesta del INEC (ENEMDU), que el Banco Central "
                     "reproduce sin su margen de error: un cambio pequeño, también frente a un año "
-                    "antes, puede no ser real. Un desempleo bajo no significa buenos empleos, porque quien trabaja "
-                    "unas horas ya no cuenta como desempleado.",
+                    "antes, puede no ser real. Un desempleo bajo no significa buenos empleos, "
+                    "porque quien trabaja unas horas ya no cuenta como desempleado.",
                     "these are estimates from an INEC survey (ENEMDU), which the Central Bank "
                     "republishes without their margin of error: a small change, even over a year, "
                     "may not be real. Low unemployment does not mean good jobs, because "
@@ -1002,6 +1002,14 @@ def sections(w: Words) -> list[tuple[Section, Callable[[Section, dict, Words], N
     ]
 
 
+def source(item: dict, lang: str) -> dict:
+    return {
+        "call": item["llamada"],
+        "url": item["url"],
+        "fetched": format_fetched(item["consultado"], lang),
+    }
+
+
 def upcoming(item: dict | None, today: str, w: Words) -> dict:
     """The next releases of these figures, or that the calendar has none."""
     rows: list[dict] = []
@@ -1017,11 +1025,12 @@ def upcoming(item: dict | None, today: str, w: Words) -> dict:
         "rows": rows,
         "until": w.day(item["hasta"]) if item else None,
         "url": item["url"] if item else None,
+        "sources": [source(item, w.lang)] if item else [],
     }
 
 
 def build(cards: dict, generated: str, lang: str) -> dict:
-    """What economia.html shows."""
+    """The economy part of datos.html."""
     w = Words(lang)
     now = datetime.fromisoformat(generated)
     shown = []
@@ -1032,18 +1041,12 @@ def build(cards: dict, generated: str, lang: str) -> dict:
             if found is None:
                 continue
             items["riesgo_diario" if card == "economia" else name] = found
-            section.sources.append(
-                {
-                    "call": found["llamada"],
-                    "url": found["url"],
-                    "fetched": format_fetched(found["consultado"], lang),
-                }
-            )
+            section.sources.append(source(found, lang))
         try:
             fill(section, items, w)
         except (LookupError, TypeError, ValueError, ArithmeticError) as exc:
             # One source that changes must not stop the site. The page says it.
-            print(f"::warning::economia.html ({lang}), {section.id}: {exc!r}")
+            print(f"::warning::datos.html ({lang}), {section.id}: {exc!r}")
             section.finding, section.notes, section.charts, section.tiles = "", [], [], []
         fetched = [datetime.fromisoformat(i["consultado"]) for i in items.values()]
         if fetched and now - min(fetched) > OLD:

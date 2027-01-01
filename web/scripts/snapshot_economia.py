@@ -1,4 +1,4 @@
-"""The figures behind the site's economy monitor (economia.html).
+"""The figures behind the economy part of "Ecuador en datos" (datos.html).
 
 snapshot_datos.py runs these fetches with its own, so they share the daily run
 and the rule that a failed item keeps its previous version. Each function

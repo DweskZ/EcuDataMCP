@@ -85,15 +85,16 @@ respuestas se actualizaron y cuáles se quedaron con su versión anterior. Los P
 
 ## Ecuador en datos (`datos.html`)
 
-Página con cifras oficiales que se ven sin IA: riesgo país, reservas, desempleo, petróleo, mezcla eléctrica
-del CENACE, cortes de luz programados, sismos de 30 días en el mapa y pronóstico del INAMHI.
+Una sola página con cifras oficiales que se ven sin IA: la economía (PIB, actividad mensual, precios, empleo,
+comercio, remesas, petróleo, riesgo país, crédito y finanzas públicas), la mezcla eléctrica del CENACE, los
+cortes de luz programados, los sismos de 30 días en el mapa y el pronóstico del INAMHI.
 
 - `scripts/snapshot_datos.py` llama a los tools en proceso (como `refresh_answers.py`) y escribe
   `data/datos.json`: por cada dato, los valores, la llamada exacta (`llamada`), el enlace a la fuente y
   `consultado`. Si una llamada falla, ese dato conserva su versión anterior con su propia fecha.
-- `build.py` (`build_datos`) arma las tarjetas: etiquetas y unidades por idioma en `DATOS_SERIES` y
-  `DATOS_TEXT`, gráficos SVG dibujados en Python (sin librerías de JavaScript) y los sismos proyectados
-  sobre `ecuador_provinces.json`. Copia `datos.json` a la raíz del sitio para descargarlo.
+- `build.py` (`build_datos`) arma las tarjetas de electricidad, cortes, sismos y clima, con los textos por
+  idioma en `DATOS_TEXT` y los sismos proyectados sobre `ecuador_provinces.json`.
+  Copia `datos.json` a la raíz del sitio para descargarlo.
 - El workflow de Pages corre el script cada día a las 06:00 de Ecuador (11:00 UTC) antes de construir,
   con la copia publicada en el sitio como versión anterior. No hace commit: `data/datos.json` en el repo
   es solo la semilla para builds locales y el primer despliegue.
@@ -102,15 +103,13 @@ del CENACE, cortes de luz programados, sismos de 30 días en el mapa y pronósti
 uv run python web/scripts/snapshot_datos.py   # desde la raíz, con el entorno del servidor
 ```
 
-## Monitor de la economía (`economia.html`)
+### La parte de economía
 
-PIB, actividad mensual, precios, empleo, comercio, remesas, petróleo, riesgo país, crédito y finanzas
-públicas en una sola página, con el periodo de cada cifra, su fuente y la llamada que la trajo.
-
-- `scripts/snapshot_economia.py` trae las series. `snapshot_datos.py` lo ejecuta junto con lo suyo, así
-  que comparte la corrida diaria y `data/datos.json` (tarjeta `monitor`): no tiene workflow propio ni
-  abre PRs. Una fuente que falla, o que entrega un archivo más viejo que el guardado, no reemplaza nada.
-- `economia.py` arma cada frase, gráfico y tabla con esas cifras, sin IA. Si una fuente cambia de forma,
+- `scripts/snapshot_economia.py` trae las series. `snapshot_datos.py` lo ejecuta junto con lo suyo y
+  las guarda en la tarjeta `monitor` de `data/datos.json`. Una fuente que falla, o que entrega un
+  archivo más viejo que el guardado, no reemplaza nada.
+- `economia.py` arma cada frase, gráfico y tabla con esas cifras, sin IA ni librerías de JavaScript, y
+  `templates/datos_economia.html` los coloca en los dos idiomas. Si una fuente cambia de forma,
   solo su sección queda sin datos y el build lo avisa.
 - El cambio del PIB en un año sale de encadenar los cuatro últimos cambios trimestrales (grupo 95 de
   BCEData), porque el BCE los publica antes de actualizar su archivo de cambios interanuales.

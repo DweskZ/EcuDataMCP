@@ -1,29 +1,28 @@
-{# The economy monitor in both languages: es/ and en/economia.html only extend it.
-   web/economia.py writes the figures and the sentences that carry them. #}
-{% extends "base.html" %}
-{% block content %}
-{% set es = lang == "es" %}
-<section class="landing hero">
-<div class="container-page">
-<h1>{{ page_title }}</h1>
-{% if economia %}
-<p class="hero-sub">{% if es %}Cómo va el Ecuador, con cifras oficiales consultadas el {{ economia.date }}. Cada número dice de qué periodo es, y al final de cada sección están su fuente y la llamada que lo trajo.{% else %}How Ecuador is doing, in official figures fetched on {{ economia.date }}. Each number says which period it is for, and each section ends with its source and the call that fetched it.{% endif %}</p>
-<nav class="datos-menu" aria-label="{{ 'Temas' if es else 'Topics' }}">
-{% for s in economia.sections %}<a href="#{{ s.id }}">{{ s.title }}</a>
-{% endfor %}
-</nav>
-<ul class="eco-tiles">
+{# The economy part of datos.html, in both languages. web/economia.py writes the
+   figures and the sentences that carry them. `t` is DATOS_TEXT[lang]. #}
+
+{% macro tiles(economia) %}
+<ul class="eco-tiles" id="economia">
 {% for s in economia.sections %}{% for tile in s.tiles %}
 <li><a href="#{{ s.id }}"><b>{{ tile.value }}</b><strong>{{ tile.name }}</strong><span>{{ tile.period }}</span>{% if tile.note %}<span>{{ tile.note }}</span>{% endif %}</a></li>
 {% endfor %}{% endfor %}
 </ul>
-{% else %}
-<p class="hero-sub">{{ "Todavía no hay datos guardados." if es else "No data saved yet." }}</p>
-{% endif %}
-</div>
-</section>
+{% endmacro %}
 
-{% if economia %}
+{% macro sources(list, es, t) %}
+{% if list %}
+<details class="eco-sources">
+<summary>{{ "Fuentes y llamadas" if es else "Sources and calls" }}</summary>
+<ul>
+{% for source in list %}
+<li><a href="{{ source.url }}" target="_blank" rel="noopener">{{ t.fuente }}</a> · {{ t.consultado }} {{ source.fetched }} · <code>{{ source.call.tool }}({% for k, v in source.call.args.items() %}{{ k }}={{ v | argval }}{% if not loop.last %}, {% endif %}{% endfor %})</code></li>
+{% endfor %}
+</ul>
+</details>
+{% endif %}
+{% endmacro %}
+
+{% macro sections(economia, es, t) %}
 {% for s in economia.sections %}
 <section class="landing datos-section" id="{{ s.id }}">
 <div class="container-page">
@@ -41,18 +40,9 @@
 </div>
 <p class="eco-watch"><strong>{{ "Ten en cuenta:" if es else "Keep in mind:" }}</strong> {{ s.watch }}</p>
 {% else %}
-<p class="dato-missing">{{ datos.text.sin_dato }}</p>
+<p class="dato-missing">{{ t.sin_dato }}</p>
 {% endif %}
-{% if s.sources %}
-<details class="eco-sources">
-<summary>{{ "Fuentes y llamadas" if es else "Sources and calls" }}</summary>
-<ul>
-{% for source in s.sources %}
-<li><a href="{{ source.url }}" target="_blank" rel="noopener">{{ datos.text.fuente }}</a> · {{ datos.text.consultado }} {{ source.fetched }} · <code>{{ source.call.tool }}({% for k, v in source.call.args.items() %}{{ k }}={{ v | argval }}{% if not loop.last %}, {% endif %}{% endfor %})</code></li>
-{% endfor %}
-</ul>
-</details>
-{% endif %}
+{{ sources(s.sources, es, t) }}
 </div>
 </section>
 {% endfor %}
@@ -71,11 +61,14 @@
 {% elif economia.next.until %}
 <p class="eco-watch">{% if es %}El <a href="{{ economia.next.url }}" target="_blank" rel="noopener">calendario del Banco Central</a> llega hasta el {{ economia.next.until }} y no trae más fechas de estas cifras.{% else %}The <a href="{{ economia.next.url }}" target="_blank" rel="noopener">Central Bank's calendar</a> runs to {{ economia.next.until }} and has no more dates for these figures.{% endif %}</p>
 {% else %}
-<p class="dato-missing">{{ datos.text.sin_dato }}</p>
+<p class="dato-missing">{{ t.sin_dato }}</p>
 {% endif %}
+{{ sources(economia.next.sources, es, t) }}
 </div>
 </section>
+{% endmacro %}
 
+{% macro missing(es) %}
 <section class="landing datos-section" id="falta">
 <div class="container-page">
 <h2>{{ "Qué falta aquí" if es else "What is not here" }}</h2>
@@ -90,15 +83,7 @@
 <li><strong>Forecasts.</strong> This page shows what has happened, not what will.</li>
 {% endif %}
 </ul>
-<p class="eco-watch">{% if es %}Un programa consulta estas cifras cada mañana con las tools de EcuDataMCP y arma cada frase con ellas, sin IA. Si una fuente no responde, queda la última cifra válida. También puedes <a href="datos.json" download>descargar los datos (JSON)</a>.{% else %}A program fetches these figures every morning with EcuDataMCP's tools and builds each sentence from them, without AI. If a source does not answer, the last valid figure stays. You can also <a href="../datos.json" download>download the data (JSON)</a>.{% endif %}</p>
+<p class="eco-watch">{% if es %}Si una fuente no responde, queda su última cifra válida, con la fecha en que se consultó.{% else %}If a source does not answer, its last valid figure stays, with the date it was fetched.{% endif %}</p>
 </div>
 </section>
-{% endif %}
-
-<section class="closing-cta">
-<div class="container-page">
-<p>{{ "¿Quieres ir más allá de estas cifras? Pregúntale a tu asistente: usa las mismas tools." if es else "Want to go beyond these figures? Ask your assistant: it uses the same tools." }}</p>
-<a class="btn-cta primary" href="index.html#{{ 'conectar' if es else 'connect' }}">{{ "Conectar EcuDataMCP" if es else "Connect EcuDataMCP" }}</a>
-</div>
-</section>
-{% endblock %}
+{% endmacro %}

@@ -1,43 +1,27 @@
 {% extends "base.html" %}
-{% from "datos_macros.html" import series_card, power_block, notice_list, quake_map, weather_card %}
+{% from "datos_macros.html" import power_block, notice_list, quake_map, weather_card %}
+{% import "datos_economia.html" as eco %}
 {% block content %}
 <section class="landing hero">
 <div class="container-page">
 <h1>Ecuador in numbers</h1>
-<p class="hero-sub">Figures from official sources, refreshed every morning with the same tools your AI assistant uses. There is no AI in between here: every number links to its source and shows the call that fetched it, so you can repeat it.</p>
+<p class="hero-sub">How Ecuador is doing: economy, power, earthquakes and weather, in figures from official sources refreshed every morning. There is no AI in between here: a program builds each sentence from the numbers, and every figure links to its source and shows the call that fetched it, so you can repeat it.</p>
 <nav class="datos-menu" aria-label="Topics">
-<a href="#economia">Economy</a>
-<a href="#petroleo">Oil</a>
+{% for s in (economia.sections if economia else []) %}<a href="#{{ s.id }}">{{ s.title }}</a>
+{% endfor %}
 <a href="#electricidad">Electricity</a>
 <a href="#cortes">Power cuts</a>
 <a href="#sismos">Earthquakes</a>
 <a href="#clima">Weather</a>
 <a href="../datos.json" download>Download the data (JSON)</a>
 </nav>
+{% if economia %}{{ eco.tiles(economia) }}{% endif %}
 </div>
 </section>
 
 {% if datos %}
 {% set t = datos.text %}
-<section class="landing datos-section" id="economia">
-<div class="container-page">
-<h2>Economy</h2>
-<p class="section-lede">From the Banco Central del Ecuador. Country risk is daily; reserves and unemployment are monthly. The <a href="economia.html">economy monitor</a> has GDP, prices, trade and more.</p>
-<div class="card-grid">
-{% for s in datos.economia %}{{ series_card(s, t) }}{% endfor %}
-</div>
-</div>
-</section>
-
-<section class="landing datos-section" id="petroleo">
-<div class="container-page">
-<h2>Oil</h2>
-<p class="section-lede">The country's daily production and the WTI reference price, both published by the Banco Central.</p>
-<div class="card-grid two">
-{% for s in datos.petroleo %}{{ series_card(s, t) }}{% endfor %}
-</div>
-</div>
-</section>
+{% if economia %}{{ eco.sections(economia, false, t) }}{% endif %}
 
 <section class="landing datos-section" id="electricidad">
 <div class="container-page">
@@ -83,6 +67,8 @@
 </div>
 </div>
 </section>
+
+{% if economia %}{{ eco.missing(false) }}{% endif %}
 {% else %}
 <section class="landing">
 <div class="container-page"><p>No data has been saved yet.</p></div>

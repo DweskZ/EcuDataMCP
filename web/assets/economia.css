@@ -1,4 +1,4 @@
-/* The economy monitor (economia.html). What it shares with datos.html is in site.css. */
+/* The economy part of datos.html. The rest of that page is in site.css. */
 .eco-tiles {
   list-style: none; margin: 32px 0 0; padding: 0;
   display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px;

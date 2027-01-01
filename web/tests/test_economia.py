@@ -1,4 +1,4 @@
-"""Tests for the economy monitor: web/economia.py and scripts/snapshot_economia.py.
+"""Tests for the economy part of datos.html: economia.py and scripts/snapshot_economia.py.
 
 Run from web/: ``uv run --with pytest pytest tests``. Nothing here touches the
 network or imports the MCP server.
@@ -137,6 +137,8 @@ def test_calendar_leaves_out_what_is_past_and_what_the_page_does_not_show():
     item = {
         "hasta": "2027-03-31",
         "url": "https://x",
+        "llamada": {"tool": "search_bce_calendario", "args": {}},
+        "consultado": "2026-12-31T11:00:00+00:00",
         "publicaciones": [
             release("2027-03-31", "Reporte de las Remesas"),
             release("2026-12-30", "Reporte de las Remesas"),
@@ -149,7 +151,7 @@ def test_calendar_leaves_out_what_is_past_and_what_the_page_does_not_show():
 
 
 @pytest.mark.parametrize("lang", ["es", "en"])
-def test_the_site_builds_with_the_monitor_and_without_it(lang, tmp_path, monkeypatch):
+def test_the_page_builds_with_the_economy_and_without_it(lang, tmp_path, monkeypatch):
     data = tmp_path / "data"
     data.mkdir()
     for f in build.DATA.rglob("*"):
@@ -162,10 +164,13 @@ def test_the_site_builds_with_the_monitor_and_without_it(lang, tmp_path, monkeyp
     folder = tmp_path / "site" / ("" if lang == "es" else "en")
 
     build.render_lang(build.build_env(), lang)
-    html = (folder / "economia.html").read_text(encoding="utf-8")
+    html = (folder / "datos.html").read_text(encoding="utf-8")
     ids = set(re.findall(r'id="([^"]+)"', html))
     links = re.findall(r'<a href="#([^"]+)"', html)
     assert links and set(links) <= ids
+    assert len(re.findall(r'id="[^"]+"', html)) == len(ids)
+    # Links from before the two pages were one still land somewhere.
+    assert {"economia", "petroleo", "electricidad", "cortes", "sismos", "clima"} <= ids
     assert "{{" not in html
 
     # A new year starts before the BCE posts its calendar.
@@ -173,14 +178,15 @@ def test_the_site_builds_with_the_monitor_and_without_it(lang, tmp_path, monkeyp
     snapshot["generado"] = "2027-01-01T11:05:00+00:00"
     (data / "datos.json").write_text(json.dumps(snapshot), encoding="utf-8")
     build.render_lang(build.build_env(), lang)
-    html = (folder / "economia.html").read_text(encoding="utf-8")
+    html = (folder / "datos.html").read_text(encoding="utf-8")
     assert ("no trae más fechas" if lang == "es" else "has no more dates") in html
 
     # The saved copy of the first run after a merge has no monitor yet.
     del snapshot["cards"]["monitor"]
     (data / "datos.json").write_text(json.dumps(snapshot), encoding="utf-8")
     build.render_lang(build.build_env(), lang)
-    assert (folder / "economia.html").exists()
+    html = (folder / "datos.html").read_text(encoding="utf-8")
+    assert "eco-tiles" not in html and 'id="sismos"' in html
 
 
 # %% The fetches
