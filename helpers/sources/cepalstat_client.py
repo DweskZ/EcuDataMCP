@@ -59,6 +59,7 @@ from urllib.parse import urlencode
 from helpers.cache import TtlCache
 from helpers.csv_reader import download_bytes
 from helpers.logging import MAIN_LOGGER_NAME
+from helpers.sources.wdi_client import LATAM_ISO3
 from helpers.text_utils import strip_accents as _strip
 
 logger = logging.getLogger(MAIN_LOGGER_NAME)
@@ -71,6 +72,17 @@ _BASE = "https://api-cepalstat.cepal.org/cepalstat/api/v1"
 _tree_cache = TtlCache(ttl_seconds=43200.0, max_entries=4, persist="cepalstat_tree")
 _dimensions_cache = TtlCache(ttl_seconds=43200.0, max_entries=256)
 _tree_lock = asyncio.Lock()
+
+# Main indicators for a country comparison, checked live 2027-01-01; all but the
+# public debt publish a Latin American
+# figure (the Gini as a simple average). query="principales" lists them.
+PRINCIPALES = (2206, 2207, 2484, 127, 3328, 3289, 1240, 746, 740)
+_LATAM_AGREGADOS = (
+    "América Latina",
+    "América Latina y el Caribe",
+    "América Latina (promedio simple)",
+    "América Latina (promedio ponderado)",
+)
 
 # The dimension names follow `lang`: "País"/"Años" or "Country"/"Years".
 _PAIS_DIM_HINTS = ("pais", "country")
@@ -169,6 +181,9 @@ async def search_indicadores(query: str = "", lang: str = "es") -> dict[str, Any
     matched = [
         i for i in indicadores if not q or q in _strip(i["nombre"]) or q in _strip(i["area"])
     ]
+    if q == "principales":
+        por_id = {i["indicator_id"]: i for i in indicadores}
+        matched = [por_id[i] for i in PRINCIPALES if i in por_id]
     return {
         "total": len(matched),
         "total_catalogo": len(indicadores),
@@ -444,6 +459,35 @@ def _marcar_proyecciones(registros: list[dict[str, Any]]) -> bool:
     return found
 
 
+def _lista_paises(pais: str) -> list[str]:
+    """Countries of a comparison, or [] for a single one. Names are separated
+    by ";" because some member names carry commas."""
+    text = pais.strip()
+    if text.upper() == "LATAM":
+        return [*LATAM_ISO3, *_LATAM_AGREGADOS]
+    if ";" in text:
+        return [p.strip() for p in text.split(";") if p.strip()]
+    if re.fullmatch(r"[A-Za-z]{3}(\s*,\s*[A-Za-z]{3})+", text):
+        return [p.strip() for p in text.split(",")]
+    return []
+
+
+def _ultimo_por_serie(registros: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The latest observed year of each (country, breakdown) series; a year
+    still to come only when the series has nothing else."""
+    latest: dict[tuple, dict[str, Any]] = {}
+    ignoradas = ("valor", "iso3", "source_id", "notas_ids", "proyeccion", *_YEAR_DIMS)
+
+    def orden(r: dict[str, Any]) -> tuple[bool, str]:
+        return not r.get("proyeccion"), str(next((r[k] for k in _YEAR_DIMS if k in r), ""))
+
+    for r in registros:
+        key = tuple((k, str(v)) for k, v in sorted(r.items()) if k not in ignoradas)
+        if key not in latest or orden(r) > orden(latest[key]):
+            latest[key] = r
+    return [latest[k] for k in sorted(latest)]
+
+
 async def get_indicador(
     indicator_id: int, pais: str = "Ecuador", lang: str = "es"
 ) -> dict[str, Any]:
@@ -457,12 +501,25 @@ async def get_indicador(
         pais: Country name to filter to (accent-insensitive, e.g.
             "Ecuador", "Peru"). Empty string fetches every country the
             indicator covers — can be large (a few MB for a rich
-            indicator).
+            indicator). "LATAM" or several countries ("Ecuador;Peru" or
+            "ECU,PER") compare them: latest year of each series only.
         lang: "es" (default) or "en"
     """
     params: dict[str, Any] = {"lang": lang, "format": "json"}
     pais_filtrado = None
-    if pais:
+    paises = _lista_paises(pais)
+    if paises:
+        if pais.strip().upper() == "LATAM":
+            # Not every indicator covers every country: take those it has.
+            dims = await _fetch_dimensions(indicator_id, "es")
+            members = [m for p in paises if (m := _find_pais_member(dims, p))]
+        else:
+            members = [await _resolve_pais(indicator_id, p, lang) for p in paises]
+        if not members:
+            raise ValueError(f"El indicador {indicator_id} no tiene datos por país de la región.")
+        params["members"] = ",".join(str(m["id"]) for m in members)
+        pais_filtrado = "; ".join(str(m["name"]) for m in members)
+    elif pais:
         member = await _resolve_pais(indicator_id, pais, lang)
         params["members"] = member["id"]
         # Label the result with CEPALSTAT's own member name, not the user's
@@ -496,4 +553,11 @@ async def get_indicador(
         )
     if quiebres:
         result["posible_quiebre_serie"] = quiebres
+    if paises:
+        result["registros"] = _ultimo_por_serie(registros)
+        result["total_registros"] = len(result["registros"])
+        result["aviso_comparacion"] = (
+            "Comparación: solo el último año de cada serie; el año puede diferir entre países. "
+            "Los promedios regionales son los que publica CEPAL."
+        )
     return result

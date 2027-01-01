@@ -432,3 +432,63 @@ async def test_every_country_keyword_is_not_one_country():
     for pais in ("ALL", "all"):
         with pytest.raises(ValueError, match="Código de país inválido"):
             await client.get_indicador("NY.GDP.PCAP.CD", pais=pais)
+
+
+def _row(iso3, pais, anio, valor):
+    return {
+        "indicator": {"id": "SL.UEM.TOTL.ZS", "value": "Unemployment"},
+        "country": {"id": iso3[:2], "value": pais},
+        "countryiso3code": iso3,
+        "date": anio,
+        "value": valor,
+    }
+
+
+_COMPARISON = [
+    {"page": 1, "pages": 1},
+    [
+        _row("ECU", "Ecuador", "2025", 3.3),
+        _row("ECU", "Ecuador", "2024", 3.4),
+        _row("PER", "Peru", "2025", None),
+        _row("PER", "Peru", "2024", 5.0),
+        _row("LCN", "Latin America & Caribbean", "2025", 5.5),
+    ],
+]
+
+
+async def test_comparison_keeps_each_countrys_latest_year(httpx_mock):
+    from tools import serie_internacional as tool
+
+    httpx_mock.add_response(json=_COMPARISON)
+
+    result = await client.get_indicador("SL.UEM.TOTL.ZS", pais="latam")
+    text = tool._to_text({"fuente": "wdi", **result})
+
+    path = httpx_mock.get_requests()[0].url.path
+    assert "/country/ARG;BOL;" in path
+    assert ";VEN;LCN/" in path
+    assert [(r["pais"], r["anio"]) for r in result["serie"]] == [
+        ("Ecuador", 2025),
+        ("Latin America & Caribbean", 2025),
+        ("Peru", 2024),
+    ]
+    assert "ARG" in result["sin_dato"]
+    assert "- Peru, 2024: 5.0" in text
+
+
+async def test_comparison_with_a_range_keeps_every_year(httpx_mock):
+    httpx_mock.add_response(json=_COMPARISON)
+
+    result = await client.get_indicador("SL.UEM.TOTL.ZS", pais="ECU,PER", desde=2024, hasta=2025)
+
+    assert "/country/ECU;PER/" in httpx_mock.get_requests()[0].url.path
+    assert result["total_registros"] == 4
+
+
+async def test_principales_lists_the_curated_indicators_without_a_request():
+    from tools import serie_internacional as tool
+
+    result = await tool._run("wdi", {"base": "", "indicador": "", "query": "principales"})
+
+    assert result["total"] == len(client.PRINCIPALES)
+    assert "NY.GDP.MKTP.KD.ZG" in tool._to_text(result)

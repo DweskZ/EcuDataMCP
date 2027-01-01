@@ -69,6 +69,14 @@ async def _run(fuente: str, p: dict[str, Any]) -> dict[str, Any]:
             return {"fuente": "wdi", **await wdi_client.list_bases(p["query"], 200)}
         # Only a named database is passed on; WDI is the client's default.
         base = {"base": p["base"]} if p["base"] else {}
+        if not p["indicador"] and p["query"].strip().lower() == "principales":
+            main = [{"indicador": k, "nombre": v} for k, v in wdi_client.PRINCIPALES.items()]
+            return {
+                "fuente": "wdi",
+                "indicadores": main,
+                "total": len(main),
+                "total_catalogo": len(main),
+            }
         if p["indicador"]:
             return {
                 "fuente": "wdi",
@@ -257,13 +265,19 @@ def _to_text(data: dict) -> str:
     elif src == "wdi":
         parts = [
             f"{wb} — {data.get('nombre') or data['indicador']} ({data['indicador']}), {data['pais']}",
-            f"{data['total_registros']} año(s) con dato, {data['anios_sin_dato']} sin dato",
+            (
+                f"{data['total_registros']} año(s) con dato, {data['anios_sin_dato']} sin dato"
+                if "anios_sin_dato" in data
+                else f"{data['total_registros']} dato(s); el año de cada país puede diferir. "
+                f"Sin dato: {', '.join(data['sin_dato']) or 'ninguno'}"
+            ),
             "",
         ]
         if data.get("aviso_proyecciones"):
             parts.insert(2, f"Aviso: {data['aviso_proyecciones']}")
         parts += [
-            f"- {r['anio']}: {r['valor']}" + (" (proyección)" if r.get("proyeccion") else "")
+            f"- {r['pais'] + ', ' if 'pais' in r else ''}{r['anio']}: {r['valor']}"
+            + (" (proyección)" if r.get("proyeccion") else "")
             for r in data["serie"]
         ]
     elif src == "pip":
@@ -487,11 +501,10 @@ def register_serie_internacional_tools(mcp: MCPServer) -> None:
     @mcp.tool(
         title="Series internacionales con datos de Ecuador (WDI, PIP, IRENA, Ember, XM, Comtrade, FMI, OMS, OIT, ACNUR, UNICEF, UIS)",
         description=(
-            "International series for Ecuador via `fuente`: wdi (World Bank; `base` = its other "
-            "databases), pip (poverty, Gini), irena, ember (power), xm (Colombia flows), comtrade "
-            "(trade), imf, who (health), ilo (labour), unhcr (refugees), unicef (children), uis "
-            "(education). Without indicador, wdi/who/imf/ilo/unicef/uis list their catalog (set "
-            "query)."
+            "International series for Ecuador via `fuente`: wdi (World Bank; pais=LATAM compares; "
+            "query=principales), pip (poverty, Gini), irena, ember (power), xm (Colombia flows), "
+            "comtrade (trade), imf, who (health), ilo, unhcr (refugees), unicef, uis (education). "
+            "Without indicador, wdi/who/imf/ilo/unicef/uis list their catalog (set query)."
         ),
         annotations=READ_ONLY,
     )
@@ -526,7 +539,11 @@ def register_serie_internacional_tools(mcp: MCPServer) -> None:
           With `indicador` (e.g. EG.ELC.ACCS.ZS access to electricity,
           EG.ELC.LOSS.ZS grid losses, EG.USE.ELEC.KH.PC kWh per capita)
           returns the series; with only `query` (English) searches the
-          catalog. Years without a value are dropped and counted. `base`
+          catalog. Years without a value are dropped and counted. To compare
+          countries set `pais` to "LATAM" (20 countries plus the Bank's own
+          Latin America & Caribbean aggregate, LCN) or a list ("ECU,COL,PER"):
+          each country's latest year, or every year with desde/hasta.
+          query="principales" lists the main comparison indicators. `base`
           reads another World Bank database through the same route, by id or
           code: 3 or WGI (governance; ids look like GOV_WGI_CC.EST, checked
           for Ecuador); also listed, not checked: 14 gender, 16 health, 20
@@ -596,8 +613,9 @@ def register_serie_internacional_tools(mcp: MCPServer) -> None:
                 Empty with `query` searches (wdi/who/uis) or lists flows (imf/ilo/unicef).
             query: wdi/who/imf/ilo/unicef/uis/ember: catalog search text, used when
                 indicador is empty.
-            pais: wdi/pip/irena/who/imf/ilo/unhcr/unicef/uis: ISO3 code (irena also accepts
-                the English name). comtrade: ISO3 or Comtrade's numeric reporter code.
+            pais: ISO3 code; wdi also takes "LATAM" or a list (ECU,PER) to compare.
+                Applies to wdi/pip/irena/who/imf/ilo/unhcr/unicef/uis (irena also
+                accepts the English name). comtrade: ISO3 or Comtrade's numeric reporter code.
                 Ignored by xm. Default ECU.
             desde: Start: a year (AAAA) for wdi/pip/irena/who/unhcr/uis (ember: AAAA or AAAA-MM), a date
                 (AAAA-MM-DD) for xm, a period (AAAA, AAAA-MM) for imf/ilo/unicef.

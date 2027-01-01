@@ -11,6 +11,8 @@ from helpers.tool_errors import tool_errors
 from helpers.tool_meta import READ_ONLY
 
 _MAX_ROWS = 100
+# A comparison holds one row per country and breakdown; cutting by year would drop countries.
+_MAX_ROWS_COMPARACION = 300
 
 
 def _filas_visibles(registros: list[dict]) -> list[dict]:
@@ -27,7 +29,7 @@ def _filas_visibles(registros: list[dict]) -> list[dict]:
 def register_get_cepalstat_indicador_tool(mcp: MCPServer) -> None:
     @mcp.tool(
         title="Ver observaciones de un indicador CEPALSTAT",
-        description="Observations of one CEPALSTAT indicator for one country (Ecuador by default), with dimension ids decoded to labels. Take indicator_id from search_cepalstat_indicadores.",
+        description='Observations of one CEPALSTAT indicator for Ecuador (default) or pais="LATAM" / several countries to compare. Take indicator_id from search_cepalstat_indicadores (query="principales" for the main ones).',
         annotations=READ_ONLY,
     )
     @log_tool
@@ -55,8 +57,9 @@ def register_get_cepalstat_indicador_tool(mcp: MCPServer) -> None:
 
         Args:
             indicator_id: An "indicator_id" from search_cepalstat_indicadores.
-            pais: Country to filter to (accent-insensitive, e.g. "Ecuador",
-                "Peru"). Empty string fetches every country the indicator
+            pais: Country (e.g. "Ecuador"), "LATAM" or a list (Ecuador;Peru) to compare.
+                A comparison returns the latest year of each series, with CEPAL's
+                own "América Latina" aggregates when published. Empty string fetches every country the indicator
                 covers — can be a few MB for a rich indicator.
             lang: "es" (default) or "en"
             format: text | json
@@ -66,7 +69,11 @@ def register_get_cepalstat_indicador_tool(mcp: MCPServer) -> None:
 
         def to_text(data: dict) -> str:
             meta = data.get("metadata") or {}
-            registros = _filas_visibles(data.get("registros") or [])
+            registros = data.get("registros") or []
+            if data.get("aviso_comparacion"):
+                registros = registros[:_MAX_ROWS_COMPARACION]
+            else:
+                registros = _filas_visibles(registros)
             parts = [
                 (
                     f"CEPALSTAT — {meta.get('indicator_name', '(sin nombre)')} "
@@ -79,6 +86,8 @@ def register_get_cepalstat_indicador_tool(mcp: MCPServer) -> None:
             ]
             if data.get("pais_filtrado"):
                 parts.append(f"Filtrado a: {data['pais_filtrado']}")
+            if data.get("aviso_comparacion"):
+                parts.append(data["aviso_comparacion"])
             if meta.get("data_features"):
                 parts.append(f"Características: {meta['data_features']}")
             if data.get("aviso_proyecciones"):
@@ -86,8 +95,7 @@ def register_get_cepalstat_indicador_tool(mcp: MCPServer) -> None:
             parts.append(f"{data['total_registros']} registro(s):")
             if len(registros) < data["total_registros"]:
                 parts.append(
-                    f"(se muestran {len(registros)}, los más recientes; los años futuros solo si "
-                    "hay espacio)"
+                    f"(se muestran {len(registros)} filas; los años futuros solo si hay espacio)"
                 )
             parts.append("")
             if not registros:

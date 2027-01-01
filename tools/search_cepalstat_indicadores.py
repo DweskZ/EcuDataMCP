@@ -43,7 +43,8 @@ def register_search_cepalstat_indicadores_tool(mcp: MCPServer) -> None:
         Args:
             query: Free text matched (accent-insensitive) against the
                 indicator's name or its thematic-area breadcrumb, e.g.
-                "poblacion", "pobreza", "comercio exterior". Empty returns
+                "poblacion", "pobreza", "comercio exterior", or "principales" for the
+                main comparison indicators. Empty returns
                 the full catalog (large — prefer a query).
             lang: "es" (default) or "en"
             format: text | json

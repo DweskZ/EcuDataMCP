@@ -53,6 +53,49 @@ _catalog_lock = asyncio.Lock()
 
 _INDICATOR_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{1,63}$")
 _COUNTRY_ID = re.compile(r"^[A-Za-z]{2,3}$")
+_LISTA_ISO = re.compile(r"[A-Za-z]{2,3}(\s*[,;]\s*[A-Za-z]{2,3})+")
+
+# The 20 Latin American republics; pais="LATAM" adds the Bank's own regional
+# aggregate (LCN, Latin America & Caribbean).
+LATAM_ISO3 = [
+    "ARG",
+    "BOL",
+    "BRA",
+    "CHL",
+    "COL",
+    "CRI",
+    "CUB",
+    "DOM",
+    "ECU",
+    "SLV",
+    "GTM",
+    "HTI",
+    "HND",
+    "MEX",
+    "NIC",
+    "PAN",
+    "PRY",
+    "PER",
+    "URY",
+    "VEN",
+]
+
+# Main indicators for a country comparison, checked live 2027-01-01.
+PRINCIPALES = {
+    "NY.GDP.PCAP.PP.KD": "PIB per cápita, PPA (int$ constantes de 2021)",
+    "NY.GDP.PCAP.CD": "PIB per cápita (US$ corrientes)",
+    "NY.GDP.MKTP.KD.ZG": "Crecimiento del PIB (% anual)",
+    "FP.CPI.TOTL.ZG": "Inflación, precios al consumidor (% anual)",
+    "SL.UEM.TOTL.ZS": "Desempleo (% de la fuerza laboral, modelado OIT)",
+    "SI.POV.DDAY": "Pobreza a 3,00 US$/día PPA 2021 (% de la población)",
+    "SI.POV.UMIC": "Pobreza a 8,30 US$/día PPA 2021 (% de la población)",
+    "SI.POV.GINI": "Índice de Gini (sin agregado regional)",
+    "DT.DOD.DECT.GN.ZS": "Deuda externa (% del INB; sin agregado regional)",
+    "BN.CAB.XOKA.GD.ZS": "Cuenta corriente (% del PIB; sin agregado regional)",
+    "BX.KLT.DINV.WD.GD.ZS": "Inversión extranjera directa neta (% del PIB)",
+    "SP.DYN.LE00.IN": "Esperanza de vida al nacer (años)",
+    "SE.XPD.TOTL.GD.ZS": "Gasto público en educación (% del PIB)",
+}
 
 
 async def _fetch_json(path: str, **params: Any) -> Any:
@@ -213,14 +256,27 @@ async def get_indicador(
     hasta: int | None = None,
     base: str = "",
 ) -> dict[str, Any]:
-    """One series for one country (ISO3/ISO2 code) from WDI, or from the
-    database `base` names, optionally a year range; a single bound runs from
-    1960 or up to the current year."""
+    """One series from WDI, or from the database `base` names, optionally a
+    year range; a single bound runs from 1960 or up to the current year.
+
+    `pais` is one ISO3/ISO2 code, several ("ECU,COL,PER") or "LATAM". A
+    comparison keeps each country's latest value unless a range is given."""
     if not _INDICATOR_ID.match(indicador):
         raise ValueError(f"Código de indicador inválido: {indicador!r}")
     # "ALL" fits the pattern too, and the API takes it as every country; this reads one.
-    if not _COUNTRY_ID.match(pais) or pais.upper() == "ALL":
+    pais = pais.strip()
+    codigos: list[str] = []
+    if pais.upper() == "LATAM":
+        codigos = [*LATAM_ISO3, "LCN"]
+    elif _LISTA_ISO.fullmatch(pais):
+        codigos = [c.upper() for c in re.split(r"[\s,;]+", pais)]
+    if codigos:
+        pais = ";".join(codigos)
+    if not codigos and (not _COUNTRY_ID.match(pais) or pais.upper() == "ALL"):
         raise ValueError(f"Código de país inválido: {pais!r} (usa ISO3, p. ej. ECU)")
+    if "ALL" in codigos:
+        raise ValueError("Código de país inválido: 'ALL'")
+    ultimo_por_pais = bool(codigos) and desde is None and hasta is None
     # The API only takes a closed `date=YYYY:YYYY` range, so close an open one.
     if desde is not None and hasta is None:
         hasta = datetime.now(UTC).year
@@ -259,17 +315,29 @@ async def get_indicador(
     # Almost every WDI series is yearly; a quarterly/monthly one ("2020Q1")
     # keeps its period label instead of failing the int() conversion.
     serie = [
-        {"anio": int(r["date"]) if str(r["date"]).isdigit() else r["date"], "valor": r["value"]}
+        {
+            **({"pais": r["country"]["value"]} if codigos else {}),
+            "anio": int(r["date"]) if str(r["date"]).isdigit() else r["date"],
+            "valor": r["value"],
+        }
         for r in rows
         if r.get("value") is not None
     ]
-    serie.sort(key=lambda r: str(r["anio"]))
+    serie.sort(key=lambda r: (r.get("pais", ""), str(r["anio"])))
     # Population estimates and projections (base 40) runs to 2050.
     this_year = datetime.now(UTC).year
     for r in serie:
         year = str(r["anio"])[:4]
         if year.isdigit() and int(year) > this_year:
             r["proyeccion"] = True
+    if ultimo_por_pais:
+        # Sorted by year within each country, so the last row of each wins. A
+        # projection never replaces an observed year.
+        latest: dict[str, dict[str, Any]] = {}
+        for r in serie:
+            if not r.get("proyeccion") or r["pais"] not in latest:
+                latest[r["pais"]] = r
+        serie = list(latest.values())
     if source_id == _SOURCE_WDI:
         url_fuente = f"https://data.worldbank.org/indicator/{indicador}?locations={pais.upper()}"
     else:
@@ -288,6 +356,11 @@ async def get_indicador(
         "source": f"{base_name} — Banco Mundial",
         "url_fuente": url_fuente,
     }
+    if codigos:
+        con_dato = {r["countryiso3code"] for r in rows if r.get("value") is not None}
+        result["pais"] = "comparación"
+        result["sin_dato"] = [c for c in codigos if c not in con_dato]
+        del result["anios_sin_dato"]
     if "projection" in base_name.lower():
         result["aviso_proyecciones"] = (
             "Esta base mezcla estimaciones y proyecciones: los años recientes también "
