@@ -184,7 +184,7 @@ def _all_fuentes() -> dict:
             {
                 "id": "geo",
                 "nombre": "DPA provincias, cantones y parroquias (referencia offline INEC)",
-                "tools": ["lookup_ubicacion"],
+                "tools": ["lookup_ubicacion", "get_ficha_canton"],
             },
             {
                 "id": "anda",

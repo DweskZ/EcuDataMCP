@@ -88,6 +88,31 @@
           }
         ],
         "long_description": "Runs the calls that gave the figures again and looks each one up by period and series. Returns the problems with their fix (another value, period, series, scale or unit), the figures it could not check, notices (newer data, a projection) and the confirmed ones. It compares at the precision written: 41.3 is anything from 41.25 to 41.35. In a PDF it only ties a figure to the words next to it and does not read charts. It does not judge whether the series is the one the question asks for."
+      },
+      {
+        "name": "get_ficha_canton",
+        "description": "Joins what five official sources publish about one canton: population, formal jobs, tax collection, homicides and climate.",
+        "params": [
+          {
+            "name": "canton",
+            "type": "str",
+            "default": null,
+            "description": "Canton name or 4-digit INEC code (e.g. \"Pedernales\", \"1317\")"
+          },
+          {
+            "name": "provincia",
+            "type": "str",
+            "default": "''",
+            "description": "Optional province, for the names two cantons share (Bolívar, Olmedo)"
+          },
+          {
+            "name": "format",
+            "type": "Literal['text', 'json']",
+            "default": "'text'",
+            "description": "text | json"
+          }
+        ],
+        "long_description": "Joins what five official sources publish about one canton. `poblacion`: inhabitants and dwellings, 2022 census (INEC). `empleo_formal`: employees affiliated to the IESS in the latest month and a year before, and all active affiliates, which add self-employed, voluntary and unpaid home work; counted where the employer's branch is. `recaudacion`: taxes collected by the SRI since January of the current year, assigned to the taxpayer's fiscal address. `homicidios`: intentional homicides by year since 2014, by canton of occurrence (INEC), published months late. `clima`: rain and temperature of the last 12 months from NASA POWER, for a grid cell of tens of kilometres. Each section gives its period, its source and its `estado`: `ok`, `sin_dato` (the source answered and does not list that canton) or `error` (it could not be read). No rates per inhabitant are calculated."
       }
     ]
   },

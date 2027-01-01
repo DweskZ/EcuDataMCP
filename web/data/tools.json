@@ -88,6 +88,31 @@
           }
         ],
         "long_description": "Repite las consultas que dieron las cifras y busca cada una por período y serie. Devuelve los problemas con su corrección (otro valor, otro período, otra serie, escala o unidad), las cifras que no pudo comprobar, los avisos (hay un dato más reciente, es una proyección) y las confirmadas. Compara con la precisión escrita: 41,3 vale entre 41,25 y 41,35. En un PDF solo ata la cifra a las palabras que la acompañan y no lee gráficos. No juzga si la serie elegida es la que pide la pregunta."
+      },
+      {
+        "name": "get_ficha_canton",
+        "description": "Reúne en una consulta lo que publican cinco fuentes oficiales sobre un cantón: población, empleo formal, recaudación, homicidios y clima.",
+        "params": [
+          {
+            "name": "canton",
+            "type": "str",
+            "default": null,
+            "description": "Nombre del cantón o código INEC de 4 dígitos (p. ej. \"Pedernales\", \"1317\")"
+          },
+          {
+            "name": "provincia",
+            "type": "str",
+            "default": "''",
+            "description": "Provincia opcional, para los nombres que comparten dos cantones (Bolívar, Olmedo)"
+          },
+          {
+            "name": "format",
+            "type": "Literal['text', 'json']",
+            "default": "'text'",
+            "description": "text | json"
+          }
+        ],
+        "long_description": "Une lo que publican cinco fuentes oficiales sobre un cantón. `poblacion`: habitantes y viviendas del Censo 2022 (INEC). `empleo_formal`: trabajadores en relación de dependencia afiliados al IESS en el último mes y un año antes, y el total de afiliados activos, que suma independientes, voluntarios y trabajo no remunerado del hogar; se cuentan donde está la sucursal del empleador. `recaudacion`: impuestos recaudados por el SRI desde enero del año en curso, asignados al domicilio fiscal del contribuyente. `homicidios`: homicidios intencionales por año desde 2014 según el cantón donde ocurrieron (INEC), con meses de rezago. `clima`: lluvia y temperatura de los últimos 12 meses de NASA POWER, para una celda de decenas de kilómetros. Cada sección trae su período, su fuente y su `estado`: `ok`, `sin_dato` (la fuente respondió y no tiene ese cantón) o `error` (no se pudo leer). No calcula tasas por habitante."
       }
     ]
   },

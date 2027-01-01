@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- **Canton profile** (2026-12-31)
+  - New tool `get_ficha_canton`: population (2022 census), formal jobs (IESS), tax
+    collection (SRI), homicides by year (INEC) and climate (NASA POWER) of one canton in a
+    single call. Each section gives its period and source, or says why it has no figure.
+  - Formal jobs are the affiliates in an employment relationship. The IESS total also counts
+    unpaid home work and voluntary affiliates: 4,600 of the 9,111 in Pedernales.
+  - Homicides come from the INEC's monthly table by canton since 2014, which answers from
+    outside Ecuador. The Ministry of the Interior's files on CKAN do not.
 - **`check_answer` checks the figures of a draft answer** (2026-12-31)
   - New tool, after the ones in MapleStats and UnitedStats. Each figure names the tool call
     that gave it; the call runs again and the figure is confirmed, corrected (value, period,
@@ -17,6 +25,16 @@
     A comparison that starts earlier uses INEC's spliced series and is off by up to 0.10
     points nationally and 0.18 in the cities checked; every answer states its own gap.
     Method: `docs/IPC_PERSONAL.md`.
+- **"Ecuador en datos" becomes an economy monitor too** (2026-12-31): `datos.html` adds GDP,
+  monthly activity, prices, adequate jobs, trade, remittances, credit and public finances to
+  what it had, each with its period, chart and source. It refreshes with the site's daily run.
+  A visitor can also pick a province and see its output, population, jobs, poverty, IESS members
+  and taxes beside the country's.
+- **The daily smoke run tells a slow source from a broken one** (2026-12-31): INAMHI's
+  GeoServer and EP Petroecuador not answering in time count as degraded, as other known
+  outages do. A check whose tool lists unread pages (`paginas_fallidas`) is tried again at
+  the end of the run, and the log names those pages. INAMHI's weather check passes when the
+  stations near Quito are listed without a current reading.
 
 - **Amounts in constant dollars** (2026-12-31)
   - New tool `ipc_valores_reales`: dollar amounts of several years, quarters or months at the

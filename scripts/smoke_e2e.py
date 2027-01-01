@@ -245,21 +245,30 @@ async def check_tool(
     elif assessment.status == "degraded":
         print(f"  DEGRADED {name} [{assessment.source}]: {assessment.detail[:160]}")
     else:
-        raise failure(reply.text, reply.is_error, assessment.detail)
+        raise failure(reply, assessment.detail)
     return assessment.status, assessment.source
 
 
 class TransientFailure(AssertionError):
-    """A check whose only fault is a timeout or dropped connection.
+    """A check that failed on a timeout, a dropped connection or an unread page.
 
     Still an AssertionError, so anything that catches that sees a failure; the
     smoke run holds these back for a second pass before counting them.
     """
 
 
-def failure(text: str, is_error: bool, detail: str) -> AssertionError:
-    """Choose the exception for a failed assertion, by the same test call_tool retries on."""
-    if is_error and is_transient_network_error(text):
+def failure(reply: ToolReply, detail: str) -> AssertionError:
+    """Choose the exception for a failed assertion, by the same test call_tool retries on.
+
+    A tool that reads several pages answers without an error when only some of
+    them fail, and lists those in `paginas_fallidas`. What the check looked for
+    may be on one of them (EEQ, 2026-12-30 and 12-31: no files after a 30 s
+    wait), so it also gets the second pass, and the message names the pages.
+    """
+    unread = reply.data.get("paginas_fallidas")
+    if unread:
+        return TransientFailure(f"pages not read: {', '.join(map(str, unread))}; {detail}")
+    if reply.is_error and is_transient_network_error(reply.text):
         return TransientFailure(detail)
     return AssertionError(detail)
 
@@ -287,11 +296,12 @@ def chain_step(
     as degraded. Routing both paths through `assess_response` keeps a real
     source change failing while a known outage only degrades.
     """
-    assessment = assess_reply(ToolReply(text, is_error, data or {}), required or [], rows)
+    reply = ToolReply(text, is_error, data or {})
+    assessment = assess_reply(reply, required or [], rows)
     if assessment.status == "degraded":
         raise DegradedChain(assessment.source or "unknown", assessment.detail)
     if assessment.status == "failed":
-        raise failure(text, is_error, assessment.detail)
+        raise failure(reply, assessment.detail)
     return text
 
 
@@ -361,7 +371,7 @@ def hold_back(
         print(f"  FAIL {label}: {exc}")
         return
     tally.timed_out.append(rerun)
-    print(f"  DEFER    {label}: timed out; trying again after the other checks")
+    print(f"  DEFER    {label}: timed out or incomplete; trying again after the other checks")
 
 
 def mark_recovered(tally: Tally, label: str) -> None:
@@ -780,7 +790,14 @@ CHECKS: list[tuple[str, dict, list[str], Rows]] = [
         [],
         "registros",
     ),
-    ("get_tiempo_inamhi", {"canton": "Quito", "format": "json"}, [], "tiempo_real.estaciones"),
+    # Stations near Quito can all be without a reading from the last 20 minutes
+    # (12-25 and 12-28); they are then in `estaciones_sin_dato`.
+    (
+        "get_tiempo_inamhi",
+        {"canton": "Quito", "format": "json"},
+        [],
+        ("tiempo_real.estaciones", "tiempo_real.estaciones_sin_dato"),
+    ),
     (
         "get_capa_geo_datos",
         {"fuente": "guayaquil", "capa": "cuarteles_bomberos", "count": 1, "format": "json"},
@@ -855,6 +872,13 @@ CHECKS: list[tuple[str, dict, list[str], Rows]] = [
     ),
     ("get_compania_info", {"ruc": FIXED_RUC, "format": "json"}, ["CORPORACION FAVORITA"], None),
     ("get_ficha_ruc", {"ruc": FIXED_RUC, "format": "json"}, ["CORPORACION FAVORITA"], None),
+    # The IESS, INEC and NASA figures must be there; the SRI does not answer every origin.
+    (
+        "get_ficha_canton",
+        {"canton": "1317", "format": "json"},
+        ["con_relacion_de_dependencia", "por_anio", "lluvia_mm"],
+        None,
+    ),
     (
         "get_financials",
         {"expediente_or_ruc": FIXED_RUC, "desde": 2023, "format": "json"},

@@ -103,6 +103,12 @@ _GUIA: tuple[tuple[str, str, str, str], ...] = (
         ),
     ),
     (
+        "Ficha de un cantón: población, empleo formal, impuestos, homicidios y clima",
+        "ficha perfil resumen canton",
+        'get_ficha_canton(canton="...")',
+        "Una cifra por fuente, cada una con su período.",
+    ),
+    (
         "Hogares, vivienda, servicios básicos y otros temas del Censo 2022",
         "censo hogar vivienda agua alcantarillado autoidentificacion etnia",
         'search_archivos(fuente="censo", query="...")',
@@ -368,7 +374,7 @@ _GUIA: tuple[tuple[str, str, str, str], ...] = (
         "Homicidios, delitos y otros registros del Ministerio del Interior",
         "homicidio delito robo policia crimen seguridad muertes violentas",
         'search_datasets(query="homicidios")',
-        "",
+        'Homicidios de un cantón por año desde 2014: get_ficha_canton(canton="...").',
     ),
     (
         "Bancos: depósitos, créditos y cartera por cantón; boletines, morosidad y solvencia",

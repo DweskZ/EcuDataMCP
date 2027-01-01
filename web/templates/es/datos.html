@@ -1,43 +1,30 @@
 {% extends "base.html" %}
-{% from "datos_macros.html" import series_card, power_block, notice_list, quake_map, weather_card %}
+{% from "datos_macros.html" import power_block, notice_list, quake_map, weather_card %}
+{% import "datos_economia.html" as eco %}
+{% import "datos_provincias.html" as prov %}
 {% block content %}
 <section class="landing hero">
 <div class="container-page">
 <h1>Ecuador en datos</h1>
-<p class="hero-sub">Cifras de fuentes oficiales, actualizadas cada mañana con las mismas tools que usa tu asistente de IA. Aquí no hay IA de por medio: cada número enlaza a su fuente y muestra la llamada que lo trajo, para que puedas repetirla.</p>
+<p class="hero-sub">Cómo va el Ecuador: economía, luz, sismos y clima, con cifras de fuentes oficiales que se actualizan cada mañana. Aquí no hay IA de por medio: un programa arma cada frase con los números, y cada dato enlaza a su fuente y muestra la llamada que lo trajo, para que puedas repetirla.</p>
 <nav class="datos-menu" aria-label="Temas">
-<a href="#economia">Economía</a>
-<a href="#petroleo">Petróleo</a>
+{% for s in (economia.sections if economia else []) %}<a href="#{{ s.id }}">{{ s.title }}</a>
+{% endfor %}
+<a href="#provincias">Por provincia</a>
 <a href="#electricidad">Electricidad</a>
 <a href="#cortes">Cortes de luz</a>
 <a href="#sismos">Sismos</a>
 <a href="#clima">Clima</a>
 <a href="datos.json" download>Descargar los datos (JSON)</a>
 </nav>
+{% if economia %}{{ eco.tiles(economia) }}{% endif %}
 </div>
 </section>
 
 {% if datos %}
 {% set t = datos.text %}
-<section class="landing datos-section" id="economia">
-<div class="container-page">
-<h2>Economía</h2>
-<p class="section-lede">Del Banco Central del Ecuador. El riesgo país es diario; las reservas y el desempleo, mensuales.</p>
-<div class="card-grid">
-{% for s in datos.economia %}{{ series_card(s, t) }}{% endfor %}
-</div>
-</div>
-</section>
-
-<section class="landing datos-section" id="petroleo">
-<div class="container-page">
-<h2>Petróleo</h2>
-<p class="section-lede">La producción diaria del país y el precio de referencia WTI, ambos publicados por el Banco Central.</p>
-<div class="card-grid two">
-{% for s in datos.petroleo %}{{ series_card(s, t) }}{% endfor %}
-</div>
-</div>
-</section>
+{% if economia %}{{ eco.sections(economia, true, t) }}{% endif %}
+{{ prov.section(provincias, true, t) }}
 
 <section class="landing datos-section" id="electricidad">
 <div class="container-page">
@@ -83,6 +70,8 @@
 </div>
 </div>
 </section>
+
+{% if economia %}{{ eco.missing(true) }}{% endif %}
 {% else %}
 <section class="landing">
 <div class="container-page"><p>Todavía no hay datos guardados.</p></div>

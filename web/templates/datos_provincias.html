@@ -1,0 +1,49 @@
+{# The "Por provincia" section of datos.html, in both languages. web/provincias.py
+   writes the figures. site.js shows one panel at a time; without it all are there. #}
+{% from "datos_economia.html" import sources %}
+
+{% macro section(view, es, t) %}
+<section class="landing datos-section" id="provincias">
+<div class="container-page">
+<h2>{{ "Por provincia" if es else "By province" }}</h2>
+<p class="section-lede">{{ "Elige una provincia y mira sus cifras junto a las del país." if es else "Pick a province and see its figures beside the country's." }}</p>
+{% if view %}
+<p class="prov-pick" hidden>
+<label for="provincia">{{ "Provincia" if es else "Province" }}</label>
+<select id="provincia" autocomplete="off">
+{% for p in view.panels %}<option value="provincia-{{ p.slug }}">{{ p.name }}</option>
+{% endfor %}
+</select>
+</p>
+<div aria-live="polite">
+{% for p in view.panels %}
+<article class="prov-panel" id="provincia-{{ p.slug }}">
+<h3>{{ p.name }}</h3>
+{% if p.finding %}<p class="eco-finding">{{ p.finding }}</p>{% endif %}
+<table>
+<thead><tr><th scope="col">{{ "Cifra" if es else "Figure" }}</th><th scope="col">{{ p.name }}</th><th scope="col">Ecuador</th></tr></thead>
+<tbody>
+{% for r in p.rows %}<tr><th scope="row">{{ r.name }}<span>{{ r.period }}</span></th><td><b>{{ r.here }}</b>{% if r.note %}<span>{{ r.note }}</span>{% endif %}</td><td>{{ r.country }}{% if r.country_note %}<span>{{ r.country_note }}</span>{% endif %}</td></tr>
+{% endfor %}
+</tbody>
+</table>
+</article>
+{% endfor %}
+</div>
+<h3>{{ "Cómo leer estas cifras" if es else "How to read these figures" }}</h3>
+<ul class="eco-notes">
+{% for note in view.notes %}<li>{{ note }}</li>
+{% endfor %}
+{% if es %}
+<li><strong>Lo que no hay por provincia.</strong> La inflación, que el INEC mide en ciudades; el PIB trimestral, la actividad mensual, el comercio exterior, el riesgo país, las reservas y el resultado fiscal, que solo son nacionales. Las remesas y los homicidios por provincia están en archivos que esta página no puede leer.</li>
+{% else %}
+<li><strong>What there is not by province.</strong> Inflation, which INEC measures in cities; quarterly GDP, monthly activity, foreign trade, country risk, reserves and the fiscal balance, which are only national. Remittances and homicides by province are in files this page cannot read.</li>
+{% endif %}
+</ul>
+{{ sources(view.sources, es, t) }}
+{% else %}
+<p class="dato-missing">{{ t.sin_dato }}</p>
+{% endif %}
+</div>
+</section>
+{% endmacro %}
