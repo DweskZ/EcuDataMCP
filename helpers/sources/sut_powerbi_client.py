@@ -280,6 +280,22 @@ _PND_INDICADORES: list[dict[str, str]] = [
             "'PND2024-2025.Valor' viene en la unidad de 'eje_objetivo.UNIDAD' (3,48 = 3,48 %)."
         ),
     },
+    {
+        "indicador": "ods",
+        "nombre": (
+            "Indicadores ODS (Agenda 2030): 146 indicadores 2018-2025 con desagregaciones, "
+            "unidad y fuente"
+        ),
+        # The report on the SDG 1 page; all the goal pages carry the same data.
+        "resource_key": "f6494c7b-d6ca-4448-b7e2-598f00f0ee99",
+        "url_fuente": "https://www.odsecuador.ec/?p=252",
+        "nota": (
+            "Campos usuales: 'Visualizador_ODS.ODS alineado' (filtro, p. ej. 'ODS1'), "
+            "'…Indicador', '…Grupo de desagregación', '…Nivel de desagregación' (p. ej. "
+            "'Nacional'), '…Año', '…Unidad de medida' y '…Valor [suma]'. Llega a 2025; el CSV "
+            "de CKAN 'matriz-de-indicadores-ods' llega a 2024."
+        ),
+    },
 ]
 for _entry in _INDICADORES:
     _entry["fuente"] = "sut"
@@ -384,6 +400,13 @@ _CAMPOS_OBLIGATORIOS: dict[tuple[str, str, str], tuple[str, tuple[str, ...]]] = 
         )
     },
 }
+_CAMPOS_OBLIGATORIOS[("pnd", "ods", "Visualizador_ODS.Valor [suma]")] = (
+    "suma indicadores, años y desagregaciones",
+    tuple(
+        f"Visualizador_ODS.{campo}"
+        for campo in ("Indicador", "Año", "Grupo de desagregación", "Nivel de desagregación")
+    ),
+)
 _INDICADORES_BY_KEY = {i["indicador"]: i for i in _INDICADORES if i["fuente"] == "sut"}
 _INDICADORES_BY_FUENTE_KEY = {(i["fuente"], i["indicador"]): i for i in _INDICADORES}
 

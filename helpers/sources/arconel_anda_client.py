@@ -1,24 +1,18 @@
 """Estadística del Sector Eléctrico Ecuatoriano (ARCONEL), via INEC's ANDA.
 
-Years: 2012 (catalog 460), 2015 (795), 2016 (796), 2017 (856) and 2024 (1269).
-2013 (535) and 2014 (793) hold the 2012 files again, cell by cell (checked
-2027-01-01; two of the 14 members differ in bytes, none in values), so they
-are refused. Nothing is corrected: damaged values are served as published,
-with a warning (`_AVISOS`).
+Years 2012-2024, one ANDA catalog each (`CATALOGOS`), 14 zips per catalog with
+one workbook each. Only two 2016 workbooks have more than one sheet; all are
+served (`_EXTRAS`). Checked live 2027-01-01.
 
-- 2012: four files lost their decimal separators.
-- 2016: pivot-table exports, mostly .xlsx, with the header a few rows down and
-  repeated row labels left blank (filled here). INF-020 is not coverage, TRA-130
-  holds 2015 rows, and the TRA-080 workbook also carries a 1999-2009 billing
-  sheet (`facturacion_historica`); its other extra sheets are a subset of that
-  one and pivot summaries of it, and are not served.
+The 2013 (535) and 2014 (793) catalogs hold the 2012 files again, cell by cell,
+so they are served with a warning and reported as 2012 data. The real 2013 and
+2014 figures are on reportes.arconel.gob.ec (get_arconel_reporte) and in the
+annual books (get_archivo_seccion "estadistica"), which the warning names.
 
-ANDA catalog 1269 (`ECU-ARCONEL-DTEII-ESEE-2024-v1.1`, direct access) holds 14
-zips, each with one `.xls`: the distributors' regulatory forms (INF-020
-coverage, INF-040 medium-voltage networks, ..., TRA-040 energy balance). Every
-file has one sheet with the header in the first row and monthly 2024 rows by
-distributor (INF-020 also by province, canton and parish: 21 distributors,
-including E.E. Quito, 108 of its parishes, checked 2026-12-10).
+Nothing is corrected: damaged or mislabelled values are served as published,
+with a warning (`_AVISOS`). Published total and subtotal rows go in
+`filas_totales`, apart from `filas`, so a sum over `filas` does not count them
+twice.
 
 Listing the download links goes through ANDA's one-click research-use terms
 (`anda_client.list_microdata_files`), the same step `download_anda_microdata`
@@ -26,10 +20,9 @@ takes; the files themselves are plain GETs. The file ids change when ANDA
 re-uploads and names differ by year, so files are found by the form code.
 
 Header cells say "Suma de ..." (pivot-table exports); some carry the unit in
-parentheses ("(MWh)" in TRA-060, checked live 2026-12-10), the rest are in the
-catalog's "Plan de tabulados" and "Ficha técnica" zips, so none are added here.
-`.xls` stops at 65,536 rows and INF-050 (luminarias) has 65,535 data rows: it is
-probably cut off, and is reported as such.
+parentheses, the rest are in the catalog's "Plan de tabulados" and "Ficha
+técnica" zips, so none are added here. `.xls` stops at 65,536 rows: an INF-050
+(luminarias) file that reaches it is probably cut off, and is reported as such.
 """
 
 from __future__ import annotations
@@ -50,8 +43,23 @@ from helpers.sources import anda_client
 from helpers.tabular import _check_zip_container_size
 from helpers.text_utils import month_number, strip_accents
 
-CATALOGOS = {2012: "460", 2015: "795", 2016: "796", 2017: "856", 2024: "1269"}
-_REPETIDOS = {2013: "535", 2014: "793"}
+CATALOGOS = {
+    2012: "460",
+    2013: "535",
+    2014: "793",
+    2015: "795",
+    2016: "796",
+    2017: "856",
+    2018: "857",
+    2019: "860",
+    2020: "867",
+    2021: "907",
+    2022: "981",
+    2023: "1080",
+    2024: "1269",
+}
+# Catalogs that hold another year's files: catalog year -> year of the data.
+_REPETIDOS = {2013: 2012, 2014: 2012}
 ANIO = 2024
 _CATALOG_URL = "https://anda.inec.gob.ec/anda5/index.php/catalog/"
 # The 2016 billing zips are 15 and 18 MB, with 15 and 24 MB workbooks inside.
@@ -77,13 +85,18 @@ ARCHIVOS: dict[str, tuple[str, str]] = {
     "balance_energia": ("TRA-040", "Balance de energía mensual por distribuidora"),
 }
 
-# Only in the year given: key -> (form code, what it holds).
+# Only in the year given: key -> (form code, what it holds). They are the extra
+# sheets of the 2016 TRA-080 workbook (TRA-130 carries identical copies).
 _EXTRAS: dict[int, dict[str, tuple[str, str]]] = {
     2016: {
         "facturacion_historica": (
             "TRA-080",
             "Facturación a clientes regulados y no regulados, 1999-2009",
-        )
+        ),
+        "hoja5": ("TRA-080", "Detalle de facturación 2001-2009, con una columna 'respaldo'"),
+        "fact_total": ("TRA-080", "Resumen mensual por grupo de consumo y cliente, sin año"),
+        "hoja4": ("TRA-080", "Tablas dinámicas anuales 2000-2009, celdas tal cual"),
+        "hoja6": ("TRA-080", "Tabla dinámica de no regulados, Eléctrica de Guayaquil 2009"),
     }
 }
 # Worksheet to read when it is not the first one.
@@ -91,7 +104,13 @@ _HOJAS = {
     (2016, "facturacion_regulados"): "Fac_Clientes_Regulados",
     (2016, "facturacion_no_regulados"): "Fact_Clientes_No_Regulados",
     (2016, "facturacion_historica"): "Fac_total_temporal",
+    (2016, "hoja5"): "Hoja5",
+    (2016, "fact_total"): "Fact_Total.",
+    (2016, "hoja4"): "Hoja4",
+    (2016, "hoja6"): "Hoja6",
 }
+# Sheets with no table header: returned as a grid of cells.
+_REJILLAS = {(2016, "hoja4")}
 
 _TAL_CUAL = " Se devuelven tal como están publicados."
 _SIN_DECIMALES = (
@@ -106,6 +125,12 @@ _PRODUCCION = (
 )
 _HASTA_AGOSTO = "El archivo de 2016 solo trae de enero a agosto."
 _HASTA_JUNIO = "El archivo de 2016 solo trae de enero a junio"
+_CEROS = " vienen con los clientes en cero en todas sus filas: es un hueco, no una caída."
+_NO_INCORPORADA = (
+    "'Suma de Energia Generada No Incorporada al MEM (MWh)' tiene cifras negativas en cerca "
+    "de la mitad de las filas (en 2019 y 2022 es casi siempre positiva o cero): la columna "
+    "no es creíble." + _TAL_CUAL
+)
 _AVISOS: dict[tuple[int, str], tuple[str, ...]] = {
     (2015, "energia_producida"): _PRODUCCION,
     (2016, "energia_producida"): _PRODUCCION,
@@ -151,6 +176,7 @@ _AVISOS: dict[tuple[int, str], tuple[str, ...]] = {
         "no son creíbles como kilómetros (probablemente metros)." + _TAL_CUAL,
     ),
     (2015, "acometidas"): (
+        "El archivo de 2015 solo trae de enero a agosto.",
         "En filas de CNEL-Los Ríos las columnas km valen decenas de veces el número de "
         "acometidas (p. ej. 1977672 km para 65922): probablemente son metros." + _TAL_CUAL,
     ),
@@ -173,7 +199,64 @@ _AVISOS: dict[tuple[int, str], tuple[str, ...]] = {
     (2016, "facturacion_historica"): (
         (
             "Hoja sobrante 'Fac_total_temporal' del libro TRA-080 de 2016, con datos de 1999 a "
-            "2009. ANDA no la documenta; no son datos de 2016."
+            "2009. ANDA no la documenta; no son datos de 2016. Tiene una columna sin cabecera "
+            "con cifras sueltas en 173 filas."
+        ),
+    ),
+    (2016, "hoja5"): (
+        (
+            "Hoja sobrante 'Hoja5' (2001-2009), no documentada: repite en parte "
+            "facturacion_historica, no sumes las dos."
+        ),
+    ),
+    (2016, "fact_total"): (
+        (
+            "Hoja sobrante 'Fact_Total.': no tiene columna de año ni dice de qué año es; no la "
+            "tomes como 2016."
+        ),
+    ),
+    (2016, "hoja4"): (
+        (
+            "Hoja sobrante 'Hoja4' con tablas dinámicas: las columnas A-H son las de Excel. Solo "
+            "las primeras tablas (Factura Energía MWh por año) tienen cabeceras; los bloques "
+            "siguientes son cifras sin etiqueta. Hay totales mezclados: no sumes columnas."
+        ),
+    ),
+    (2016, "hoja6"): (
+        (
+            "Hoja sobrante 'Hoja6': tabla dinámica con el filtro Agente Proveedor = Eléctrica de "
+            "Guayaquil, Año = 2009. No son datos de 2016."
+        ),
+    ),
+    (2020, "redes_secundarias"): (
+        "46 filas de E.E. Sur tienen Año 2015 y son idénticas a las del archivo de 2015.",
+    ),
+    (2021, "energia_comprada"): (
+        (
+            "En 14 filas de febrero, 'Otros USD' e 'Inflexibilidades' traen cifras enormes que "
+            "se compensan entre sí (hasta -130 y +134 millones); no las uses por separado."
+        ),
+    ),
+    (2023, "balance_produccion"): (_NO_INCORPORADA,),
+    (2024, "balance_produccion"): (_NO_INCORPORADA,),
+    (2023, "cobertura"): (
+        "CNEL-El Oro en julio, CNEL-Milagro en octubre y CNEL-Sta. Elena en diciembre" + _CEROS,
+    ),
+    (2024, "cobertura"): (
+        "CNEL-Guayas Los Ríos en febrero, CNEL-Los Ríos en marzo, CNEL-Manabí en julio y "
+        "CNEL-Sucumbíos en septiembre" + _CEROS,
+    ),
+    (2023, "facturacion_regulados"): (
+        (
+            "El archivo de 2023 está incompleto: solo enero y parte de febrero (9 de 20 "
+            "distribuidoras)."
+        ),
+    ),
+    (2024, "perdidas"): (
+        "El archivo de 2024 solo trae de enero a mayo (y una fila de junio).",
+        (
+            "En 14 filas 'Pérdidas Sistema' difiere de archivo='balance_energia' (p. ej. E.E. "
+            "Galápagos en febrero: 55,31 aquí y 173,76 allá)."
         ),
     ),
 }
@@ -198,16 +281,19 @@ _cache = TtlCache(ttl_seconds=21600.0, max_entries=3)
 
 
 def _check_anio(anio: int) -> None:
-    if anio in _REPETIDOS:
-        raise ValueError(
-            f"No hay datos de {anio}: lo que ANDA publica como {anio} (catálogo "
-            f"{_REPETIDOS[anio]}) son los mismos archivos de 2012, celda por celda. "
-            "Usa anio=2012."
-        )
     if anio not in CATALOGOS:
         raise ValueError(
-            f"No hay datos de {anio}. Años disponibles: {', '.join(map(str, CATALOGOS))}."
+            f"No hay datos de {anio}. Años disponibles: {min(CATALOGOS)} a {max(CATALOGOS)}."
         )
+
+
+def _aviso_repetido(anio: int) -> str:
+    return (
+        f"Lo que ANDA publica como {anio} (catálogo {CATALOGOS[anio]}) son los archivos de "
+        f"2012, celda por celda: estas filas NO son de {anio}. Las cifras reales de {anio} "
+        f"están en get_arconel_reporte(tipo, anio={anio}) y en los libros anuales de "
+        "get_archivo_seccion(seccion='estadistica')."
+    )
 
 
 def _norm(text: str) -> str:
@@ -218,7 +304,8 @@ def _rellenar(columnas: list[str], filas: list[list[Any]]) -> list[list[Any]]:
     """Restore the row labels a pivot table leaves blank while they repeat.
 
     A blank label is filled only when nothing to its left is printed; the
-    measures ("Suma de ...") are never touched. Subtotal rows are dropped.
+    measures ("Suma de ...") are never touched. Total rows take the labels to
+    the left of their own and do not feed the rows below them.
     """
     etiquetas = next(
         (i for i, c in enumerate(columnas) if _norm(c).startswith(("suma_de", "cuenta_de"))), 0
@@ -227,13 +314,19 @@ def _rellenar(columnas: list[str], filas: list[list[Any]]) -> list[list[Any]]:
     previa: list[Any] = [None] * len(columnas)
     for row in filas:
         primera = next((i for i, value in enumerate(row) if value is not None), None)
-        if primera is None or str(row[primera]).startswith(("Total", "Grand Total")):
+        if primera is None:
             continue
         corte = min(primera, etiquetas)
         row = previa[:corte] + row[corte:]
         salida.append(row)
-        previa = row
+        if not _es_total(row):
+            previa = row
     return salida
+
+
+def _es_total(row: Sequence[Any]) -> bool:
+    """A published total or subtotal: "Total Ene", "Total general", "Grand Total"."""
+    return any(isinstance(v, str) and v.startswith(("Total", "Grand Total")) for v in row)
 
 
 def _tabla(rows: Iterable[Sequence[Any]]) -> dict[str, Any]:
@@ -253,13 +346,17 @@ def _tabla(rows: Iterable[Sequence[Any]]) -> dict[str, Any]:
     columnas = ["" if c is None else str(c).strip() for c in header]
     while columnas and not columnas[-1]:
         columnas.pop()
-    width = len(columnas)
+    datos = [[None if value == "" else value for value in raw] for raw in iterator]
+    # Values past the last header are kept under an unnamed column.
+    width = max(
+        [len(columnas)]
+        + [i + 1 for row in datos for i in range(len(columnas), len(row)) if row[i] is not None]
+    )
+    columnas += ["(sin cabecera)"] * (width - len(columnas))
     anio_idx = [i for i, c in enumerate(columnas) if _norm(c) in _YEAR_COLUMNS]
     filas: list[list[Any]] = []
-    total = 0
-    for raw in iterator:
-        total += 1
-        row = [None if value == "" else value for value in raw[:width]]
+    for raw in datos:
+        row = raw[:width]
         # Some workbooks declare a million formatted but empty rows.
         if all(value is None for value in row):
             continue
@@ -271,7 +368,17 @@ def _tabla(rows: Iterable[Sequence[Any]]) -> dict[str, Any]:
     pivote = any(str(c).strip() == "Valores" for c in arriba)
     if pivote:
         filas = _rellenar(columnas, filas)
-    return {"columnas": columnas, "filas": filas, "filas_hoja": total, "pivote": pivote}
+    return {"columnas": columnas, "filas": filas, "filas_hoja": len(datos), "pivote": pivote}
+
+
+def _rejilla(rows: Iterable[Sequence[Any]]) -> dict[str, Any]:
+    """A sheet without a table header: its cells under Excel's column letters."""
+    filas = [[None if v == "" else v for v in row] for row in rows]
+    filas = [row for row in filas if any(v is not None for v in row)]
+    width = max((i + 1 for row in filas for i, v in enumerate(row) if v is not None), default=0)
+    filas = [(row + [None] * width)[:width] for row in filas]
+    columnas = [chr(ord("A") + i) for i in range(width)]
+    return {"columnas": columnas, "filas": filas, "filas_hoja": len(filas), "pivote": False}
 
 
 def parse_xls(content: bytes) -> dict[str, Any]:
@@ -281,13 +388,13 @@ def parse_xls(content: bytes) -> dict[str, Any]:
     return table | {"cortado": sheet.nrows >= _XLS_MAX_ROWS}
 
 
-def parse_xlsx(content: bytes, hoja: str = "") -> dict[str, Any]:
+def parse_xlsx(content: bytes, hoja: str = "", rejilla: bool = False) -> dict[str, Any]:
     """The named sheet of an .xlsx, or the first one."""
     _check_zip_container_size(content, ".xlsx")
     book = load_workbook(io.BytesIO(content), read_only=True, data_only=True)
     try:
         sheet = book[hoja] if hoja else book.worksheets[0]
-        return _tabla(sheet.iter_rows(values_only=True))
+        return (_rejilla if rejilla else _tabla)(sheet.iter_rows(values_only=True))
     finally:
         book.close()
 
@@ -300,22 +407,6 @@ async def _file_url(codigo: str, anio: int) -> str:
         if patron.search(item.get("filename") or ""):
             return item["url"]
     raise ValueError(f"ANDA no lista {codigo} en el catálogo {CATALOGOS[anio]}.")
-
-
-def _solo_datos(columnas: list[str], filas: list[list[Any]]) -> list[list[Any]]:
-    """Drop the blank, total and subtotal rows of the pivot exports. Every year stays.
-
-    2015's and 2016's TRA-180 carry "Total <empresa>" subtotals in the company column.
-    """
-    year = _column(columnas, _YEAR_COLUMNS)
-    month = _column(columnas, ("mes",))
-    return [
-        row
-        for row in filas
-        if (year is None or _ANIO_RE.fullmatch(str(row[year])))
-        and (month is None or not str(row[month]).startswith("Total"))
-        and not any(str(value).startswith("Total ") for value in row)
-    ]
 
 
 def _archivos(anio: int) -> dict[str, tuple[str, str]]:
@@ -340,11 +431,16 @@ async def _load(archivo: str, anio: int = ANIO) -> dict[str, Any]:
                 raise ValueError("El libro de ANDA supera el tope de descompresión (40 MB).")
             member = archive.read(names[0])
         if names[0].lower().endswith(".xlsx"):
-            return parse_xlsx(member, _HOJAS.get((anio, archivo), ""))
+            return parse_xlsx(member, _HOJAS.get((anio, archivo), ""), (anio, archivo) in _REJILLAS)
         return parse_xls(member)
 
     parsed = await asyncio.to_thread(read)
-    parsed["filas"] = _solo_datos(parsed["columnas"], parsed["filas"])
+    filas = parsed["filas"]
+    if (anio, archivo) in _REJILLAS:
+        parsed["filas_totales"] = []
+    else:
+        parsed["filas"] = [row for row in filas if not _es_total(row)]
+        parsed["filas_totales"] = [row for row in filas if _es_total(row)]
     parsed["url_descarga"] = url
     _cache.set(f"{anio} {archivo}", parsed)
     return parsed
@@ -352,10 +448,14 @@ async def _load(archivo: str, anio: int = ANIO) -> dict[str, Any]:
 
 def list_archivos(anio: int = ANIO) -> dict[str, Any]:
     _check_anio(anio)
+    datos = _REPETIDOS.get(anio, anio)
+    fuente = f"ARCONEL, Estadística del Sector Eléctrico Ecuatoriano {datos} (INEC ANDA)"
+    if anio in _REPETIDOS:
+        fuente += f". ADVERTENCIA: {_aviso_repetido(anio)}"
     return {
-        "fuente": f"ARCONEL, Estadística del Sector Eléctrico Ecuatoriano {anio} (INEC ANDA)",
+        "fuente": fuente,
         "url_fuente": _CATALOG_URL + CATALOGOS[anio],
-        "anio": anio,
+        "anio": datos,
         "total": len(_archivos(anio)),
         "archivos": [
             {"archivo": key, "formulario": code, "contenido": desc}
@@ -395,6 +495,8 @@ def _parse_mes(value: str, anios: set[int]) -> tuple[int, int | None]:
 
 def _matches(cell: Any, needle: str | int) -> bool:
     text = strip_accents(str(cell if cell is not None else "")).lower()
+    # "Total Ene" in the month column of a subtotal row is still January.
+    text = text.removeprefix("total ")
     if isinstance(needle, int):
         return month_number(text[:3]) == needle
     return needle in text
@@ -427,8 +529,11 @@ async def query_archivo(
         )
     data = await _load(archivo, anio)
     columnas = data["columnas"]
+    datos = _REPETIDOS.get(anio, anio)
     year = _column(columnas, _YEAR_COLUMNS)
-    anios = {anio} if year is None else {int(float(row[year])) for row in data["filas"]}
+    anios = {datos}
+    if year is not None:
+        anios = {int(float(row[year])) for row in data["filas"] if row[year] is not None}
     filters = {
         "empresa": empresa,
         "provincia": provincia,
@@ -450,19 +555,29 @@ async def query_archivo(
         if name != "mes":
             active.append((idx, needle))
             continue
-        numero, pedido = _parse_mes(needle, anios or {anio})
+        numero, pedido = _parse_mes(needle, anios or {datos})
         active.append((idx, numero))
         if pedido is not None and year is not None:
             active.append((year, str(pedido)))
-    filas = [row for row in data["filas"] if all(_matches(row[i], needle) for i, needle in active)]
-    page = filas[offset : offset + limit]
-    notas = [f"ADVERTENCIA: {aviso}" for aviso in _AVISOS.get((anio, archivo), ())]
+    filas, totales = (
+        [row for row in data[key] if all(_matches(row[i], needle) for i, needle in active)]
+        for key in ("filas", "filas_totales")
+    )
+    avisos = _AVISOS.get((datos, archivo), ())
+    if anio in _REPETIDOS:
+        avisos = (_aviso_repetido(anio), *avisos)
+    notas = [f"ADVERTENCIA: {aviso}" for aviso in avisos]
     if data["pivote"]:
         notas.append(
             "El archivo es una tabla dinámica: las etiquetas repetidas venían en blanco y se "
             "rellenaron con la de la fila anterior; las cifras no se tocan."
         )
-    if len(anios) > 1:
+    if totales:
+        notas.append(
+            "filas_totales son los totales y subtotales que publica el archivo: ya incluyen "
+            "las cifras de filas, no las sumes juntas."
+        )
+    if anios - {datos}:
         notas.append(
             f"Este archivo de {anio} trae filas de {', '.join(map(str, sorted(anios)))} "
             "(columna Año); mes='AAAA-MM' filtra por año y mes."
@@ -488,13 +603,15 @@ async def query_archivo(
         "archivo": archivo,
         "formulario": archivos[archivo][0],
         "contenido": archivos[archivo][1],
-        "anio": anio,
+        "anio": datos,
         "fuente": f"ARCONEL vía INEC ANDA (catálogo {CATALOGOS[anio]})",
         "url_fuente": _CATALOG_URL + CATALOGOS[anio],
         "url_descarga": data["url_descarga"],
         "columnas": columnas,
         "total": len(filas),
-        "filas": page,
+        "filas": filas[offset : offset + limit],
+        "total_filas_totales": len(totales),
+        "filas_totales": totales[offset : offset + limit],
         "offset": offset,
         "limit": limit,
         "notas": notas,

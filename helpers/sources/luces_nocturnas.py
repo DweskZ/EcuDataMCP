@@ -6,7 +6,8 @@ sorted by country code. Only Ecuador's block (1.4 MB in the middle) is read: a
 binary search with HTTP Range requests finds where it starts. The column meanings
 come from the catalog's "Data Description and Variables" PDF (DR0095677). Checked
 live on 2027-01-01: 221 cantons, all but five of cantones.json (Sevilla Don Bosco
-and the non-delimited zones). The source has no parishes.
+and the non-delimited zones), and every monthly year 2012-2025 has its twelve months
+for all of them. The source has no parishes; luces_parroquias.py estimates them.
 """
 
 import csv
@@ -31,6 +32,10 @@ _BASE = {
         "~500 m del cantón, compuesto anual"
     ),
 }
+_UNIDAD_MENSUAL = (
+    "La misma radiancia, en compuestos mensuales; los primeros meses de 2012 tienen pocas "
+    "observaciones y suman mucho menos"
+)
 _COLUMNAS = (
     "`suma`, `media_por_pixel`, `mediana_por_pixel`, `maximo_pixel`, `p05_pixel` y "
     "`p95_pixel` (percentiles 5 y 95) son de todos los píxeles del cantón; `sin_quema_5km` y "
@@ -64,7 +69,7 @@ _CALIDAD = {
     "rellenados": "2_gapfilled",
     "sin_dato": "na",
 }
-# Left out of the ranking, which has 221 rows.
+# Left out of the ranking unless all columns are asked for.
 _SOLO_SERIE = ("maximo_pixel", "p05_pixel", "p95_pixel", "quema", "sitios_quema")
 _NOTA = (
     "Es un indicio de actividad y electrificación, no el PIB. La suma crece con la extensión "
@@ -73,6 +78,7 @@ _NOTA = (
     "(incluidas las luces de pueblos que queden dentro). En cantones rurales pequeños las "
     "cifras son ruidosas."
 )
+_PAGINA_COMPLETA = 50  # ranking rows per page with every column
 _PROBE_BYTES = 8192
 _BLOCK_BYTES = 3 * 1024 * 1024  # under the download cap; Ecuador takes 1.4 MB
 
@@ -172,7 +178,20 @@ def _publica(fila: dict[str, Any], columna: str = "anio") -> dict[str, Any]:
     }
 
 
-def _ordenar(tabla: dict[str, list[dict[str, Any]]], anio: int) -> list[dict[str, Any]]:
+def _validar_mensual(anio: int) -> None:
+    if anio not in _ANIOS_MENSUALES:
+        raise ValueError(
+            f"Hay luces nocturnas mensuales de {_ANIOS_MENSUALES[0]} a "
+            f"{_ANIOS_MENSUALES[-1]}, no de {anio}."
+        )
+
+
+def _url_mensual(anio: int) -> str:
+    recurso = _PRIMER_RECURSO_MENSUAL + anio - _ANIOS_MENSUALES[0]
+    return f"{_ARCHIVOS}/DR{recurso:07d}/ntl_adm2_monthly_{anio}.csv"
+
+
+def _ordenar(tabla: dict[str, list[dict[str, Any]]], anio: int | str) -> list[dict[str, Any]]:
     """Cantons of one year, brightest first."""
     filas = [
         {"codigo": codigo, **fila}
@@ -190,11 +209,8 @@ async def luces_nocturnas(
 
     With `anio_mensual`, also the twelve months of that year.
     """
-    if anio_mensual is not None and anio_mensual not in _ANIOS_MENSUALES:
-        raise ValueError(
-            f"Hay luces nocturnas mensuales de {_ANIOS_MENSUALES[0]} a "
-            f"{_ANIOS_MENSUALES[-1]}, no de {anio_mensual}."
-        )
+    if anio_mensual is not None:
+        _validar_mensual(anio_mensual)
     tabla = await _tabla()
     serie = tabla.get(canton["codigo"])
     if not serie:
@@ -220,42 +236,78 @@ async def luces_nocturnas(
         "nota": _NOTA,
     }
     if anio_mensual is not None:
-        recurso = _PRIMER_RECURSO_MENSUAL + anio_mensual - _ANIOS_MENSUALES[0]
-        url = f"{_ARCHIVOS}/DR{recurso:07d}/ntl_adm2_monthly_{anio_mensual}.csv"
+        url = _url_mensual(anio_mensual)
         meses = await _tabla(f"mensual-{anio_mensual}", url)
         seccion["mensual"] = {
             "anio": anio_mensual,
             "url_archivo": url,
-            "unidad": "La misma radiancia, en compuestos mensuales",
+            "unidad": _UNIDAD_MENSUAL,
             "por_mes": [_publica(f, "mes") for f in meses.get(canton["codigo"], [])],
         }
     return seccion
 
 
-async def ranking_luces(anio: int | None = None) -> dict[str, Any]:
-    """All cantons of one year (the latest by default), brightest first."""
-    tabla = await _tabla()
-    anios = sorted({fila["periodo"] for serie in tabla.values() for fila in serie})
-    anio = anio or anios[-1]
-    if anio not in anios:
-        raise ValueError(f"Hay luces nocturnas de {anios[0]} a {anios[-1]}, no de {anio}.")
+async def ranking_luces(
+    anio: int | None = None,
+    anio_mensual: int | None = None,
+    mes: int | None = None,
+    todas_columnas: bool = False,
+    offset: int = 0,
+) -> dict[str, Any]:
+    """All cantons of one year or month, brightest first.
+
+    The latest year by default; with `anio_mensual`, one month of it (the latest
+    by default). With `todas_columnas`, pages of 50 rows from `offset`.
+    """
+    if anio_mensual is None:
+        if mes is not None:
+            raise ValueError("`mes` necesita `anio_mensual`.")
+        tabla, fuente = await _tabla(), _BASE
+    else:
+        if anio is not None:
+            raise ValueError("Indica `anio_ranking` (anual) o `anio_mensual`, no los dos.")
+        _validar_mensual(anio_mensual)
+        url = _url_mensual(anio_mensual)
+        tabla = await _tabla(f"mensual-{anio_mensual}", url)
+        fuente = _BASE | {"url_archivo": url, "unidad": _UNIDAD_MENSUAL}
+        anio = anio_mensual
+    periodos = sorted({fila["periodo"] for serie in tabla.values() for fila in serie})
+    if anio_mensual is None:
+        periodo = anio or periodos[-1]
+        if periodo not in periodos:
+            raise ValueError(
+                f"Hay luces nocturnas de {periodos[0]} a {periodos[-1]}, no de {anio}."
+            )
+    else:
+        periodo = periodos[-1] if mes is None else f"{anio}-{mes:02d}"
+        if periodo not in periodos:
+            raise ValueError(f"No hay datos de {periodo}; hay de {periodos[0]} a {periodos[-1]}.")
+    filas = _ordenar(tabla, periodo)
+    if not 0 <= offset < len(filas):
+        raise ValueError(f"`offset` va de 0 a {len(filas) - 1}.")
+    fin = offset + _PAGINA_COMPLETA if todas_columnas else len(filas)
     nombres = {c["codigo"]: c for c in list_cantones()}
+    omitidas = () if todas_columnas else _SOLO_SERIE
     return {
-        **_BASE,
-        "periodo": str(anio),
+        **fuente,
+        "periodo": str(periodo),
+        "total": len(filas),
+        "offset": offset,
         "ranking": [
             {
                 "puesto": puesto,
                 "nombre": nombres[fila["codigo"]]["nombre"],
                 "provincia": nombres[fila["codigo"]]["provincia"],
                 "codigo": fila["codigo"],
-                **{k: v for k, v in _publica(fila).items() if k not in _SOLO_SERIE},
+                **{k: v for k, v in _publica(fila).items() if k not in omitidas and k != "anio"},
             }
-            for puesto, fila in enumerate(_ordenar(tabla, anio), 1)
+            for puesto, fila in enumerate(filas[offset:fin], offset + 1)
         ],
-        "columnas": (
-            "Resumen por cantón; la serie de un cantón (`canton`) añade máximo, percentiles 5 "
-            "y 95 y las cifras cerca de mecheros."
+        "columnas": _COLUMNAS
+        if todas_columnas
+        else (
+            "Resumen por cantón; `todas_columnas=true` añade máximo, percentiles 5 y 95 y las "
+            "cifras cerca de mecheros."
         ),
         "nota": _NOTA,
     }

@@ -51,6 +51,15 @@ _IESS_MEDIDA = "Medidas.Número Afiiados [medida]"  # spelled like this at the s
 
 _INEC_POST = 13292  # "Justicia y crimen"
 _INEC_HOJA = "2.homicidios_canton"
+# Complaints to the Fiscalía (SIAF), one sheet per kind of robbery.
+_ROBOS = {
+    "personas": "6.robo_personas",
+    "autopartes": "7.robo_autopartes",
+    "motos": "8.robo_motos",
+    "carros": "9.robo_carros",
+    "domicilios": "10.robo_domicilio",
+    "unidades_economicas": "11.robo_unidadesEc",
+}
 # 022026_Cifras_Seguridad.zip: month and year of the last data
 _INEC_ZIP_RE = re.compile(r"/(\d{2})(\d{4})_cifras_seguridad[^/]*\.zip$", re.IGNORECASE)
 
@@ -314,8 +323,8 @@ async def recaudacion(canton: dict[str, Any]) -> dict[str, Any]:
 
 
 def leer_homicidios(tabla: dict[str, Any]) -> dict[str, Any]:
-    """Homicides by canton code and month, from the INEC's table."""
-    cambio = "La tabla de homicidios por cantón del INEC cambió de formato"
+    """Counts by canton code and month, from one of the INEC's canton sheets."""
+    cambio = "La tabla por cantón del INEC (cifras de seguridad) cambió de formato"
     headers = tabla["headers"]
     meses = [(i, h[:7]) for i, h in enumerate(headers) if re.match(r"20\d{2}-\d{2}-", h)]
     columna = next((i for i, h in enumerate(headers) if "digo cant" in h.lower()), None)
@@ -335,7 +344,8 @@ def leer_homicidios(tabla: dict[str, Any]) -> dict[str, Any]:
     return {"meses": [mes for _, mes in meses], "cantones": cantones}
 
 
-async def _leer_homicidios() -> dict[str, Any]:
+async def _archivo_seguridad() -> tuple[str, str, str]:
+    """URL of the newest security ZIP, its workbook and the page that links it."""
     publicacion = await inec_client.get_publicacion_files(_INEC_POST)
     zips = [(m, a["url"]) for a in publicacion["archivos"] if (m := _INEC_ZIP_RE.search(a["url"]))]
     if not zips:
@@ -347,8 +357,53 @@ async def _leer_homicidios() -> dict[str, Any]:
     xlsx = next((m["name"] for m in miembros if m["name"].lower().endswith(".xlsx")), None)
     if xlsx is None:
         raise ValueError("El archivo de cifras de seguridad del INEC ya no trae un .xlsx.")
+    return url, xlsx, publicacion["url"]
+
+
+async def _leer_homicidios() -> dict[str, Any]:
+    url, xlsx, pagina = await _archivo_seguridad()
     tabla = leer_homicidios(await read_zip_member(url, xlsx, max_rows=_MAX_FILAS, sheet=_INEC_HOJA))
-    return {**tabla, "url_archivo": url, "url_fuente": publicacion["url"]}
+    return {**tabla, "url_archivo": url, "url_fuente": pagina}
+
+
+async def _leer_robos() -> dict[str, Any]:
+    url, xlsx, pagina = await _archivo_seguridad()
+    hojas = {
+        tipo: leer_homicidios(await read_zip_member(url, xlsx, max_rows=_MAX_FILAS, sheet=hoja))
+        for tipo, hoja in _ROBOS.items()
+    }
+    return {"hojas": hojas, "url_archivo": url, "url_fuente": pagina}
+
+
+async def robos(canton: dict[str, Any]) -> dict[str, Any]:
+    """Robbery complaints by year and kind."""
+    base = {"fuente": "INEC, Cifras de Seguridad (noticias del delito de la Fiscalía, SIAF)"}
+    tabla = await _con_cache("inec_robos", _leer_robos)
+    base |= {"url_fuente": tabla["url_fuente"], "url_archivo": tabla["url_archivo"]}
+    anios: dict[str, dict[str, int]] = {}
+    meses: list[str] = []
+    for tipo, hoja in tabla["hojas"].items():
+        valores = hoja["cantones"].get(canton["codigo"])
+        if valores is None:
+            return _sin_dato(base, "Las tablas del INEC no tienen este cantón.")
+        meses = hoja["meses"]
+        for mes, valor in zip(meses, valores, strict=True):
+            anio = anios.setdefault(mes[:4], {"anio": int(mes[:4]), "meses": 0, "total": 0})
+            if tipo == next(iter(_ROBOS)):
+                anio["meses"] += 1
+            anio[tipo] = anio.get(tipo, 0) + valor
+            anio["total"] += valor
+    return {
+        "estado": "ok",
+        **base,
+        "periodo": f"{meses[0]} a {meses[-1]}",
+        "por_anio": list(anios.values()),
+        "nota": (
+            "Denuncias registradas en la Fiscalía, no robos ocurridos: muchos no se denuncian. "
+            "Solo los seis tipos de robo de mayor incidencia (no incluye extorsión ni estafa). "
+            "Un año con menos de 12 `meses` está incompleto."
+        ),
+    }
 
 
 async def homicidios(canton: dict[str, Any]) -> dict[str, Any]:

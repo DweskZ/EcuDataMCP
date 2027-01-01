@@ -10,11 +10,9 @@ from helpers.sources import cepalstat_client
 from helpers.tool_errors import tool_errors
 from helpers.tool_meta import READ_ONLY
 
-_MAX_ROWS = 100
-# A comparison holds one row per country and breakdown; cutting by year would drop
-# countries, so a longer one is written one line per series, sharing these values.
-_MAX_ROWS_COMPARACION = 300
-_MAX_VALORES = 600
+_PAGE_ROWS = 300
+# Room for the metadata that render_structured adds after the rows are cut.
+_MARGIN_BYTES = 2_000
 _OCULTAS = ("valor", "iso3", "source_id", "notas_ids", "proyeccion")
 
 
@@ -25,47 +23,36 @@ def _marcas(r: dict) -> str:
     return marca
 
 
-def _filas_visibles(registros: list[dict]) -> list[dict]:
-    """The rows the text shows: all of them, or the latest ones by year. Years
-    still to come (some series run to 2100) must not push out the current ones."""
-    if len(registros) <= _MAX_ROWS:
-        return registros
-    por_anio = sorted(registros, key=lambda r: str(r.get("Años") or r.get("Years") or ""))
-    por_anio.sort(key=lambda r: bool(r.get("proyeccion")))
-    start = max(0, sum(not r.get("proyeccion") for r in por_anio) - _MAX_ROWS)
-    return por_anio[start : start + _MAX_ROWS]
+def _pagina(result: dict, offset: int, limit: int) -> dict:
+    """The rows from `offset`, as many as `limit` and the size ceiling allow,
+    with the next offset; the other pages hold the rest."""
+    total = result["total_registros"]
 
+    def paginacion(devueltas: int) -> dict:
+        siguiente = offset + devueltas
+        return {
+            "estilo": "offset",
+            "actual": offset,
+            "devueltas": devueltas,
+            "total": total,
+            "hay_mas": siguiente < total,
+            "siguiente": {"offset": siguiente} if siguiente < total else None,
+        }
 
-def _lineas_por_serie(registros: list[dict]) -> tuple[list[str], list[dict]]:
-    """One line per (country, breakdown) with its latest years; years still to
-    come only when there is room. Also returns the rows written."""
-    series: dict[str, list[dict]] = {}
-    for r in registros:
-        etiqueta = ", ".join(
-            f"{k}={v}" for k, v in r.items() if k not in (*_OCULTAS, "Años", "Years")
-        )
-        series.setdefault(etiqueta, []).append(r)
-    cupo = max(1, _MAX_VALORES // len(series))
-    lineas, usadas = [], []
-    for etiqueta, filas in sorted(series.items()):
-        filas.sort(key=lambda r: str(r.get("Años") or r.get("Years") or ""))
-        observadas = [r for r in filas if not r.get("proyeccion")]
-        futuras = [r for r in filas if r.get("proyeccion")]
-        visibles = observadas[-cupo:]
-        visibles += futuras[: cupo - len(visibles)]
-        usadas += visibles
-        valores = "; ".join(
-            f"{r.get('Años') or r.get('Years')}: {r.get('valor')}{_marcas(r)}" for r in visibles
-        )
-        corte = f" ({len(visibles)} de {len(filas)} años)" if len(visibles) < len(filas) else ""
-        lineas.append(f"- [{etiqueta}]{corte} {valores}")
-    return lineas, usadas
+    filas = result["registros"][offset : offset + limit]
+    page = {**result, "registros": filas, "metadatos": {"paginacion": paginacion(len(filas))}}
+    capped = cap_rows(page, "registros", max_response_bytes() - _MARGIN_BYTES)
+    if capped is not page:
+        n = len(capped["registros"])
+        capped["metadatos"]["paginacion"] = paginacion(n)
+        capped["metadatos"]["truncado"]["como_pedir_el_resto"] = f"seguir con offset={offset + n}"
+    return capped
 
 
 def register_get_cepalstat_indicador_tool(mcp: MCPServer) -> None:
     @mcp.tool(
         title="Ver observaciones de un indicador CEPALSTAT",
-        description='Observations of one CEPALSTAT indicator for Ecuador (default) or pais="LATAM" / several countries to compare (latest year; desde/hasta for history). Take indicator_id from search_cepalstat_indicadores (query="principales" for the main ones).',
+        description='Observations of one CEPALSTAT indicator for Ecuador (default) or pais="LATAM" / several countries to compare (latest year; desde/hasta for history). offset pages long results. Take indicator_id from search_cepalstat_indicadores (query="principales" for the main ones).',
         annotations=READ_ONLY,
     )
     @log_tool
@@ -76,6 +63,8 @@ def register_get_cepalstat_indicador_tool(mcp: MCPServer) -> None:
         format: Literal["text", "json"] = "text",
         desde: int = 0,
         hasta: int = 0,
+        offset: int = 0,
+        limit: int = _PAGE_ROWS,
     ) -> Annotated[CallToolResult, ResultadoSerie]:
         """
         Fetch one CEPALSTAT indicator's observations, filtered to one
@@ -104,25 +93,19 @@ def register_get_cepalstat_indicador_tool(mcp: MCPServer) -> None:
             format: text | json
             desde: First year to keep (0 = no limit); 1900 with pais="LATAM" gives the full history.
             hasta: Last year to keep (0 = no limit).
+            offset: Rows to skip; metadatos.paginacion gives the next one. Newest years come first.
+            limit: Rows per page (default 300); a page is also cut to fit the size ceiling.
         """
         with tool_errors(f"Error al obtener el indicador {indicator_id} de CEPALSTAT"):
             result = await cepalstat_client.get_indicador(
                 indicator_id, pais=pais, lang=lang, desde=desde, hasta=hasta
             )
-        if result.get("aviso_comparacion"):
-            # The rows come newest first: a cut by size drops years, not countries.
-            result = cap_rows(
-                result, "registros", max_response_bytes(), hint="acotar con desde/hasta"
-            )
+        offset = max(0, offset)
+        result = _pagina(result, offset, limit if limit > 0 else _PAGE_ROWS)
 
         def to_text(data: dict) -> str:
             meta = data.get("metadata") or {}
             registros = data.get("registros") or []
-            lineas: list[str] = []
-            if data.get("aviso_comparacion") and len(registros) > _MAX_ROWS_COMPARACION:
-                lineas, registros = _lineas_por_serie(registros)
-            elif not data.get("aviso_comparacion"):
-                registros = _filas_visibles(registros)
             parts = [
                 (
                     f"CEPALSTAT — {meta.get('indicator_name', '(sin nombre)')} "
@@ -142,25 +125,18 @@ def register_get_cepalstat_indicador_tool(mcp: MCPServer) -> None:
             if data.get("aviso_proyecciones"):
                 parts.append(f"! {data['aviso_proyecciones']}")
             parts.append(f"{data['total_registros']} registro(s):")
-            if lineas:
-                parts.append(
-                    f"({len(lineas)} series, una por línea; se muestran {len(registros)} valores, "
-                    "los más recientes de cada serie; acota con desde/hasta o usa format=json)"
-                )
-            elif len(registros) < data["total_registros"]:
-                parts.append(
-                    f"(se muestran {len(registros)} filas; los años futuros solo si hay espacio)"
-                )
+            siguiente = data["metadatos"]["paginacion"]["siguiente"]
+            if registros and len(registros) < data["total_registros"]:
+                aviso = f"(filas {offset + 1} a {offset + len(registros)}, años recientes primero"
+                if siguiente:
+                    aviso += f"; hay más: repite con offset={siguiente['offset']}"
+                parts.append(aviso + ")")
             parts.append("")
             if not registros:
                 parts.append("Sin registros.")
-            parts += lineas
-            for r in [] if lineas else registros:
+            for r in registros:
                 etiqueta = ", ".join(f"{k}={v}" for k, v in r.items() if k not in _OCULTAS)
                 parts.append(f"- {r.get('valor')} [{etiqueta}]{_marcas(r)}")
-            if not lineas and len(registros) < data["total_registros"]:
-                faltan = data["total_registros"] - len(registros)
-                parts.append(f"... y {faltan} más (usa format=json para verlos todos)")
             for q in data.get("posible_quiebre_serie") or []:
                 parts.append(
                     f"! posible_quiebre_serie: {q['serie']} pasa de {q['valor_desde']} "
@@ -168,14 +144,15 @@ def register_get_cepalstat_indicador_tool(mcp: MCPServer) -> None:
                     f"{q['salto_pp']:+} pp; revisa las notas de la fuente antes de "
                     "leerlo como tendencia."
                 )
-            # Notes of the rows shown go first; the rest only if there is room.
+            # Every note of the rows shown; others only if there is room.
             usadas = {n for r in registros for n in r.get("notas_ids") or []}
-            notas = sorted(data.get("notas") or [], key=lambda n: n.get("id") not in usadas)
+            todas = sorted(data.get("notas") or [], key=lambda n: n.get("id") not in usadas)
+            notas = todas[: max(30, sum(n.get("id") in usadas for n in todas))]
             if notas:
                 parts += ["", "Notas de la fuente:"]
-                parts += [f"- nota {n.get('id')}: {n.get('description', '')}" for n in notas[:30]]
-                if len(notas) > 30:
-                    parts.append(f"... y {len(notas) - 30} nota(s) más (usa format=json)")
+                parts += [f"- nota {n.get('id')}: {n.get('description', '')}" for n in notas]
+                if len(todas) > len(notas):
+                    parts.append(f"... y {len(todas) - len(notas)} nota(s) más (usa format=json)")
             fuentes = data.get("fuentes") or []
             if fuentes:
                 parts.append("")

@@ -1060,7 +1060,9 @@ async def test_periodo_is_only_for_contracts_with_their_date():
 
 
 def test_pnd_viewer_sum_needs_indicator_and_year():
-    assert [i["indicador"] for i in sut.list_indicadores("pnd")] == ["metas_2024_2025"]
+    assert [i["indicador"] for i in sut.list_indicadores("pnd")] == ["metas_2024_2025", "ods"]
+    with pytest.raises(ValueError, match="Visualizador_ODS.Año"):
+        sut._require_campos("pnd", "ods", ["Visualizador_ODS.Valor [suma]"], {})
     with pytest.raises(ValueError, match="PND2024-2025.Periodo"):
         sut._require_campos(
             "pnd",

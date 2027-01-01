@@ -26,6 +26,10 @@ Archivo = Literal[
     "perdidas",
     "balance_energia",
     "facturacion_historica",
+    "hoja4",
+    "hoja5",
+    "hoja6",
+    "fact_total",
 ]
 
 
@@ -33,10 +37,10 @@ def register_get_estadistica_electrica_tool(mcp: MCPServer) -> None:
     @mcp.tool(
         title="Estadística del Sector Eléctrico (ARCONEL)",
         description=(
-            "ARCONEL's 2012, 2015-2017 and 2024 electricity statistics by distributor and month: "
-            "customers, losses, energy balance, billing, networks, generation (INEC ANDA). Some "
-            "files are damaged or mislabelled: read the ADVERTENCIA notes. Without `archivo`, "
-            "lists them."
+            "ARCONEL's 2012-2024 electricity statistics by distributor and month: customers, "
+            "losses, energy balance, billing, networks, generation (INEC ANDA). ANDA's 2013 "
+            "and 2014 are the 2012 files; some others are damaged or incomplete: read the "
+            "ADVERTENCIA notes. Without `archivo`, lists them."
         ),
         annotations=READ_ONLY,
     )
@@ -54,22 +58,25 @@ def register_get_estadistica_electrica_tool(mcp: MCPServer) -> None:
         anio: int = 2024,
     ) -> Annotated[CallToolResult, ResultadoTabla]:
         """
-        Rows of ARCONEL's "Estadística del Sector Eléctrico Ecuatoriano" (2012,
-        2015, 2016, 2017 or 2024), the 14 distributor and generator forms published
-        in INEC's ANDA (catalogs 460, 795, 796, 856 and 1269): coverage (customers
-        by company, province, canton, parish, month and urban/rural area),
-        medium-voltage and secondary networks, street lights, service connections,
-        meters, energy produced, sold and bought, billing to regulated and
-        unregulated customers, losses and the monthly energy balance, monthly by
-        distributor. In 2015 and 2017 `cobertura` and `facturacion_regulados`
-        only have December.
+        Rows of ARCONEL's "Estadística del Sector Eléctrico Ecuatoriano"
+        (2012-2024), the 14 distributor and generator forms published in INEC's
+        ANDA: coverage (customers by company, province, canton, parish, month
+        and urban/rural area), medium-voltage and secondary networks, street
+        lights, service connections, meters, energy produced, sold and bought,
+        billing to regulated and unregulated customers, losses and the monthly
+        energy balance, monthly by distributor. In 2015, 2017, 2018 and 2019
+        some files only have December.
 
-        Values are served as ANDA publishes them; known damage is listed in
-        ADVERTENCIA notes. In 2012 four files lost their decimal separators. In
-        2016 `cobertura` is not coverage and `facturacion_regulados` holds 2015
-        rows; `facturacion_historica` (2016 only) has 1999-2009 billing. The 2015
-        `balance_energia` also has 2016 rows. 2013 and 2014 are refused: ANDA
-        repeats the 2012 files.
+        `filas` holds the detail rows; published totals and subtotals come
+        apart in `filas_totales`, so do not add the two.
+
+        Values are served as ANDA publishes them; damaged, mislabelled or
+        incomplete files carry ADVERTENCIA notes. ANDA's 2013 and 2014 catalogs
+        repeat the 2012 files: for real 2013 or 2014 figures use
+        get_arconel_reporte, or the annual books in
+        get_archivo_seccion(seccion="estadistica"). 2016 also has the extra
+        sheets of its billing workbook: `facturacion_historica`, `hoja5`,
+        `fact_total`, `hoja4` and `hoja6`.
 
         `cobertura` is the only file below distributor level: filter by
         `parroquia` or `canton` there. EEQ's concession area is not the
@@ -79,11 +86,10 @@ def register_get_estadistica_electrica_tool(mcp: MCPServer) -> None:
 
         Column headers say "Suma de ..."; some carry the unit in parentheses
         (e.g. "(MWh)"), the rest are in the catalog's Plan de tabulados.
-        INF-050 (luminarias) has 65,535 data rows, the .xls limit, and is
-        probably cut off (flagged in the result). Empty cells are null, not 0. Text filters ignore case and
-        accents and match "contains"; a filter on a column the file lacks is
-        an error. Listing the files goes through ANDA's one-click
-        research-use terms, as download_anda_microdata does.
+        Empty cells are null, not 0. Text filters ignore case and accents and
+        match "contains"; a filter on a column the file lacks is an error.
+        Listing the files goes through ANDA's one-click research-use terms, as
+        download_anda_microdata does.
 
         Args:
             archivo: One of the files. Empty lists them.
@@ -92,7 +98,7 @@ def register_get_estadistica_electrica_tool(mcp: MCPServer) -> None:
             canton: Canton (cobertura, luminarias).
             parroquia: Parish (cobertura only).
             mes: Month: "ene", "enero", 1-12 or "2024-01"; anything else is an error.
-            anio: 2012, 2015, 2016, 2017 or 2024 (default).
+            anio: 2012 to 2024 (default).
             limit: Rows per page (default 50, max 500).
             offset: Rows to skip.
             format: text | json
@@ -133,6 +139,15 @@ def register_get_estadistica_electrica_tool(mcp: MCPServer) -> None:
             ]
             for fila in data["filas"]:
                 lines.append(" | ".join("" if v is None else str(v) for v in fila))
+            if data["total_filas_totales"]:
+                lines += [
+                    "",
+                    f"Totales publicados ({data['total_filas_totales']}), no sumar con lo anterior:",
+                ]
+                lines += [
+                    " | ".join("" if v is None else str(v) for v in fila)
+                    for fila in data["filas_totales"]
+                ]
             lines.append("")
             lines.extend(
                 f"Nota: {nota}" for nota in data["notas"] if not nota.startswith("ADVERTENCIA")

@@ -887,9 +887,9 @@
           },
           {
             "id": "arconel-anda",
-            "name": "Estadística del Sector Eléctrico 2024",
+            "name": "Estadística del Sector Eléctrico",
             "tag": "ANDA",
-            "description": "14 archivos de ARCONEL en el ANDA del INEC: clientes por parroquia, pérdidas, balance de energía, facturación, redes y generación, por distribuidora y mes (2024); tool get_estadistica_electrica",
+            "description": "14 archivos de ARCONEL en el ANDA del INEC: clientes por parroquia, pérdidas, balance de energía, facturación, redes y generación, por distribuidora y mes (2012-2024); tool get_estadistica_electrica",
             "coverage": "anda.inec.gob.ec (catálogo 1269)",
             "url": "https://anda.inec.gob.ec/anda5/index.php/catalog/1269",
             "status": "live"

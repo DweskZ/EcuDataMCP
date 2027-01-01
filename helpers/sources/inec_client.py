@@ -88,6 +88,17 @@ _EXTRA_TOPICS = (
             "Geografia_Estadistica/Micrositio_geoportal/index.html"
         ),
     },
+    # SDG water, sanitation and hygiene pages: in no menu.
+    {
+        "nombre": "Indicadores ODS (objetivos de desarrollo sostenible): agua, saneamiento "
+        "e higiene 2019",
+        "url": _SITE_PREFIX_EC + "indicadores-ods-agua-saneamiento-e-higiene/",
+    },
+    {
+        "nombre": "Indicadores ODS (objetivos de desarrollo sostenible): agua, saneamiento "
+        "e higiene 2016",
+        "url": _SITE_PREFIX_EC + "indicadores-ods-agua-saneamiento-e-higiene-2016/",
+    },
     # Historical death-registry microdata: the menu only links the latest year
     # (Defunciones Generales 2024), so earlier years are invisible without these.
     {

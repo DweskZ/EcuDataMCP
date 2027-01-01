@@ -22,6 +22,7 @@ from helpers.geo_proxy import ensure_source_available
 from helpers.logging import log_tool
 from helpers.result_types import ResultadoBusqueda
 from helpers.sources import (
+    arca_client,
     arcotel_client,
     bce_precios_comex_client,
     bce_publicaciones_client,
@@ -39,6 +40,7 @@ from helpers.sources import (
     msp_datos_client,
     msp_gacetas_client,
     msp_precios_client,
+    ods_client,
     quito_como_vamos_client,
     salarios_sectoriales_client,
     senescyt_client,
@@ -84,6 +86,8 @@ Fuente = Literal[
     "eeq",
     "msp_datos",
     "snai",
+    "ods",
+    "arca",
 ]
 
 # Clients that paginate themselves; the rest return every match and are
@@ -121,6 +125,8 @@ _UNPAGINATED: dict[str, Callable[..., Awaitable[dict[str, Any]]]] = {
     "eeq": eeq_client.search_archivos,
     "msp_datos": msp_datos_client.search_archivos,
     "snai": snai_client.search_archivos,
+    "ods": ods_client.search_archivos,
+    "arca": arca_client.search_archivos,
 }
 
 # Keys the clients use for the same three things, first match wins.
@@ -224,9 +230,9 @@ def register_search_archivos_tool(mcp: MCPServer) -> None:
         title="Buscar archivos publicados por una institución",
         description=(
             "File links from one institution's catalog, filtered by text: SRI, MEF, "
-            "SENAE, Census 2022, MINEDEC, SENESCYT, MSP, CNIG, Trabajo, ARCOTEL and "
-            "BCE, Turismo, FEDEXPOR, AEADE, ARCOTEL series, MSP drug prices and open data, MIT "
-            "roads, SNI evaluations, SNAI prisons, MEF public debt, Quito (IIC, Quito Cómo Vamos, EPMMOP, EEQ). "
+            "SENAE, Census, MINEDEC, SENESCYT, MSP, CNIG, Trabajo, ARCOTEL and "
+            "BCE, Turismo, FEDEXPOR, AEADE, ARCOTEL series, MSP prices and open data, MIT "
+            "roads, SNI evaluations, SNAI prisons, SDGs, ARCA, MEF public debt, Quito (IIC, Quito Cómo Vamos, EPMMOP, EEQ). "
             "Links, not contents."
         ),
         annotations=READ_ONLY,
@@ -387,6 +393,13 @@ def register_search_archivos_tool(mcp: MCPServer) -> None:
           open with read_zip_member, member=''. Sheets change across years.
           Also its PND and ODS 16.3.2 indicator files (tipo indicador,
           ficha_indicador; xls, xlsx, zip): each item says how to open it.
+        - ods: odsecuador.ec: SDG progress reports and voluntary reviews 2018
+          on, local voluntary reviews (PDF) and the PND 2025-2029 to SDG
+          alignment workbook. Indicator figures: query_sut_indicador(fuente="pnd",
+          indicador="ods").
+        - arca: water regulator's statistical bulletins (PDF): public
+          providers benchmarked by canton (Quito included): water and sewer
+          coverage, continuity, cost per m3, non-revenue water, quality.
 
         Args:
             fuente: Catalog to search; see the list above.

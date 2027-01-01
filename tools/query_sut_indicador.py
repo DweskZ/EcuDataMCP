@@ -64,7 +64,8 @@ def register_query_sut_indicador_tool(mcp: MCPServer) -> None:
 
         fuente="pnd" queries the National Development Plan 2024-2025 viewer,
         national figures only: "metas_2024_2025" with "PND2024-2025.INDICADOR",
-        "PND2024-2025.Periodo" and "PND2024-2025.Valor".
+        "PND2024-2025.Periodo" and "PND2024-2025.Valor". "ods" holds the SDG
+        indicators 2018-2025 (odsecuador.ec).
 
         If a measure has the same value on every row, the result carries an
         `aviso`: it is probably the grand total, repeated because the measure

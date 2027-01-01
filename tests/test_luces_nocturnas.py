@@ -125,13 +125,38 @@ async def test_a_year_of_months_comes_from_its_own_file(descargado):
     assert datos["mensual"]["url_archivo"] == MENSUAL_URL
 
 
-async def test_months_need_a_canton_and_a_published_year():
-    with pytest.raises(ToolError, match="indica `canton`"):
-        await _llamar(anio_mensual=2025)
+async def test_months_need_a_published_year_and_filters_their_place():
     with pytest.raises(ValueError, match="de 2012 a 2025"):
         await luces_nocturnas.luces_nocturnas({"codigo": "1701"}, anio_mensual=2026)
+    with pytest.raises(ToolError, match="necesita `anio_mensual`"):
+        await _llamar(mes=2)
+    with pytest.raises(ToolError, match="son del ranking"):
+        await _llamar(canton="Quito", todas_columnas=True)
 
 
 async def test_a_year_without_data_is_an_error(descargado):
     with pytest.raises(ToolError, match="de 2023 a 2024"):
         await _llamar(anio_ranking=2011)
+
+
+async def test_all_columns_of_the_ranking_come_in_declared_pages(descargado, monkeypatch):
+    monkeypatch.setattr(luces_nocturnas, "_PAGINA_COMPLETA", 1)
+    datos = await _llamar(todas_columnas=True)
+
+    assert (datos["total"], len(datos["ranking"])) == (2, 1)
+    assert datos["metadatos"]["paginacion"]["siguiente"] == {"offset": 1}
+    assert {"maximo_pixel", "p05_pixel", "p95_pixel", "quema"} <= datos["ranking"][0].keys()
+    resto = await _llamar(todas_columnas=True, offset=1)
+    assert [f["puesto"] for f in resto["ranking"]] == [2]
+    assert resto["metadatos"]["paginacion"]["hay_mas"] is False
+
+
+async def test_ranks_one_month_the_latest_by_default(descargado):
+    datos = await _llamar(anio_mensual=2025)
+
+    assert datos["periodo"] == "2025-02"
+    assert datos["url_archivo"] == MENSUAL_URL
+    assert [f["codigo"] for f in datos["ranking"]] == ["1701"]
+    assert (await _llamar(anio_mensual=2025, mes=1))["periodo"] == "2025-01"
+    with pytest.raises(ToolError, match="No hay datos de 2025-03"):
+        await _llamar(anio_mensual=2025, mes=3)

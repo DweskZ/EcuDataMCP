@@ -72,6 +72,9 @@ _BASE = "https://api-cepalstat.cepal.org/cepalstat/api/v1"
 _tree_cache = TtlCache(ttl_seconds=43200.0, max_entries=4, persist="cepalstat_tree")
 _dimensions_cache = TtlCache(ttl_seconds=43200.0, max_entries=256)
 _tree_lock = asyncio.Lock()
+# The pages of one long series come from one download; a history of every country
+# can take minutes at the source.
+_data_cache = TtlCache(ttl_seconds=3600.0, max_entries=8)
 
 # Main indicators for a country comparison, checked live 2027-01-01; all but the
 # public debt publish a Latin American figure (the Gini as a simple average).
@@ -481,8 +484,8 @@ def _lista_paises(pais: str) -> list[str]:
 
 
 def _mas_recientes_primero(registros: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Observed years newest first, then the years to come, nearest first, so a
-    response cut by size loses the far years and never a whole country."""
+    """Observed years newest first, then the years to come, nearest first, so the
+    first page of a long series holds the current figures of every country."""
 
     def anio(r: dict[str, Any]) -> str:
         return str(next((r[k] for k in _YEAR_DIMS if k in r), ""))
@@ -556,7 +559,12 @@ async def get_indicador(
         # spelling, so "peru" reads back as "Perú".
         pais_filtrado = member.get("name") or pais
 
-    data = await _fetch_json(f"/indicator/{indicator_id}/data", **params)
+    cache_key = f"{indicator_id}:{sorted(params.items())}"
+    data = _data_cache.get(cache_key)
+    if data is None:
+        data = await _fetch_json(f"/indicator/{indicator_id}/data", **params)
+        if (data.get("body") or {}).get("data"):
+            _data_cache.set(cache_key, data)
     body = data.get("body") or {}
     dim_labels = _decode_dimension_labels(body.get("dimensions") or [], lang)
     registros = [_decode_record(r, dim_labels) for r in body.get("data") or []]
@@ -599,4 +607,6 @@ async def get_indicador(
         result["aviso_comparacion"] = (
             f"Comparación: {alcance} Los promedios regionales son los que publica CEPAL."
         )
+    else:
+        result["registros"] = _mas_recientes_primero(registros)
     return result

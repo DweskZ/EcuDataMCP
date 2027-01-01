@@ -13,7 +13,7 @@ from typing import Annotated, Any, Literal
 from mcp.server.mcpserver import MCPServer
 from mcp.types import CallToolResult
 
-from helpers.format_out import render_structured
+from helpers.format_out import cap_rows, max_response_bytes, render_structured
 from helpers.logging import log_tool
 from helpers.result_types import ResultadoSerie
 from helpers.sources import (
@@ -668,4 +668,12 @@ def register_serie_internacional_tools(mcp: MCPServer) -> None:
         }
         with tool_errors(f"Error al consultar {fuente}"):
             result = await _run(fuente, params)
+        if fuente == "wdi":
+            # Rows are sorted by country: say how to get the ones a size cut drops.
+            result = cap_rows(
+                result,
+                "serie",
+                max_response_bytes(),
+                hint="acotar con desde/hasta o pedir menos países",
+            )
         return render_structured(result, format, text_builder=_to_text)

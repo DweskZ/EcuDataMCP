@@ -12,7 +12,7 @@ aceptan `format="json"` además de texto.
 | `search_ecuador` | Busca a la vez en datasets, orgs, trámites, regulaciones, contratos y riesgos. |
 | `lookup_ubicacion` | Provincias, cantones y parroquias (código INEC, región; población y viviendas del Censo 2022 por cantón). |
 | `check_answer` | Verifica las cifras de una respuesta antes de enviarla: repite las consultas que las dieron y dice cuáles no coinciden (valor, período, serie, escala o unidad), con su corrección, y cuáles no pudo comprobar. |
-| `get_ficha_canton` | Reúne en una consulta lo que publican seis fuentes sobre un cantón: población (Censo 2022), empleo formal (IESS), recaudación (SRI), homicidios por año (INEC) clima (NASA POWER) y luces nocturnas desde 2012 (Banco Mundial), con el período y el estado de cada una. Con `anio_mensual` agrega los meses de un año. Sin `canton`, ordena los cantones por luces nocturnas. |
+| `get_ficha_canton` | Reúne en una consulta lo que publican seis fuentes sobre un cantón: población (Censo 2022), empleo formal (IESS), recaudación (SRI), homicidios por año (INEC) clima (NASA POWER) y luces nocturnas desde 2012 (Banco Mundial), con el período y el estado de cada una. Con `anio_mensual` agrega los meses de un año; con `parroquia`, las luces de una parroquia. Incluye robos denunciados ante la Fiscalía. Sin `canton`, ordena los cantones por luces nocturnas. |
 
 ## Datos Abiertos
 
@@ -180,7 +180,7 @@ Los tools CKAN genéricos aceptan `source="nacional"` (default), `source="cuenca
 | `get_sut_indicador_schema` | Lista las columnas/medidas/niveles de fecha consultables de un tablero Power BI del SUT, la Judicatura, la CFN, el IESS o el visor del PND (`fuente`), descubiertos desde la definición propia del reporte (la consulta subyacente de cada visual), no por adivinanza. |
 | `query_sut_indicador` | Ejecuta una consulta en vivo contra el modelo de datos subyacente de un tablero Power BI del SUT, la Judicatura, la CFN, el IESS o el visor del PND (`fuente`) — cualquier combinación de sus campos, ej. mes y provincia juntos. `fuente="cfn"`: tablero de estadísticas de la Corporación Financiera Nacional (crédito por provincia, estados financieros mensuales, garantías del FNG). `fuente="iess"`: afiliados activos por mes, hasta el mes anterior (`afiliados_activos`, y `afiliados_activos_cantonal` desde 2018); incluye siempre el mes en `campos`. |
 | `search_informes_igepn` | Busca en el archivo de informes PDF del IG-EPN (Instituto Geofísico): boletines sísmicos diarios/semanales/mensuales/especiales, alertas volcánicas "IG Al Instante", informes de campo/anuales, etc. |
-| `get_estadistica_electrica` | Estadística del Sector Eléctrico Ecuatoriano de ARCONEL en el ANDA del INEC: 2024 por defecto; 2012, 2015, 2016 y 2017 con `anio`, tal como se publican y con advertencias. |
+| `get_estadistica_electrica` | Estadística del Sector Eléctrico Ecuatoriano de ARCONEL en el ANDA del INEC, 2012-2024 (2024 por defecto), tal como se publica, con advertencias y los totales aparte. |
 
 ## Utilidades de investigación
 
@@ -284,6 +284,8 @@ Datos de sociedad civil: los mantiene la Fundación Ciudadanía y Desarrollo, no
 | `list_archivo_secciones` (`fuente="senescyt"`) | Categorías de la Biblioteca de Educación Superior (MINEDEC/SENESCYT). |
 | `get_archivo_seccion` (`fuente="senescyt"`) | Documentos de una categoría de la Biblioteca de Educación Superior. |
 | `search_archivos` (`fuente="msp"`) | Gacetas epidemiológicas semanales de enfermedades prevenibles por vacunación (MSP). |
+| `search_archivos` (`fuente="ods"`) | Informes de ODS Ecuador, revisiones locales y la alineación PND-ODS. |
+| `search_archivos` (`fuente="arca"`) | Boletines estadísticos de agua y saneamiento de ARCA. |
 | `search_archivos` (`fuente="snai"`) | SNAI: libros XLSX de población penitenciaria (mensuales del año en curso, anuales desde 2017) e indicadores PND y ODS 16.3.2. |
 | `get_observatorio_habitat` | 15 indicadores del Observatorio del Hábitat de Quito (vivienda, servicios básicos, ingreso, expansión urbana, parques) del DMQ frente a Ecuador, 2019-2025: la mayoría de la ENEMDU, con error estándar (`se_*`) y coeficiente de variación (`cv_*`); urbano y rural, sin parroquias. Sin `indicador` los lista con su ficha PDF; filtra por `anio_desde`, `anio_hasta` y `categoria`. |
 
@@ -292,7 +294,7 @@ Datos de sociedad civil: los mantiene la Fundación Ciudadanía y Desarrollo, no
 | Tool | Descripción |
 |------|-------------|
 | `search_cepalstat_indicadores` | Busca un indicador en el catálogo regional de CEPALSTAT (CEPAL). |
-| `get_cepalstat_indicador` | Observaciones de un indicador de CEPALSTAT, filtradas a un país (Ecuador por defecto) o comparando con América Latina (`pais="LATAM"`), con historia usando `desde`/`hasta`. |
+| `get_cepalstat_indicador` | Observaciones de un indicador de CEPALSTAT, filtradas a un país (Ecuador por defecto) o comparando con América Latina (`pais="LATAM"`), con historia usando `desde`/`hasta` y páginas con `offset`/`limit`. |
 | `get_clima_nasa_power` | Clima diario o mensual desde 1981 de un cantón (en el centroide de su polígono) o de unas coordenadas: lluvia, temperatura, humedad, viento y radiación solar de NASA POWER. Es una rejilla de satélite y modelo, no una estación. En la serie diaria, los días de lluvia que NASA aún no cierra salen marcados como provisionales y sumados aparte. |
 | `get_tiempo_inamhi` | Tiempo actual en un cantón (su centroide) o unas coordenadas, de la API del sitio del INAMHI: lluvia en las estaciones automáticas a menos de 15 km (últimos 15 minutos, intensidad, hora de la lectura; las estaciones sin dato reciente aparte), el pronóstico oficial del día para la localidad más cercana de las 30 que publica y las advertencias activas. Solo el momento actual, sin historia. |
 

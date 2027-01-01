@@ -365,6 +365,21 @@ _GUIA: tuple[tuple[str, str, str, str], ...] = (
         'Vacunas, laboratorio y cirugías: search_archivos(fuente="msp_datos").',
     ),
     (
+        "Objetivos de Desarrollo Sostenible (ODS): indicadores e informes",
+        "ods objetivos desarrollo sostenible agenda 2030",
+        'query_sut_indicador(fuente="pnd", indicador="ods", campos=[...])',
+        (
+            'Informes: search_archivos(fuente="ods"). INEC agua y saneamiento: '
+            'search_inec_estadisticas(query="sostenible").'
+        ),
+    ),
+    (
+        "Agua potable y alcantarillado por cantón (EPMAPS Quito y otros prestadores)",
+        "agua potable alcantarillado saneamiento epmaps quito no contabilizada",
+        'search_archivos(fuente="arca")',
+        "",
+    ),
+    (
         "Femicidios y violencia de género",
         "femicidio violencia genero mujer",
         'search_archivos(fuente="cnig")',
@@ -374,7 +389,10 @@ _GUIA: tuple[tuple[str, str, str, str], ...] = (
         "Homicidios, delitos y otros registros del Ministerio del Interior",
         "homicidio delito robo policia crimen seguridad muertes violentas",
         'search_datasets(query="homicidios")',
-        'Homicidios de un cantón por año desde 2014: get_ficha_canton(canton="...").',
+        (
+            "Homicidios y denuncias de robo (Fiscalía) de un cantón por año desde 2014: "
+            'get_ficha_canton(canton="...").'
+        ),
     ),
     (
         "Bancos: depósitos, créditos y cartera por cantón; boletines, morosidad y solvencia",
