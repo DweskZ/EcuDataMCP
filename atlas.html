@@ -179,7 +179,7 @@
 </div>
 </details>
 
-<details class="atlas-tool" id="tool-get_ficha_canton" data-search="get_ficha_canton reúne en una consulta lo que publican cinco fuentes oficiales sobre un cantón: población, empleo formal, recaudación, homicidios y clima. une lo que publican cinco fuentes oficiales sobre un cantón. `poblacion`: habitantes y viviendas del censo 2022 (inec). `empleo_formal`: trabajadores en relación de dependencia afiliados al iess en el último mes y un año antes, y el total de afiliados activos, que suma independientes, voluntarios y trabajo no remunerado del hogar; se cuentan donde está la sucursal del empleador. `recaudacion`: impuestos recaudados por el sri desde enero del año en curso, asignados al domicilio fiscal del contribuyente. `homicidios`: homicidios intencionales por año desde 2014 según el cantón donde ocurrieron (inec), con meses de rezago. `clima`: lluvia y temperatura de los últimos 12 meses de nasa power, para una celda de decenas de kilómetros. cada sección trae su período, su fuente y su `estado`: `ok`, `sin_dato` (la fuente respondió y no tiene ese cantón) o `error` (no se pudo leer). no calcula tasas por habitante. canton nombre del cantón o código inec de 4 dígitos (p. ej. &quot;pedernales&quot;, &quot;1317&quot;) provincia provincia opcional, para los nombres que comparten dos cantones (bolívar, olmedo) anio_ranking year of the night-lights ranking; latest by default. format text | json">
+<details class="atlas-tool" id="tool-get_ficha_canton" data-search="get_ficha_canton reúne en una consulta lo que publican cinco fuentes oficiales sobre un cantón: población, empleo formal, recaudación, homicidios y clima. une lo que publican cinco fuentes oficiales sobre un cantón. `poblacion`: habitantes y viviendas del censo 2022 (inec). `empleo_formal`: trabajadores en relación de dependencia afiliados al iess en el último mes y un año antes, y el total de afiliados activos, que suma independientes, voluntarios y trabajo no remunerado del hogar; se cuentan donde está la sucursal del empleador. `recaudacion`: impuestos recaudados por el sri desde enero del año en curso, asignados al domicilio fiscal del contribuyente. `homicidios`: homicidios intencionales por año desde 2014 según el cantón donde ocurrieron (inec), con meses de rezago. `clima`: lluvia y temperatura de los últimos 12 meses de nasa power, para una celda de decenas de kilómetros. cada sección trae su período, su fuente y su `estado`: `ok`, `sin_dato` (la fuente respondió y no tiene ese cantón) o `error` (no se pudo leer). no calcula tasas por habitante. canton nombre del cantón o código inec de 4 dígitos (p. ej. &quot;pedernales&quot;, &quot;1317&quot;) provincia provincia opcional, para los nombres que comparten dos cantones (bolívar, olmedo) anio_ranking year of the night-lights ranking; latest by default. anio_mensual year of monthly night lights (2012-2025): canton, parish or ranking. mes month (1-12) of the monthly ranking. todas_columnas every column in the ranking, 50 rows a page. offset rows of the ranking to skip. parroquia parish inec code (6 digits), or its name with `canton`. format text | json">
 <summary class="atlas-tool-summary">
 <code class="atlas-tool-name">get_ficha_canton</code>
 <span class="atlas-tool-desc">Reúne en una consulta lo que publican cinco fuentes oficiales sobre un cantón: población, empleo formal, recaudación, homicidios y clima.</span>
@@ -196,6 +196,16 @@
 <tr><td><code>provincia</code></td><td><code>str</code></td><td><code>vacío</code></td><td>Provincia opcional, para los nombres que comparten dos cantones (Bolívar, Olmedo)</td></tr>
 
 <tr><td><code>anio_ranking</code></td><td><code>int | None</code></td><td><code>ninguno</code></td><td>Year of the night-lights ranking; latest by default.</td></tr>
+
+<tr><td><code>anio_mensual</code></td><td><code>int | None</code></td><td><code>ninguno</code></td><td>Year of monthly night lights (2012-2025): canton, parish or ranking.</td></tr>
+
+<tr><td><code>mes</code></td><td><code>Annotated[int | None, Field(ge=1, le=12)]</code></td><td><code>ninguno</code></td><td>Month (1-12) of the monthly ranking.</td></tr>
+
+<tr><td><code>todas_columnas</code></td><td><code>bool</code></td><td><code>False</code></td><td>Every column in the ranking, 50 rows a page.</td></tr>
+
+<tr><td><code>offset</code></td><td><code>int</code></td><td><code>0</code></td><td>Rows of the ranking to skip.</td></tr>
+
+<tr><td><code>parroquia</code></td><td><code>str</code></td><td><code>vacío</code></td><td>Parish INEC code (6 digits), or its name with `canton`.</td></tr>
 
 <tr><td><code>format</code></td><td><code>Literal[&#39;text&#39;, &#39;json&#39;]</code></td><td><code>text</code></td><td>text | json</td></tr>
 
@@ -1961,7 +1971,7 @@
 
 <tr><td><code>indicador</code></td><td><code>str</code></td><td><code>requerido</code></td><td>Una clave de list_catalogo(fuente=&lt;fuente&gt;).</td></tr>
 
-<tr><td><code>fuente</code></td><td><code>Literal[&#39;sut&#39;, &#39;judicatura&#39;, &#39;cfn&#39;, &#39;iess&#39;]</code></td><td><code>sut</code></td><td>sut (por defecto) | judicatura | cfn | iess</td></tr>
+<tr><td><code>fuente</code></td><td><code>Literal[&#39;sut&#39;, &#39;judicatura&#39;, &#39;cfn&#39;, &#39;iess&#39;, &#39;pnd&#39;]</code></td><td><code>sut</code></td><td>sut (por defecto) | judicatura | cfn | iess</td></tr>
 
 <tr><td><code>format</code></td><td><code>Literal[&#39;text&#39;, &#39;json&#39;]</code></td><td><code>text</code></td><td>text | json</td></tr>
 
@@ -1991,7 +2001,7 @@
 
 <tr><td><code>limite</code></td><td><code>int</code></td><td><code>500</code></td><td>Tope de filas aplicado del lado del servidor por la propia consulta.</td></tr>
 
-<tr><td><code>fuente</code></td><td><code>Literal[&#39;sut&#39;, &#39;judicatura&#39;, &#39;cfn&#39;, &#39;iess&#39;]</code></td><td><code>sut</code></td><td>sut (por defecto) | judicatura | cfn | iess</td></tr>
+<tr><td><code>fuente</code></td><td><code>Literal[&#39;sut&#39;, &#39;judicatura&#39;, &#39;cfn&#39;, &#39;iess&#39;, &#39;pnd&#39;]</code></td><td><code>sut</code></td><td>sut (por defecto) | judicatura | cfn | iess</td></tr>
 
 <tr><td><code>format</code></td><td><code>Literal[&#39;text&#39;, &#39;json&#39;]</code></td><td><code>text</code></td><td>text | json</td></tr>
 
@@ -2111,7 +2121,7 @@
 </div>
 </details>
 
-<details class="atlas-tool" id="tool-get_estadistica_electrica" data-search="get_estadistica_electrica estadística del sector eléctrico 2024 de arconel por distribuidora y mes: clientes por parroquia, pérdidas, balance de energía, facturación, redes y generación (14 archivos, vía anda del inec). sin `archivo`, los lista. filas de la &quot;estadística del sector eléctrico ecuatoriano 2024&quot; de arconel, los 14 formularios de distribuidoras y generadoras publicados en el anda del inec (catálogo 1269): cobertura (clientes por empresa, provincia, cantón, parroquia, mes y área urbana o rural), redes de media y baja tensión, luminarias, acometidas, medidores, energía producida, vendida y comprada, facturación a clientes regulados y no regulados, pérdidas y balance de energía mensual. 21 distribuidoras, solo 2024, mensual. `cobertura` es el único archivo por debajo del nivel de distribuidora: filtra por `parroquia` o `canton`. el área de concesión de la eeq no es el dmq: con empresa=&quot;quito&quot; el archivo trae también parroquias de mejía, cayambe, rumiñahui y otros; usa canton=&quot;distrito metropolitano de quito&quot; para el dmq. las cabeceras &quot;suma de ...&quot; traen la unidad entre paréntesis cuando el formulario la define (p. ej. mwh); el resto está en el plan de tabulados del catálogo. inf-050 (luminarias) tiene 65.535 filas de datos, el tope del .xls, y probablemente está cortado (la respuesta lo avisa). las celdas vacías son null, no 0. los filtros de texto ignoran mayúsculas y tildes y buscan &quot;contiene&quot;; un filtro sobre una columna que el archivo no tiene es un error. listar los archivos pasa por los términos de uso de investigación de anda, como download_anda_microdata. archivo uno de los 14 archivos; vacío los lista. empresa distribuidora, p. ej. quito, centro sur, cnel-guayas. provincia provincia (cobertura, luminarias). canton cantón (cobertura, luminarias). parroquia parroquia (solo cobertura). mes mes, p. ej. ene o enero. limit filas por página (por defecto 50, máximo 500). offset filas a saltar. format text | json">
+<details class="atlas-tool" id="tool-get_estadistica_electrica" data-search="get_estadistica_electrica estadística del sector eléctrico 2024 de arconel por distribuidora y mes: clientes por parroquia, pérdidas, balance de energía, facturación, redes y generación (14 archivos, vía anda del inec). sin `archivo`, los lista. filas de la &quot;estadística del sector eléctrico ecuatoriano 2024&quot; de arconel, los 14 formularios de distribuidoras y generadoras publicados en el anda del inec (catálogo 1269): cobertura (clientes por empresa, provincia, cantón, parroquia, mes y área urbana o rural), redes de media y baja tensión, luminarias, acometidas, medidores, energía producida, vendida y comprada, facturación a clientes regulados y no regulados, pérdidas y balance de energía mensual. 21 distribuidoras, solo 2024, mensual. `cobertura` es el único archivo por debajo del nivel de distribuidora: filtra por `parroquia` o `canton`. el área de concesión de la eeq no es el dmq: con empresa=&quot;quito&quot; el archivo trae también parroquias de mejía, cayambe, rumiñahui y otros; usa canton=&quot;distrito metropolitano de quito&quot; para el dmq. las cabeceras &quot;suma de ...&quot; traen la unidad entre paréntesis cuando el formulario la define (p. ej. mwh); el resto está en el plan de tabulados del catálogo. inf-050 (luminarias) tiene 65.535 filas de datos, el tope del .xls, y probablemente está cortado (la respuesta lo avisa). las celdas vacías son null, no 0. los filtros de texto ignoran mayúsculas y tildes y buscan &quot;contiene&quot;; un filtro sobre una columna que el archivo no tiene es un error. listar los archivos pasa por los términos de uso de investigación de anda, como download_anda_microdata. archivo uno de los 14 archivos; vacío los lista. empresa distribuidora, p. ej. quito, centro sur, cnel-guayas. provincia provincia (cobertura, luminarias). canton cantón (cobertura, luminarias). parroquia parroquia (solo cobertura). mes mes, p. ej. ene o enero. limit filas por página (por defecto 50, máximo 500). offset filas a saltar. format text | json anio 2012 to 2024 (default).">
 <summary class="atlas-tool-summary">
 <code class="atlas-tool-name">get_estadistica_electrica</code>
 <span class="atlas-tool-desc">Estadística del sector eléctrico 2024 de ARCONEL por distribuidora y mes: clientes por parroquia, pérdidas, balance de energía, facturación, redes y generación (14 archivos, vía ANDA del INEC). Sin `archivo`, los lista.</span>
@@ -2140,6 +2150,8 @@
 <tr><td><code>offset</code></td><td><code>int</code></td><td><code>0</code></td><td>Filas a saltar.</td></tr>
 
 <tr><td><code>format</code></td><td><code>Literal[&#39;text&#39;, &#39;json&#39;]</code></td><td><code>text</code></td><td>text | json</td></tr>
+
+<tr><td><code>anio</code></td><td><code>int</code></td><td><code>2024</code></td><td>2012 to 2024 (default).</td></tr>
 
 </tbody>
 </table>
@@ -2627,7 +2639,7 @@
 </div>
 </details>
 
-<details class="atlas-tool" id="tool-get_cepalstat_indicador" data-search="get_cepalstat_indicador observaciones de un indicador de cepalstat, filtradas a un país (ecuador por defecto). obtiene las observaciones de un indicador de cepalstat, filtradas a un país (ecuador por defecto) para mantener la respuesta chica — la api cruda de cepal devuelve todos los países de la región (y a menudo del mundo) por indicador si no se filtra, confirmado en vivo en ~2.5 mb sin filtro vs. ~85 kb filtrado a un país. consigue el indicator_id con search_cepalstat_indicadores. cada registro devuelto decodifica los ids de dimensión crudos de cepalstat a etiquetas legibles (ej. &quot;sexo&quot;: &quot;mujeres&quot;, &quot;años&quot;: &quot;1975&quot;) usando el propio catálogo de dimensiones de ese indicador — no todos los indicadores tienen las mismas dimensiones (algunos son solo país × año, otros agregan sexo, grupo de edad, etc.). indicator_id un &quot;indicator_id&quot; de search_cepalstat_indicadores. pais país al que filtrar (ignora tildes, ej. &quot;ecuador&quot;, &quot;peru&quot;). string vacío devuelve todos los países del indicador — puede ser de varios mb para un indicador rico. lang &quot;es&quot; (default) o &quot;en&quot; format text | json">
+<details class="atlas-tool" id="tool-get_cepalstat_indicador" data-search="get_cepalstat_indicador observaciones de un indicador de cepalstat, filtradas a un país (ecuador por defecto). obtiene las observaciones de un indicador de cepalstat, filtradas a un país (ecuador por defecto) para mantener la respuesta chica — la api cruda de cepal devuelve todos los países de la región (y a menudo del mundo) por indicador si no se filtra, confirmado en vivo en ~2.5 mb sin filtro vs. ~85 kb filtrado a un país. consigue el indicator_id con search_cepalstat_indicadores. cada registro devuelto decodifica los ids de dimensión crudos de cepalstat a etiquetas legibles (ej. &quot;sexo&quot;: &quot;mujeres&quot;, &quot;años&quot;: &quot;1975&quot;) usando el propio catálogo de dimensiones de ese indicador — no todos los indicadores tienen las mismas dimensiones (algunos son solo país × año, otros agregan sexo, grupo de edad, etc.). indicator_id un &quot;indicator_id&quot; de search_cepalstat_indicadores. pais país al que filtrar (ignora tildes, ej. &quot;ecuador&quot;, &quot;peru&quot;). string vacío devuelve todos los países del indicador — puede ser de varios mb para un indicador rico. lang &quot;es&quot; (default) o &quot;en&quot; format text | json desde first year to keep (0 = no limit); 1900 with pais=&quot;latam&quot; gives the full history. hasta last year to keep (0 = no limit). offset rows to skip; metadatos.paginacion gives the next one. newest years come first. limit rows per page (default 300); a page is also cut to fit the size ceiling.">
 <summary class="atlas-tool-summary">
 <code class="atlas-tool-name">get_cepalstat_indicador</code>
 <span class="atlas-tool-desc">Observaciones de un indicador de CEPALSTAT, filtradas a un país (Ecuador por defecto).</span>
@@ -2646,6 +2658,14 @@
 <tr><td><code>lang</code></td><td><code>Literal[&#39;es&#39;, &#39;en&#39;]</code></td><td><code>es</code></td><td>&#34;es&#34; (default) o &#34;en&#34;</td></tr>
 
 <tr><td><code>format</code></td><td><code>Literal[&#39;text&#39;, &#39;json&#39;]</code></td><td><code>text</code></td><td>text | json</td></tr>
+
+<tr><td><code>desde</code></td><td><code>int</code></td><td><code>0</code></td><td>First year to keep (0 = no limit); 1900 with pais=&#34;LATAM&#34; gives the full history.</td></tr>
+
+<tr><td><code>hasta</code></td><td><code>int</code></td><td><code>0</code></td><td>Last year to keep (0 = no limit).</td></tr>
+
+<tr><td><code>offset</code></td><td><code>int</code></td><td><code>0</code></td><td>Rows to skip; metadatos.paginacion gives the next one. Newest years come first.</td></tr>
+
+<tr><td><code>limit</code></td><td><code>int</code></td><td><code>_PAGE_ROWS</code></td><td>Rows per page (default 300); a page is also cut to fit the size ceiling.</td></tr>
 
 </tbody>
 </table>

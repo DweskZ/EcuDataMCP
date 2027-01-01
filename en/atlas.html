@@ -179,7 +179,7 @@
 </div>
 </details>
 
-<details class="atlas-tool" id="tool-get_ficha_canton" data-search="get_ficha_canton joins what five official sources publish about one canton: population, formal jobs, tax collection, homicides and climate. joins what five official sources publish about one canton. `poblacion`: inhabitants and dwellings, 2022 census (inec). `empleo_formal`: employees affiliated to the iess in the latest month and a year before, and all active affiliates, which add self-employed, voluntary and unpaid home work; counted where the employer's branch is. `recaudacion`: taxes collected by the sri since january of the current year, assigned to the taxpayer's fiscal address. `homicidios`: intentional homicides by year since 2014, by canton of occurrence (inec), published months late. `clima`: rain and temperature of the last 12 months from nasa power, for a grid cell of tens of kilometres. each section gives its period, its source and its `estado`: `ok`, `sin_dato` (the source answered and does not list that canton) or `error` (it could not be read). no rates per inhabitant are calculated. canton canton name or 4-digit inec code (e.g. &quot;pedernales&quot;, &quot;1317&quot;) provincia optional province, for the names two cantons share (bolívar, olmedo) anio_ranking year of the night-lights ranking; latest by default. format text | json">
+<details class="atlas-tool" id="tool-get_ficha_canton" data-search="get_ficha_canton joins what five official sources publish about one canton: population, formal jobs, tax collection, homicides and climate. joins what five official sources publish about one canton. `poblacion`: inhabitants and dwellings, 2022 census (inec). `empleo_formal`: employees affiliated to the iess in the latest month and a year before, and all active affiliates, which add self-employed, voluntary and unpaid home work; counted where the employer's branch is. `recaudacion`: taxes collected by the sri since january of the current year, assigned to the taxpayer's fiscal address. `homicidios`: intentional homicides by year since 2014, by canton of occurrence (inec), published months late. `clima`: rain and temperature of the last 12 months from nasa power, for a grid cell of tens of kilometres. each section gives its period, its source and its `estado`: `ok`, `sin_dato` (the source answered and does not list that canton) or `error` (it could not be read). no rates per inhabitant are calculated. canton canton name or 4-digit inec code (e.g. &quot;pedernales&quot;, &quot;1317&quot;) provincia optional province, for the names two cantons share (bolívar, olmedo) anio_ranking year of the night-lights ranking; latest by default. anio_mensual year of monthly night lights (2012-2025): canton, parish or ranking. mes month (1-12) of the monthly ranking. todas_columnas every column in the ranking, 50 rows a page. offset rows of the ranking to skip. parroquia parish inec code (6 digits), or its name with `canton`. format text | json">
 <summary class="atlas-tool-summary">
 <code class="atlas-tool-name">get_ficha_canton</code>
 <span class="atlas-tool-desc">Joins what five official sources publish about one canton: population, formal jobs, tax collection, homicides and climate.</span>
@@ -196,6 +196,16 @@
 <tr><td><code>provincia</code></td><td><code>str</code></td><td><code>empty</code></td><td>Optional province, for the names two cantons share (Bolívar, Olmedo)</td></tr>
 
 <tr><td><code>anio_ranking</code></td><td><code>int | None</code></td><td><code>none</code></td><td>Year of the night-lights ranking; latest by default.</td></tr>
+
+<tr><td><code>anio_mensual</code></td><td><code>int | None</code></td><td><code>none</code></td><td>Year of monthly night lights (2012-2025): canton, parish or ranking.</td></tr>
+
+<tr><td><code>mes</code></td><td><code>Annotated[int | None, Field(ge=1, le=12)]</code></td><td><code>none</code></td><td>Month (1-12) of the monthly ranking.</td></tr>
+
+<tr><td><code>todas_columnas</code></td><td><code>bool</code></td><td><code>False</code></td><td>Every column in the ranking, 50 rows a page.</td></tr>
+
+<tr><td><code>offset</code></td><td><code>int</code></td><td><code>0</code></td><td>Rows of the ranking to skip.</td></tr>
+
+<tr><td><code>parroquia</code></td><td><code>str</code></td><td><code>empty</code></td><td>Parish INEC code (6 digits), or its name with `canton`.</td></tr>
 
 <tr><td><code>format</code></td><td><code>Literal[&#39;text&#39;, &#39;json&#39;]</code></td><td><code>text</code></td><td>text | json</td></tr>
 
@@ -1961,7 +1971,7 @@
 
 <tr><td><code>indicador</code></td><td><code>str</code></td><td><code>required</code></td><td>A key from list_catalogo(fuente=&lt;fuente&gt;).</td></tr>
 
-<tr><td><code>fuente</code></td><td><code>Literal[&#39;sut&#39;, &#39;judicatura&#39;, &#39;cfn&#39;, &#39;iess&#39;]</code></td><td><code>sut</code></td><td>sut (default) | judicatura | cfn | iess</td></tr>
+<tr><td><code>fuente</code></td><td><code>Literal[&#39;sut&#39;, &#39;judicatura&#39;, &#39;cfn&#39;, &#39;iess&#39;, &#39;pnd&#39;]</code></td><td><code>sut</code></td><td>sut (default) | judicatura | cfn | iess</td></tr>
 
 <tr><td><code>format</code></td><td><code>Literal[&#39;text&#39;, &#39;json&#39;]</code></td><td><code>text</code></td><td>text | json</td></tr>
 
@@ -1991,7 +2001,7 @@
 
 <tr><td><code>limite</code></td><td><code>int</code></td><td><code>500</code></td><td>Row cap applied server-side by the query itself.</td></tr>
 
-<tr><td><code>fuente</code></td><td><code>Literal[&#39;sut&#39;, &#39;judicatura&#39;, &#39;cfn&#39;, &#39;iess&#39;]</code></td><td><code>sut</code></td><td>sut (default) | judicatura | cfn | iess</td></tr>
+<tr><td><code>fuente</code></td><td><code>Literal[&#39;sut&#39;, &#39;judicatura&#39;, &#39;cfn&#39;, &#39;iess&#39;, &#39;pnd&#39;]</code></td><td><code>sut</code></td><td>sut (default) | judicatura | cfn | iess</td></tr>
 
 <tr><td><code>format</code></td><td><code>Literal[&#39;text&#39;, &#39;json&#39;]</code></td><td><code>text</code></td><td>text | json</td></tr>
 
@@ -2111,7 +2121,7 @@
 </div>
 </details>
 
-<details class="atlas-tool" id="tool-get_estadistica_electrica" data-search="get_estadistica_electrica arconel's 2024 electricity statistics by distributor and month: customers by parish, losses, energy balance, billing, networks and generation (14 files, via inec's anda). without `archivo`, lists them. rows of arconel's &quot;estadística del sector eléctrico ecuatoriano 2024&quot;, the 14 distributor and generator forms published in inec's anda (catalog 1269): coverage (customers by company, province, canton, parish, month and urban/rural area), medium-voltage and secondary networks, street lights, service connections, meters, energy produced, sold and bought, billing to regulated and unregulated customers, losses and the monthly energy balance. 21 distributors, 2024 only, monthly. `cobertura` is the only file below distributor level: filter by `parroquia` or `canton`. eeq's concession area is not the dmq: with empresa=&quot;quito&quot; the file also has parishes of mejía, cayambe, rumiñahui and others; use canton=&quot;distrito metropolitano de quito&quot; for the dmq. &quot;suma de ...&quot; headers carry the unit in parentheses when the form defines one (e.g. mwh); the rest are in the catalog's plan de tabulados. inf-050 (luminarias) has 65,535 data rows, the .xls limit, and is probably cut off (the result flags it). empty cells are null, not 0. text filters ignore case and accents and match &quot;contains&quot;; a filter on a column the file lacks is an error. listing the files goes through anda's research-use terms, as download_anda_microdata does. archivo one of the 14 files; empty lists them. empresa distributor, e.g. quito, centro sur, cnel-guayas. provincia province (cobertura, luminarias). canton canton (cobertura, luminarias). parroquia parish (cobertura only). mes month, e.g. ene or enero. limit rows per page (default 50, max 500). offset rows to skip. format text | json">
+<details class="atlas-tool" id="tool-get_estadistica_electrica" data-search="get_estadistica_electrica arconel's 2024 electricity statistics by distributor and month: customers by parish, losses, energy balance, billing, networks and generation (14 files, via inec's anda). without `archivo`, lists them. rows of arconel's &quot;estadística del sector eléctrico ecuatoriano 2024&quot;, the 14 distributor and generator forms published in inec's anda (catalog 1269): coverage (customers by company, province, canton, parish, month and urban/rural area), medium-voltage and secondary networks, street lights, service connections, meters, energy produced, sold and bought, billing to regulated and unregulated customers, losses and the monthly energy balance. 21 distributors, 2024 only, monthly. `cobertura` is the only file below distributor level: filter by `parroquia` or `canton`. eeq's concession area is not the dmq: with empresa=&quot;quito&quot; the file also has parishes of mejía, cayambe, rumiñahui and others; use canton=&quot;distrito metropolitano de quito&quot; for the dmq. &quot;suma de ...&quot; headers carry the unit in parentheses when the form defines one (e.g. mwh); the rest are in the catalog's plan de tabulados. inf-050 (luminarias) has 65,535 data rows, the .xls limit, and is probably cut off (the result flags it). empty cells are null, not 0. text filters ignore case and accents and match &quot;contains&quot;; a filter on a column the file lacks is an error. listing the files goes through anda's research-use terms, as download_anda_microdata does. archivo one of the 14 files; empty lists them. empresa distributor, e.g. quito, centro sur, cnel-guayas. provincia province (cobertura, luminarias). canton canton (cobertura, luminarias). parroquia parish (cobertura only). mes month, e.g. ene or enero. limit rows per page (default 50, max 500). offset rows to skip. format text | json anio 2012 to 2024 (default).">
 <summary class="atlas-tool-summary">
 <code class="atlas-tool-name">get_estadistica_electrica</code>
 <span class="atlas-tool-desc">ARCONEL&#39;s 2024 electricity statistics by distributor and month: customers by parish, losses, energy balance, billing, networks and generation (14 files, via INEC&#39;s ANDA). Without `archivo`, lists them.</span>
@@ -2140,6 +2150,8 @@
 <tr><td><code>offset</code></td><td><code>int</code></td><td><code>0</code></td><td>Rows to skip.</td></tr>
 
 <tr><td><code>format</code></td><td><code>Literal[&#39;text&#39;, &#39;json&#39;]</code></td><td><code>text</code></td><td>text | json</td></tr>
+
+<tr><td><code>anio</code></td><td><code>int</code></td><td><code>2024</code></td><td>2012 to 2024 (default).</td></tr>
 
 </tbody>
 </table>
@@ -2627,7 +2639,7 @@
 </div>
 </details>
 
-<details class="atlas-tool" id="tool-get_cepalstat_indicador" data-search="get_cepalstat_indicador one cepalstat indicator's observations, filtered to a country (ecuador by default). fetch one cepalstat indicator's observations, filtered to one country (ecuador by default) so the response stays small — cepal's raw api returns every country in the region (and often the world) per indicator otherwise, confirmed live at ~2.5 mb unfiltered vs. ~85 kb filtered to one country. each returned record decodes cepalstat's raw dimension ids into readable labels (e.g. &quot;sexo&quot;: &quot;mujeres&quot;, &quot;años&quot;: &quot;1975&quot;) using that same indicator's own dimension catalog — not every indicator has the same dimensions. indicator_id an &quot;indicator_id&quot; from search_cepalstat_indicadores. pais country to filter to (accent-insensitive, e.g. &quot;ecuador&quot;, &quot;peru&quot;). empty string fetches every country the indicator covers — can be a few mb for a rich indicator. lang &quot;es&quot; (default) or &quot;en&quot; format text | json">
+<details class="atlas-tool" id="tool-get_cepalstat_indicador" data-search="get_cepalstat_indicador one cepalstat indicator's observations, filtered to a country (ecuador by default). fetch one cepalstat indicator's observations, filtered to one country (ecuador by default) so the response stays small — cepal's raw api returns every country in the region (and often the world) per indicator otherwise, confirmed live at ~2.5 mb unfiltered vs. ~85 kb filtered to one country. each returned record decodes cepalstat's raw dimension ids into readable labels (e.g. &quot;sexo&quot;: &quot;mujeres&quot;, &quot;años&quot;: &quot;1975&quot;) using that same indicator's own dimension catalog — not every indicator has the same dimensions. indicator_id an &quot;indicator_id&quot; from search_cepalstat_indicadores. pais country to filter to (accent-insensitive, e.g. &quot;ecuador&quot;, &quot;peru&quot;). empty string fetches every country the indicator covers — can be a few mb for a rich indicator. lang &quot;es&quot; (default) or &quot;en&quot; format text | json desde first year to keep (0 = no limit); 1900 with pais=&quot;latam&quot; gives the full history. hasta last year to keep (0 = no limit). offset rows to skip; metadatos.paginacion gives the next one. newest years come first. limit rows per page (default 300); a page is also cut to fit the size ceiling.">
 <summary class="atlas-tool-summary">
 <code class="atlas-tool-name">get_cepalstat_indicador</code>
 <span class="atlas-tool-desc">One CEPALSTAT indicator&#39;s observations, filtered to a country (Ecuador by default).</span>
@@ -2646,6 +2658,14 @@
 <tr><td><code>lang</code></td><td><code>Literal[&#39;es&#39;, &#39;en&#39;]</code></td><td><code>es</code></td><td>&#34;es&#34; (default) or &#34;en&#34;</td></tr>
 
 <tr><td><code>format</code></td><td><code>Literal[&#39;text&#39;, &#39;json&#39;]</code></td><td><code>text</code></td><td>text | json</td></tr>
+
+<tr><td><code>desde</code></td><td><code>int</code></td><td><code>0</code></td><td>First year to keep (0 = no limit); 1900 with pais=&#34;LATAM&#34; gives the full history.</td></tr>
+
+<tr><td><code>hasta</code></td><td><code>int</code></td><td><code>0</code></td><td>Last year to keep (0 = no limit).</td></tr>
+
+<tr><td><code>offset</code></td><td><code>int</code></td><td><code>0</code></td><td>Rows to skip; metadatos.paginacion gives the next one. Newest years come first.</td></tr>
+
+<tr><td><code>limit</code></td><td><code>int</code></td><td><code>_PAGE_ROWS</code></td><td>Rows per page (default 300); a page is also cut to fit the size ceiling.</td></tr>
 
 </tbody>
 </table>
