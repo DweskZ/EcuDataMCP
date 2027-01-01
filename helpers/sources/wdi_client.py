@@ -95,6 +95,11 @@ PRINCIPALES = {
     "BX.KLT.DINV.WD.GD.ZS": "Inversión extranjera directa neta (% del PIB)",
     "SP.DYN.LE00.IN": "Esperanza de vida al nacer (años)",
     "SE.XPD.TOTL.GD.ZS": "Gasto público en educación (% del PIB)",
+    "GC.DOD.TOTL.GD.ZS": "Deuda del gobierno central (% del PIB; sin datos de Ecuador)",
+    "SI.POV.NAHC": (
+        "Pobreza según la línea de cada país (% de la población; sin agregado regional; "
+        "líneas no comparables entre países)"
+    ),
 }
 
 

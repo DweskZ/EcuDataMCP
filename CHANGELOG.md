@@ -2,14 +2,26 @@
 
 ## Unreleased
 
-- `get_ficha_canton`: annual night lights by canton, 2012-2024 (World Bank Space2Stats, NASA
-  Black Marble, CC BY 4.0), with and without gas flaring. Without `canton` it ranks the
-  cantons of one year (#250).
-- `search_archivos(fuente="snai")`: SNAI prison population workbooks, monthly for the current
-  year and yearly from 2017 (#249).
+- `get_estadistica_electrica`: ARCONEL 2012-2024. Published totals come apart in
+  `filas_totales`; 2016 adds its extra sheets. Damaged or mislabelled files carry an
+  `ADVERTENCIA` note and values are not altered; ANDA's 2013 and 2014 are served as the
+  2012 copies they are (#192).
+- `get_ficha_canton`: night lights by canton, annual 2012-2024 and monthly 2012-2025, with
+  every column and rankings (World Bank Space2Stats, NASA Black Marble, CC BY 4.0) (#250).
+  `parroquia` gives annual 2012-2025 (2025: January-June) and monthly night lights computed
+  pixel by pixel from Light Every Night. New `robos` section: robbery complaints filed with
+  the Fiscalía, by year and type.
+- `search_archivos(fuente="snai")`: SNAI prison population workbooks and the PND and ODS
+  16.3.2 indicator files; dead `.rar` links are replaced by the SNAI's ZIP copies (#249).
+- `search_archivos(fuente="ods")` and `fuente="arca"`: ODS Ecuador reports and ARCA's water
+  and sanitation bulletins.
+- `query_sut_indicador`: `fuente="pnd"`, the SNI viewer of the National Development Plan,
+  and its `ods` indicator.
 - `get_serie_internacional(fuente="wdi")` and `get_cepalstat_indicador` compare Ecuador with
-  Latin America in one call (`pais="LATAM"` or a list), with the source's own regional
-  averages and each figure's year. `query="principales"` lists the main indicators (#262).
+  Latin America (`pais="LATAM"` or a list). CEPALSTAT takes `desde`/`hasta` and pages with
+  `offset`/`limit`, so nothing is cut. `query="principales"` lists the main indicators (#262).
+- `aggregate_csv` reads plain files up to 40 MB (was 30).
+- `tools/list`: shorter wording of the `format` parameter.
 
 ## 0.17.2 — 2026-12-31
 

@@ -67,6 +67,8 @@ def register_search_cepalstat_indicadores_tool(mcp: MCPServer) -> None:
             for i, ind in enumerate(indicadores[:50], 1):
                 parts.append(f"{i}. {ind['nombre']} (indicator_id={ind['indicator_id']})")
                 parts.append(f"   Área: {ind['area']}")
+                if ind.get("limitacion"):
+                    parts.append(f"   Limitación: {ind['limitacion']}")
             if len(indicadores) > 50:
                 parts.append(
                     f"... y {len(indicadores) - 50} más (usa format=json para verlos todos)"

@@ -3,7 +3,7 @@
 Generado por `scripts/generate_catalog.py` desde `resources/catalog.py` y las
 descripciones de `tools/*.py`; no editar a mano.
 
-79 fuentes, 109 tools públicas.
+82 fuentes, 109 tools públicas.
 
 ## Datos Abiertos CKAN
 
@@ -67,7 +67,7 @@ descripciones de `tools/*.py`; no editar a mano.
 - Id: `sri`
 - Base: https://www.sri.gob.ec/datasets
 
-- `search_archivos`: File links from one institution's catalog, filtered by text: SRI, MEF, SENAE, Census 2022, MINEDEC, SENESCYT, MSP, CNIG, Trabajo, ARCOTEL and BCE, Turismo, FEDEXPOR, AEADE, ARCOTEL series, MSP drug prices and open data, MIT roads, SNI evaluations, SNAI prisons, MEF public debt, Quito (IIC, Quito Cómo Vamos, EPMMOP, EEQ). Links, not contents.
+- `search_archivos`: File links from one institution's catalog, filtered by text: SRI, MEF, SENAE, Census, MINEDEC, SENESCYT, MSP, CNIG, Trabajo, ARCOTEL and BCE, Turismo, FEDEXPOR, AEADE, ARCOTEL series, MSP prices and open data, MIT roads, SNI evaluations, SNAI prisons, SDGs, ARCA, MEF public debt, Quito (IIC, Quito Cómo Vamos, EPMMOP, EEQ). Links, not contents.
 - `get_sri_ruc_info`: Public SRI record for one 13-digit RUC: name, status, type, activity, dates and registered establishments. No tax amounts.
 - `get_ficha_ruc`: One 13-digit RUC across sources in a single call: SRI record, Supercías registry and latest balance sheets. Each section reports its own status, so one source being down does not hide the others.
 - `search_sri_ruc`: Find SRI taxpayers by partial razón social or trade name (min 4 characters) when the RUC is unknown. SRI caps results at 100.
@@ -141,14 +141,38 @@ descripciones de `tools/*.py`; no editar a mano.
 - Id: `turismo`
 - Base: https://www.produccion.gob.ec/boletin-de-cifras-sector-turismo/
 
-- `search_archivos`: File links from one institution's catalog, filtered by text: SRI, MEF, SENAE, Census 2022, MINEDEC, SENESCYT, MSP, CNIG, Trabajo, ARCOTEL and BCE, Turismo, FEDEXPOR, AEADE, ARCOTEL series, MSP drug prices and open data, MIT roads, SNI evaluations, SNAI prisons, MEF public debt, Quito (IIC, Quito Cómo Vamos, EPMMOP, EEQ). Links, not contents.
+- `search_archivos`: File links from one institution's catalog, filtered by text: SRI, MEF, SENAE, Census, MINEDEC, SENESCYT, MSP, CNIG, Trabajo, ARCOTEL and BCE, Turismo, FEDEXPOR, AEADE, ARCOTEL series, MSP prices and open data, MIT roads, SNI evaluations, SNAI prisons, SDGs, ARCA, MEF public debt, Quito (IIC, Quito Cómo Vamos, EPMMOP, EEQ). Links, not contents.
 
 ## SNI (Banco de evaluaciones de intervenciones públicas: 108 informes 2011-2026)
 
 - Id: `sni_evaluaciones`
 - Base: https://www.sni.gob.ec/informacion-para-la-planificacion/informacion-estadistica/banco-de-evaluaciones/
 
-- `search_archivos`: File links from one institution's catalog, filtered by text: SRI, MEF, SENAE, Census 2022, MINEDEC, SENESCYT, MSP, CNIG, Trabajo, ARCOTEL and BCE, Turismo, FEDEXPOR, AEADE, ARCOTEL series, MSP drug prices and open data, MIT roads, SNI evaluations, SNAI prisons, MEF public debt, Quito (IIC, Quito Cómo Vamos, EPMMOP, EEQ). Links, not contents.
+- `search_archivos`: File links from one institution's catalog, filtered by text: SRI, MEF, SENAE, Census, MINEDEC, SENESCYT, MSP, CNIG, Trabajo, ARCOTEL and BCE, Turismo, FEDEXPOR, AEADE, ARCOTEL series, MSP prices and open data, MIT roads, SNI evaluations, SNAI prisons, SDGs, ARCA, MEF public debt, Quito (IIC, Quito Cómo Vamos, EPMMOP, EEQ). Links, not contents.
+
+## SNI (visor de indicadores del Plan Nacional de Desarrollo 2024-2025)
+
+- Id: `sni_pnd`
+- Base: https://www.sni.gob.ec/visor-de-indicadores-del-plan-nacional-de-desarrollo/
+
+- `query_sut_indicador`: Live query of one SUT, Judicatura, CFN, IESS (monthly affiliates) or PND (development plan) dashboard's data model (fuente): choose campos, optional equality filtros (plain columns only) and a row limite. Take the indicador from list_catalogo(fuente) and its valid campos from get_sut_indicador_schema.
+- `get_sut_indicador_schema`: Queryable fields of one SUT, Judicatura, CFN, IESS or PND dashboard (fuente): columns, measures ([medida]/[suma]/[promedio]) and date levels, for query_sut_indicador.
+- `list_catalogo`: List one source's catalog, the step before its get tool: arconel (get_arconel_reporte), bce_diarios (get_bce_indicador_diario), contraloria (get_contraloria_informe), iess (get_iess_archivos; its monthly affiliates dashboards use the next pair), sut, judicatura, cfn and pnd (get_sut_indicador_schema, query_sut_indicador with the same fuente).
+
+## ODS Ecuador (informes, revisiones locales y alineación PND-ODS)
+
+- Id: `ods_ecuador`
+- Base: https://www.odsecuador.ec/
+
+- `search_archivos`: File links from one institution's catalog, filtered by text: SRI, MEF, SENAE, Census, MINEDEC, SENESCYT, MSP, CNIG, Trabajo, ARCOTEL and BCE, Turismo, FEDEXPOR, AEADE, ARCOTEL series, MSP prices and open data, MIT roads, SNI evaluations, SNAI prisons, SDGs, ARCA, MEF public debt, Quito (IIC, Quito Cómo Vamos, EPMMOP, EEQ). Links, not contents.
+- `query_sut_indicador`: Live query of one SUT, Judicatura, CFN, IESS (monthly affiliates) or PND (development plan) dashboard's data model (fuente): choose campos, optional equality filtros (plain columns only) and a row limite. Take the indicador from list_catalogo(fuente) and its valid campos from get_sut_indicador_schema.
+
+## ARCA (boletines estadísticos de agua potable y saneamiento)
+
+- Id: `arca`
+- Base: https://www.regulacionagua.gob.ec/
+
+- `search_archivos`: File links from one institution's catalog, filtered by text: SRI, MEF, SENAE, Census, MINEDEC, SENESCYT, MSP, CNIG, Trabajo, ARCOTEL and BCE, Turismo, FEDEXPOR, AEADE, ARCOTEL series, MSP prices and open data, MIT roads, SNI evaluations, SNAI prisons, SDGs, ARCA, MEF public debt, Quito (IIC, Quito Cómo Vamos, EPMMOP, EEQ). Links, not contents.
 
 ## DGAC / AIS Ecuador (AIP de aeródromos, METAR, NOTAM, SIGMET)
 
@@ -180,7 +204,7 @@ descripciones de `tools/*.py`; no editar a mano.
 - Id: `geo`
 
 - `lookup_ubicacion`: Look up Ecuador's provinces, cantons and parroquias (rural and urban) with INEC codes, region and population. For parroquias, filter by canton and/or provincia.
-- `get_ficha_canton`: One canton across sources in a single call: population (2022 census), formal jobs (IESS), SRI taxes, homicides, climate and night lights, each with its period and source. Without canton, ranks cantons by night lights.
+- `get_ficha_canton`: One canton across sources in a single call: population (2022 census), formal jobs (IESS), SRI taxes, homicides, robbery complaints, climate and night lights, each with its period and source. anio_mensual adds monthly night lights; parroquia gives a parish's estimated night lights. Without canton, ranks cantons by night lights.
 
 ## ANDA / INEC (encuestas, censos y microdatos)
 
@@ -191,7 +215,7 @@ descripciones de `tools/*.py`; no editar a mano.
 - `get_anda_survey_info`: Full metadata for one ANDA survey (string idno from search_anda): scope, variables, microdata availability and access terms.
 - `get_anda_materiales`: List downloadable related materials for one numeric INEC ANDA catalog ID, including aggregate-only studies such as IPC and canasta. Returns links, not parsed data. Discover the study with search_anda first.
 - `download_anda_microdata`: Links to an ANDA survey's microdata, with tipo_acceso (directo, enlace_externo, registro, solicitud, ninguno); accepts ANDA's research-use terms. External links point to other INEC sites. Check get_anda_survey_info first.
-- `get_estadistica_electrica`: ARCONEL's 2024 electricity statistics by distributor and month: customers by parish, losses, energy balance, billing, networks, generation (14 files, via INEC ANDA). Without `archivo`, lists them.
+- `get_estadistica_electrica`: ARCONEL's 2012-2024 electricity statistics by distributor and month: customers, losses, energy balance, billing, networks, generation (INEC ANDA). ANDA's 2013 and 2014 are the 2012 files; some others are damaged or incomplete: read the ADVERTENCIA notes. Without `archivo`, lists them.
 
 ## Ecuador en Cifras / INEC (estadísticas publicadas)
 
@@ -225,7 +249,7 @@ descripciones de `tools/*.py`; no editar a mano.
 - Id: `inec-censo`
 - Base: https://www.censoecuador.gob.ec/
 
-- `search_archivos`: File links from one institution's catalog, filtered by text: SRI, MEF, SENAE, Census 2022, MINEDEC, SENESCYT, MSP, CNIG, Trabajo, ARCOTEL and BCE, Turismo, FEDEXPOR, AEADE, ARCOTEL series, MSP drug prices and open data, MIT roads, SNI evaluations, SNAI prisons, MEF public debt, Quito (IIC, Quito Cómo Vamos, EPMMOP, EEQ). Links, not contents.
+- `search_archivos`: File links from one institution's catalog, filtered by text: SRI, MEF, SENAE, Census, MINEDEC, SENESCYT, MSP, CNIG, Trabajo, ARCOTEL and BCE, Turismo, FEDEXPOR, AEADE, ARCOTEL series, MSP prices and open data, MIT roads, SNI evaluations, SNAI prisons, SDGs, ARCA, MEF public debt, Quito (IIC, Quito Cómo Vamos, EPMMOP, EEQ). Links, not contents.
 
 ## Banco Central del Ecuador (BCEData, Información Estadística Mensual, indicadores diarios en línea y remesas de trabajadores)
 
@@ -241,7 +265,7 @@ descripciones de `tools/*.py`; no editar a mano.
 - `get_bce_iem_table`: One IEM XLSX table (table_id from search_bce_iem): date-filterable series for the standard layout, a faithful preview otherwise. boletin_numero selects a past bulletin.
 - `search_bce_paginas`: BCE publication pages with file archives: indices (sector bulletins, yearbook, price and confidence indices, FX, balance of payments), cuentas_nacionales (annual, quarterly, regional accounts, input-output, IMAEC) or series (whole series in Excel: debt, foreign investment, reserves, loans by bank, oil). Next: get_bce_pagina_archivos(pagina_id).
 - `get_bce_pagina_archivos`: Files of one BCE publication page (pagina_id from search_bce_paginas): title, URL and format; indices most recent first, the others in page order. anio filters the indices catalog by year.
-- `list_catalogo`: List one source's catalog, the step before its get tool: arconel (get_arconel_reporte), bce_diarios (get_bce_indicador_diario), contraloria (get_contraloria_informe), iess (get_iess_archivos; its monthly affiliates dashboards use the next pair), sut, judicatura and cfn (get_sut_indicador_schema, query_sut_indicador with the same fuente).
+- `list_catalogo`: List one source's catalog, the step before its get tool: arconel (get_arconel_reporte), bce_diarios (get_bce_indicador_diario), contraloria (get_contraloria_informe), iess (get_iess_archivos; its monthly affiliates dashboards use the next pair), sut, judicatura, cfn and pnd (get_sut_indicador_schema, query_sut_indicador with the same fuente).
 - `get_bce_indicador_diario`: One BCE daily/monthly indicator (archivo and codigo from list_catalogo(fuente='bce_diarios')): the last ultimos_n points or a date range, capped at 366 rows.
 - `search_bce_calendario`: BCE's forward-looking statistical release calendar: dates, category, periodicity and reference period. solo_proximas=true keeps upcoming releases. Says when data will be published, not the data itself; for values use get_indicador_bce.
 
@@ -296,7 +320,7 @@ descripciones de `tools/*.py`; no editar a mano.
 - Id: `contraloria`
 - Base: https://www.contraloria.gob.ec/Portal/24287
 
-- `list_catalogo`: List one source's catalog, the step before its get tool: arconel (get_arconel_reporte), bce_diarios (get_bce_indicador_diario), contraloria (get_contraloria_informe), iess (get_iess_archivos; its monthly affiliates dashboards use the next pair), sut, judicatura and cfn (get_sut_indicador_schema, query_sut_indicador with the same fuente).
+- `list_catalogo`: List one source's catalog, the step before its get tool: arconel (get_arconel_reporte), bce_diarios (get_bce_indicador_diario), contraloria (get_contraloria_informe), iess (get_iess_archivos; its monthly affiliates dashboards use the next pair), sut, judicatura, cfn and pnd (get_sut_indicador_schema, query_sut_indicador with the same fuente).
 - `get_contraloria_informe`: Rows of one Contraloría audit-reports CSV (one row per approved report), or metadata and a read_pdf pointer for an annual plan.
 
 ## Superintendencia de Compañías (directorio de compañías, auditores externos)
@@ -340,7 +364,7 @@ descripciones de `tools/*.py`; no editar a mano.
 - Id: `arconel`
 - Base: https://arconel.gob.ec/
 
-- `list_catalogo`: List one source's catalog, the step before its get tool: arconel (get_arconel_reporte), bce_diarios (get_bce_indicador_diario), contraloria (get_contraloria_informe), iess (get_iess_archivos; its monthly affiliates dashboards use the next pair), sut, judicatura and cfn (get_sut_indicador_schema, query_sut_indicador with the same fuente).
+- `list_catalogo`: List one source's catalog, the step before its get tool: arconel (get_arconel_reporte), bce_diarios (get_bce_indicador_diario), contraloria (get_contraloria_informe), iess (get_iess_archivos; its monthly affiliates dashboards use the next pair), sut, judicatura, cfn and pnd (get_sut_indicador_schema, query_sut_indicador with the same fuente).
 - `get_arconel_reporte`: Run one ARCONEL report (e.g. "Balance Energía" for a year) and return its rows. Slow, ~50 rows per page; max_paginas caps work and completo says if everything was read.
 - `search_capas_geo`: Search layers of a geoportal: inamhi (rainfall, watersheds), mag (agro zoning, rural cadastre), igm (base cartography 1:1M to 1:25k), arconel (energy balance, billing, plants, grid), celec (plants, transmission), msp (health facilities, indicators), or a city: guayaquil, quito, ambato, riobamba (land use, hazards).
 - `get_capa_geo_datos`: Attributes of a layer from search_capas_geo. GeoServer (inamhi, mag, igm): a sample of up to 20 features. ArcGIS (the rest): up to 500 rows with a SQL filtro and offset, or server-side sums by group (sumar, agrupar), or shapes as GeoJSON (geometria). zona keeps only a box or a radius around a point.
@@ -402,58 +426,58 @@ descripciones de `tools/*.py`; no editar a mano.
 - Id: `sut`
 - Base: https://sut.trabajo.gob.ec/
 
-- `list_catalogo`: List one source's catalog, the step before its get tool: arconel (get_arconel_reporte), bce_diarios (get_bce_indicador_diario), contraloria (get_contraloria_informe), iess (get_iess_archivos; its monthly affiliates dashboards use the next pair), sut, judicatura and cfn (get_sut_indicador_schema, query_sut_indicador with the same fuente).
-- `get_sut_indicador_schema`: Queryable fields of one SUT, Judicatura, CFN or IESS dashboard (fuente): columns, measures ([medida]/[suma]/[promedio]) and date levels, for query_sut_indicador.
-- `query_sut_indicador`: Live query of one SUT, Consejo de la Judicatura, CFN or IESS (active affiliates, monthly) dashboard's data model (fuente): choose campos, optional equality filtros (plain columns only) and a row limite. Take the indicador from list_catalogo(fuente) and its valid campos from get_sut_indicador_schema.
+- `list_catalogo`: List one source's catalog, the step before its get tool: arconel (get_arconel_reporte), bce_diarios (get_bce_indicador_diario), contraloria (get_contraloria_informe), iess (get_iess_archivos; its monthly affiliates dashboards use the next pair), sut, judicatura, cfn and pnd (get_sut_indicador_schema, query_sut_indicador with the same fuente).
+- `get_sut_indicador_schema`: Queryable fields of one SUT, Judicatura, CFN, IESS or PND dashboard (fuente): columns, measures ([medida]/[suma]/[promedio]) and date levels, for query_sut_indicador.
+- `query_sut_indicador`: Live query of one SUT, Judicatura, CFN, IESS (monthly affiliates) or PND (development plan) dashboard's data model (fuente): choose campos, optional equality filtros (plain columns only) and a row limite. Take the indicador from list_catalogo(fuente) and its valid campos from get_sut_indicador_schema.
 
 ## CFN (Corporación Financiera Nacional: crédito por provincia, estados financieros y garantías del FNG, Power BI en vivo)
 
 - Id: `cfn`
 - Base: https://www.cfn.fin.ec/estadisticas/
 
-- `list_catalogo`: List one source's catalog, the step before its get tool: arconel (get_arconel_reporte), bce_diarios (get_bce_indicador_diario), contraloria (get_contraloria_informe), iess (get_iess_archivos; its monthly affiliates dashboards use the next pair), sut, judicatura and cfn (get_sut_indicador_schema, query_sut_indicador with the same fuente).
-- `get_sut_indicador_schema`: Queryable fields of one SUT, Judicatura, CFN or IESS dashboard (fuente): columns, measures ([medida]/[suma]/[promedio]) and date levels, for query_sut_indicador.
-- `query_sut_indicador`: Live query of one SUT, Consejo de la Judicatura, CFN or IESS (active affiliates, monthly) dashboard's data model (fuente): choose campos, optional equality filtros (plain columns only) and a row limite. Take the indicador from list_catalogo(fuente) and its valid campos from get_sut_indicador_schema.
+- `list_catalogo`: List one source's catalog, the step before its get tool: arconel (get_arconel_reporte), bce_diarios (get_bce_indicador_diario), contraloria (get_contraloria_informe), iess (get_iess_archivos; its monthly affiliates dashboards use the next pair), sut, judicatura, cfn and pnd (get_sut_indicador_schema, query_sut_indicador with the same fuente).
+- `get_sut_indicador_schema`: Queryable fields of one SUT, Judicatura, CFN, IESS or PND dashboard (fuente): columns, measures ([medida]/[suma]/[promedio]) and date levels, for query_sut_indicador.
+- `query_sut_indicador`: Live query of one SUT, Judicatura, CFN, IESS (monthly affiliates) or PND (development plan) dashboard's data model (fuente): choose campos, optional equality filtros (plain columns only) and a row limite. Take the indicador from list_catalogo(fuente) and its valid campos from get_sut_indicador_schema.
 
 ## Gremios privados: FEDEXPOR (Expordata, comercio exterior mensual) y AEADE (ventas de vehículos, anuarios)
 
 - Id: `gremios`
 - Base: https://www.fedexpor.com/inteligencia-comercial/reporte-expordata/
 
-- `search_archivos`: File links from one institution's catalog, filtered by text: SRI, MEF, SENAE, Census 2022, MINEDEC, SENESCYT, MSP, CNIG, Trabajo, ARCOTEL and BCE, Turismo, FEDEXPOR, AEADE, ARCOTEL series, MSP drug prices and open data, MIT roads, SNI evaluations, SNAI prisons, MEF public debt, Quito (IIC, Quito Cómo Vamos, EPMMOP, EEQ). Links, not contents.
+- `search_archivos`: File links from one institution's catalog, filtered by text: SRI, MEF, SENAE, Census, MINEDEC, SENESCYT, MSP, CNIG, Trabajo, ARCOTEL and BCE, Turismo, FEDEXPOR, AEADE, ARCOTEL series, MSP prices and open data, MIT roads, SNI evaluations, SNAI prisons, SDGs, ARCA, MEF public debt, Quito (IIC, Quito Cómo Vamos, EPMMOP, EEQ). Links, not contents.
 
 ## Consejo de la Judicatura (Portal de Estadística Judicial: tableros Power BI en vivo de audiencias, mediación, notarial, productividad de jueces, SUPA)
 
 - Id: `judicatura`
 - Base: https://fsweb.funcionjudicial.gob.ec/estadisticas/
 
-- `list_catalogo`: List one source's catalog, the step before its get tool: arconel (get_arconel_reporte), bce_diarios (get_bce_indicador_diario), contraloria (get_contraloria_informe), iess (get_iess_archivos; its monthly affiliates dashboards use the next pair), sut, judicatura and cfn (get_sut_indicador_schema, query_sut_indicador with the same fuente).
-- `get_sut_indicador_schema`: Queryable fields of one SUT, Judicatura, CFN or IESS dashboard (fuente): columns, measures ([medida]/[suma]/[promedio]) and date levels, for query_sut_indicador.
-- `query_sut_indicador`: Live query of one SUT, Consejo de la Judicatura, CFN or IESS (active affiliates, monthly) dashboard's data model (fuente): choose campos, optional equality filtros (plain columns only) and a row limite. Take the indicador from list_catalogo(fuente) and its valid campos from get_sut_indicador_schema.
+- `list_catalogo`: List one source's catalog, the step before its get tool: arconel (get_arconel_reporte), bce_diarios (get_bce_indicador_diario), contraloria (get_contraloria_informe), iess (get_iess_archivos; its monthly affiliates dashboards use the next pair), sut, judicatura, cfn and pnd (get_sut_indicador_schema, query_sut_indicador with the same fuente).
+- `get_sut_indicador_schema`: Queryable fields of one SUT, Judicatura, CFN, IESS or PND dashboard (fuente): columns, measures ([medida]/[suma]/[promedio]) and date levels, for query_sut_indicador.
+- `query_sut_indicador`: Live query of one SUT, Judicatura, CFN, IESS (monthly affiliates) or PND (development plan) dashboard's data model (fuente): choose campos, optional equality filtros (plain columns only) and a row limite. Take the indicador from list_catalogo(fuente) and its valid campos from get_sut_indicador_schema.
 
 ## ARCOTEL (estadísticas del sector de telecomunicaciones: reportes mensuales, boletines anuales/temáticos y 25 series XLSX con historia completa)
 
 - Id: `arcotel`
 - Base: https://www.arcotel.gob.ec/
 
-- `search_archivos`: File links from one institution's catalog, filtered by text: SRI, MEF, SENAE, Census 2022, MINEDEC, SENESCYT, MSP, CNIG, Trabajo, ARCOTEL and BCE, Turismo, FEDEXPOR, AEADE, ARCOTEL series, MSP drug prices and open data, MIT roads, SNI evaluations, SNAI prisons, MEF public debt, Quito (IIC, Quito Cómo Vamos, EPMMOP, EEQ). Links, not contents.
+- `search_archivos`: File links from one institution's catalog, filtered by text: SRI, MEF, SENAE, Census, MINEDEC, SENESCYT, MSP, CNIG, Trabajo, ARCOTEL and BCE, Turismo, FEDEXPOR, AEADE, ARCOTEL series, MSP prices and open data, MIT roads, SNI evaluations, SNAI prisons, SDGs, ARCA, MEF public debt, Quito (IIC, Quito Cómo Vamos, EPMMOP, EEQ). Links, not contents.
 
 ## Ministerio del Trabajo (salarios sectoriales y boletín estadístico anual)
 
 - Id: `trabajo`
 - Base: https://www.trabajo.gob.ec/
 
-- `search_archivos`: File links from one institution's catalog, filtered by text: SRI, MEF, SENAE, Census 2022, MINEDEC, SENESCYT, MSP, CNIG, Trabajo, ARCOTEL and BCE, Turismo, FEDEXPOR, AEADE, ARCOTEL series, MSP drug prices and open data, MIT roads, SNI evaluations, SNAI prisons, MEF public debt, Quito (IIC, Quito Cómo Vamos, EPMMOP, EEQ). Links, not contents.
+- `search_archivos`: File links from one institution's catalog, filtered by text: SRI, MEF, SENAE, Census, MINEDEC, SENESCYT, MSP, CNIG, Trabajo, ARCOTEL and BCE, Turismo, FEDEXPOR, AEADE, ARCOTEL series, MSP prices and open data, MIT roads, SNI evaluations, SNAI prisons, SDGs, ARCA, MEF public debt, Quito (IIC, Quito Cómo Vamos, EPMMOP, EEQ). Links, not contents.
 
 ## IESS (afiliados activos por mes en Power BI en vivo, boletines y documentos estadísticos, certificado de cumplimiento patronal)
 
 - Id: `iess`
 - Base: https://www.iess.gob.ec/
 
-- `list_catalogo`: List one source's catalog, the step before its get tool: arconel (get_arconel_reporte), bce_diarios (get_bce_indicador_diario), contraloria (get_contraloria_informe), iess (get_iess_archivos; its monthly affiliates dashboards use the next pair), sut, judicatura and cfn (get_sut_indicador_schema, query_sut_indicador with the same fuente).
+- `list_catalogo`: List one source's catalog, the step before its get tool: arconel (get_arconel_reporte), bce_diarios (get_bce_indicador_diario), contraloria (get_contraloria_informe), iess (get_iess_archivos; its monthly affiliates dashboards use the next pair), sut, judicatura, cfn and pnd (get_sut_indicador_schema, query_sut_indicador with the same fuente).
 - `get_iess_archivos`: Documents in one IESS collection with direct links. anio is required for informes_auditoria. Bulletins and actuarial studies stop at 2024: for current affiliates use query_sut_indicador(fuente='iess').
-- `get_sut_indicador_schema`: Queryable fields of one SUT, Judicatura, CFN or IESS dashboard (fuente): columns, measures ([medida]/[suma]/[promedio]) and date levels, for query_sut_indicador.
-- `query_sut_indicador`: Live query of one SUT, Consejo de la Judicatura, CFN or IESS (active affiliates, monthly) dashboard's data model (fuente): choose campos, optional equality filtros (plain columns only) and a row limite. Take the indicador from list_catalogo(fuente) and its valid campos from get_sut_indicador_schema.
+- `get_sut_indicador_schema`: Queryable fields of one SUT, Judicatura, CFN, IESS or PND dashboard (fuente): columns, measures ([medida]/[suma]/[promedio]) and date levels, for query_sut_indicador.
+- `query_sut_indicador`: Live query of one SUT, Judicatura, CFN, IESS (monthly affiliates) or PND (development plan) dashboard's data model (fuente): choose campos, optional equality filtros (plain columns only) and a row limite. Take the indicador from list_catalogo(fuente) and its valid campos from get_sut_indicador_schema.
 - `get_certificado_cumplimiento_patronal`: Whether an employer (RUC) or person (cédula) is current on IESS contributions. A compliance check, not a headcount; for employees use get_financials' n_empleados.
 
 ## SEPS (estadísticas de la economía popular y solidaria)
@@ -469,7 +493,7 @@ descripciones de `tools/*.py`; no editar a mano.
 - Id: `mef`
 - Base: https://www.economicoproductivo.gob.ec/
 
-- `search_archivos`: File links from one institution's catalog, filtered by text: SRI, MEF, SENAE, Census 2022, MINEDEC, SENESCYT, MSP, CNIG, Trabajo, ARCOTEL and BCE, Turismo, FEDEXPOR, AEADE, ARCOTEL series, MSP drug prices and open data, MIT roads, SNI evaluations, SNAI prisons, MEF public debt, Quito (IIC, Quito Cómo Vamos, EPMMOP, EEQ). Links, not contents.
+- `search_archivos`: File links from one institution's catalog, filtered by text: SRI, MEF, SENAE, Census, MINEDEC, SENESCYT, MSP, CNIG, Trabajo, ARCOTEL and BCE, Turismo, FEDEXPOR, AEADE, ARCOTEL series, MSP prices and open data, MIT roads, SNI evaluations, SNAI prisons, SDGs, ARCA, MEF public debt, Quito (IIC, Quito Cómo Vamos, EPMMOP, EEQ). Links, not contents.
 - `get_proforma_pge`: Documents of the state budget proposal (proforma) sent to the Assembly for one year, 2012 on, with section (income, spending, investment plan, annexes) and direct link. It is the submitted proposal, not the approved or codified budget.
 
 ## SENESCYT / Educación Superior (estadísticas SIAU y Biblioteca)
@@ -477,7 +501,7 @@ descripciones de `tools/*.py`; no editar a mano.
 - Id: `senescyt`
 - Base: https://siau.senescyt.gob.ec/
 
-- `search_archivos`: File links from one institution's catalog, filtered by text: SRI, MEF, SENAE, Census 2022, MINEDEC, SENESCYT, MSP, CNIG, Trabajo, ARCOTEL and BCE, Turismo, FEDEXPOR, AEADE, ARCOTEL series, MSP drug prices and open data, MIT roads, SNI evaluations, SNAI prisons, MEF public debt, Quito (IIC, Quito Cómo Vamos, EPMMOP, EEQ). Links, not contents.
+- `search_archivos`: File links from one institution's catalog, filtered by text: SRI, MEF, SENAE, Census, MINEDEC, SENESCYT, MSP, CNIG, Trabajo, ARCOTEL and BCE, Turismo, FEDEXPOR, AEADE, ARCOTEL series, MSP prices and open data, MIT roads, SNI evaluations, SNAI prisons, SDGs, ARCA, MEF public debt, Quito (IIC, Quito Cómo Vamos, EPMMOP, EEQ). Links, not contents.
 - `list_archivo_secciones`: List the sections of one institution's document archive (ARCSA, Superbancos, SEPS, INEVAL, SGR, Educación Superior, SIPA, Petroecuador, Energy Ministry, CNE, BVG, BVQ, CENACE, ARCONEL, EEASA). Next: get_archivo_seccion(fuente, seccion).
 - `get_archivo_seccion`: List the downloadable files (title, URL, format) in one section from list_archivo_secciones. Returns links, not file contents; download large files directly (preview/download tools cap at 5 MB).
 
@@ -486,7 +510,7 @@ descripciones de `tools/*.py`; no editar a mano.
 - Id: `minedec`
 - Base: https://educacion.gob.ec/datos-abiertos-minedec/
 
-- `search_archivos`: File links from one institution's catalog, filtered by text: SRI, MEF, SENAE, Census 2022, MINEDEC, SENESCYT, MSP, CNIG, Trabajo, ARCOTEL and BCE, Turismo, FEDEXPOR, AEADE, ARCOTEL series, MSP drug prices and open data, MIT roads, SNI evaluations, SNAI prisons, MEF public debt, Quito (IIC, Quito Cómo Vamos, EPMMOP, EEQ). Links, not contents.
+- `search_archivos`: File links from one institution's catalog, filtered by text: SRI, MEF, SENAE, Census, MINEDEC, SENESCYT, MSP, CNIG, Trabajo, ARCOTEL and BCE, Turismo, FEDEXPOR, AEADE, ARCOTEL series, MSP prices and open data, MIT roads, SNI evaluations, SNAI prisons, SDGs, ARCA, MEF public debt, Quito (IIC, Quito Cómo Vamos, EPMMOP, EEQ). Links, not contents.
 
 ## INEVAL (resultados de evaluaciones educativas)
 
@@ -517,7 +541,7 @@ descripciones de `tools/*.py`; no editar a mano.
 - Id: `msp`
 - Base: https://www.salud.gob.ec/
 
-- `search_archivos`: File links from one institution's catalog, filtered by text: SRI, MEF, SENAE, Census 2022, MINEDEC, SENESCYT, MSP, CNIG, Trabajo, ARCOTEL and BCE, Turismo, FEDEXPOR, AEADE, ARCOTEL series, MSP drug prices and open data, MIT roads, SNI evaluations, SNAI prisons, MEF public debt, Quito (IIC, Quito Cómo Vamos, EPMMOP, EEQ). Links, not contents.
+- `search_archivos`: File links from one institution's catalog, filtered by text: SRI, MEF, SENAE, Census, MINEDEC, SENESCYT, MSP, CNIG, Trabajo, ARCOTEL and BCE, Turismo, FEDEXPOR, AEADE, ARCOTEL series, MSP prices and open data, MIT roads, SNI evaluations, SNAI prisons, SDGs, ARCA, MEF public debt, Quito (IIC, Quito Cómo Vamos, EPMMOP, EEQ). Links, not contents.
 - `search_capas_geo`: Search layers of a geoportal: inamhi (rainfall, watersheds), mag (agro zoning, rural cadastre), igm (base cartography 1:1M to 1:25k), arconel (energy balance, billing, plants, grid), celec (plants, transmission), msp (health facilities, indicators), or a city: guayaquil, quito, ambato, riobamba (land use, hazards).
 - `get_capa_geo_datos`: Attributes of a layer from search_capas_geo. GeoServer (inamhi, mag, igm): a sample of up to 20 features. ArcGIS (the rest): up to 500 rows with a SQL filtro and offset, or server-side sums by group (sumar, agrupar), or shapes as GeoJSON (geometria). zona keeps only a box or a radius around a point.
 
@@ -526,28 +550,28 @@ descripciones de `tools/*.py`; no editar a mano.
 - Id: `mit`
 - Base: https://www.mit.gob.ec/
 
-- `search_archivos`: File links from one institution's catalog, filtered by text: SRI, MEF, SENAE, Census 2022, MINEDEC, SENESCYT, MSP, CNIG, Trabajo, ARCOTEL and BCE, Turismo, FEDEXPOR, AEADE, ARCOTEL series, MSP drug prices and open data, MIT roads, SNI evaluations, SNAI prisons, MEF public debt, Quito (IIC, Quito Cómo Vamos, EPMMOP, EEQ). Links, not contents.
+- `search_archivos`: File links from one institution's catalog, filtered by text: SRI, MEF, SENAE, Census, MINEDEC, SENESCYT, MSP, CNIG, Trabajo, ARCOTEL and BCE, Turismo, FEDEXPOR, AEADE, ARCOTEL series, MSP prices and open data, MIT roads, SNI evaluations, SNAI prisons, SDGs, ARCA, MEF public debt, Quito (IIC, Quito Cómo Vamos, EPMMOP, EEQ). Links, not contents.
 
 ## CNIG (estadísticas de violencia de género y femicidios)
 
 - Id: `cnig`
 - Base: https://www.igualdadgenero.gob.ec/violencia/
 
-- `search_archivos`: File links from one institution's catalog, filtered by text: SRI, MEF, SENAE, Census 2022, MINEDEC, SENESCYT, MSP, CNIG, Trabajo, ARCOTEL and BCE, Turismo, FEDEXPOR, AEADE, ARCOTEL series, MSP drug prices and open data, MIT roads, SNI evaluations, SNAI prisons, MEF public debt, Quito (IIC, Quito Cómo Vamos, EPMMOP, EEQ). Links, not contents.
+- `search_archivos`: File links from one institution's catalog, filtered by text: SRI, MEF, SENAE, Census, MINEDEC, SENESCYT, MSP, CNIG, Trabajo, ARCOTEL and BCE, Turismo, FEDEXPOR, AEADE, ARCOTEL series, MSP prices and open data, MIT roads, SNI evaluations, SNAI prisons, SDGs, ARCA, MEF public debt, Quito (IIC, Quito Cómo Vamos, EPMMOP, EEQ). Links, not contents.
 
 ## SNAI (población penitenciaria)
 
 - Id: `snai`
 - Base: https://www.atencionintegral.gob.ec/estadisticas/
 
-- `search_archivos`: File links from one institution's catalog, filtered by text: SRI, MEF, SENAE, Census 2022, MINEDEC, SENESCYT, MSP, CNIG, Trabajo, ARCOTEL and BCE, Turismo, FEDEXPOR, AEADE, ARCOTEL series, MSP drug prices and open data, MIT roads, SNI evaluations, SNAI prisons, MEF public debt, Quito (IIC, Quito Cómo Vamos, EPMMOP, EEQ). Links, not contents.
+- `search_archivos`: File links from one institution's catalog, filtered by text: SRI, MEF, SENAE, Census, MINEDEC, SENESCYT, MSP, CNIG, Trabajo, ARCOTEL and BCE, Turismo, FEDEXPOR, AEADE, ARCOTEL series, MSP prices and open data, MIT roads, SNI evaluations, SNAI prisons, SDGs, ARCA, MEF public debt, Quito (IIC, Quito Cómo Vamos, EPMMOP, EEQ). Links, not contents.
 
 ## Banco Mundial Space2Stats (luces nocturnas por cantón, NASA Black Marble)
 
 - Id: `luces_nocturnas`
 - Base: https://datacatalog.worldbank.org/search/dataset/0066940
 
-- `get_ficha_canton`: One canton across sources in a single call: population (2022 census), formal jobs (IESS), SRI taxes, homicides, climate and night lights, each with its period and source. Without canton, ranks cantons by night lights.
+- `get_ficha_canton`: One canton across sources in a single call: population (2022 census), formal jobs (IESS), SRI taxes, homicides, robbery complaints, climate and night lights, each with its period and source. anio_mensual adds monthly night lights; parroquia gives a parish's estimated night lights. Without canton, ranks cantons by night lights.
 
 ## CEPALSTAT (indicadores de CEPAL filtrados a Ecuador)
 
@@ -555,7 +579,7 @@ descripciones de `tools/*.py`; no editar a mano.
 - Base: https://api-cepalstat.cepal.org/cepalstat/api/v1
 
 - `search_cepalstat_indicadores`: Search CEPALSTAT's 2,059 regional indicators (demographic, economic, environmental, SDG). Next: get_cepalstat_indicador for Ecuador's values.
-- `get_cepalstat_indicador`: Observations of one CEPALSTAT indicator for Ecuador (default) or pais="LATAM" / several countries to compare. Take indicator_id from search_cepalstat_indicadores (query="principales" for the main ones).
+- `get_cepalstat_indicador`: Observations of one CEPALSTAT indicator for Ecuador (default) or pais="LATAM" / several countries to compare (latest year; desde/hasta for history). offset pages long results. Take indicator_id from search_cepalstat_indicadores (query="principales" for the main ones).
 
 ## Series internacionales con Ecuador: Banco Mundial (WDI, otras bases y PIP de pobreza y desigualdad), IRENA, Ember, XM Colombia, UN Comtrade, FMI, OMS, OIT, ACNUR, UNICEF, UNESCO UIS
 
@@ -601,28 +625,28 @@ descripciones de `tools/*.py`; no editar a mano.
 - Id: `iic_quito`
 - Base: https://investigaciones.quito.gob.ec/
 
-- `search_archivos`: File links from one institution's catalog, filtered by text: SRI, MEF, SENAE, Census 2022, MINEDEC, SENESCYT, MSP, CNIG, Trabajo, ARCOTEL and BCE, Turismo, FEDEXPOR, AEADE, ARCOTEL series, MSP drug prices and open data, MIT roads, SNI evaluations, SNAI prisons, MEF public debt, Quito (IIC, Quito Cómo Vamos, EPMMOP, EEQ). Links, not contents.
+- `search_archivos`: File links from one institution's catalog, filtered by text: SRI, MEF, SENAE, Census, MINEDEC, SENESCYT, MSP, CNIG, Trabajo, ARCOTEL and BCE, Turismo, FEDEXPOR, AEADE, ARCOTEL series, MSP prices and open data, MIT roads, SNI evaluations, SNAI prisons, SDGs, ARCA, MEF public debt, Quito (IIC, Quito Cómo Vamos, EPMMOP, EEQ). Links, not contents.
 
 ## Quito Cómo Vamos (sociedad civil: base por persona de la encuesta de percepción 2020-2024, informes de calidad de vida desde 2020 y fichas por tema)
 
 - Id: `quito_como_vamos`
 - Base: https://quitocomovamos.org/
 
-- `search_archivos`: File links from one institution's catalog, filtered by text: SRI, MEF, SENAE, Census 2022, MINEDEC, SENESCYT, MSP, CNIG, Trabajo, ARCOTEL and BCE, Turismo, FEDEXPOR, AEADE, ARCOTEL series, MSP drug prices and open data, MIT roads, SNI evaluations, SNAI prisons, MEF public debt, Quito (IIC, Quito Cómo Vamos, EPMMOP, EEQ). Links, not contents.
+- `search_archivos`: File links from one institution's catalog, filtered by text: SRI, MEF, SENAE, Census, MINEDEC, SENESCYT, MSP, CNIG, Trabajo, ARCOTEL and BCE, Turismo, FEDEXPOR, AEADE, ARCOTEL series, MSP prices and open data, MIT roads, SNI evaluations, SNAI prisons, SDGs, ARCA, MEF public debt, Quito (IIC, Quito Cómo Vamos, EPMMOP, EEQ). Links, not contents.
 
 ## EPMMOP — Empresa Metropolitana de Movilidad y Obras Públicas de Quito (transparencia mensual desde 2011: presupuesto, contratación, metas, planes, convenios, auditorías y crédito; no responde desde algunas redes fuera de Ecuador)
 
 - Id: `epmmop`
 - Base: https://epmmop.quito.gob.ec/
 
-- `search_archivos`: File links from one institution's catalog, filtered by text: SRI, MEF, SENAE, Census 2022, MINEDEC, SENESCYT, MSP, CNIG, Trabajo, ARCOTEL and BCE, Turismo, FEDEXPOR, AEADE, ARCOTEL series, MSP drug prices and open data, MIT roads, SNI evaluations, SNAI prisons, MEF public debt, Quito (IIC, Quito Cómo Vamos, EPMMOP, EEQ). Links, not contents.
+- `search_archivos`: File links from one institution's catalog, filtered by text: SRI, MEF, SENAE, Census, MINEDEC, SENESCYT, MSP, CNIG, Trabajo, ARCOTEL and BCE, Turismo, FEDEXPOR, AEADE, ARCOTEL series, MSP prices and open data, MIT roads, SNI evaluations, SNAI prisons, SDGs, ARCA, MEF public debt, Quito (IIC, Quito Cómo Vamos, EPMMOP, EEQ). Links, not contents.
 
 ## EEQ — Empresa Eléctrica Quito (rendición de cuentas 2013-2025; transparencia mensual 2015-2023: presupuesto, contratación, metas, planes, auditorías y crédito)
 
 - Id: `eeq`
 - Base: https://www.eeq.com.ec/
 
-- `search_archivos`: File links from one institution's catalog, filtered by text: SRI, MEF, SENAE, Census 2022, MINEDEC, SENESCYT, MSP, CNIG, Trabajo, ARCOTEL and BCE, Turismo, FEDEXPOR, AEADE, ARCOTEL series, MSP drug prices and open data, MIT roads, SNI evaluations, SNAI prisons, MEF public debt, Quito (IIC, Quito Cómo Vamos, EPMMOP, EEQ). Links, not contents.
+- `search_archivos`: File links from one institution's catalog, filtered by text: SRI, MEF, SENAE, Census, MINEDEC, SENESCYT, MSP, CNIG, Trabajo, ARCOTEL and BCE, Turismo, FEDEXPOR, AEADE, ARCOTEL series, MSP prices and open data, MIT roads, SNI evaluations, SNAI prisons, SDGs, ARCA, MEF public debt, Quito (IIC, Quito Cómo Vamos, EPMMOP, EEQ). Links, not contents.
 
 ## Observatorio del Hábitat de Quito (vivienda, servicios, ingreso y expansión urbana del DMQ vs Ecuador, con error estándar)
 
@@ -697,6 +721,6 @@ descripciones de `tools/*.py`; no editar a mano.
 - `investigate_dataset`: One-step shortcut: search CKAN, pick the top dataset and preview its first readable resource. Use the individual tools when the top hit isn't the right one.
 - `list_zip_contents`: List a remote ZIP's members (name, size) via HTTP Range requests, without downloading it; works for archives far beyond 5 MB, ZIP64 included.
 - `read_zip_member`: Read one CSV/TSV/TXT or XLSX/XLS/XLSB/ODS file inside a remote ZIP as a table, fetching only that file's bytes via HTTP Range (a CSV is read from its first 5 MB; for totals over a whole CSV use aggregate_csv); any sheet, a zip inside the zip (inner_member), or with member='' a spreadsheet published at the URL itself. Names from list_zip_contents.
-- `aggregate_csv`: Group and total a CSV/TSV/TXT at a URL by reading all of it, not just its head: up to 30 MB, or a CSV inside a .zip (member) up to 2 GB unzipped. group_by, sum_columns, exact filters, ordering; reads decimal commas, pipe or semicolon delimiters and a BOM. Built for SRI's sales (sri_ventas_AAAA.csv) and RUC files.
+- `aggregate_csv`: Group and total a CSV/TSV/TXT at a URL by reading all of it, not just its head: up to 40 MB, or a CSV inside a .zip (member) up to 2 GB unzipped. group_by, sum_columns, exact filters, ordering; reads decimal commas, pipe or semicolon delimiters and a BOM. Built for SRI's sales (sri_ventas_AAAA.csv) and RUC files.
 - `get_download_script`: For a file too big for the MCP (over download_resource's 5 MB, or a whole CSV inside a ZIP): its size, its ZIP members and a ready R or Python script that downloads it, unzips the data file and reads it. Give url or a CKAN resource_id.
 - `check_answer`: Check a draft answer's figures against the source before replying: call it once with every figure and the tool call that gave it. It runs those calls again and reports wrong values, periods, series, scales and units, each with a fix, and what it could not check.

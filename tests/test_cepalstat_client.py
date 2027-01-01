@@ -1,7 +1,6 @@
 import pytest
 
 from helpers.sources import cepalstat_client as client
-from tools import get_cepalstat_indicador as tool
 
 # Trimmed but structurally faithful excerpts of the real
 # api-cepalstat.cepal.org responses (confirmed live 2026-09-10):
@@ -92,9 +91,11 @@ _DATA_JSON = {
 def clear_cache():
     client._tree_cache.clear()
     client._dimensions_cache.clear()
+    client._data_cache.clear()
     yield
     client._tree_cache.clear()
     client._dimensions_cache.clear()
+    client._data_cache.clear()
 
 
 async def test_search_indicadores_flattens_tree_with_area_breadcrumb(httpx_mock):
@@ -460,8 +461,10 @@ async def test_reliability_notes_and_projections_reach_record_and_text(httpx_moc
     result = await fn(3343, pais="")
     data, text = result.structured_content, result.content[0].text
 
-    assert data["registros"][0]["notas_ids"] == [13639]
-    assert "notas_ids" not in data["registros"][1]
+    # Newest observed year first, then the projections.
+    assert [r["Años"] for r in data["registros"]] == ["2004", "2003", "2999"]
+    assert data["registros"][1]["notas_ids"] == [13639]
+    assert "notas_ids" not in data["registros"][0]
     assert [r.get("proyeccion") for r in data["registros"]] == [None, None, True]
     assert "aviso_proyecciones" in data
     assert "- 34 [Años=2003] (nota 13639)" in text
@@ -495,16 +498,6 @@ async def test_iso3_code_without_a_member_is_never_another_country(httpx_mock, p
 
     with pytest.raises(ValueError, match="no está entre sus países"):
         await client.get_indicador(7, pais=pais)
-
-
-def test_text_cut_keeps_the_latest_years_before_the_projections():
-    filas = [{"valor": y, "Años": str(y), "proyeccion": True} for y in range(2100, 2026, -1)]
-    filas += [{"valor": y, "Años": str(y)} for y in range(1900, 2027)]
-
-    visibles = tool._filas_visibles(filas)
-
-    assert [r["valor"] for r in visibles] == list(range(1927, 2027))
-    assert tool._filas_visibles(filas[:100]) == filas[:100]
 
 
 async def test_latam_compares_latest_year_and_cepals_average(httpx_mock):
@@ -547,3 +540,60 @@ def test_country_lists_split_on_semicolons_or_iso_codes():
     assert client._lista_paises("ECU, PER") == ["ECU", "PER"]
     assert client._lista_paises("Bonaire, San Eustaquio y Saba") == []
     assert client._lista_paises("Ecuador") == []
+
+
+async def test_latam_with_a_range_keeps_the_history_and_every_country_in_text(httpx_mock):
+    members = [{"name": "Ecuador", "id": 229}, {"name": "Perú", "id": 230}]
+    country = {"id": 208, "name": "País__ESTANDAR", "members": members}
+    years = {
+        "id": 29117,
+        "name": "Años__ESTANDAR",
+        "members": [{"name": str(y), "id": y} for y in range(1600, 2001)],
+    }
+    httpx_mock.add_response(json={"body": {"dimensions": [country, years]}})
+    rows = [
+        {"dim_208": p, "dim_29117": y, "value": "1"} for p in (229, 230) for y in range(1600, 2001)
+    ]
+    httpx_mock.add_response(json={"body": {"dimensions": [country, years], "data": rows}})
+    from mcp.server.mcpserver import MCPServer
+
+    from tools.get_cepalstat_indicador import register_get_cepalstat_indicador_tool
+
+    mcp = MCPServer("t")
+    register_get_cepalstat_indicador_tool(mcp)
+    fn = mcp._tool_manager.get_tool("get_cepalstat_indicador").fn
+
+    first = await fn(127, pais="LATAM", desde=1601)
+    assert first.structured_content["total_registros"] == 800
+    assert first.structured_content["metadatos"]["paginacion"]["siguiente"] == {"offset": 300}
+    assert "repite con offset=300)" in first.content[0].text
+    assert "- 1 [País=Ecuador, Años=2000]" in first.content[0].text
+    assert "- 1 [País=Perú, Años=2000]" in first.content[0].text
+
+
+async def test_pages_return_every_row_once_even_when_cut_by_size(httpx_mock, monkeypatch):
+    monkeypatch.setenv("ECUADOR_MCP_MAX_RESPONSE_BYTES", "8000")
+    years = {"id": 29117, "name": "Años__ESTANDAR"}
+    years["members"] = [{"name": str(y), "id": y} for y in range(1700, 2001)]
+    rows = [{"dim_29117": y, "value": str(y)} for y in range(1700, 2001)]
+    httpx_mock.add_response(json=_body(dimensions=[years], data=rows))  # one download
+    from mcp.server.mcpserver import MCPServer
+
+    from tools.get_cepalstat_indicador import register_get_cepalstat_indicador_tool
+
+    mcp = MCPServer("t")
+    register_get_cepalstat_indicador_tool(mcp)
+    fn = mcp._tool_manager.get_tool("get_cepalstat_indicador").fn
+
+    vistos: list[str] = []
+    offset = 0
+    while offset is not None:
+        result = await fn(127, pais="", offset=offset)
+        data, text = result.structured_content, result.content[0].text
+        vistos += [r["Años"] for r in data["registros"]]
+        siguiente = data["metadatos"]["paginacion"]["siguiente"]
+        offset = siguiente["offset"] if siguiente else None
+        if offset is not None:
+            assert f"repite con offset={offset})" in text
+
+    assert vistos == [str(y) for y in range(2000, 1699, -1)]

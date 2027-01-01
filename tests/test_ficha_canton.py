@@ -67,8 +67,8 @@ def fuentes(monkeypatch):
     luces_nocturnas._cache.clear()
     lecturas: list[str] = []
 
-    async def leer_luces():
-        fila = {"anio": 2024, "suma": 10.0, "sin_quema_5km": 10.0}
+    async def leer_luces(url):
+        fila = {"periodo": 2024, "suma": 10.0, "sin_quema_5km": 10.0, "sitios_quema": 776}
         return {"1317": [fila]}
 
     async def query_indicador(indicador, campos, filtros=None, limite=500, fuente="sut"):
@@ -112,7 +112,8 @@ def fuentes(monkeypatch):
             assert (member, sheet) == ("", "1")
             return _tabla_sri()
         assert url.endswith("/2026/022026_Cifras_Seguridad.zip")
-        assert (member, sheet) == ("022026_Tabulados Seguridad.xlsx", "2.homicidios_canton")
+        assert member == "022026_Tabulados Seguridad.xlsx"
+        assert sheet == "2.homicidios_canton" or sheet in ficha_canton._ROBOS.values()
         return _tabla_inec()
 
     async def get_publicacion_files(post):
@@ -172,13 +173,16 @@ async def _json(**arguments) -> dict[str, Any]:
     return json.loads(result.content[0].text)
 
 
-async def test_joins_the_six_sources_with_their_periods():
+async def test_joins_the_seven_sources_with_their_periods():
     ficha = await _json(canton="Pedernales")
     s = ficha["secciones"]
 
     assert ficha["canton"]["codigo"] == "1317"
     assert {name: section["estado"] for name, section in s.items()} == dict.fromkeys(
-        (*("poblacion", "empleo_formal", "recaudacion", "homicidios", "clima"), "luces_nocturnas"),
+        (
+            *("poblacion", "empleo_formal", "recaudacion", "homicidios", "robos", "clima"),
+            "luces_nocturnas",
+        ),
         "ok",
     )
     assert s["poblacion"]["habitantes"] == _canton("1317")["poblacion"]
@@ -197,6 +201,13 @@ async def test_joins_the_six_sources_with_their_periods():
         {"anio": 2025, "meses": 12, "homicidios": 48},
         {"anio": 2026, "meses": 2, "homicidios": 8},
     ]
+    # The same figures in each of the six robbery sheets of the mock.
+    assert s["robos"]["por_anio"][0] == {
+        "anio": 2024,
+        "meses": 12,
+        "total": 288,
+        **dict.fromkeys(ficha_canton._ROBOS, 48),
+    }
     # The last 12 months, not the 14 the source returned.
     assert s["clima"]["periodo"] == "2025-12 a 2026-11"
     assert s["clima"]["meses"] == 12
@@ -268,7 +279,8 @@ async def test_the_tables_are_read_once(fuentes):
     first = list(fuentes)
     await _json(canton="Pedernales")
 
-    assert len([x for x in first if x.startswith("http")]) == 2
+    # SRI's file, the homicide sheet and the six robbery sheets.
+    assert len([x for x in first if x.startswith("http")]) == 8
     # Only the canton's own IESS series is asked for again.
     assert fuentes[len(first) :] == ["iess"]
 

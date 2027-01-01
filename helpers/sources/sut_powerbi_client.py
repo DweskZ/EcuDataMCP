@@ -99,7 +99,10 @@ _CFN_BASE = "https://wabi-south-central-us-api.analysis.windows.net"
 # /visor-cantonal-afiliados-activos/) sit on the same cluster as the Judicatura
 # reports (checked 2026-12-23).
 _IESS_BASE = _JUDICATURA_BASE
-_FUENTES = ("sut", "judicatura", "cfn", "iess")
+# The Secretaría Nacional de Planificación's PND viewer
+# (sni.gob.ec/visor-de-indicadores-del-plan-nacional-de-desarrollo/) is also on
+# the Judicatura cluster (checked 2027-01-01).
+_FUENTES = ("sut", "judicatura", "cfn", "iess", "pnd")
 
 # Power BI AggregateFunction codes seen live on the Judicatura dashboards and
 # worth exposing as fields; other codes (min/max/count) are skipped.
@@ -259,6 +262,41 @@ _IESS_INDICADORES: list[dict[str, str]] = [
         ),
     },
 ]
+_PND_INDICADORES: list[dict[str, str]] = [
+    {
+        "indicador": "metas_2024_2025",
+        "nombre": (
+            "Plan Nacional de Desarrollo 2024-2025 — indicadores de las metas: cifras "
+            "nacionales, unidad, entidad responsable, ODS y fichas"
+        ),
+        "resource_key": "c5c2b876-aa7d-4ef3-ab04-fe1e68b856ac",
+        "url_fuente": (
+            "https://www.sni.gob.ec/visor-de-indicadores-del-plan-nacional-de-desarrollo/"
+        ),
+        "nota": (
+            "Solo cifras nacionales del PND 2024-2025, actualizadas en abril de 2025. Las "
+            "desagregaciones, cifras revisadas y el PND 2025-2029 están en los datasets CKAN "
+            "'matriz-de-indicadores-del-plan-nacional-de-desarrollo-2024-2025' y '…-2025-2029'. "
+            "'PND2024-2025.Valor' viene en la unidad de 'eje_objetivo.UNIDAD' (3,48 = 3,48 %)."
+        ),
+    },
+    {
+        "indicador": "ods",
+        "nombre": (
+            "Indicadores ODS (Agenda 2030): 146 indicadores 2018-2025 con desagregaciones, "
+            "unidad y fuente"
+        ),
+        # The report on the SDG 1 page; all the goal pages carry the same data.
+        "resource_key": "f6494c7b-d6ca-4448-b7e2-598f00f0ee99",
+        "url_fuente": "https://www.odsecuador.ec/?p=252",
+        "nota": (
+            "Campos usuales: 'Visualizador_ODS.ODS alineado' (filtro, p. ej. 'ODS1'), "
+            "'…Indicador', '…Grupo de desagregación', '…Nivel de desagregación' (p. ej. "
+            "'Nacional'), '…Año', '…Unidad de medida' y '…Valor [suma]'. Llega a 2025; el CSV "
+            "de CKAN 'matriz-de-indicadores-ods' llega a 2024."
+        ),
+    },
+]
 for _entry in _INDICADORES:
     _entry["fuente"] = "sut"
 for _entry in _JUDICATURA_INDICADORES:
@@ -270,9 +308,13 @@ for _entry in _CFN_INDICADORES:
 for _entry in _IESS_INDICADORES:
     _entry["fuente"] = "iess"
     _entry["base"] = _IESS_BASE
+for _entry in _PND_INDICADORES:
+    _entry["fuente"] = "pnd"
+    _entry["base"] = _JUDICATURA_BASE
 _INDICADORES.extend(_JUDICATURA_INDICADORES)
 _INDICADORES.extend(_CFN_INDICADORES)
 _INDICADORES.extend(_IESS_INDICADORES)
+_INDICADORES.extend(_PND_INDICADORES)
 # Measures whose figure is wrong unless the query names these fields:
 # (fuente, indicador, medida) -> (what goes wrong, fields that must be in campos
 # or filtros). The result reads like a normal figure: 81 million affiliates
@@ -308,6 +350,10 @@ _CAMPOS_OBLIGATORIOS: dict[tuple[str, str, str], tuple[str, tuple[str, ...]]] = 
         )
         for medida in ("Porcentaje [medida]", "Porcentaje1 [medida]", "Valor [suma]")
     },
+    ("pnd", "metas_2024_2025", "PND2024-2025.Valor [suma]"): (
+        "suma indicadores y años",
+        ("PND2024-2025.INDICADOR", "PND2024-2025.Periodo"),
+    ),
     # Monthly statements: balances, and results accumulated within the year.
     **{
         ("cfn", "estadisticas", f"{_CFN_EEFF}.{medida} [medida]"): (
@@ -354,6 +400,13 @@ _CAMPOS_OBLIGATORIOS: dict[tuple[str, str, str], tuple[str, tuple[str, ...]]] = 
         )
     },
 }
+_CAMPOS_OBLIGATORIOS[("pnd", "ods", "Visualizador_ODS.Valor [suma]")] = (
+    "suma indicadores, años y desagregaciones",
+    tuple(
+        f"Visualizador_ODS.{campo}"
+        for campo in ("Indicador", "Año", "Grupo de desagregación", "Nivel de desagregación")
+    ),
+)
 _INDICADORES_BY_KEY = {i["indicador"]: i for i in _INDICADORES if i["fuente"] == "sut"}
 _INDICADORES_BY_FUENTE_KEY = {(i["fuente"], i["indicador"]): i for i in _INDICADORES}
 
@@ -508,6 +561,48 @@ _MANUAL_CAMPOS: dict[str, dict[str, dict[str, Any]]] = {
             },
         ]
     },
+}
+
+# The PND viewer's visuals use four fields; the rest of its public model
+# (conceptualschema) that answered live queries on 2027-01-01.
+_MANUAL_CAMPOS["metas_2024_2025"] = {
+    f"{entity}.{prop}": {
+        "entity": entity,
+        "property": prop,
+        "kind": "column",
+        "query_name": f"{entity}.{prop}",
+        **(
+            {"data_type": "decimal"}
+            if prop in ("Valor", "ERROR_ESTANDAR", "LIMITE_INFERIOR", "LIMITE_SUPERIOR")
+            else {}
+        ),
+    }
+    for entity, props in {
+        "PND2024-2025": (
+            "CODIGO",
+            "INDICADOR",
+            "EJE",
+            "NOMBRE_DEL_OBJETIVO",
+            "MES_ANIO",
+            "FUENTE_DE_INFORMACION",
+            "Valor",
+            "ERROR_ESTANDAR",
+            "LIMITE_INFERIOR",
+            "LIMITE_SUPERIOR",
+        ),
+        "eje_objetivo": (
+            "CODIGO",
+            "INDICADOR",
+            "META",
+            "UNIDAD",
+            "ENTIDAD RESPONSABLE",
+            "Objetivo ODS",
+            "Meta ODS",
+            "ficha_indicador",
+            "ficha_meta",
+        ),
+    }.items()
+    for prop in props
 }
 
 # Exploration schemas change rarely (a report redesign); query results are
@@ -820,7 +915,7 @@ async def get_indicador_schema(indicador: str, fuente: str = "sut") -> dict[str,
 
     Args:
         indicador: A key from list_indicadores(fuente).
-        fuente: "sut" (default), "judicatura", "cfn" or "iess".
+        fuente: "sut" (default), "judicatura", "cfn", "iess" or "pnd".
     """
     info = _lookup(indicador, fuente)
 
@@ -1095,7 +1190,11 @@ def _rows_by_campo(
     """
     figures = ("measure", "aggregation", "aggregated_sum")
     label = {spec["query_name"]: campo for campo, spec in zip(campos, specs, strict=True)}
-    numeric = {spec["query_name"] for spec in specs if spec["kind"] in figures}
+    numeric = {
+        spec["query_name"]
+        for spec in specs
+        if spec["kind"] in figures or spec.get("data_type") == "decimal"
+    }
 
     def value(name: str, raw: Any) -> Any:
         campo = label.get(name, name)
@@ -1188,7 +1287,7 @@ async def query_indicador(
             campo, not a measure/hierarchy). Values are matched as text.
         limite: Row cap (server-side, via the query's own DataReduction
             window) -- keep well under the platform's context budget.
-        fuente: "sut" (default), "judicatura", "cfn" or "iess".
+        fuente: "sut" (default), "judicatura", "cfn", "iess" or "pnd".
     """
     info = _lookup(indicador, fuente)
     base = info.get("base", _BASE)

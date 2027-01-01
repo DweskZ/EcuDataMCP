@@ -72,11 +72,18 @@ _BASE = "https://api-cepalstat.cepal.org/cepalstat/api/v1"
 _tree_cache = TtlCache(ttl_seconds=43200.0, max_entries=4, persist="cepalstat_tree")
 _dimensions_cache = TtlCache(ttl_seconds=43200.0, max_entries=256)
 _tree_lock = asyncio.Lock()
+# The pages of one long series come from one download; a history of every country
+# can take minutes at the source.
+_data_cache = TtlCache(ttl_seconds=3600.0, max_entries=8)
 
 # Main indicators for a country comparison, checked live 2027-01-01; all but the
-# public debt publish a Latin American
-# figure (the Gini as a simple average). query="principales" lists them.
-PRINCIPALES = (2206, 2207, 2484, 127, 3328, 3289, 1240, 746, 740)
+# public debt publish a Latin American figure (the Gini as a simple average).
+# query="principales" lists them, with the limitation of those that have one.
+PRINCIPALES = (2206, 2207, 2484, 127, 3328, 3289, 1240, 746, 740, 4784)
+_LIMITACIONES = {
+    1240: "sin cifra regional",
+    4784: ("estimaciones y proyecciones 1950-2100; el último año de una comparación es proyectado"),
+}
 _LATAM_AGREGADOS = (
     "América Latina",
     "América Latina y el Caribe",
@@ -183,7 +190,11 @@ async def search_indicadores(query: str = "", lang: str = "es") -> dict[str, Any
     ]
     if q == "principales":
         por_id = {i["indicator_id"]: i for i in indicadores}
-        matched = [por_id[i] for i in PRINCIPALES if i in por_id]
+        matched = [
+            {**por_id[i], **({"limitacion": _LIMITACIONES[i]} if i in _LIMITACIONES else {})}
+            for i in PRINCIPALES
+            if i in por_id
+        ]
     return {
         "total": len(matched),
         "total_catalogo": len(indicadores),
@@ -472,6 +483,18 @@ def _lista_paises(pais: str) -> list[str]:
     return []
 
 
+def _mas_recientes_primero(registros: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Observed years newest first, then the years to come, nearest first, so the
+    first page of a long series holds the current figures of every country."""
+
+    def anio(r: dict[str, Any]) -> str:
+        return str(next((r[k] for k in _YEAR_DIMS if k in r), ""))
+
+    observados = [r for r in registros if not r.get("proyeccion")]
+    futuros = [r for r in registros if r.get("proyeccion")]
+    return sorted(observados, key=anio, reverse=True) + sorted(futuros, key=anio)
+
+
 def _ultimo_por_serie(registros: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """The latest observed year of each (country, breakdown) series; a year
     still to come only when the series has nothing else."""
@@ -488,8 +511,14 @@ def _ultimo_por_serie(registros: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return [latest[k] for k in sorted(latest)]
 
 
+def _en_rango(record: dict[str, Any], desde: int, hasta: int) -> bool:
+    """Rows without a year (an indicator with no year dimension) are kept."""
+    year = next((str(record[k])[:4] for k in _YEAR_DIMS if k in record), "")
+    return not year.isdigit() or (desde or 0) <= int(year) <= (hasta or 9999)
+
+
 async def get_indicador(
-    indicator_id: int, pais: str = "Ecuador", lang: str = "es"
+    indicator_id: int, pais: str = "Ecuador", lang: str = "es", desde: int = 0, hasta: int = 0
 ) -> dict[str, Any]:
     """
     Fetch one CEPALSTAT indicator's observations, filtered to one country by
@@ -502,9 +531,13 @@ async def get_indicador(
             "Ecuador", "Peru"). Empty string fetches every country the
             indicator covers — can be large (a few MB for a rich
             indicator). "LATAM" or several countries ("Ecuador;Peru" or
-            "ECU,PER") compare them: latest year of each series only.
+            "ECU,PER") compare them: latest year of each series, unless a
+            range is given.
         lang: "es" (default) or "en"
+        desde, hasta: Keep the years in this range (0 = open end).
     """
+    if desde and hasta and desde > hasta:
+        raise ValueError("`desde` no puede ser mayor que `hasta`.")
     params: dict[str, Any] = {"lang": lang, "format": "json"}
     pais_filtrado = None
     paises = _lista_paises(pais)
@@ -526,10 +559,17 @@ async def get_indicador(
         # spelling, so "peru" reads back as "Perú".
         pais_filtrado = member.get("name") or pais
 
-    data = await _fetch_json(f"/indicator/{indicator_id}/data", **params)
+    cache_key = f"{indicator_id}:{sorted(params.items())}"
+    data = _data_cache.get(cache_key)
+    if data is None:
+        data = await _fetch_json(f"/indicator/{indicator_id}/data", **params)
+        if (data.get("body") or {}).get("data"):
+            _data_cache.set(cache_key, data)
     body = data.get("body") or {}
     dim_labels = _decode_dimension_labels(body.get("dimensions") or [], lang)
     registros = [_decode_record(r, dim_labels) for r in body.get("data") or []]
+    if desde or hasta:
+        registros = [r for r in registros if _en_rango(r, desde, hasta)]
 
     metadata = body.get("metadata") or {}
     result: dict[str, Any] = {
@@ -554,10 +594,19 @@ async def get_indicador(
     if quiebres:
         result["posible_quiebre_serie"] = quiebres
     if paises:
-        result["registros"] = _ultimo_por_serie(registros)
-        result["total_registros"] = len(result["registros"])
+        if desde or hasta:
+            result["registros"] = _mas_recientes_primero(registros)
+            alcance = "todos los años del rango pedido."
+        else:
+            result["registros"] = _ultimo_por_serie(registros)
+            result["total_registros"] = len(result["registros"])
+            alcance = (
+                "solo el último año de cada serie (usa desde/hasta para la historia); "
+                "el año puede diferir entre países."
+            )
         result["aviso_comparacion"] = (
-            "Comparación: solo el último año de cada serie; el año puede diferir entre países. "
-            "Los promedios regionales son los que publica CEPAL."
+            f"Comparación: {alcance} Los promedios regionales son los que publica CEPAL."
         )
+    else:
+        result["registros"] = _mas_recientes_primero(registros)
     return result

@@ -156,6 +156,24 @@ def _all_fuentes() -> dict:
                 "tools": ["search_archivos"],
             },
             {
+                "id": "sni_pnd",
+                "nombre": "SNI (visor de indicadores del Plan Nacional de Desarrollo 2024-2025)",
+                "base": "https://www.sni.gob.ec/visor-de-indicadores-del-plan-nacional-de-desarrollo/",
+                "tools": ["query_sut_indicador", "get_sut_indicador_schema", "list_catalogo"],
+            },
+            {
+                "id": "ods_ecuador",
+                "nombre": "ODS Ecuador (informes, revisiones locales y alineación PND-ODS)",
+                "base": "https://www.odsecuador.ec/",
+                "tools": ["search_archivos", "query_sut_indicador"],
+            },
+            {
+                "id": "arca",
+                "nombre": "ARCA (boletines estadísticos de agua potable y saneamiento)",
+                "base": "https://www.regulacionagua.gob.ec/",
+                "tools": ["search_archivos"],
+            },
+            {
                 "id": "aviacion",
                 "nombre": "DGAC / AIS Ecuador (AIP de aeródromos, METAR, NOTAM, SIGMET)",
                 "base": "https://www.ais.aviacioncivil.gob.ec/",

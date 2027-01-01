@@ -218,7 +218,9 @@ async def test_arconel_annual_file_figures_and_blanks(ask, monkeypatch):
     data = {
         "columnas": ["Empresa", "Mes", "Suma de Pérdidas (MWh)"],
         "filas": [["Empresa Quito", "Ene", 21345.67], ["Empresa Quito", "Feb", None]],
-        "filas_hoja": 2,
+        "filas_totales": [["Total general", None, 21345.67]],
+        "filas_hoja": 3,
+        "pivote": False,
         "url_descarga": "https://anda.inec.gob.ec/x.xls",
     }
     _stub(monkeypatch, arconel_anda_client, "_load", data)
@@ -228,6 +230,7 @@ async def test_arconel_annual_file_figures_and_blanks(ask, monkeypatch):
     assert "2 fila(s); mostrando 2 desde 0" in text
     assert "Suma de Pérdidas (MWh)" in text
     assert "Empresa Quito | Ene | 21345.67" in text
+    assert "no sumar" not in text and payload["total_filas_totales"] == 0
     assert "no está publicada, no es 0" in text
     assert payload["filas"][0][2] == 21345.67 and payload["filas"][1][2] is None
 
@@ -271,12 +274,12 @@ async def test_cepalstat_values_projections_and_notes(ask, monkeypatch):
     }
     _stub(monkeypatch, cepalstat_client, "get_indicador", result)
 
-    text, data = await ask("get_cepalstat_indicador", indicator_id=1)
+    text, data = await ask("get_cepalstat_indicador", indicator_id=1, limit=100)
 
     assert "Unidad: Porcentaje" in text
     assert "- 25.7 [Años=2024] (nota 9)" in text
     assert "- 24.1 [Años=2030] (proyección)" in text
-    assert "... y 1 más" in text and "nota 9: Cifra preliminar" in text
+    assert "hay más: repite con offset=100" in text and "nota 9: Cifra preliminar" in text
     assert data["registros"][0]["valor"] == "25.7"
 
 
