@@ -1,5 +1,10 @@
 [
   {
+    "version": "0.17.2",
+    "date": "2026-12-31",
+    "summary": "109 tools in the default profile. New: ipc_ponderaciones and ipc_indice_personal (CPI weights and the inflation of one's own spending), ipc_valores_reales (amounts in constant dollars), check_answer (checks the figures of an answer against the queries that gave them) and get_ficha_canton (population, jobs, taxes, homicides and climate of a canton). Ecuador en datos adds the economy and figures by province."
+  },
+  {
     "version": "0.17.1",
     "date": "2026-12-29",
     "summary": "Seven reported problems fixed. query_sut_indicador adds up contracts by month or year (periodo) and returns dates as YYYY-MM-DD in JSON too: code that read milliseconds must change. read_zip_member reads a .zip inside a .zip up to 200 MB (REEM establishments); an .ods past 200 MB shows its first rows; download_anda_microdata returns a script that accepts ANDA's terms and downloads; a private dataset is no longer reported as a country block; search_ecuador suggests SUT contracts, notarial sales and the establishments directory."
