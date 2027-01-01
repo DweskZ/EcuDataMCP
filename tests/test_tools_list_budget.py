@@ -31,8 +31,9 @@ from helpers.mcp_server import param_descriptions, strip_schema_titles
 # Assembly, the budget proforma, fuel prices and the basic wage (103 tools), and to 132k
 # with get_ficha_ruc and new search_sismos and read_pdf parameters (104 tools).
 # Raised to 137k with ipc_ponderaciones, ipc_indice_personal and check_answer, whose
-# figures are a typed object (107 tools), and to 138k with get_ficha_canton (108 tools).
-TOOLS_LIST_BUDGET_CHARS = 138_000
+# figures are a typed object (107 tools), and to 139k with get_ficha_canton and
+# ipc_valores_reales (109 tools).
+TOOLS_LIST_BUDGET_CHARS = 139_000
 DESCRIPTION_MAX_CHARS = 350
 
 

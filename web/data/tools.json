@@ -1770,6 +1770,37 @@
         "long_description": "Inflación de la canasta de una persona u hogar comparada con el IPC oficial, con el aporte de cada rubro. El gasto se convierte en cantidades a los precios del mes final y esa canasta fija se valora en los dos meses. Sin gasto usa la canasta del INEC, que reproduce el índice publicado desde julio de 2026. Si la comparación empieza antes, usa las series empalmadas del INEC, que no suman exacto, y la respuesta dice cuánto se aleja. No incluye ahorro ni pagos de préstamos."
       },
       {
+        "name": "ipc_valores_reales",
+        "description": "Valores reales: convierte montos en dólares de varios periodos a dólares constantes de uno, con el IPC del INEC, y separa el cambio real de la inflación.",
+        "params": [
+          {
+            "name": "montos",
+            "type": "dict[str, float]",
+            "default": null,
+            "description": "Monto nominal por periodo, p. ej. {\"2015\": 354, \"2025\": 470}. Los periodos son AAAA, AAAA-MM o un trimestre AAAA-T1."
+          },
+          {
+            "name": "precios_de",
+            "type": "str",
+            "default": "''",
+            "description": "Periodo cuyos precios se usan, o \"ultimo\" para el último mes publicado; por defecto, el último periodo de montos."
+          },
+          {
+            "name": "ciudad",
+            "type": "Literal['nacional', 'costa', 'sierra', 'quito', 'guayaquil', 'cuenca', 'ambato', 'loja', 'esmeraldas', 'machala', 'manta', 'santo_domingo']",
+            "default": "'nacional'",
+            "description": "De dónde son los precios: una de las 9 ciudades, una región o nacional (default)."
+          },
+          {
+            "name": "format",
+            "type": "Literal['text', 'json']",
+            "default": "'text'",
+            "description": "text | json"
+          }
+        ],
+        "long_description": "Lleva montos en dólares de distintos periodos a los precios de uno solo: monto real = monto nominal × IPC del periodo elegido / IPC del periodo del monto. El IPC de un año o trimestre es el promedio de sus meses, y todos deben estar publicados. Antes de julio de 2026 usa la serie empalmada del INEC, así que la comparación puede cruzar el cambio de base. El IPC nacional empieza en enero de 2000, con el dólar: los montos anteriores estaban en sucres y se rechazan. Las ciudades y regiones empiezan en 2005, y Santo Domingo en 2015. La herramienta no comprueba los montos que recibe."
+      },
+      {
         "name": "search_biinec_extras",
         "description": "Revisa el BIINEC (\"Banco de Datos Abiertos\") del INEC en busca de datos que no aparecen en search_anda ni en search_inec_estadisticas.",
         "params": [

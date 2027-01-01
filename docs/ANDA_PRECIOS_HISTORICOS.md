@@ -5,3 +5,5 @@ El INEC publica materiales agregados para operaciones sin microdatos. Busca el I
 La serie anual del Banco Mundial ya existe mediante `get_serie_internacional(fuente="wdi", indicador="FP.CPI.TOTL.ZG", pais="ECU")`. Es la variación de promedios anuales, distinta de diciembre a diciembre. Un documento secundario de la FES (Análisis de Coyuntura, 2002, cuadro 8, pp. 59–60) atribuye al BCE y al INEC datos de inflación desde 1940. No se pudo comprobar: el enlace original (`library.fes.de/pdf-files/bueros/quito/05325/coyuntura2002.pdf`) ya no sirve el PDF, sino que redirige a `collections.fes.de`, que responde con una página de error (noviembre de 2026). Es una fuente secundaria histórica: los valores no se empalman automáticamente con WDI ni con la serie INEC. Documentar diferencias, cambios de cobertura y definición antes de unirlas.
 
 Esta herramienta lista enlaces; no descarga ni extrae series ni verifica automáticamente el contenido de las hojas de cálculo.
+
+Para llevar montos en dólares a precios de otro periodo no hace falta leer estos archivos: `ipc_valores_reales` ya usa el IPC nacional desde enero de 2000 → docs/VALORES_REALES.md.

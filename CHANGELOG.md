@@ -36,6 +36,13 @@
   the end of the run, and the log names those pages. INAMHI's weather check passes when the
   stations near Quito are listed without a current reading.
 
+- **Amounts in constant dollars** (2026-12-31)
+  - New tool `ipc_valores_reales`: dollar amounts of several years, quarters or months at the
+    prices of one of them, with INEC's CPI, and the change before and after inflation.
+  - The national index starts in January 2000, and regions and cities in 2005 (Santo Domingo in
+    2015). It gives back INEC's published rates, also across the change of base of July 2026.
+    Amounts in sucres are refused. Method: `docs/VALORES_REALES.md`.
+
 ## 0.17.1 — 2026-12-29
 
 - **Seven reported tool problems** (2026-12-29)

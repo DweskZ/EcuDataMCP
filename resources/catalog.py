@@ -209,6 +209,7 @@ def _all_fuentes() -> dict:
                     "get_inec_publicacion_archivos",
                     "ipc_ponderaciones",
                     "ipc_indice_personal",
+                    "ipc_valores_reales",
                 ],
             },
             {

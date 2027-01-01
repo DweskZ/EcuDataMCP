@@ -1770,6 +1770,37 @@
         "long_description": "Inflation of one person's or household's basket compared with the official CPI, with what each category adds. Spending is turned into quantities at the prices of the last month, and that fixed basket is priced in both months. With no spending given it uses INEC's basket, which gives back the published index from July 2026. A comparison that starts earlier uses INEC's spliced series, which do not add up exactly, and the answer states the gap. Savings and loan payments are not included."
       },
       {
+        "name": "ipc_valores_reales",
+        "description": "Real values: puts dollar amounts from several periods in constant dollars of one, with INEC's CPI, and separates the real change from inflation.",
+        "params": [
+          {
+            "name": "montos",
+            "type": "dict[str, float]",
+            "default": null,
+            "description": "Nominal amount by period, e.g. {\"2015\": 354, \"2025\": 470}. Periods are AAAA, AAAA-MM or a quarter AAAA-T1."
+          },
+          {
+            "name": "precios_de",
+            "type": "str",
+            "default": "''",
+            "description": "Period whose prices to use, or \"ultimo\" for the last month published; default the last period of montos."
+          },
+          {
+            "name": "ciudad",
+            "type": "Literal['nacional', 'costa', 'sierra', 'quito', 'guayaquil', 'cuenca', 'ambato', 'loja', 'esmeraldas', 'machala', 'manta', 'santo_domingo']",
+            "default": "'nacional'",
+            "description": "Whose prices to use: one of 9 cities, a region or nacional (default)."
+          },
+          {
+            "name": "format",
+            "type": "Literal['text', 'json']",
+            "default": "'text'",
+            "description": "text | json"
+          }
+        ],
+        "long_description": "Puts dollar amounts of different periods at the prices of one: real amount = nominal amount × CPI of the chosen period / CPI of the amount's own period. The CPI of a year or quarter is the average of its months, all of which must be published. Before July 2026 it uses INEC's spliced series, so a comparison can cross the change of base. The national CPI starts in January 2000, with the dollar: earlier amounts were in sucres and are refused. Cities and regions start in 2005, and Santo Domingo in 2015. The tool does not check the amounts it is given."
+      },
+      {
         "name": "search_biinec_extras",
         "description": "Check INEC's BIINEC (\"Banco de Datos Abiertos\") for data not found in search_anda or search_inec_estadisticas.",
         "params": [

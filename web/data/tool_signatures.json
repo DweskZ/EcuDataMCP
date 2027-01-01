@@ -2009,6 +2009,39 @@
       "format": "text | json"
     }
   },
+  "ipc_valores_reales": {
+    "file": "ipc.py",
+    "params": [
+      {
+        "name": "montos",
+        "type": "dict[str, float]",
+        "default": null
+      },
+      {
+        "name": "precios_de",
+        "type": "str",
+        "default": "''"
+      },
+      {
+        "name": "ciudad",
+        "type": "Ciudad",
+        "default": "'nacional'"
+      },
+      {
+        "name": "format",
+        "type": "Literal['text', 'json']",
+        "default": "'text'"
+      }
+    ],
+    "description": "Real values: dollar amounts of Ecuador (wages, sales, tax revenue) from several periods in constant dollars of one, with INEC's CPI, and the change before and after inflation. Get the amounts from their own tool first.",
+    "summary": "Dollar amounts of different periods at the prices of one period. real amount = nominal amount * CPI of `precios_de` / CPI of its own period. The CPI of a year or quarter is the average of its months, and all of them must be published: for the current year give months or quarters. Periods before July 2026 use INEC's spliced series, so a comparison may cross the change of base. The national index starts in January 2000, with the dollar: earlier amounts were in sucres and are refused. Cities and regions start in 2005, Santo Domingo in 2015. The amounts are the caller's: this tool does not check them. Any unit works (USD, millions of USD) if it is the same for all.",
+    "args_doc": {
+      "montos": "Nominal amount by period, e.g. {\"2015\": 354, \"2025\": 470}. Periods are AAAA, AAAA-MM or a quarter AAAA-T1.",
+      "precios_de": "Period whose prices to use, or \"ultimo\" for the last month published; default the last period of montos.",
+      "ciudad": "Whose prices to use; one of 9 cities, a region or nacional (default).",
+      "format": "text | json"
+    }
+  },
   "list_aip_aerodromos": {
     "file": "list_aip_aerodromos.py",
     "params": [
