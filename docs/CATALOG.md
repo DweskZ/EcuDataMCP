@@ -3,7 +3,7 @@
 Generado por `scripts/generate_catalog.py` desde `resources/catalog.py` y las
 descripciones de `tools/*.py`; no editar a mano.
 
-77 fuentes, 107 tools públicas.
+77 fuentes, 108 tools públicas.
 
 ## Datos Abiertos CKAN
 
@@ -203,6 +203,7 @@ descripciones de `tools/*.py`; no editar a mano.
 - `get_inec_publicacion_archivos`: File links (PDF/XLSX/CSV/ZIP) in one INEC publication (id or URL from search_inec_publicaciones). For a ZIP, next: list_zip_contents, then read_zip_member.
 - `ipc_ponderaciones`: Ecuador's CPI (IPC, INEC) basket by CCIF division or group: official weight, latest index and 12-month change, national or for 9 cities. Its codes are what ipc_indice_personal takes.
 - `ipc_indice_personal`: Personal inflation in Ecuador: price change of a person's own spending by CPI category, beside INEC's official rate, with what each category adds. An estimate, not an official statistic. Codes from ipc_ponderaciones; the official CPI alone is in search_inec_publicaciones.
+- `ipc_valores_reales`: Real values: dollar amounts of Ecuador (wages, sales, tax revenue) from several periods in constant dollars of one, with INEC's CPI, and the change before and after inflation. Get the amounts from their own tool first.
 
 ## Siniestros de tránsito (registros de la ANT, vía INEC y CKAN)
 

@@ -22,8 +22,20 @@ _ALCANCE = (
 )
 
 
+# Deflating is arithmetic on a published index, but the index may not fit the amount.
+_ALCANCE_REAL = (
+    "El IPC mide precios de consumo de los hogares. Sirve para salarios e ingresos; para ventas, "
+    "recaudación o presupuesto es una aproximación, porque sus precios pueden variar distinto."
+)
+
+
 def _es(valor: float, decimales: int = 2) -> str:
     return f"{valor:.{decimales}f}".replace(".", ",")
+
+
+def _usd(valor: float) -> str:
+    """1234.5 -> '1.234,50'."""
+    return f"{valor:,.2f}".translate(str.maketrans(",.", ".,"))
 
 
 def _nombre(ciudad: str) -> str:
@@ -198,6 +210,113 @@ def register_ipc_tools(mcp: MCPServer) -> None:
                 for r in data["rubros"]
             ]
             parts += ["", *data["notas"], f"Fuente: {data['source']}. {data['url_fuente']}"]
+            return "\n".join(parts)
+
+        return render_structured(result, format, text_builder=to_text)
+
+    @mcp.tool(
+        title="Convertir montos a dólares constantes",
+        description=(
+            "Real values: dollar amounts of Ecuador (wages, sales, tax revenue) from several "
+            "periods in constant dollars of one, with INEC's CPI, and the change before and "
+            "after inflation. Get the amounts from their own tool first."
+        ),
+        annotations=READ_ONLY,
+    )
+    @log_tool
+    async def ipc_valores_reales(
+        montos: dict[str, float],
+        precios_de: str = "",
+        ciudad: Ciudad = "nacional",
+        format: Literal["text", "json"] = "text",
+    ) -> Annotated[CallToolResult, ResultadoSerie]:
+        """
+        Dollar amounts of different periods at the prices of one period.
+
+        real amount = nominal amount * CPI of `precios_de` / CPI of its own
+        period. The CPI of a year or quarter is the average of its months, and
+        all of them must be published: for the current year give months or
+        quarters. Periods before July 2026 use INEC's spliced series, so a
+        comparison may cross the change of base. The national index starts in
+        January 2000, with the dollar: earlier amounts were in sucres and are
+        refused. Cities and regions start in 2005, Santo Domingo in 2015.
+
+        The amounts are the caller's: this tool does not check them. Any unit
+        works (USD, millions of USD) if it is the same for all.
+
+        Args:
+            montos: Nominal amount by period, e.g. {"2015": 354, "2025": 470}. Periods are
+                AAAA, AAAA-MM or a quarter AAAA-T1.
+            precios_de: Period whose prices to use, or "ultimo" for the last month published;
+                default the last period of montos.
+            ciudad: Whose prices to use; one of 9 cities, a region or nacional (default).
+            format: text | json
+        """
+        with tool_errors("Error al convertir a dólares constantes", raw=(ValueError,)):
+            periodos, base = ipc_client.leer_montos(montos, precios_de)
+            desde = min(
+                ipc_client.meses_del_periodo(p)[0]
+                for p in (*periodos, *([base] if base != "ULTIMO" else []))
+            )
+            serie = await ipc_client.get_total(ciudad, desde)
+            calculo = ipc_client.valores_reales(serie["indices"], periodos, base)
+
+        notas = [_ALCANCE_REAL]
+        if len({len(ipc_client.meses_del_periodo(p)) for p in periodos}) > 1:
+            notas.append(
+                "Los periodos duran distinto: si los montos son totales, como ventas o recaudación, "
+                "no compares un mes con un año."
+            )
+        if desde[:4] == "2000":
+            notas.append(
+                "En 2000 los precios casi se duplicaron durante la dolarización: un promedio de "
+                "ese año es poco preciso."
+            )
+        empalme = desde < ipc_client.BASE_NUEVA
+        if empalme:
+            notas.append(
+                "Hasta junio de 2026 el índice sale de la serie empalmada que el INEC publica "
+                "para unir las bases anteriores con la actual."
+            )
+        result = {
+            "source": ipc_client.FUENTE,
+            "url_fuente": ipc_client.PAGINA_URL,
+            "archivos_fuente": serie["urls"],
+            "indice": f"IPC general, {_nombre(ciudad)}",
+            "ciudad": ciudad,
+            **calculo,
+            "formula": (
+                f"monto real = monto nominal × IPC de {calculo['precios_de']} "
+                f"({_es(calculo['indice_base'])}) / IPC del periodo del monto; el IPC de un año o "
+                "trimestre es el promedio de sus meses"
+            ),
+            "cita": (
+                f"Cálculo de EcuDataMCP en dólares constantes de {calculo['precios_de']}, con el "
+                f"IPC general ({_nombre(ciudad)}) del INEC, base julio 2025 - junio 2026 = 100"
+                f"{', serie empalmada' if empalme else ''}."
+            ),
+            "notas": notas,
+        }
+
+        def to_text(data: dict) -> str:
+            parts = [f"Montos en dólares constantes de {data['precios_de']}", ""]
+            parts += [
+                f"- {f['periodo']}: {_usd(f['monto_nominal'])} nominal = "
+                f"{_usd(f['monto_real'])} real (IPC {_es(f['indice'])}, factor "
+                f"{_es(f['factor'], 4)})"
+                for f in data["filas"]
+            ]
+            cambio = data["cambio"]
+            if cambio:
+                parts += ["", f"De {cambio['desde']} a {cambio['hasta']}:"]
+                if cambio["real_pct"] is not None:
+                    parts += [
+                        f"- Cambio nominal: {_es(cambio['nominal_pct'])} %",
+                        f"- Cambio real, sin la inflación: {_es(cambio['real_pct'])} %",
+                    ]
+                parts.append(f"- Precios: {_es(cambio['precios_pct'])} %")
+            parts += ["", f"Fórmula: {data['formula']}.", *data["notas"]]
+            parts += [data["cita"], f"Fuente: {data['source']}. {data['url_fuente']}"]
             return "\n".join(parts)
 
         return render_structured(result, format, text_builder=to_text)

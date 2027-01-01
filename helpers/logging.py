@@ -127,6 +127,7 @@ _SENSITIVE_KEYS = frozenset(
         "q",
         "token",
         "gasto",
+        "montos",
         "supplier",
         "buyer",
     }

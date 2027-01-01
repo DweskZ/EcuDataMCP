@@ -679,6 +679,13 @@ CHECKS: list[tuple[str, dict, list[str], Rows]] = [
         ["Inflación oficial: 2,00 %"],
         "rubros",
     ),
+    # 91,0 % is INEC's rate for 2000; the call reads the three CPI files.
+    (
+        "ipc_valores_reales",
+        {"montos": {"2000-01": 100, "2000-12": 100, "2026-11": 100}},
+        ["- 2026-11: 100,00 nominal = 100,00 real (IPC 101,64"],
+        "filas",
+    ),
     (
         "check_answer",
         {

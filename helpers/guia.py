@@ -82,6 +82,12 @@ _GUIA: tuple[tuple[str, str, str, str], ...] = (
         ),
     ),
     (
+        "Valores reales: montos de varios años en dólares constantes, sin la inflación",
+        "real. reales. constante deflact ajustad poder. inflacion",
+        'ipc_valores_reales(montos={"2015": 354, "2025": 470})',
+        "Busca primero cada monto en su fuente; di de qué periodo son los precios.",
+    ),
+    (
         "Pobreza, pobreza extrema y desigualdad (Gini)",
         "pobreza pobre gini desigualdad",
         'search_inec_publicaciones(query="pobreza")',

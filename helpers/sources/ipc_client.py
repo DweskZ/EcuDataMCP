@@ -1,4 +1,4 @@
-"""INEC's consumer price index (IPC) by CCIF division and group, and a personal index.
+"""INEC's consumer price index (IPC): by CCIF category, a personal index, real values.
 
 The IPC page links two workbooks, both read with one sheet per call:
 
@@ -19,6 +19,11 @@ From July 2026 on, INEC's own weights give back its published index exactly.
 Earlier months were measured with the 2014 basket, and INEC warns that a
 spliced series no longer adds up, so a change that crosses June 2026 does not
 match exactly. `verificacion` states that gap in every answer.
+
+Real values use the total alone, `amount * IPC(base) / IPC(period)`. INEC's
+spliced total starts in 2005 and gives back its published rates across the
+change of base. The national one is taken back to 2000 from the last release of
+the 2014 base, which is the same series on another scale.
 """
 
 from __future__ import annotations
@@ -38,6 +43,12 @@ PAGINA_URL = "https://www.ecuadorencifras.gob.ec/indice-de-precios-al-consumidor
 _EMPALME_URL = (
     "https://www.ecuadorencifras.gob.ec/documentos/web-inec/Inflacion/2026/julio/"
     "Series_empalmadas.zip"
+)
+# The last release of the 2014 base. Its national total is the spliced series on
+# another scale and starts in 1969; the spliced workbook starts in 2005.
+_HISTORICA_URL = (
+    "https://www.ecuadorencifras.gob.ec/documentos/web-inec/Inflacion/2026/junio/"
+    "Tabulados_y_series_historicas_Excel.zip"
 )
 FUENTE = "INEC, Índice de Precios al Consumidor (IPC), base julio 2025 - junio 2026 = 100"
 
@@ -65,6 +76,8 @@ _DOMINIOS = {
 
 # First month measured with the current basket; the earlier ones are spliced.
 BASE_NUEVA = "2026-07"
+# Dollar amounts exist from the dollarisation of January 2000.
+PRIMER_MES_DOLAR = "2000-01"
 # From here on every division and group has an index.
 PRIMER_MES = "2025-07"
 _TOTAL = "Total"
@@ -72,8 +85,10 @@ _DIVISIONES = 13
 _NIVELES = {"General": "total", "División": "division", "Grupo": "grupo"}
 
 _mensual_cache = TtlCache(ttl_seconds=21600.0, max_entries=16, persist="ipc_mensual")
-# The spliced workbook does not change: its months are closed.
-_empalme_cache = TtlCache(ttl_seconds=30 * 86400.0, max_entries=16, persist="ipc_empalme")
+# The spliced workbook does not change: its months are closed. "ipc_empalme" on
+# disk holds copies without the long series of the total, so the name is new.
+_empalme_cache = TtlCache(ttl_seconds=30 * 86400.0, max_entries=16, persist="ipc_empalme_total")
+_historica_cache = TtlCache(ttl_seconds=30 * 86400.0, max_entries=1, persist="ipc_historica")
 _lock = asyncio.Lock()
 
 _PERIODO_RE = re.compile(r"([a-z]{3,})\.?[-_ ](\d{2}|\d{4})", re.IGNORECASE)
@@ -95,9 +110,12 @@ def _numero(texto: str) -> float | None:
 
 
 def leer_hoja(tabla: dict[str, Any]) -> dict[str, dict[str, Any]]:
-    """Total, divisions and groups of one "1.Índice" sheet, by CCIF code."""
+    """Total, divisions and groups of one "1.Índice" sheet, by CCIF code.
+
+    The total keeps every month of the sheet; the rest start in PRIMER_MES.
+    """
     columnas = tabla["headers"]
-    meses = {i: p for i, h in enumerate(columnas) if (p := _periodo(h)) and p >= PRIMER_MES}
+    meses = {i: p for i, h in enumerate(columnas) if (p := _periodo(h))}
     if columnas[:3] != ["Nivel", "CCIF", "Descripción CCIF"] or not meses:
         raise unrecognised_page("El libro del IPC no trae las columnas esperadas")
     peso = columnas.index("Ponderación") if "Ponderación" in columnas else None
@@ -106,7 +124,11 @@ def leer_hoja(tabla: dict[str, Any]) -> dict[str, dict[str, Any]]:
         nivel = _NIVELES.get(fila[0])
         if nivel is None:
             continue
-        indices = {p: v for i, p in meses.items() if (v := _numero(fila[i])) is not None}
+        indices = {
+            p: v
+            for i, p in meses.items()
+            if (nivel == "total" or p >= PRIMER_MES) and (v := _numero(fila[i])) is not None
+        }
         rubros[fila[1]] = {
             "nivel": nivel,
             "nombre": fila[2],
@@ -208,7 +230,10 @@ async def get_ipc(ciudad: str) -> dict[str, Any]:
         rubros[codigo] = {
             **r,
             "peso": r["peso"] / total["peso"] * 100,
-            "indices": {**{m: v for m, v in previos.items() if m < BASE_NUEVA}, **r["indices"]},
+            "indices": {
+                **{m: v for m, v in previos.items() if PRIMER_MES <= m < BASE_NUEVA},
+                **r["indices"],
+            },
         }
     meses = sorted(rubros[_TOTAL]["indices"])
     # A code without one of these months would drop out of a basket unnoticed.
@@ -216,6 +241,190 @@ async def get_ipc(ciudad: str) -> dict[str, Any]:
         if set(r["indices"]) != set(meses):
             raise unrecognised_page(f"Al rubro {codigo} del IPC le faltan meses")
     return {"rubros": rubros, "meses": meses, "urls": [mensual["url"], _EMPALME_URL]}
+
+
+def leer_historica(tabla: dict[str, Any]) -> dict[str, float]:
+    """The national total by month, from a sheet of one row per year."""
+    if [month_number(h) for h in tabla["headers"][1:]] != list(range(1, 13)):
+        raise unrecognised_page("La serie histórica del IPC no trae las columnas esperadas")
+    return {
+        f"{fila[0]}-{mes:02d}": valor
+        for fila in tabla["rows"]
+        if re.fullmatch(r"\d{4}", fila[0])
+        for mes, celda in enumerate(fila[1:], 1)
+        if (valor := _numero(celda)) is not None
+    }
+
+
+def extender(historica: dict[str, float], empalmada: dict[str, float]) -> dict[str, float]:
+    """The earlier months on the scale of the spliced series.
+
+    Both are INEC's and differ by one factor, which every shared month must give.
+    """
+    comunes = [m for m in empalmada if m in historica]
+    if not comunes:
+        raise unrecognised_page("La serie histórica del IPC no coincide con la empalmada")
+    factor = empalmada[comunes[0]] / historica[comunes[0]]
+    if any(abs(empalmada[m] / historica[m] / factor - 1) > 1e-9 for m in comunes):
+        raise unrecognised_page("La serie histórica del IPC no coincide con la empalmada")
+    previos = {m: v * factor for m, v in historica.items() if m < comunes[0]}
+    return {**previos, **empalmada}
+
+
+async def _historica() -> dict[str, float]:
+    guardado = _historica_cache.get("nacional")
+    if guardado is not None:
+        return guardado
+    try:
+        archivos = (await list_zip_contents(_HISTORICA_URL))["members"]
+        nombres = [
+            a["name"] for a in archivos if re.search(r"SERIE HISTORICA IPC[^/]*\.xls$", a["name"])
+        ]
+        if len(nombres) != 1:
+            raise unrecognised_page("El .zip del IPC de junio de 2026 no trae la serie histórica")
+        serie = leer_historica(
+            await read_zip_member(_HISTORICA_URL, nombres[0], max_rows=200, sheet="1. ÍNDICE")
+        )
+    except Exception as exc:
+        guardado = _historica_cache.serve_stale("nacional", exc)
+        if guardado is None:
+            raise
+        return guardado
+    _historica_cache.set("nacional", serie)
+    return serie
+
+
+async def get_total(ciudad: str, desde: str) -> dict[str, Any]:
+    """The all-items index of one domain by month, back to `desde` if INEC has it.
+
+    INEC's spliced workbook starts in 2005; only the national index goes further.
+    """
+    async with _lock:
+        mensual = await _mensual(ciudad)
+        previos = (await _empalme(ciudad)).get(_TOTAL, {"indices": {}})["indices"]
+        previos = {m: v for m, v in previos.items() if m < BASE_NUEVA}
+        urls = [mensual["url"], _EMPALME_URL]
+        if ciudad == "nacional" and previos and desde < min(previos):
+            previos = extender(await _historica(), previos)
+            urls.append(_HISTORICA_URL)
+    indices = {**previos, **mensual["rubros"][_TOTAL]["indices"]}
+    meses = sorted(indices)
+    # A missing month would shift an annual average unnoticed.
+    if meses != meses_entre(meses[0], meses[-1]):
+        raise unrecognised_page("A la serie del IPC le faltan meses")
+    return {"indices": {m: indices[m] for m in meses}, "urls": urls}
+
+
+def meses_entre(primero: str, ultimo: str) -> list[str]:
+    inicio, fin = (int(m[:4]) * 12 + int(m[5:]) - 1 for m in (primero, ultimo))
+    return [f"{n // 12}-{n % 12 + 1:02d}" for n in range(inicio, fin + 1)]
+
+
+_PERIODO_MONTO_RE = re.compile(r"(\d{4})(?:-(0[1-9]|1[0-2])|-T([1-4]))?", re.IGNORECASE)
+
+
+def meses_del_periodo(periodo: str) -> list[str]:
+    """The months an amount is about: '2026-11', '2026-T3' or '2025'."""
+    m = _PERIODO_MONTO_RE.fullmatch(periodo)
+    if m is None:
+        raise ValueError(f"'{periodo}' no es un periodo: usa AAAA, AAAA-MM o AAAA-T1 a AAAA-T4.")
+    anio, mes, trimestre = m[1], m[2], m[3]
+    if mes:
+        return [periodo]
+    if trimestre:
+        ultimo = int(trimestre) * 3
+        return meses_entre(f"{anio}-{ultimo - 2:02d}", f"{anio}-{ultimo:02d}")
+    return meses_entre(f"{anio}-01", f"{anio}-12")
+
+
+def leer_montos(montos: dict[str, float], precios_de: str = "") -> tuple[dict[str, float], str]:
+    """(amounts by period in order, period whose prices to use), checked.
+
+    The period is "ULTIMO" for the last month published.
+    """
+    limpio: dict[str, float] = {}
+    for clave, monto in montos.items():
+        periodo = clave.strip().upper()
+        if periodo in limpio:
+            raise ValueError(f"El periodo {periodo} está dos veces.")
+        if not math.isfinite(monto):
+            raise ValueError(f"El monto de '{clave}' debe ser un número.")
+        limpio[periodo] = float(monto)
+    if not limpio:
+        raise ValueError('montos necesita al menos un periodo, como {"2015": 354, "2025": 470}.')
+    # By last month; of two that end together, the longer one first.
+    periodos = sorted(limpio, key=lambda p: (meses_del_periodo(p)[-1], meses_del_periodo(p)[0]))
+    base = precios_de.strip().upper() or periodos[-1]
+    for periodo in [*periodos, *([base] if base != "ULTIMO" else [])]:
+        if meses_del_periodo(periodo)[0] < PRIMER_MES_DOLAR:
+            raise ValueError(
+                f"{periodo} es anterior a la dolarización de enero de 2000: esos montos estaban "
+                "en sucres y esta herramienta solo compara dólares."
+            )
+    return {p: limpio[p] for p in periodos}, base
+
+
+def _indice_del_periodo(indices: dict[str, float], periodo: str) -> float:
+    """The index of a period: the plain average of its months, all of them needed."""
+    meses = meses_del_periodo(periodo)
+    primero, ultimo = next(iter(indices)), next(reversed(indices))
+    if meses[0] < primero:
+        raise ValueError(
+            f"El IPC de este lugar empieza en {primero}. El nacional llega a {PRIMER_MES_DOLAR}."
+        )
+    if meses[-1] > ultimo:
+        raise ValueError(
+            f"El INEC todavía no publica el IPC completo de {periodo}: su último mes es {ultimo}."
+        )
+    return math.fsum(indices[m] for m in meses) / len(meses)
+
+
+def valores_reales(
+    indices: dict[str, float], montos: dict[str, float], base: str
+) -> dict[str, Any]:
+    """Amounts from leer_montos at the prices of `base`: monto * IPC(base) / IPC(period)."""
+    if base == "ULTIMO":
+        base = next(reversed(indices))
+    indice_base = _indice_del_periodo(indices, base)
+    periodos = list(montos)
+    filas = []
+    for periodo in periodos:
+        indice = _indice_del_periodo(indices, periodo)
+        factor = indice_base / indice
+        filas.append(
+            {
+                "periodo": periodo,
+                "monto_nominal": montos[periodo],
+                "indice": round(indice, 6),
+                "factor": round(factor, 6),
+                "monto_real": round(montos[periodo] * factor, 4),
+            }
+        )
+    return {
+        "precios_de": base,
+        "indice_base": round(indice_base, 6),
+        "filas": filas,
+        "cambio": _cambio(indices, montos),
+    }
+
+
+def _cambio(indices: dict[str, float], montos: dict[str, float]) -> dict[str, Any] | None:
+    """Nominal, price and real change from the first period to the last."""
+    if len(montos) < 2:
+        return None
+    primero, ultimo = next(iter(montos)), next(reversed(montos))
+    precios = _indice_del_periodo(indices, ultimo) / _indice_del_periodo(indices, primero)
+    # A percent change from or to a negative amount has no meaning.
+    nominal = (
+        montos[ultimo] / montos[primero] if montos[primero] > 0 and montos[ultimo] >= 0 else None
+    )
+    return {
+        "desde": primero,
+        "hasta": ultimo,
+        "nominal_pct": None if nominal is None else round((nominal - 1) * 100, 4),
+        "precios_pct": round((precios - 1) * 100, 4),
+        "real_pct": None if nominal is None else round((nominal / precios - 1) * 100, 4),
+    }
 
 
 def un_anio_antes(mes: str) -> str:
@@ -339,3 +548,4 @@ def indice_personal(
 def clear_caches() -> None:
     _mensual_cache.clear()
     _empalme_cache.clear()
+    _historica_cache.clear()
