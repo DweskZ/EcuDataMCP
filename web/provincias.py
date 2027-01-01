@@ -103,7 +103,7 @@ def output_rows(name: str, item: dict, w: Words) -> list[Row]:
     made, people, each = (item["series"][k] for k in ("vab", "poblacion", "por_habitante"))
     year = made[COUNTRY][-1][0]
     period = year
-    if year in item["provisional"]:
+    if item["provisional"]:
         period += w.say(", provisional", ", provisional")
     return [
         Row(

@@ -63,11 +63,11 @@ def test_production_splits_the_blocks_and_skips_what_is_not_a_province():
     ]
     found = asyncio.run(sp.fetch_production(answering(**production(rows))))
     assert found["url"] == "https://x/new.xlsx"
-    assert found["series"]["vab"]["Loja"] == [["2023", 1.0], ["2024", 2.0]]
+    assert found["series"]["vab"]["Loja"] == [["2024", 2.0]]
     assert found["series"]["poblacion"]["Ecuador"][-1] == ["2024", 480.0]
     assert found["series"]["por_habitante"]["Loja"][-1] == ["2024", 100.0]
-    assert found["puntos"] == [["2023", 24.0], ["2024", 48.0]]
-    assert found["provisional"] == ["2024"]
+    assert found["puntos"] == [["2024", 48.0]]
+    assert found["provisional"] is True
 
     with pytest.raises(ValueError, match="no figures for Azuay"):
         asyncio.run(sp.fetch_production(answering(**production(rows[1:]))))
@@ -161,10 +161,8 @@ def test_the_survey_is_read_by_pages_in_both_ways_of_writing_a_percentage():
     )
     found = asyncio.run(sp.fetch_survey(call, "Mercado_Laboral", {"desempleo": "Desempleo"}))
     assert found["url"] == "https://x/e.zip"
-    assert found["series"]["desempleo"]["Azuay"] == [
-        ["2024", 3.75, 3.48, 4.02],
-        ["2025", 3.6, 3.3, 3.8],
-    ]
+    assert found["series"]["desempleo"]["Azuay"] == [["2025", 3.6, 3.3, 3.8]]
+    assert [sp.percent(c) for c in ("0.0375", "3.6%", " 1 ")] == [3.75, 3.6, 100]
     assert "Quito" not in found["series"]["desempleo"]
 
 
@@ -197,7 +195,7 @@ def test_a_figure_that_inec_does_not_publish_is_said(items):
 
 def test_an_older_year_is_never_shown_as_the_latest(items):
     places = items["empleo"]["series"]["desempleo"]
-    places["Loja"] = places["Loja"][:-1]
+    places["Loja"] = [["2018", 2.0, 1.0, 3.0]]
     assert provincias.survey_row("Loja", "x", places, ES).here == "sin dato"
 
 

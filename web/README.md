@@ -114,6 +114,16 @@ uv run python web/scripts/snapshot_datos.py   # desde la raíz, con el entorno d
 - El cambio del PIB en un año sale de encadenar los cuatro últimos cambios trimestrales (grupo 95 de
   BCEData), porque el BCE los publica antes de actualizar su archivo de cambios interanuales.
 
+### La parte por provincia
+
+- `scripts/snapshot_provincias.py` trae las cifras (tarjeta `provincias`): producción y población del
+  BCE, empleo y pobreza anuales del INEC, afiliados del IESS e impuestos del SRI. Si a una tabla le
+  falta una provincia, es un error y queda la anterior.
+- Las direcciones de los archivos del BCE, el SRI y el INEC se buscan en cada corrida, así que un año
+  nuevo entra solo mientras conserven el nombre de sus hojas.
+- `provincias.py` arma los 24 cuadros y `site.js` muestra uno a la vez; sin JavaScript se ven todos.
+  `datos.html#provincia-loja` abre una provincia.
+
 ## Cómo se genera
 
 ```bash

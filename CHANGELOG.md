@@ -5,6 +5,8 @@
 - **"Ecuador en datos" becomes an economy monitor too** (2026-12-31): `datos.html` adds GDP,
   monthly activity, prices, adequate jobs, trade, remittances, credit and public finances to
   what it had, each with its period, chart and source. It refreshes with the site's daily run.
+  A visitor can also pick a province and see its output, population, jobs, poverty, IESS members
+  and taxes beside the country's.
 
 ## 0.17.1 — 2026-12-29
 

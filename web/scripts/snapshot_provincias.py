@@ -4,7 +4,8 @@ Run by snapshot_datos.py like every other item. Each function returns one item:
 ``series`` holds, for each measure, the points of "Ecuador" and of each province;
 ``puntos`` repeats the national points of the first one, which is what the rule
 against older files compares. Points are [period, value], and [year, value, low,
-high] for the figures INEC estimates from a survey, with its 95 % interval.
+high] for the figures INEC estimates from a survey, with its 95 % interval. Only
+the periods that the page shows are kept: the tools give the rest.
 
 Every name goes through ``province``: the five sources write them in four ways,
 and a table with a province missing is an error, not a page with a hole.
@@ -68,6 +69,10 @@ NAMES = {plain(name): name for name in PROVINCES} | {
 }
 
 
+def year_before(month: str) -> str:
+    return f"{int(month[:4]) - 1}{month[4:]}"
+
+
 def province(name: str) -> str | None:
     return NAMES.get(plain(name))
 
@@ -117,13 +122,11 @@ async def fetch_production(call: Caller) -> dict:
             continue
         for measure, start in blocks.items():
             scale = 1000 if measure == "vab" else 1
-            cells = row[2 + start : 2 + start + size]
-            found[measure][place] = [
-                [year, round(float(cell) / scale, 2)]
-                for year, cell in zip(years[:size], cells, strict=True)
-            ]
-    provisional = [h[:4] for h in table["headers"][2 : 2 + size] if "(p)" in h]
-    return item(complete(found), "read_zip_member", args, url) | {"provisional": provisional}
+            cell = row[2 + start + size - 1]
+            found[measure][place] = [[years[size - 1], round(float(cell) / scale, 2)]]
+    return item(complete(found), "read_zip_member", args, url) | {
+        "provisional": "(p)" in table["headers"][2 + size - 1]
+    }
 
 
 # %% IESS: members
@@ -158,7 +161,10 @@ async def fetch_members(call: Caller) -> dict:
     late = [name for name in PROVINCES if not found[name] or found[name][-1][0] != last]
     if late:
         raise ValueError(f"no IESS members in {last} for {', '.join(late)}")
-    shown = {name: points[-13:] for name, points in found.items()}
+    shown = {
+        name: [p for p in points if p[0] in (last, year_before(last))]
+        for name, points in found.items()
+    }
     return item({"afiliados": shown}, "query_sut_indicador", args, IESS_PAGE)
 
 
@@ -225,7 +231,7 @@ def percent(cell: str) -> float:
 async def fetch_survey(
     call: Caller, file: str, measures: dict[str, str], but: tuple[str, ...] = ()
 ) -> dict:
-    """Annual figures of the ENEMDU survey, as INEC publishes them, by year."""
+    """Annual figures of the ENEMDU survey, as INEC publishes them, for its last year."""
     page = await call("get_inec_publicacion_archivos", post=ENEMDU_YEAR)
     url = next(
         f["url"]
@@ -254,11 +260,12 @@ async def fetch_survey(
             for i, name in places.items():
                 if row[i].strip():
                     cells[wanted[row[1]], name, row[0], row[2]] = percent(row[i])
+    last = max(row[0] for row in rows if row[1] in wanted)
     found: dict[str, Series] = {measure: {} for measure in measures}
-    for measure, name, year, kind in sorted(cells):
-        if kind == ESTIMATE[0]:
+    for measure, name, year, kind in cells:
+        if year == last and kind == ESTIMATE[0]:
             point = [year, *(cells[measure, name, year, k] for k in ESTIMATE)]
-            found[measure].setdefault(name, []).append(point)
+            found[measure][name] = [point]
     return item(complete(found, but), "read_zip_member", args, url)
 
 
