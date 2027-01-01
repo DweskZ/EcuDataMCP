@@ -156,6 +156,12 @@ def _all_fuentes() -> dict:
                 "tools": ["search_archivos"],
             },
             {
+                "id": "sni_pnd",
+                "nombre": "SNI (visor de indicadores del Plan Nacional de Desarrollo 2024-2025)",
+                "base": "https://www.sni.gob.ec/visor-de-indicadores-del-plan-nacional-de-desarrollo/",
+                "tools": ["query_sut_indicador", "get_sut_indicador_schema", "list_catalogo"],
+            },
+            {
                 "id": "aviacion",
                 "nombre": "DGAC / AIS Ecuador (AIP de aeródromos, METAR, NOTAM, SIGMET)",
                 "base": "https://www.ais.aviacioncivil.gob.ec/",

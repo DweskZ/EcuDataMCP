@@ -1057,3 +1057,23 @@ def test_daily_contracts_add_up_by_month_and_year():
 async def test_periodo_is_only_for_contracts_with_their_date():
     with pytest.raises(ValueError, match="periodo solo aplica"):
         await sut.query_indicador_por_periodo("contratos", ["Calendario_.Mes"], "mes")
+
+
+def test_pnd_viewer_sum_needs_indicator_and_year():
+    assert [i["indicador"] for i in sut.list_indicadores("pnd")] == ["metas_2024_2025"]
+    with pytest.raises(ValueError, match="PND2024-2025.Periodo"):
+        sut._require_campos(
+            "pnd",
+            "metas_2024_2025",
+            ["PND2024-2025.INDICADOR", "PND2024-2025.Valor [suma]"],
+            {},
+        )
+
+
+def test_pnd_values_sent_as_text_become_numbers():
+    campo = "PND2024-2025.Valor"
+    spec = sut._MANUAL_CAMPOS["metas_2024_2025"][campo]
+
+    filas = sut._rows_by_campo([campo], [spec], [{campo: "3.8264691467177787"}])
+
+    assert filas == [{campo: 3.8264691467177787}]

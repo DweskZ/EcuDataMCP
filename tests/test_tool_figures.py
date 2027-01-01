@@ -219,6 +219,7 @@ async def test_arconel_annual_file_figures_and_blanks(ask, monkeypatch):
         "columnas": ["Empresa", "Mes", "Suma de Pérdidas (MWh)"],
         "filas": [["Empresa Quito", "Ene", 21345.67], ["Empresa Quito", "Feb", None]],
         "filas_hoja": 2,
+        "pivote": False,
         "url_descarga": "https://anda.inec.gob.ec/x.xls",
     }
     _stub(monkeypatch, arconel_anda_client, "_load", data)

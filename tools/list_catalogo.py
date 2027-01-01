@@ -26,7 +26,7 @@ from helpers.sources import (
 from helpers.tool_errors import tool_errors
 from helpers.tool_meta import READ_ONLY
 
-Fuente = Literal["arconel", "bce_diarios", "contraloria", "iess", "sut", "judicatura", "cfn"]
+Fuente = Literal["arconel", "bce_diarios", "contraloria", "iess", "sut", "judicatura", "cfn", "pnd"]
 
 
 async def _arconel() -> dict[str, Any]:
@@ -54,6 +54,11 @@ async def _judicatura() -> dict[str, Any]:
 
 async def _cfn() -> dict[str, Any]:
     indicadores = sut_powerbi_client.list_indicadores("cfn")
+    return {"total": len(indicadores), "indicadores": indicadores}
+
+
+async def _pnd() -> dict[str, Any]:
+    indicadores = sut_powerbi_client.list_indicadores("pnd")
     return {"total": len(indicadores), "indicadores": indicadores}
 
 
@@ -104,6 +109,7 @@ _SOURCES: dict[str, Callable[[], Awaitable[dict[str, Any]]]] = {
     "sut": _sut,
     "judicatura": _judicatura,
     "cfn": _cfn,
+    "pnd": _pnd,
 }
 
 
@@ -180,6 +186,15 @@ def _text_cfn(data: dict) -> str:
     return "\n".join(parts)
 
 
+def _text_pnd(data: dict) -> str:
+    rows = data["indicadores"]
+    parts = [f"Plan Nacional de Desarrollo (Power BI) — {len(rows)} tablero(s):", ""]
+    parts += [f"- {i['indicador']}: {i['nombre']}" for i in rows]
+    parts.append("")
+    parts.append("Siguiente paso: get_sut_indicador_schema(indicador, fuente='pnd').")
+    return "\n".join(parts)
+
+
 def _text_iess(data: dict) -> str:
     parts = ["IESS — Colecciones de documentos:", ""]
     for c in data["colecciones"]:
@@ -211,18 +226,19 @@ _TEXT: dict[str, Callable[[dict], str]] = {
     "sut": _text_sut,
     "judicatura": _text_judicatura,
     "cfn": _text_cfn,
+    "pnd": _text_pnd,
 }
 
 
 def register_list_catalogo_tool(mcp: MCPServer) -> None:
     @mcp.tool(
-        title="Listar el catálogo de una fuente (ARCONEL, BCE, Contraloría, IESS, SUT, Judicatura, CFN)",
+        title="Listar el catálogo de una fuente (ARCONEL, BCE, Contraloría, IESS, SUT, Judicatura, CFN, PND)",
         description=(
             "List one source's catalog, the step before its get tool: arconel "
             "(get_arconel_reporte), bce_diarios (get_bce_indicador_diario), "
             "contraloria (get_contraloria_informe), iess (get_iess_archivos; "
             "its monthly affiliates dashboards use the next pair), "
-            "sut, judicatura and cfn (get_sut_indicador_schema, query_sut_indicador "
+            "sut, judicatura, cfn and pnd (get_sut_indicador_schema, query_sut_indicador "
             "with the same fuente)."
         ),
         annotations=READ_ONLY,
@@ -263,6 +279,10 @@ def register_list_catalogo_tool(mcp: MCPServer) -> None:
           Fondo Nacional de Garantías guarantees by province, sector and
           borrower type); follow with get_sut_indicador_schema("estadisticas",
           fuente="cfn"), then query_sut_indicador.
+
+        - pnd: National Development Plan 2024-2025 indicator viewer (national
+          figures, unit, responsible entity, SDG, fichas); follow with
+          get_sut_indicador_schema("metas_2024_2025", fuente="pnd").
 
         Args:
             fuente: Catalog to list; see the list above.

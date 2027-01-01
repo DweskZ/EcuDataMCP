@@ -13,9 +13,9 @@ from helpers.tool_meta import READ_ONLY
 
 def register_get_sut_indicador_schema_tool(mcp: MCPServer) -> None:
     @mcp.tool(
-        title="Ver campos de un tablero del SUT, la Judicatura, la CFN o el IESS",
+        title="Ver campos de un tablero del SUT, la Judicatura, la CFN, el IESS o el PND",
         description=(
-            "Queryable fields of one SUT, Judicatura, CFN or IESS dashboard (fuente): columns, "
+            "Queryable fields of one SUT, Judicatura, CFN, IESS or PND dashboard (fuente): columns, "
             "measures ([medida]/[suma]/[promedio]) and date levels, for query_sut_indicador."
         ),
         annotations=READ_ONLY,
@@ -23,7 +23,7 @@ def register_get_sut_indicador_schema_tool(mcp: MCPServer) -> None:
     @log_tool
     async def get_sut_indicador_schema(
         indicador: str,
-        fuente: Literal["sut", "judicatura", "cfn", "iess"] = "sut",
+        fuente: Literal["sut", "judicatura", "cfn", "iess", "pnd"] = "sut",
         format: Literal["text", "json"] = "text",
     ) -> Annotated[CallToolResult, ResultadoFicha]:
         """
@@ -50,7 +50,7 @@ def register_get_sut_indicador_schema_tool(mcp: MCPServer) -> None:
 
         Args:
             indicador: A key from list_catalogo(fuente=<fuente>).
-            fuente: sut (default) | judicatura | cfn | iess
+            fuente: sut (default) | judicatura | cfn | iess | pnd
             format: text | json
         """
         try:

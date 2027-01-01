@@ -15,8 +15,8 @@ _TEXT_ROW_CAP = 200
 
 def register_query_sut_indicador_tool(mcp: MCPServer) -> None:
     @mcp.tool(
-        title="Consultar datos de un tablero del SUT, la Judicatura, la CFN o el IESS",
-        description="Live query of one SUT, Consejo de la Judicatura, CFN or IESS (active affiliates, monthly) dashboard's data model (fuente): choose campos, optional equality filtros (plain columns only) and a row limite. Take the indicador from list_catalogo(fuente) and its valid campos from get_sut_indicador_schema.",
+        title="Consultar datos de un tablero del SUT, la Judicatura, la CFN, el IESS o el PND",
+        description="Live query of one SUT, Judicatura, CFN, IESS (monthly affiliates) or PND (development plan) dashboard's data model (fuente): choose campos, optional equality filtros (plain columns only) and a row limite. Take the indicador from list_catalogo(fuente) and its valid campos from get_sut_indicador_schema.",
         annotations=READ_ONLY,
     )
     @log_tool
@@ -25,7 +25,7 @@ def register_query_sut_indicador_tool(mcp: MCPServer) -> None:
         campos: list[str],
         filtros: dict[str, str] | None = None,
         limite: int = 500,
-        fuente: Literal["sut", "judicatura", "cfn", "iess"] = "sut",
+        fuente: Literal["sut", "judicatura", "cfn", "iess", "pnd"] = "sut",
         format: Literal["text", "json"] = "text",
         periodo: Literal["", "mes", "anio"] = "",
     ) -> Annotated[CallToolResult, ResultadoSerie]:
@@ -62,6 +62,10 @@ def register_query_sut_indicador_tool(mcp: MCPServer) -> None:
         statements without their "Periodo" and with
         "plan_nacional_desarrollo" without indicator, period and breakdown.
 
+        fuente="pnd" queries the National Development Plan 2024-2025 viewer,
+        national figures only: "metas_2024_2025" with "PND2024-2025.INDICADOR",
+        "PND2024-2025.Periodo" and "PND2024-2025.Valor".
+
         If a measure has the same value on every row, the result carries an
         `aviso`: it is probably the grand total, repeated because the measure
         is not related to the other campos. The same goes for a total that
@@ -87,7 +91,7 @@ def register_query_sut_indicador_tool(mcp: MCPServer) -> None:
             limite: Row cap applied server-side by the query itself
                 (clamped to 20000; the result carries truncado=true when
                 the cap was reached).
-            fuente: sut (default) | judicatura | cfn | iess
+            fuente: sut (default) | judicatura | cfn | iess | pnd
             format: text | json
             periodo: "mes" or "anio" adds up the daily dates of "contratos"
         """

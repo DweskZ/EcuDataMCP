@@ -385,6 +385,8 @@ def register_search_archivos_tool(mcp: MCPServer) -> None:
           per month of the current year, one per earlier year (sentenced and
           remanded, men and women, installed capacity, overcrowding). XLSX:
           open with read_zip_member, member=''. Sheets change across years.
+          Also its PND and ODS 16.3.2 indicator files (tipo indicador,
+          ficha_indicador; xls, xlsx, zip): each item says how to open it.
 
         Args:
             fuente: Catalog to search; see the list above.

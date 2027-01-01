@@ -547,3 +547,32 @@ def test_country_lists_split_on_semicolons_or_iso_codes():
     assert client._lista_paises("ECU, PER") == ["ECU", "PER"]
     assert client._lista_paises("Bonaire, San Eustaquio y Saba") == []
     assert client._lista_paises("Ecuador") == []
+
+
+async def test_latam_with_a_range_keeps_the_history_and_every_country_in_text(httpx_mock):
+    members = [{"name": "Ecuador", "id": 229}, {"name": "Perú", "id": 230}]
+    country = {"id": 208, "name": "País__ESTANDAR", "members": members}
+    years = {
+        "id": 29117,
+        "name": "Años__ESTANDAR",
+        "members": [{"name": str(y), "id": y} for y in range(1600, 2001)],
+    }
+    httpx_mock.add_response(json={"body": {"dimensions": [country, years]}})
+    rows = [
+        {"dim_208": p, "dim_29117": y, "value": "1"} for p in (229, 230) for y in range(1600, 2001)
+    ]
+    httpx_mock.add_response(json={"body": {"dimensions": [country, years], "data": rows}})
+    from mcp.server.mcpserver import MCPServer
+
+    from tools.get_cepalstat_indicador import register_get_cepalstat_indicador_tool
+
+    mcp = MCPServer("t")
+    register_get_cepalstat_indicador_tool(mcp)
+    fn = mcp._tool_manager.get_tool("get_cepalstat_indicador").fn
+
+    result = await fn(127, pais="LATAM", desde=1601)
+    data, text = result.structured_content, result.content[0].text
+
+    assert data["total_registros"] == 800
+    assert "- [País=Ecuador] (300 de 400 años) 1701: 1; " in text
+    assert "- [País=Perú] (300 de 400 años) 1701: 1; " in text

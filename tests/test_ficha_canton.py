@@ -67,8 +67,8 @@ def fuentes(monkeypatch):
     luces_nocturnas._cache.clear()
     lecturas: list[str] = []
 
-    async def leer_luces():
-        fila = {"anio": 2024, "suma": 10.0, "sin_quema_5km": 10.0}
+    async def leer_luces(url):
+        fila = {"periodo": 2024, "suma": 10.0, "sin_quema_5km": 10.0, "sitios_quema": 776}
         return {"1317": [fila]}
 
     async def query_indicador(indicador, campos, filtros=None, limite=500, fuente="sut"):

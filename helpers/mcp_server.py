@@ -33,7 +33,7 @@ from helpers.response_contract import CONTRACT_VERSION
 # Parameters shared by many tools get one short wording; the server
 # instructions explain them in full once.
 SHARED_PARAM_DESCRIPTIONS = {
-    "format": "text summary (default) or json structured result.",
+    "format": "text (default) or json.",
 }
 # `source` on the CKAN tools (see the server instructions).
 CKAN_SOURCE_DESCRIPTION = "CKAN portal; nacional (default), cuenca, latacunga or iadb."

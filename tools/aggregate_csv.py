@@ -49,7 +49,7 @@ def register_aggregate_csv_tool(mcp: MCPServer) -> None:
         title="Sumar y agrupar un CSV completo",
         description=(
             "Group and total a CSV/TSV/TXT at a URL by reading all of it, not just "
-            "its head: up to 30 MB, or a CSV inside a .zip (member) up to 2 GB "
+            "its head: up to 40 MB, or a CSV inside a .zip (member) up to 2 GB "
             "unzipped. group_by, sum_columns, exact filters, ordering; reads "
             "decimal commas, pipe or semicolon delimiters and a BOM. Built for "
             "SRI's sales (sri_ventas_AAAA.csv) and RUC files."
@@ -72,13 +72,13 @@ def register_aggregate_csv_tool(mcp: MCPServer) -> None:
         Group the rows of a whole delimited text file and total its numeric columns.
 
         read_zip_member and preview_resource_data read only the first 5 MB of a
-        file, so a total over a file of 5 to 30 MB would leave rows out. This
+        file, so a total over a file of 5 to 40 MB would leave rows out. This
         downloads the file whole and returns one row per group: the group
         values, the number of rows (`filas`) and the total of each sum column,
         plus the totals over every matching row. Numbers are summed exactly.
 
         Reads plain text (.csv, .tsv, .txt, no extension); a spreadsheet goes
-        through read_zip_member, and a plain file over 30 MB is refused rather
+        through read_zip_member, and a plain file over 40 MB is refused rather
         than summed incompletely. For a CSV inside a .zip, pass the .zip as url
         and the file's name (from list_zip_contents) as member: it is
         decompressed as it is read, so a member of hundreds of MB works (the

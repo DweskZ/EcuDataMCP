@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+- `get_estadistica_electrica`: ARCONEL 2012, 2015, 2016 and 2017 besides 2024, and 1999-2009
+  billing as `facturacion_historica` (2016). Damaged or mislabelled files carry an
+  `ADVERTENCIA` note and values are not altered; 2013 and 2014 are refused as copies of
+  2012. `Total` rows are no longer returned as data (#192).
+- `search_archivos(fuente="snai")` also lists the PND and ODS 16.3.2 indicator files; dead
+  `.rar` links are replaced by the SNAI's own ZIP copies.
+- `query_sut_indicador`, `get_sut_indicador_schema`, `list_catalogo`: new `fuente="pnd"`, the
+  SNI viewer of the National Development Plan 2024-2025.
+- `get_ficha_canton`: night lights with every column, and monthly figures 2012-2025 with
+  `anio_mensual`.
+- `get_cepalstat_indicador`: `desde`/`hasta`, with full history in comparisons.
+- `aggregate_csv` reads plain files up to 40 MB (was 30).
+- `tools/list` is about 3,000 characters smaller: shorter wording of the `format` parameter.
 - `get_ficha_canton`: annual night lights by canton, 2012-2024 (World Bank Space2Stats, NASA
   Black Marble, CC BY 4.0), with and without gas flaring. Without `canton` it ranks the
   cantons of one year (#250).

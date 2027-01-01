@@ -76,6 +76,7 @@ async def _run(fuente: str, p: dict[str, Any]) -> dict[str, Any]:
                 "indicadores": main,
                 "total": len(main),
                 "total_catalogo": len(main),
+                "url_fuente": "https://data.worldbank.org/indicator",
             }
         if p["indicador"]:
             return {

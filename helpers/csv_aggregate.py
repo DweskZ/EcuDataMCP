@@ -39,7 +39,7 @@ from helpers.csv_reader import (
 )
 from helpers.text_utils import strip_accents
 
-MAX_BYTES = 30 * 1024 * 1024
+MAX_BYTES = 40 * 1024 * 1024
 MAX_GROUPS = 100_000
 # A zip member can be 2 GB on a single line, and a group key can be a long text.
 _MAX_LINE_CHARS = 1_000_000

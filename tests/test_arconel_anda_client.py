@@ -3,6 +3,7 @@ import io
 import zipfile
 
 import pytest
+from openpyxl import Workbook
 
 from helpers.sources import arconel_anda_client as client
 
@@ -130,7 +131,7 @@ def test_a_filter_on_a_missing_column_is_an_error_not_ignored():
 
 
 def test_a_sheet_at_the_xls_row_limit_is_flagged_as_cut_off(monkeypatch):
-    rows = [["Año", "Empresa"]] + [[2024.0, "E.E. Quito"]] * 65536
+    rows = [["Año", "Mes", "Empresa"]] + [[2024.0, "Ene", "E.E. Quito"]] * 65536
 
     async def fake_download(url, *args, **kwargs):
         monkeypatch.setattr(client.xlrd, "open_workbook", lambda file_contents: _Book(rows))
@@ -150,7 +151,7 @@ def test_the_download_is_cached_between_calls(_fake_anda):
 
 
 def test_an_unlisted_file_number_raises():
-    with pytest.raises(ValueError, match="no lista el archivo 3"):
+    with pytest.raises(ValueError, match="no lista INF-050"):
         asyncio.run(client.query_archivo("luminarias"))
 
 
@@ -176,3 +177,120 @@ def test_an_unrecognised_month_is_an_error_not_zero_rows(mes):
 
 def test_a_month_without_rows_stays_an_empty_result():
     assert asyncio.run(client.query_archivo("cobertura", mes="dic"))["total"] == 0
+
+
+def _serve(monkeypatch, catalogo, codigo, rows, member=None):
+    """One catalog with one zip: an .xls faked from `rows`, or a real `member`."""
+
+    async def fake_list(survey_id):
+        assert survey_id == catalogo
+        return [{"filename": f"{codigo}_x.zip", "url": "https://anda.test/download/1"}]
+
+    async def fake_download(url, *args, **kwargs):
+        if member is None:
+            monkeypatch.setattr(client.xlrd, "open_workbook", lambda file_contents: _Book(rows))
+            return _zip_with_xls(), False
+        buffer = io.BytesIO()
+        with zipfile.ZipFile(buffer, "w") as archive:
+            archive.writestr(*member)
+        return buffer.getvalue(), False
+
+    monkeypatch.setattr(client.anda_client, "list_microdata_files", fake_list)
+    monkeypatch.setattr(client, "download_bytes", fake_download)
+
+
+def test_another_year_reads_its_catalog_and_drops_total_rows(monkeypatch):
+    rows = [
+        ["Año", "Mes", "Empresa"],
+        [2015.0, "Dic", "E.E. Quito"],
+        [2015.0, "Total Dic", None],
+        ["Total 2015", None, None],
+    ]
+    _serve(monkeypatch, "795", "TRA-060", rows)
+
+    result = asyncio.run(client.query_archivo("perdidas", anio=2015, mes="2015-12"))
+
+    assert (result["total"], result["anio"]) == (1, 2015)
+    assert any("solo trae el mes 'Dic'" in nota for nota in result["notas"])
+
+
+@pytest.mark.parametrize("anio", [2013, 2014])
+def test_the_repeated_years_point_to_2012(anio):
+    with pytest.raises(ValueError, match="anio=2012"):
+        asyncio.run(client.query_archivo("perdidas", anio=anio))
+
+
+def test_a_year_left_out_is_an_error():
+    with pytest.raises(ValueError, match="Años disponibles: 2012, 2015, 2016, 2017, 2024"):
+        asyncio.run(client.query_archivo("perdidas", anio=2018))
+
+
+def test_another_year_in_the_file_is_kept_and_selectable(monkeypatch):
+    rows = [
+        ["Año", "Mes", "Empresa"],
+        [2015.0, "Ene", "E.E. Quito"],
+        [2016.0, "Ene", "E.E. Quito"],
+        ["", "", ""],
+    ]
+    _serve(monkeypatch, "795", "TRA-040", rows)
+
+    both = asyncio.run(client.query_archivo("balance_energia", anio=2015))
+    one = asyncio.run(client.query_archivo("balance_energia", anio=2015, mes="2016-01"))
+
+    assert (both["total"], one["total"]) == (2, 1)
+    assert any("filas de 2015, 2016" in nota for nota in both["notas"])
+
+
+def test_damaged_values_are_served_as_published_with_a_warning(monkeypatch):
+    rows = [["Año", "Mes", "Empresa", "Longitud"], [2012.0, "Ene", "E.E. Quito", 2107819750.0]]
+    _serve(monkeypatch, "460", "INF_060", rows)
+
+    result = asyncio.run(client.query_archivo("redes_secundarias", anio=2012))
+
+    assert result["filas"][0][-1] == 2107819750.0
+    assert result["notas"][0].startswith("ADVERTENCIA:")
+
+
+def test_a_header_below_the_first_row_and_company_subtotals(monkeypatch):
+    rows = [
+        ["", "", "", ""],
+        ["Año", "Mes", "Empresa", "Energía"],
+        [2012.0, "Ene", "Agip", 1.0],
+        [2012.0, "Ene", "Total Agip", 1.0],
+        ["Total general", "", "", 1.0],
+    ]
+    _serve(monkeypatch, "460", "TRA-190", rows)
+
+    result = asyncio.run(client.query_archivo("balance_produccion", anio=2012))
+
+    assert result["columnas"] == rows[1]
+    assert result["filas"] == [[2012, "Ene", "Agip", 1.0]]
+
+
+def test_a_2016_pivot_xlsx_gets_its_blank_labels_back(monkeypatch):
+    book = Workbook()
+    sheet = book.active
+    for row in [
+        [None, None, None, "Valores"],
+        ["Empresa", "Año", "Mes", "Suma de Potencia"],
+        ["E.E. Ambato", 2016, "Ene", 1.5],
+        [None, None, "Feb", None],
+        ["Total general", None, None, 1.5],
+    ]:
+        sheet.append(row)
+    buffer = io.BytesIO()
+    book.save(buffer)
+    _serve(monkeypatch, "796", "INF-080", None, member=("a.xlsx", buffer.getvalue()))
+
+    result = asyncio.run(client.query_archivo("medidores", anio=2016))
+
+    assert result["filas"] == [
+        ["E.E. Ambato", 2016, "Ene", 1.5],
+        ["E.E. Ambato", 2016, "Feb", None],
+    ]
+
+
+def test_the_1999_2009_sheet_is_only_listed_for_2016():
+    assert client.list_archivos(2016)["total"] == 15
+    with pytest.raises(ValueError, match="no existe en 2017"):
+        asyncio.run(client.query_archivo("facturacion_historica", anio=2017))
