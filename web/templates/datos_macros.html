@@ -8,21 +8,6 @@
 </p>
 {% endmacro %}
 
-{% macro series_card(s, t) %}
-<article class="dato-card">
-<h3>{{ s.label }}</h3>
-<p class="dato-value">{{ s.value }} <span class="dato-unit">{{ s.unit }}</span></p>
-<p class="dato-date">{{ s.date }}</p>
-<svg class="spark{% if not s.up %} down{% endif %}" viewBox="0 0 {{ s.chart.width }} {{ s.chart.height }}" preserveAspectRatio="none" role="img" aria-label="{{ s.label }}: {{ s.window }}, {{ t.minima }} {{ s.low }}, {{ t.maxima }} {{ s.high }}">
-<path class="area" d="{{ s.chart.area }}"/>
-<path class="line" d="{{ s.chart.line }}" vector-effect="non-scaling-stroke"/>
-<circle cx="{{ s.chart.last_x }}" cy="{{ s.chart.last_y }}" r="3"/>
-</svg>
-<p class="dato-range">{{ s.window }} · {{ t.minima }} {{ s.low }} · {{ t.maxima }} {{ s.high }}</p>
-{{ provenance(s, t) }}
-</article>
-{% endmacro %}
-
 {% macro power_block(title, p, unit, t) %}
 <article class="dato-card">
 <h3>{{ title }}</h3>

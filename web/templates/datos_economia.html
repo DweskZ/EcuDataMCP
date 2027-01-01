@@ -1,0 +1,89 @@
+{# The economy part of datos.html, in both languages. web/economia.py writes the
+   figures and the sentences that carry them. `t` is DATOS_TEXT[lang]. #}
+
+{% macro tiles(economia) %}
+<ul class="eco-tiles" id="economia">
+{% for s in economia.sections %}{% for tile in s.tiles %}
+<li><a href="#{{ s.id }}"><b>{{ tile.value }}</b><strong>{{ tile.name }}</strong><span>{{ tile.period }}</span>{% if tile.note %}<span>{{ tile.note }}</span>{% endif %}</a></li>
+{% endfor %}{% endfor %}
+</ul>
+{% endmacro %}
+
+{% macro sources(list, es, t) %}
+{% if list %}
+<details class="eco-sources">
+<summary>{{ "Fuentes y llamadas" if es else "Sources and calls" }}</summary>
+<ul>
+{% for source in list %}
+<li><a href="{{ source.url }}" target="_blank" rel="noopener">{{ t.fuente }}</a> · {{ t.consultado }} {{ source.fetched }} · <code>{{ source.call.tool }}({% for k, v in source.call.args.items() %}{{ k }}={{ v | argval }}{% if not loop.last %}, {% endif %}{% endfor %})</code></li>
+{% endfor %}
+</ul>
+</details>
+{% endif %}
+{% endmacro %}
+
+{% macro sections(economia, es, t) %}
+{% for s in economia.sections %}
+<section class="landing datos-section" id="{{ s.id }}">
+<div class="container-page">
+<h2>{{ s.title }}</h2>
+{% if s.finding %}
+<p class="eco-finding">{{ s.finding }}</p>
+{% if s.late %}<p class="eco-late">{{ s.late }}</p>{% endif %}
+<ul class="eco-notes">
+{% for note in s.notes %}<li>{{ note }}</li>
+{% endfor %}
+</ul>
+<div class="eco-charts">
+{% for c in s.charts %}{{ c }}
+{% endfor %}
+</div>
+<p class="eco-watch"><strong>{{ "Ten en cuenta:" if es else "Keep in mind:" }}</strong> {{ s.watch }}</p>
+{% else %}
+<p class="dato-missing">{{ t.sin_dato }}</p>
+{% endif %}
+{{ sources(s.sources, es, t) }}
+</div>
+</section>
+{% endfor %}
+
+<section class="landing datos-section" id="calendario">
+<div class="container-page">
+<h2>{{ "Qué se publica pronto" if es else "What comes out next" }}</h2>
+{% if economia.next.rows %}
+<ul class="eco-next">
+{% for row in economia.next.rows %}<li><span>{{ row.day }}</span><a href="#{{ row.id }}">{{ row.name }}</a></li>
+{% endfor %}
+</ul>
+{% endif %}
+{% if economia.next.rows %}
+<p class="eco-watch">{% if es %}Según el <a href="{{ economia.next.url }}" target="_blank" rel="noopener">calendario del Banco Central</a>, que llega hasta el {{ economia.next.until }}. El INEC publica antes la inflación y el empleo, y esas fechas no están aquí.{% else %}From the <a href="{{ economia.next.url }}" target="_blank" rel="noopener">Central Bank's calendar</a>, which runs to {{ economia.next.until }}. INEC publishes inflation and jobs earlier, and those dates are not here.{% endif %}</p>
+{% elif economia.next.until %}
+<p class="eco-watch">{% if es %}El <a href="{{ economia.next.url }}" target="_blank" rel="noopener">calendario del Banco Central</a> llega hasta el {{ economia.next.until }} y no trae más fechas de estas cifras.{% else %}The <a href="{{ economia.next.url }}" target="_blank" rel="noopener">Central Bank's calendar</a> runs to {{ economia.next.until }} and has no more dates for these figures.{% endif %}</p>
+{% else %}
+<p class="dato-missing">{{ t.sin_dato }}</p>
+{% endif %}
+{{ sources(economia.next.sources, es, t) }}
+</div>
+</section>
+{% endmacro %}
+
+{% macro missing(es) %}
+<section class="landing datos-section" id="falta">
+<div class="container-page">
+<h2>{{ "Qué falta aquí" if es else "What is not here" }}</h2>
+<ul class="eco-notes">
+{% if es %}
+<li><strong>Pobreza del semestre y desigualdad.</strong> Arriba está la pobreza promedio del año; las cifras de junio y diciembre y el coeficiente de Gini todavía no.</li>
+<li><strong>Deuda pública total.</strong> La publica el Ministerio de Economía y Finanzas; aquí solo está la externa.</li>
+<li><strong>Pronósticos.</strong> Esta página muestra lo que ya pasó, no lo que va a pasar.</li>
+{% else %}
+<li><strong>Half-yearly poverty, and inequality.</strong> The average poverty of the year is above; the June and December figures and the Gini coefficient are not here yet.</li>
+<li><strong>Total public debt.</strong> The Ministry of Economy and Finance publishes it; only foreign debt is here.</li>
+<li><strong>Forecasts.</strong> This page shows what has happened, not what will.</li>
+{% endif %}
+</ul>
+<p class="eco-watch">{% if es %}Si una fuente no responde, queda su última cifra válida, con la fecha en que se consultó.{% else %}If a source does not answer, its last valid figure stays, with the date it was fetched.{% endif %}</p>
+</div>
+</section>
+{% endmacro %}

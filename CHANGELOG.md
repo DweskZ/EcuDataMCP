@@ -17,6 +17,11 @@
     A comparison that starts earlier uses INEC's spliced series and is off by up to 0.10
     points nationally and 0.18 in the cities checked; every answer states its own gap.
     Method: `docs/IPC_PERSONAL.md`.
+- **"Ecuador en datos" becomes an economy monitor too** (2026-12-31): `datos.html` adds GDP,
+  monthly activity, prices, adequate jobs, trade, remittances, credit and public finances to
+  what it had, each with its period, chart and source. It refreshes with the site's daily run.
+  A visitor can also pick a province and see its output, population, jobs, poverty, IESS members
+  and taxes beside the country's.
 - **The daily smoke run tells a slow source from a broken one** (2026-12-31): INAMHI's
   GeoServer and EP Petroecuador not answering in time count as degraded, as other known
   outages do. A check whose tool lists unread pages (`paginas_fallidas`) is tried again at
