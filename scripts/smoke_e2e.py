@@ -865,6 +865,13 @@ CHECKS: list[tuple[str, dict, list[str], Rows]] = [
     ),
     ("get_compania_info", {"ruc": FIXED_RUC, "format": "json"}, ["CORPORACION FAVORITA"], None),
     ("get_ficha_ruc", {"ruc": FIXED_RUC, "format": "json"}, ["CORPORACION FAVORITA"], None),
+    # The IESS, INEC and NASA figures must be there; the SRI does not answer every origin.
+    (
+        "get_ficha_canton",
+        {"canton": "1317", "format": "json"},
+        ["con_relacion_de_dependencia", "por_anio", "lluvia_mm"],
+        None,
+    ),
     (
         "get_financials",
         {"expediente_or_ruc": FIXED_RUC, "desde": 2023, "format": "json"},

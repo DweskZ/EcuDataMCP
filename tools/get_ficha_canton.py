@@ -1,0 +1,161 @@
+import asyncio
+from collections.abc import Awaitable, Callable
+from typing import Annotated, Any, Literal
+
+from mcp.server.mcpserver import MCPServer
+from mcp.types import CallToolResult
+
+from helpers.format_out import render_structured
+from helpers.logging import log_tool
+from helpers.result_types import ResultadoFicha
+from helpers.sources import ficha_canton
+from helpers.text_utils import strip_accents
+from helpers.tool_errors import tool_errors
+from helpers.tool_meta import READ_ONLY
+from tools.get_clima_nasa_power import _resolve_canton
+
+# Under the ~60 s that MCP clients allow a call: one slow source must not hold
+# back the ones that already answered.
+_SECTION_TIMEOUT_SECONDS = 45.0
+
+_Section = Callable[[dict[str, Any]], Awaitable[dict[str, Any]]]
+# Section -> (title, function that reads its source).
+_SECTIONS: dict[str, tuple[str, _Section]] = {
+    "poblacion": ("Población", ficha_canton.poblacion),
+    "empleo_formal": ("Empleo formal (IESS)", ficha_canton.empleo_formal),
+    "recaudacion": ("Recaudación de impuestos", ficha_canton.recaudacion),
+    "homicidios": ("Homicidios intencionales", ficha_canton.homicidios),
+    "clima": ("Clima", ficha_canton.clima),
+}
+_STATUS_LABELS = {"sin_dato": "Sin dato", "error": "No disponible"}
+
+
+def _find_canton(canton: str, provincia: str) -> dict[str, Any]:
+    """The canton by name, INEC code or a name a source uses ("Francisco de Orellana")."""
+    exact = [
+        c
+        for c in ficha_canton.cantones_llamados(canton)
+        if strip_accents(provincia.strip()) in strip_accents(c["provincia"])
+    ]
+    return exact[0] if len(exact) == 1 else _resolve_canton(canton, provincia)
+
+
+async def _read_section(read: _Section, canton: dict[str, Any]) -> dict[str, Any]:
+    try:
+        async with asyncio.timeout(_SECTION_TIMEOUT_SECONDS):
+            return await read(canton)
+    except TimeoutError:
+        detail = f"No respondió en {_SECTION_TIMEOUT_SECONDS:.0f} segundos."
+    except Exception as exc:
+        # httpx timeouts have no message: name the exception too.
+        detail = f"{type(exc).__name__}: {exc}".strip(": ")
+    return {"estado": "error", "detalle": detail}
+
+
+def _figures(section: str, data: dict[str, Any]) -> list[str]:
+    if section == "poblacion":
+        return [f"{data['habitantes']:,} habitantes y {data['viviendas']:,} viviendas"]
+    if section == "empleo_formal":
+        line = f"{data['con_relacion_de_dependencia']:,} trabajadores en relación de dependencia"
+        if before := data.get("un_anio_antes"):
+            line += (
+                f" ({data['variacion_anual_pct']:+.1f} % frente a "
+                f"{before['con_relacion_de_dependencia']:,} en {before['periodo']})"
+            )
+        return [line, f"{data['afiliados_activos']:,} afiliados activos en total"]
+    if section == "recaudacion":
+        last = data["ultimo_mes"]
+        return [
+            f"USD {data['recaudacion_usd']:,.0f} en el período",
+            f"USD {last['recaudacion_usd']:,.0f} en {last['periodo']}",
+        ]
+    if section == "homicidios":
+        lines = []
+        for row in data["por_anio"][-4:]:
+            partial = "" if row["meses"] == 12 else f" ({row['meses']} meses)"
+            lines.append(f"{row['anio']}{partial}: {row['homicidios']:,}")
+        return lines
+    return [
+        f"{data['lluvia_mm']:,.0f} mm de lluvia en {data['meses']} meses",
+        f"{data['temperatura_media_c']} °C de temperatura media, a "
+        + f"{data['punto']['elevacion_m']} m de altitud",
+    ]
+
+
+def _to_text(payload: dict[str, Any]) -> str:
+    canton = payload["canton"]
+    place = f"{canton['provincia']}, {canton['region']}"
+    parts = [f"Ficha del cantón {canton['nombre']} ({canton['codigo']}), {place}"]
+    for section, (title, _) in _SECTIONS.items():
+        data = payload["secciones"][section]
+        if data["estado"] != "ok":
+            parts += ["", title, f"  {_STATUS_LABELS[data['estado']]}: {data['detalle']}"]
+        else:
+            parts += ["", f"{title}, {data['periodo']}"]
+            parts += [f"  {line}" for line in _figures(section, data)]
+            parts.append(f"  Nota: {data['nota']}")
+        if data.get("fuente"):
+            parts.append(f"  Fuente: {data['fuente']}, {data['url_fuente']}")
+    return "\n".join(parts)
+
+
+def register_get_ficha_canton_tool(mcp: MCPServer) -> None:
+    @mcp.tool(
+        title="Ver la ficha de un cantón",
+        description=(
+            "One canton across sources in a single call: population (2022 census), "
+            "formal jobs (IESS), SRI tax collection, homicides by year and climate. Each section gives "
+            "its period and source, or says why it has no figure."
+        ),
+        annotations=READ_ONLY,
+    )
+    @log_tool
+    async def get_ficha_canton(
+        canton: str,
+        provincia: str = "",
+        format: Literal["text", "json"] = "text",
+    ) -> Annotated[CallToolResult, ResultadoFicha]:
+        """
+        Join what five official sources publish about one Ecuadorian canton.
+
+        Returns `canton` and, under `secciones`:
+
+        - `poblacion`: inhabitants and dwellings, 2022 census (INEC).
+        - `empleo_formal`: employees affiliated to the IESS in the latest month
+          and a year before (`con_relacion_de_dependencia`), and all active
+          affiliates, which add self-employed, voluntary and unpaid home work.
+          Counted where the employer's branch is, not where people live.
+        - `recaudacion`: taxes collected by the SRI since January of the current
+          year, and in the latest month. Assigned to the taxpayer's fiscal
+          address, so cantons with large head offices stand out.
+        - `homicidios`: intentional homicides by year since 2014, by canton of
+          occurrence (INEC's table of the Ministry of the Interior's registry).
+          It is published months late: `meses` says how many the last year has.
+        - `clima`: rain and mean temperature of the last 12 months published by
+          NASA POWER, for a grid cell of tens of kilometres, not a station.
+
+        Each section has `estado`: `ok` (with its figures, `periodo`, `fuente`,
+        `url_fuente` and a `nota` on how to read it), `sin_dato` (the source
+        answered and does not list that canton) or `error` (it could not be
+        read; `detalle` says why, and it does not mean there is no figure).
+
+        The periods differ between sections: give each figure with its own. No
+        rates per inhabitant are calculated. For more detail use
+        query_sut_indicador(fuente="iess"), get_clima_nasa_power,
+        lookup_ubicacion or search_archivos(fuente="sri_recaudacion").
+
+        Args:
+            canton: Canton name or 4-digit INEC code (e.g. "Pedernales", "1317").
+            provincia: Optional province, for the names two cantons share (Bolívar, Olmedo).
+            format: text | json
+        """
+        with tool_errors(raw=(ValueError,)):
+            found = _find_canton(canton, provincia)
+        sections = await asyncio.gather(
+            *(_read_section(read, found) for _, read in _SECTIONS.values())
+        )
+        payload = {
+            "canton": {key: found[key] for key in ("codigo", "nombre", "provincia", "region")},
+            "secciones": dict(zip(_SECTIONS, sections, strict=True)),
+        }
+        return render_structured(payload, format, text_builder=_to_text)
