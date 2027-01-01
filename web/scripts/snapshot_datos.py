@@ -272,7 +272,9 @@ async def snapshot(call: Caller, previous: dict) -> tuple[dict, list[str], int]:
 def committed() -> dict:
     """The snapshot in the last commit: the workflow replaces the file itself."""
     path = OUT_PATH.relative_to(ROOT).as_posix()
-    found = subprocess.run(["git", "show", f"HEAD:{path}"], cwd=ROOT, capture_output=True)
+    found = subprocess.run(
+        ["git", "show", f"HEAD:{path}"], cwd=ROOT, capture_output=True, check=False
+    )
     return json.loads(found.stdout) if found.returncode == 0 else {}
 
 
