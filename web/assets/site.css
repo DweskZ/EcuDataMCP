@@ -330,10 +330,6 @@ pre code { background: none; padding: 0; color: inherit; font-size: inherit; ove
   font-size: 12px; color: var(--muted); overflow-wrap: anywhere;
 }
 .dato-prov code { font-family: var(--mono); font-size: 11.5px; }
-.spark { width: 100%; height: 70px; margin: 10px 0 2px; overflow: visible; }
-.spark .line { fill: none; stroke: var(--b); stroke-width: 2; }
-.spark .area { fill: var(--b); opacity: 0.08; }
-.spark circle { fill: var(--b); }
 .power-bar { display: flex; height: 18px; margin: 12px 0 8px; border-radius: 4px; overflow: hidden; }
 .seg.hidraulica, .sw.hidraulica { background: var(--b); }
 .seg.termica, .sw.termica { background: var(--r); }

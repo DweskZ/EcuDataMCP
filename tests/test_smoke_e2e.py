@@ -197,6 +197,37 @@ async def test_a_held_back_check_that_times_out_again_fails(monkeypatch, sleeps,
     assert "FAIL get_cortes_horarios" in capsys.readouterr().out
 
 
+async def test_a_check_missing_what_an_unread_page_holds_gets_the_second_pass(
+    monkeypatch, sleeps, capsys
+):
+    # EEQ, 2026-12-30: one of its two pages timed out and the answer, not an
+    # error, had no files.
+    page = "https://www.eeq.com.ec/es/transparencia-2023"
+    partial = {"archivos": [], "paginas_fallidas": [page]}
+    whole = {"archivos": [{"titulo": "EEQ junio 2023: Presupuesto"}]}
+    answers = [partial, partial, whole]
+
+    async def fake_post(client, payload):
+        data = answers.pop(0)
+        content = [{"type": "text", "text": json.dumps(data)}]
+        return {"result": {"content": content, "structuredContent": data}}
+
+    monkeypatch.setattr(smoke, "mcp_post", fake_post)
+    check = ("search_archivos", {"fuente": "eeq"}, ["EEQ junio 2023: Presupuesto"], "archivos")
+
+    still_down = smoke.Tally()
+    await smoke.run_check(None, still_down, *check)
+    assert (still_down.failed, len(still_down.timed_out)) == (0, 1)
+    await still_down.timed_out[0]()
+    assert still_down.failed == 1
+    assert f"pages not read: {page}" in capsys.readouterr().out
+
+    recovered = smoke.Tally()
+    await smoke.run_check(None, recovered, *check, second_pass=True)
+    assert recovered.failed == 0
+    assert recovered.degraded == {"timeout:search_archivos"}
+
+
 async def test_a_failure_that_is_not_a_timeout_fails_at_once(monkeypatch, sleeps):
     _answers(monkeypatch, ("Error: no hay datos para ese RUC", True))
     tally = smoke.Tally()
@@ -455,6 +486,15 @@ def test_rows_are_found_in_nested_and_alternative_lists():
     assert smoke.assess_reply(nested, [], "tiempo_real.estaciones").status == "ok"
     either = _reply({"datasets": {"error": "x"}, "tramites": [{"id": 1}]}, text="salud")
     assert smoke.assess_reply(either, [], ("datasets", "tramites")).status == "ok"
+
+
+def test_inamhi_stations_without_a_current_reading_are_enough():
+    rows = next(rows for name, _, _, rows in smoke.CHECKS if name == "get_tiempo_inamhi")
+    stale = {"tiempo_real": {"estaciones": [], "estaciones_sin_dato": [{"codigo": "M0024"}]}}
+    empty = {"tiempo_real": {"estaciones": [], "estaciones_sin_dato": []}}
+
+    assert smoke.assess_reply(_reply(stale), [], rows).status == "ok"
+    assert smoke.assess_reply(_reply(empty), [], rows).status == "failed"
 
 
 def test_no_rows_because_of_a_known_outage_stays_degraded():
