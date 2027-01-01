@@ -1169,6 +1169,33 @@
       "format": "text | json"
     }
   },
+  "get_ficha_canton": {
+    "file": "get_ficha_canton.py",
+    "params": [
+      {
+        "name": "canton",
+        "type": "str",
+        "default": null
+      },
+      {
+        "name": "provincia",
+        "type": "str",
+        "default": "''"
+      },
+      {
+        "name": "format",
+        "type": "Literal['text', 'json']",
+        "default": "'text'"
+      }
+    ],
+    "description": "One canton across sources in a single call: population (2022 census), formal jobs (IESS), SRI tax collection, homicides by year and climate. Each section gives its period and source, or says why it has no figure.",
+    "summary": "Join what five official sources publish about one Ecuadorian canton. Returns `canton` and, under `secciones`: - `poblacion`: inhabitants and dwellings, 2022 census (INEC). - `empleo_formal`: employees affiliated to the IESS in the latest month and a year before (`con_relacion_de_dependencia`), and all active affiliates, which add self-employed, voluntary and unpaid home work. Counted where the employer's branch is, not where people live. - `recaudacion`: taxes collected by the SRI since January of the current year, and in the latest month. Assigned to the taxpayer's fiscal address, so cantons with large head offices stand out. - `homicidios`: intentional homicides by year since 2014, by canton of occurrence (INEC's table of the Ministry of the Interior's registry). It is published months late: `meses` says how many the last year has. - `clima`: rain and mean temperature of the last 12 months published by NASA POWER, for a grid cell of tens of kilometres, not a station. Each section has `estado`: `ok` (with its figures, `periodo`, `fuente`, `url_fuente` and a `nota` on how to read it), `sin_dato` (the source answered and does not list that canton) or `error` (it could not be read; `detalle` says why, and it does not mean there is no figure). The periods differ between sections: give each figure with its own. No rates per inhabitant are calculated. For more detail use query_sut_indicador(fuente=\"iess\"), get_clima_nasa_power, lookup_ubicacion or search_archivos(fuente=\"sri_recaudacion\").",
+    "args_doc": {
+      "canton": "Canton name or 4-digit INEC code (e.g. \"Pedernales\", \"1317\").",
+      "provincia": "Optional province, for the names two cantons share (Bolívar, Olmedo).",
+      "format": "text | json"
+    }
+  },
   "get_ficha_ruc": {
     "file": "get_ficha_ruc.py",
     "params": [

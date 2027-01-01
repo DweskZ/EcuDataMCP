@@ -3,7 +3,7 @@
 Generado por `scripts/generate_catalog.py` desde `resources/catalog.py` y las
 descripciones de `tools/*.py`; no editar a mano.
 
-77 fuentes, 107 tools públicas.
+77 fuentes, 108 tools públicas.
 
 ## Datos Abiertos CKAN
 
@@ -180,6 +180,7 @@ descripciones de `tools/*.py`; no editar a mano.
 - Id: `geo`
 
 - `lookup_ubicacion`: Look up Ecuador's provinces, cantons and parroquias (rural and urban) with INEC codes, region and population. For parroquias, filter by canton and/or provincia.
+- `get_ficha_canton`: One canton across sources in a single call: population (2022 census), formal jobs (IESS), SRI tax collection, homicides by year and climate. Each section gives its period and source, or says why it has no figure.
 
 ## ANDA / INEC (encuestas, censos y microdatos)
 

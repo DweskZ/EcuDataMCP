@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- **Canton profile** (2026-12-31)
+  - New tool `get_ficha_canton`: population (2022 census), formal jobs (IESS), tax
+    collection (SRI), homicides by year (INEC) and climate (NASA POWER) of one canton in a
+    single call. Each section gives its period and source, or says why it has no figure.
+  - Formal jobs are the affiliates in an employment relationship. The IESS total also counts
+    unpaid home work and voluntary affiliates: 4,600 of the 9,111 in Pedernales.
+  - Homicides come from the INEC's monthly table by canton since 2014, which answers from
+    outside Ecuador. The Ministry of the Interior's files on CKAN do not.
 - **`check_answer` checks the figures of a draft answer** (2026-12-31)
   - New tool, after the ones in MapleStats and UnitedStats. Each figure names the tool call
     that gave it; the call runs again and the figure is confirmed, corrected (value, period,
