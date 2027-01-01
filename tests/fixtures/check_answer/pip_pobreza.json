@@ -1,0 +1,65 @@
+{
+ "fuente": "pip",
+ "pais": "Ecuador",
+ "region": "Latin America & Caribbean",
+ "total_registros": 3,
+ "serie": [
+  {
+   "anio": 2023,
+   "anio_encuesta": 2023,
+   "cobertura": "national",
+   "bienestar": "income",
+   "encuesta": "ENEMDU",
+   "tramo_comparable": "2007 - 2025",
+   "linea_pobreza": 3,
+   "pobreza": 0.0468,
+   "brecha_pobreza": 0.0147,
+   "severidad_pobreza": 0.0061,
+   "gini": 0.4458,
+   "media": 17.6328,
+   "mediana": 12.4106,
+   "poblacion": 17980083
+  },
+  {
+   "anio": 2024,
+   "anio_encuesta": 2024,
+   "cobertura": "national",
+   "bienestar": "income",
+   "encuesta": "ENEMDU",
+   "tramo_comparable": "2007 - 2025",
+   "linea_pobreza": 3,
+   "pobreza": 0.0731,
+   "brecha_pobreza": 0.0193,
+   "severidad_pobreza": 0.0074,
+   "gini": 0.452,
+   "media": 16.9305,
+   "mediana": 12.0912,
+   "poblacion": 18135478
+  },
+  {
+   "anio": 2025,
+   "anio_encuesta": 2025,
+   "cobertura": "national",
+   "bienestar": "income",
+   "encuesta": "ENEMDU",
+   "tramo_comparable": "2007 - 2025",
+   "linea_pobreza": 3,
+   "pobreza": 0.0342,
+   "brecha_pobreza": 0.0099,
+   "severidad_pobreza": 0.0043,
+   "gini": 0.4592,
+   "media": 18.9687,
+   "mediana": 12.7009,
+   "poblacion": 18289896
+  }
+ ],
+ "nota": "Estimaciones de años con encuesta, no interpoladas.",
+ "source": "Poverty and Inequality Platform (PIP) — Banco Mundial",
+ "url_fuente": "https://api.worldbank.org/pip/v1/pip?country=ECU&year=all",
+ "metadatos": {
+  "contrato": "ecudatamcp.response.v1",
+  "fuente": "Poverty and Inequality Platform (PIP) — Banco Mundial",
+  "url_fuente": "https://api.worldbank.org/pip/v1/pip?country=ECU&year=all",
+  "consultado_en": "2026-12-31T23:32:50+00:00"
+ }
+}

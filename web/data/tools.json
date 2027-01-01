@@ -69,6 +69,25 @@
           }
         ],
         "long_description": "Consulta la geografía DPA de Ecuador: provincias, cantones y parroquias (códigos INEC). nivel='provincia' | 'canton' | 'parroquia' | 'auto'. Para parroquias, filtra con canton= y/o provincia= (recomendado)."
+      },
+      {
+        "name": "check_answer",
+        "description": "Verifica las cifras de una respuesta antes de enviarla y dice cuáles corregir.",
+        "params": [
+          {
+            "name": "cifras",
+            "type": "list[CifraCitada]",
+            "default": null,
+            "description": "Una lista con cada cifra de la respuesta, hasta 20: `valor` como está escrito, `herramienta` y `argumentos` de la consulta que la dio, y si aplica `periodo`, `serie`, `unidad` y `comparado_con` (cuando la cifra es un cambio desde otro período)."
+          },
+          {
+            "name": "format",
+            "type": "Literal['text', 'json']",
+            "default": "'text'",
+            "description": "Formato de salida: `text` (default) o `json`."
+          }
+        ],
+        "long_description": "Repite las consultas que dieron las cifras y busca cada una por período y serie. Devuelve los problemas con su corrección (otro valor, otro período, otra serie, escala o unidad), las cifras que no pudo comprobar, los avisos (hay un dato más reciente, es una proyección) y las confirmadas. Compara con la precisión escrita: 41,3 vale entre 41,25 y 41,35. En un PDF solo ata la cifra a las palabras que la acompañan y no lee gráficos. No juzga si la serie elegida es la que pide la pregunta."
       }
     ]
   },

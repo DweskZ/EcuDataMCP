@@ -1,0 +1,40 @@
+{
+ "source": "Banco Central del Ecuador — BCEData",
+ "url_fuente": "https://contenido.bce.fin.ec/wp-json/bcedata/v1/grid",
+ "unidad": "USD por mes",
+ "desde": "2005-01",
+ "hasta": "2026-11",
+ "salarios": [
+  {
+   "anio": 2024,
+   "valor_usd": 460,
+   "vigente_desde": "2024-01",
+   "url": "https://contenido.bce.fin.ec/wp-json/bcedata/v1/grid?id_grupo=64&frecuencia=Mensual&unidad=USD&desde=2024-01&hasta=2024-01"
+  },
+  {
+   "anio": 2025,
+   "valor_usd": 470,
+   "vigente_desde": "2025-01",
+   "url": "https://contenido.bce.fin.ec/wp-json/bcedata/v1/grid?id_grupo=64&frecuencia=Mensual&unidad=USD&desde=2025-01&hasta=2025-01"
+  },
+  {
+   "anio": 2026,
+   "valor_usd": 482,
+   "vigente_desde": "2026-01",
+   "url": "https://contenido.bce.fin.ec/wp-json/bcedata/v1/grid?id_grupo=64&frecuencia=Mensual&unidad=USD&desde=2026-01&hasta=2026-01"
+  }
+ ],
+ "anunciado": {
+  "anio": 2027,
+  "valor_usd": 500,
+  "vigente_desde": "2027-01",
+  "estado": "Dispuesto por el Decreto Ejecutivo 538 (Registro Oficial 419, tercer suplemento).",
+  "url": "https://www.registroficial.gob.ec/tercer-suplemento-no-419/"
+ },
+ "metadatos": {
+  "contrato": "ecudatamcp.response.v1",
+  "fuente": "Banco Central del Ecuador — BCEData",
+  "url_fuente": "https://contenido.bce.fin.ec/wp-json/bcedata/v1/grid",
+  "consultado_en": "2026-12-31T23:32:50+00:00"
+ }
+}

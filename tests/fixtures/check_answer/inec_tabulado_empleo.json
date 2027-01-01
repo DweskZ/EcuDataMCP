@@ -1,0 +1,89 @@
+{
+ "url": "https://www.ecuadorencifras.gob.ec/documentos/web-inec/EMPLEO/2026/Noviembre_2026/202611_Tabulados_Mercado_Laboral_EXCEL.XLSX",
+ "member_name": "202611_Tabulados_Mercado_Laboral_EXCEL.XLSX",
+ "format": "xlsx",
+ "compressed_size": 1209003,
+ "uncompressed_size": 1209003,
+ "headers": [
+  "Encuesta",
+  "Periodo",
+  "Indicadores",
+  "Nacional",
+  "Área",
+  "",
+  "Sexo",
+  ""
+ ],
+ "rows": [
+  [
+   "",
+   "",
+   "",
+   "Total",
+   "Urbana",
+   "Rural",
+   "Hombre",
+   "Mujer"
+  ],
+  [
+   "ENEMDU",
+   "dic-07",
+   "Población Total",
+   "13682302.000000082",
+   "9066209.452819945",
+   "4616092.547180201",
+   "6768645.736027896",
+   "6913656.263972224"
+  ],
+  [
+   "ENEMDU",
+   "dic-07",
+   "Empleo",
+   "6019332.063870332",
+   "3971040.08102364",
+   "2048291.9828468529",
+   "3632314.204943666",
+   "2387017.85892678"
+  ],
+  [
+   "ENEMDU",
+   "dic-07",
+   "Empleo Adecuado/Pleno",
+   "2737158.4691083496",
+   "2236439.670201365",
+   "500718.79890696466",
+   "1907451.1906879693",
+   "829707.2784203483"
+  ],
+  [
+   "ENEMDU",
+   "dic-07",
+   "Subempleo",
+   "1155871.6677513053",
+   "687713.9952134647",
+   "468157.67253783555",
+   "679118.33249479",
+   "476753.3352565144"
+  ]
+ ],
+ "offset": 0,
+ "total_rows_in_preview": 5,
+ "truncated": true,
+ "sheet": "1. Poblaciones",
+ "sheets": [
+  "Índice",
+  "1. Poblaciones",
+  "2. Tasas"
+ ],
+ "dropped_columns": null,
+ "converted_decimal_columns": null,
+ "header_row": 1,
+ "preamble": [],
+ "dropped_empty_columns": 3,
+ "metadatos": {
+  "contrato": "ecudatamcp.response.v1",
+  "fuente": null,
+  "url_fuente": null,
+  "consultado_en": "2026-12-31T23:32:50+00:00"
+ }
+}

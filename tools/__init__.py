@@ -19,6 +19,7 @@ from tools.arconel_reportes import (
 from tools.audit_bce_catalog import register_audit_bce_catalog_tool
 from tools.aviso_aeronautico import register_aviso_aeronautico_tool
 from tools.bce_paginas import register_bce_paginas_tools
+from tools.check_answer import register_check_answer_tool
 from tools.compare_bce_sources import register_compare_bce_sources_tool
 from tools.cortes import register_cortes_tools
 from tools.detect_series_pattern import register_detect_series_pattern_tool
@@ -276,6 +277,7 @@ def register_tools(mcp: MCPServer) -> None:
     register_serie_internacional_tools(mcp)
     register_get_clima_nasa_power_tool(mcp)
     register_get_tiempo_inamhi_tool(mcp)
+    register_check_answer_tool(mcp)
 
     _remove_hidden_tools(mcp)
 
