@@ -107,8 +107,9 @@ def fake_caller(failing: set[str] = frozenset()):
 
 @pytest.fixture(autouse=True)
 def without_the_monitor(monkeypatch):
-    """The economy's items have their own tests, in test_economia.py."""
+    """These items have their own tests, in test_economia.py and test_provincias.py."""
     monkeypatch.setattr(sd.snapshot_economia, "plan", lambda call: {})
+    monkeypatch.setattr(sd.snapshot_provincias, "plan", lambda call: {})
 
 
 def test_every_item_is_fetched_with_its_call_and_source():

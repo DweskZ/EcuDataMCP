@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% from "datos_macros.html" import power_block, notice_list, quake_map, weather_card %}
 {% import "datos_economia.html" as eco %}
+{% import "datos_provincias.html" as prov %}
 {% block content %}
 <section class="landing hero">
 <div class="container-page">
@@ -9,6 +10,7 @@
 <nav class="datos-menu" aria-label="Topics">
 {% for s in (economia.sections if economia else []) %}<a href="#{{ s.id }}">{{ s.title }}</a>
 {% endfor %}
+<a href="#provincias">By province</a>
 <a href="#electricidad">Electricity</a>
 <a href="#cortes">Power cuts</a>
 <a href="#sismos">Earthquakes</a>
@@ -22,6 +24,7 @@
 {% if datos %}
 {% set t = datos.text %}
 {% if economia %}{{ eco.sections(economia, false, t) }}{% endif %}
+{{ prov.section(provincias, false, t) }}
 
 <section class="landing datos-section" id="electricidad">
 <div class="container-page">

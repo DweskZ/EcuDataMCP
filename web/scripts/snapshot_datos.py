@@ -30,6 +30,7 @@ from pathlib import Path
 from typing import Any
 
 import snapshot_economia
+import snapshot_provincias
 
 WEB = Path(__file__).resolve().parents[1]
 ROOT = WEB.parent
@@ -227,6 +228,7 @@ def plan_items(call: Caller) -> dict[str, dict[str, Callable[[], Awaitable[dict]
         for canton, provincia in CITIES
     }
     cards["monitor"] = snapshot_economia.plan(call)
+    cards["provincias"] = snapshot_provincias.plan(call)
     return cards
 
 

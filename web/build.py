@@ -18,6 +18,7 @@ from pathlib import Path
 
 import economia
 import jinja2
+import provincias
 from formato import format_fetched, format_long_date, format_number
 from markupsafe import Markup
 
@@ -728,6 +729,13 @@ def build_economia(lang: str) -> dict | None:
     return economia.build(snapshot["cards"], snapshot["generado"], lang)
 
 
+def build_provincias(lang: str) -> dict | None:
+    """The figures by province of datos.html; None when the snapshot has none."""
+    path = DATA / "datos.json"
+    snapshot = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {"cards": {}}
+    return provincias.build(snapshot["cards"].get("provincias", {}), lang)
+
+
 def build_env() -> jinja2.Environment:
     env = jinja2.Environment(
         loader=jinja2.FileSystemLoader(str(TEMPLATES)),
@@ -777,6 +785,7 @@ def render_lang(env: jinja2.Environment, lang: str) -> list[dict]:
     home = build_home(lang, source_themes, tool_count)
     datos = build_datos(lang)
     monitor = build_economia(lang)
+    by_province = build_provincias(lang)
 
     search_entries = []
 
@@ -825,6 +834,7 @@ def render_lang(env: jinja2.Environment, lang: str) -> list[dict]:
             home=home,
             datos=datos,
             economia=monitor,
+            provincias=by_province,
             status_labels=STATUS_LABELS[lang],
             footer=FOOTER[lang],
             releases=releases,
