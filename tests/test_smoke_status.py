@@ -298,6 +298,40 @@ def test_classifies_wdi_read_timeout_as_degraded():
     assert assessment.source == "wdi_data_timeout"
 
 
+@pytest.mark.parametrize(
+    ("text", "source"),
+    [
+        (
+            "Error al consultar el catálogo de capas de inamhi: ReadTimeout",
+            "inamhi_geoserver_unreachable",
+        ),
+        (
+            "Error al consultar los precios de combustibles: ConnectTimeout",
+            "petroecuador_connect_timeout",
+        ),
+    ],
+)
+def test_classifies_the_december_2026_timeouts_as_degraded(text, source):
+    text += " (la fuente no respondió a tiempo; reintenta en unos minutos)"
+
+    assessment = assess_response(text, [], is_error=True)
+
+    assert (assessment.status, assessment.source) == ("degraded", source)
+    assert source not in GEOBLOCKED_SOURCES
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Error al consultar el catálogo de capas de mag: ReadTimeout",
+        "Error al consultar los precios de combustibles: ReadTimeout",
+        "Error: La página de precios de combustibles no trae la tabla",
+    ],
+)
+def test_other_errors_next_to_the_december_2026_timeouts_still_fail(text):
+    assert assess_response(text, [], is_error=True).status == "failed"
+
+
 def test_other_source_read_timeout_is_not_classified_as_wdi():
     text = (
         "Error executing tool query_sut_indicador: Error al consultar el "

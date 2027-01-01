@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **The daily smoke run tells a slow source from a broken one** (2026-12-31): INAMHI's
+  GeoServer and EP Petroecuador not answering in time count as degraded, as other known
+  outages do. A check whose tool lists unread pages (`paginas_fallidas`) is tried again at
+  the end of the run, and the log names those pages.
+
 ## 0.17.1 — 2026-12-29
 
 - **Seven reported tool problems** (2026-12-29)
