@@ -393,6 +393,98 @@ def test_a_count_next_to_a_total_does_not_take_its_unit():
     assert v.coincide_con
 
 
+@pytest.mark.parametrize(
+    ("valor", "serie", "publicada"), [("2,22", "personal", "2,215"), ("2,00", "oficial", "2,001")]
+)
+def test_a_rate_is_not_taken_for_the_index_beside_it(valor, serie, publicada):
+    """ipc_indice_personal gives a dated index and, apart, the undated rate people cite."""
+    cita = {"unidad": "%", "periodo": "2026-11"}
+    v = _verificar("ipc_personal", valor, serie=f"inflación {serie}", **cita)
+    assert v.coincide_con.startswith(f"inflacion {serie}")
+    assert not v.problemas
+    v = _verificar("ipc_personal", "3,10", serie=f"inflación {serie}", **cita)
+    assert _tipos(v) == ["valor"]
+    assert publicada in v.problemas[0]["correccion"]
+
+
+def test_a_value_the_result_gives_without_a_period_is_not_corrected():
+    v = _verificar("ipc_personal", "2,22", unidad="%", periodo="2026-11")
+    assert not v.coincide_con
+    assert not v.problemas
+    assert "inflacion personal" in v.motivo
+
+
+def test_words_that_every_series_shares_do_not_choose_one():
+    datos = {
+        "titulo": "Precio del petróleo y del oro",
+        "petroleo_wti": {"2026-10": 60.5, "2026-11": 61.5},
+        "cacao": {"2026-10": 7.5, "2026-11": 8.5},
+    }
+    v = _verificar(datos, "61,5", periodo="2026-11", serie="precio petróleo")
+    assert "wti" in v.coincide_con
+    v = _verificar(datos, "8,5", periodo="2026-11", serie="precio petróleo")
+    assert _tipos(v) == ["valor"]
+
+
+PIB_ANCHO = {
+    "unidad_tabla": "Millones de USD",
+    "formato": "tabla_larga",
+    "encabezados": ["Período", "PIB", "Variación interanual (%)"],
+    "filas": [["2024", "121728.1", "-2.0"], ["2025", "130500.4", "3.7"]],
+}
+PIB_SERIES = {
+    "unidad": "Millones de USD",
+    "series": [
+        {"label": "PIB", "valores": {"2024": 121728.1, "2025": 130500.4}},
+        {"label": "Variación interanual (porcentaje)", "valores": {"2024": -2.0, "2025": 3.7}},
+    ],
+}
+INDICE_Y_TASA = {
+    "periodicidad": "M",
+    "datos": [
+        {"fecha": "2026-10-01", "indice": 101.84, "variacion_anual_pct": 1.39},
+        {"fecha": "2026-11-01", "indice": 102.0, "variacion_anual_pct": 2.0},
+    ],
+}
+
+
+@pytest.mark.parametrize(
+    ("datos", "valor", "cita"),
+    [
+        (PIB_ANCHO, "3,7", {"unidad": "%", "periodo": "2025", "serie": "PIB"}),
+        (PIB_ANCHO, "3,9", {"unidad": "%", "periodo": "2025", "serie": "PIB"}),
+        (PIB_ANCHO, "130.500", {"unidad": "millones de USD", "periodo": "2025", "serie": "va"}),
+        (PIB_SERIES, "3,7", {"unidad": "%", "periodo": "2025", "serie": "PIB"}),
+        (INDICE_Y_TASA, "2,0", {"unidad": "%", "periodo": "2026-11", "serie": "indice"}),
+        ("iem_exportaciones", "7,9", {"unidad": "%", "periodo": "2025", "serie": "total exp"}),
+        ("imf_ipc", "1,8", {"unidad": "%", "periodo": "2026-07"}),
+        ("wdi_poblacion", "0,9", {"unidad": "%", "periodo": "2025"}),
+    ],
+)
+def test_a_rate_and_a_level_are_never_corrected_into_each_other(datos, valor, cita):
+    """Right or wrong, a rate cited under the name of a level is left unchecked."""
+    nombres = {"va": "variación interanual", "total exp": "total exportaciones"}
+    serie = nombres.get(cita.get("serie", ""), cita.get("serie", ""))
+    v = _verificar(datos, valor, **{**cita, "serie": serie})
+    assert not v.coincide_con
+    assert not v.problemas
+    assert "otra clase de cifra" in v.motivo
+
+
+def test_a_misread_rate_is_still_corrected_beside_a_level():
+    for datos in (PIB_ANCHO, PIB_SERIES):
+        v = _verificar(datos, "7,3", unidad="%", periodo="2025", serie="variación interanual")
+        assert _tipos(v) == ["valor"]
+        assert "3,7" in v.problemas[0]["correccion"]
+
+
+def test_a_correction_says_when_the_source_declares_no_unit():
+    datos = {"filas": [{"anio": 2026, "desempleo": 2.8, "ocupados": 8700000}]}
+    v = _verificar(datos, "2,9", unidad="%", periodo="2026", serie="desempleo")
+    assert _tipos(v) == ["valor"]
+    assert "no declara la unidad" in v.problemas[0]["correccion"]
+
+
 # -- Text of a PDF ------------------------------------------------------------------------
 
 

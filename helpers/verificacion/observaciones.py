@@ -106,6 +106,7 @@ _OMITIDAS = frozenset(
         "anio_encuesta",
         "estado",
         "comentario",
+        "formula",
         "observaciones_en_rango",
         "sheets",
         "sheet_names",

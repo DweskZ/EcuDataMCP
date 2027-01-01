@@ -110,7 +110,7 @@ _ESCALAS = (
     # "por mil" and "por cada mil habitantes" are rates, not scales.
     (re.compile(r"(?<!\bpor )(?<!\bcada )(?<!\bper )\b(?:miles|mil|thousands?)\b"), 1e3),
 )
-_PORCENTAJE = re.compile(r"%|\bpor ?ciento\b|porcent|\bpercent|\bpct\b")
+_PORCENTAJE = re.compile(r"%|\bpp\b|\bpor ?ciento\b|porcent|\bpercent|\bpct\b")
 # Units that are a quantity, so a percentage of them is another figure.
 _NIVEL = re.compile(
     r"\busd\b|\$|dolar|\bindice\b|barril|puntos basicos|persona|habitante|\b[gmk]wh?\b|onza"

@@ -19,6 +19,8 @@ from helpers.verificacion.observaciones import Mencion, Observacion, Resultado, 
 from helpers.verificacion.periodos import Periodo, anio_completo, leer
 
 _FACTORES = (1e3, 1e6, 1e9, 1e-3, 1e-6, 1e-9, 100.0, 0.01)
+# Two readings of one figure differ at most this much; 2 % and an index of 102 do not.
+_MISMO_TAMANO = 3
 _MAX_EJEMPLOS = 6
 _COINCIDENCIAS = ("igual", "fraccion", "sin_escala")
 
@@ -92,24 +94,28 @@ def comparar(cita: Cita, resultado: Resultado) -> Veredicto:
 # -- Series and tables ---------------------------------------------------------
 
 
-def _filtrar(observaciones: list[Observacion], serie: str) -> list[Observacion]:
+def _filtrar(observaciones: list[Observacion], serie: str, comunes: set[str]) -> list[Observacion]:
     """The observations `serie` names; its parts are separated by "|".
 
     A label that is the text itself wins over one that only contains its words:
-    "Empleo" is not "Empleo adecuado" when the table has both.
+    "Empleo" is not "Empleo adecuado" when the table has both. Words found only in
+    `comunes`, the labels every figure shares, do not tell one from another, so the
+    figures with most of the words in labels of their own win.
     """
     for parte in serie.split("|"):
         buscado = normalizar(parte)
         if not buscado:
             continue
-        exactas, palabras, con_palabras = [], set(buscado.split()), []
+        exactas, palabras = [], set(buscado.split())
+        con_palabras: dict[int, list[Observacion]] = {}
         for o in observaciones:
             partes = [normalizar(p) for e in o.etiquetas for p in (e, *e.split(" | "))]
             if buscado in partes:
                 exactas.append(o)
             elif palabras <= set(" ".join(partes).split()):
-                con_palabras.append(o)
-        observaciones = exactas or con_palabras
+                propias = normalizar(" ".join(e for e in o.etiquetas if e not in comunes))
+                con_palabras.setdefault(len(palabras & set(propias.split())), []).append(o)
+        observaciones = exactas or (con_palabras[max(con_palabras)] if con_palabras else [])
     return observaciones
 
 
@@ -149,7 +155,7 @@ def _en_series(cita: Cita, resultado: Resultado) -> Veredicto:
     v = Veredicto()
     todas = resultado.observaciones
     comunes = set.intersection(*(set(o.etiquetas) for o in todas))
-    elegidas = _filtrar(todas, cita.serie)
+    elegidas = _filtrar(todas, cita.serie, comunes)
     if not elegidas:
         nombres = _lista(_nombre(o.etiquetas, comunes) for o in todas)
         return v.problema(
@@ -166,6 +172,14 @@ def _en_series(cita: Cita, resultado: Resultado) -> Veredicto:
             )
         periodo = cita.periodo or next(iter(periodos))
         del_periodo = [o for o in con_periodo if o.periodo == periodo]
+        if not cita.base and not _iguales(cita, del_periodo):
+            sin_fecha = _iguales(cita, [o for o in elegidas if o.periodo is None])
+            if sin_fecha:
+                return v.no_verificada(
+                    "El valor coincide con una cifra que el resultado da sin período: "
+                    f"{_lista(_con_nombre(o, comunes) for o in sin_fecha)}. Si es la que cita la "
+                    "respuesta, repite la verificación con `serie` igual a ese nombre."
+                )
         if not del_periodo:
             return _sin_periodo(cita, periodo, con_periodo, resultado, comunes, v)
     else:
@@ -212,6 +226,36 @@ def _coincide(cita: Cita, valor: float, unidad: str) -> str:
     return ""
 
 
+def _es_tasa(o: Observacion) -> bool:
+    return es_porcentaje(o.unidad) or any(map(es_porcentaje, o.etiquetas))
+
+
+def _otra_clase(cita: Cita, o: Observacion, declara: bool) -> bool:
+    """Whether the answer cites a rate and the source gives an amount, or the reverse.
+
+    The published figure is then another figure, not the right value of the one cited.
+    ``declara``: the result names some of its figures as percentages, so the ones it
+    does not name are something else. Where it names none, only a number of the same
+    size can be the same figure misread: 2 % is not an index of 102.
+    """
+    if _es_tasa(o):
+        return es_nivel(cita.unidad)
+    if not es_porcentaje(cita.unidad):
+        return False
+    if o.unidad or declara:
+        return True
+    valor = abs(o.valor)
+    return not any(
+        max(abs(n.valor), v) <= _MISMO_TAMANO * min(abs(n.valor), v) + 1
+        for n in cita.numeros
+        for v in ((valor, valor * 100) if valor <= 1 else (valor,))
+    )
+
+
+def _iguales(cita: Cita, observaciones: list[Observacion]) -> list[Observacion]:
+    return [o for o in observaciones if _coincide(cita, o.valor, o.unidad) in _COINCIDENCIAS]
+
+
 def _nivel(
     cita: Cita,
     del_periodo: list[Observacion],
@@ -256,6 +300,15 @@ def _nivel(
             "El valor no está en la parte leída, pero el resultado vino recortado. Acota la "
             "llamada (periodos, filtros o filas) y repite."
         )
+    declara = any(map(_es_tasa, resultado.observaciones))
+    comparables = {e: g for e, g in series.items() if not _otra_clase(cita, g[0], declara)}
+    if not comparables:
+        que = "un porcentaje" if es_porcentaje(cita.unidad) else f"«{cita.unidad}»"
+        return v.no_verificada(
+            f"La respuesta cita {que} y lo encontrado es otra clase de cifra: "
+            f"{_lista(_con_nombre(g[0], comunes) for g in series.values())}. Cita en `serie` el "
+            "nombre exacto de la cifra o, si es un cambio, usa `comparado_con`."
+        )
     if len(series) == 1:
         (etiquetas, grupo) = next(iter(series.items()))
         publicado = _con_nombre(grupo[0], comunes)
@@ -279,13 +332,16 @@ def _nivel(
         + (f"de «{cita.serie}» " if cita.serie else "")
         + (f"en {del_periodo[0].periodo}." if del_periodo[0].periodo else "del resultado."),
         _de_donde(cita, resultado.observaciones, series, comunes)
-        or f"La fuente trae: {_lista(_con_nombre(g[0], comunes) for g in series.values())}.",
+        or f"La fuente trae: {_lista(_con_nombre(g[0], comunes) for g in comparables.values())}.",
     )
 
 
 def _como_citar(cita: Cita, o: Observacion) -> str:
-    if es_porcentaje(cita.unidad) and not o.unidad and abs(o.valor) <= 1:
-        return f"{escribir(o.valor)}, es decir, {escribir(o.valor * 100)} % si es una fracción"
+    if _porcentaje_sin_declarar(cita, o):
+        # The source gives no unit, so the answer's "%" is the only word on it.
+        if abs(o.valor) <= 1:
+            return f"{escribir(o.valor)}, es decir, {escribir(o.valor * 100)} % si es una fracción"
+        return f"{escribir(o.valor)}, si es un porcentaje: la fuente no declara la unidad"
     return _publicado(o)
 
 
@@ -296,8 +352,12 @@ def _de_donde(
     comunes: set[str],
 ) -> str:
     """Where the cited number does appear: another period or another series."""
+    declara = any(map(_es_tasa, observaciones))
     iguales = [
-        o for o in observaciones if _coincide(cita, o.valor, o.unidad) in ("igual", "fraccion")
+        o
+        for o in observaciones
+        if _coincide(cita, o.valor, o.unidad) in ("igual", "fraccion")
+        and not _otra_clase(cita, o, declara)
     ]
     propias = set(series)
     misma = [o for o in iguales if o.periodo and o.etiquetas in propias]

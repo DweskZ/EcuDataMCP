@@ -1,0 +1,100 @@
+{
+  "source": "INEC, Índice de Precios al Consumidor (IPC), base julio 2025 - junio 2026 = 100",
+  "url_fuente": "https://www.ecuadorencifras.gob.ec/indice-de-precios-al-consumidor-ipc/",
+  "archivos_fuente": [
+    "https://www.ecuadorencifras.gob.ec/documentos/web-inec/Inflacion/2026/noviembre/Tabulados_y_series_historicas_Excel.zip"
+  ],
+  "ciudad": "nacional",
+  "canasta": "gasto indicado",
+  "desde": "2025-11",
+  "hasta": "2026-11",
+  "inflacion_personal_pct": 2.2152,
+  "inflacion_oficial_pct": 2.0013,
+  "diferencia_pp": 0.2138,
+  "rubros": [
+    {
+      "codigo": "01",
+      "nombre": "Alimentos y bebidas no alcohólicas",
+      "gasto": 250.0,
+      "peso_pct": 39.68,
+      "peso_ipc_pct": 22.52,
+      "variacion_pct": 2.3471,
+      "aporte_pp": 0.9302
+    },
+    {
+      "codigo": "07",
+      "nombre": "Transporte",
+      "gasto": 80.0,
+      "peso_pct": 12.7,
+      "peso_ipc_pct": 13.1,
+      "variacion_pct": 7.337,
+      "aporte_pp": 0.8872
+    },
+    {
+      "codigo": "041",
+      "nombre": "Alquileres efectivos de vivienda",
+      "gasto": 300.0,
+      "peso_pct": 47.62,
+      "peso_ipc_pct": 5.37,
+      "variacion_pct": 0.8239,
+      "aporte_pp": 0.3977
+    }
+  ],
+  "serie": [
+    {
+      "periodo": "2026-09",
+      "indice_personal": 101.0688,
+      "indice_oficial": 101.5052
+    },
+    {
+      "periodo": "2026-10",
+      "indice_personal": 101.6896,
+      "indice_oficial": 101.8429
+    },
+    {
+      "periodo": "2026-11",
+      "indice_personal": 102.2152,
+      "indice_oficial": 102.0013
+    }
+  ],
+  "verificacion": {
+    "con_ponderaciones_oficiales_pct": 2.0153,
+    "publicado_pct": 2.0013,
+    "brecha_pp": 0.014
+  },
+  "formula": "cantidad = gasto / índice del rubro en el mes final; inflación = costo de esas cantidades en el mes final / su costo en el mes inicial - 1",
+  "notas": [
+    "Cálculo informativo de EcuDataMCP, un proyecto independiente: no es una estadística oficial. Cita junto a él la inflación oficial del INEC.",
+    "La canasta se mantiene fija y los precios son los promedios que el INEC mide en la ciudad elegida, no los de tus compras. El IPC solo cubre consumo: deja fuera ahorro, impuestos sobre la renta y pagos de deudas, como la cuota de una hipoteca.",
+    "Antes de julio de 2026 el INEC medía los precios con la canasta de 2014, y las series empalmadas ya no suman exacto. Con las ponderaciones oficiales este método da 2,02 % frente al 2,00 % del índice del INEC; con otro gasto la imprecisión puede ser mayor."
+  ],
+  "metadatos": {
+    "contrato": "ecudatamcp.response.v1",
+    "fuente": "INEC, Índice de Precios al Consumidor (IPC), base julio 2025 - junio 2026 = 100",
+    "url_fuente": "https://www.ecuadorencifras.gob.ec/indice-de-precios-al-consumidor-ipc/",
+    "consultado_en": "2027-01-01T01:09:54.748596+00:00",
+    "fecha_publicacion": null,
+    "fecha_corte": null,
+    "frescura": null,
+    "esquema": {
+      "nombre": "ecudatamcp.ipc_indice_personal",
+      "campos_principales": [
+        "source",
+        "url_fuente",
+        "archivos_fuente",
+        "ciudad",
+        "canasta",
+        "desde",
+        "hasta",
+        "inflacion_personal_pct",
+        "inflacion_oficial_pct",
+        "diferencia_pp",
+        "rubros",
+        "serie",
+        "verificacion",
+        "formula",
+        "notas"
+      ]
+    }
+  }
+}
