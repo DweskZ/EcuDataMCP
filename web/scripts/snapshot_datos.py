@@ -13,7 +13,9 @@ Every item (one series, one city, one distributor...) is fetched on its own.
 When a call fails, that item keeps its previous version, with its own
 ``consultado`` date, so the page never shows a number newer than what was
 really fetched. ``--previous`` defaults to the output file; the Pages
-workflow passes the copy published on the live site.
+workflow passes the copy published on the live site. An item that copy does not
+have yet comes from the one committed in the repository, so a new item is not
+blank if its source is down the first day.
 
 Exit code: 0 when at least one item was refreshed, 3 when none was.
 """
@@ -23,6 +25,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import json
+import subprocess
 import sys
 from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime
@@ -266,6 +269,20 @@ async def snapshot(call: Caller, previous: dict) -> tuple[dict, list[str], int]:
     return {"generado": now_utc(), "cards": cards}, warnings, refreshed
 
 
+def committed() -> dict:
+    """The snapshot in the last commit: the workflow replaces the file itself."""
+    path = OUT_PATH.relative_to(ROOT).as_posix()
+    found = subprocess.run(["git", "show", f"HEAD:{path}"], cwd=ROOT, capture_output=True)
+    return json.loads(found.stdout) if found.returncode == 0 else {}
+
+
+def with_new_items(previous: dict, saved: dict) -> dict:
+    """The previous snapshot, plus the saved items it does not have."""
+    old = previous.get("cards", {})
+    new = saved.get("cards", {})
+    return {"cards": {card: {**new.get(card, {}), **old.get(card, {})} for card in {*new, *old}}}
+
+
 def main(argv: list[str] | None = None, call: Caller | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--previous", type=Path, default=OUT_PATH, help="last good snapshot")
@@ -276,6 +293,7 @@ def main(argv: list[str] | None = None, call: Caller | None = None) -> int:
     if args.previous.exists():
         previous = json.loads(args.previous.read_text(encoding="utf-8"))
 
+    previous = with_new_items(previous, committed())
     data, warnings, refreshed = asyncio.run(snapshot(call or make_caller(), previous))
     args.out.write_text(json.dumps(data, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
 

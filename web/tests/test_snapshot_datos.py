@@ -189,3 +189,12 @@ def test_main_writes_the_file_and_exits_3_when_nothing_refreshed(tmp_path):
     assert json.loads(out.read_text(encoding="utf-8"))["cards"]["economia"]
 
     assert sd.main(argv, call=fake_caller(set(RESULTS))) == 3
+
+
+def test_an_item_the_live_copy_lacks_comes_from_the_committed_one():
+    live = {"cards": {"sismos": {"ultimos_30_dias": {"total": 2}}}}
+    saved = {"cards": {"sismos": {"ultimos_30_dias": {"total": 1}}, "clima": {"x": {"fecha": "a"}}}}
+    found = sd.with_new_items(live, saved)["cards"]
+    assert found["sismos"]["ultimos_30_dias"]["total"] == 2
+    assert found["clima"] == {"x": {"fecha": "a"}}
+    assert {"monitor", "provincias"} <= set(sd.committed()["cards"])
