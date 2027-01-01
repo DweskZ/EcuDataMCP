@@ -69,6 +69,25 @@
           }
         ],
         "long_description": "Look up Ecuador DPA geography: provinces, cantons and parroquias (INEC codes). - nivel='provincia' | 'canton' | 'parroquia' | 'auto' - For parroquias, filter with canton= and/or provincia= (recommended)"
+      },
+      {
+        "name": "check_answer",
+        "description": "Checks the figures of an answer before it is sent and says which ones to correct.",
+        "params": [
+          {
+            "name": "cifras",
+            "type": "list[CifraCitada]",
+            "default": null,
+            "description": "A list with every figure in the answer, up to 20: `valor` as written, `herramienta` and `argumentos` of the call that gave it and, when they apply, `periodo`, `serie`, `unidad` and `comparado_con` (when the figure is a change since another period)."
+          },
+          {
+            "name": "format",
+            "type": "Literal['text', 'json']",
+            "default": "'text'",
+            "description": "Output format: `text` (default) or `json`."
+          }
+        ],
+        "long_description": "Runs the calls that gave the figures again and looks each one up by period and series. Returns the problems with their fix (another value, period, series, scale or unit), the figures it could not check, notices (newer data, a projection) and the confirmed ones. It compares at the precision written: 41.3 is anything from 41.25 to 41.35. In a PDF it only ties a figure to the words next to it and does not read charts. It does not judge whether the series is the one the question asks for."
       }
     ]
   },
