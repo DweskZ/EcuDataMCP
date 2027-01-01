@@ -488,6 +488,15 @@ def test_rows_are_found_in_nested_and_alternative_lists():
     assert smoke.assess_reply(either, [], ("datasets", "tramites")).status == "ok"
 
 
+def test_inamhi_stations_without_a_current_reading_are_enough():
+    rows = next(rows for name, _, _, rows in smoke.CHECKS if name == "get_tiempo_inamhi")
+    stale = {"tiempo_real": {"estaciones": [], "estaciones_sin_dato": [{"codigo": "M0024"}]}}
+    empty = {"tiempo_real": {"estaciones": [], "estaciones_sin_dato": []}}
+
+    assert smoke.assess_reply(_reply(stale), [], rows).status == "ok"
+    assert smoke.assess_reply(_reply(empty), [], rows).status == "failed"
+
+
 def test_no_rows_because_of_a_known_outage_stays_degraded():
     blocked = _reply(
         {"results": []}, "El portal datosabiertos.gob.ec rechazó la conexión (403). Sin resultados."

@@ -759,7 +759,14 @@ CHECKS: list[tuple[str, dict, list[str], Rows]] = [
         [],
         "registros",
     ),
-    ("get_tiempo_inamhi", {"canton": "Quito", "format": "json"}, [], "tiempo_real.estaciones"),
+    # Stations near Quito can all be without a reading from the last 20 minutes
+    # (12-25 and 12-28); they are then in `estaciones_sin_dato`.
+    (
+        "get_tiempo_inamhi",
+        {"canton": "Quito", "format": "json"},
+        [],
+        ("tiempo_real.estaciones", "tiempo_real.estaciones_sin_dato"),
+    ),
     (
         "get_capa_geo_datos",
         {"fuente": "guayaquil", "capa": "cuarteles_bomberos", "count": 1, "format": "json"},
