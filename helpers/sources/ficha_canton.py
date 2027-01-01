@@ -302,7 +302,8 @@ async def recaudacion(canton: dict[str, Any]) -> dict[str, Any]:
         "ultimo_mes": {"periodo": ultimo, "recaudacion_usd": fila["ultimo_mes"]},
         "version": tabla["version"],
         "nota": (
-            "Dólares corrientes, todos los impuestos, del año en curso. El SRI asigna cada pago al "
+            "Dólares corrientes, todos los impuestos, solo los meses de `periodo`. "
+            "El SRI asigna cada pago al "
             "domicilio fiscal del contribuyente (su matriz), no al lugar de la venta o del trabajo: "
             "los cantones con sedes de empresas grandes salen altos. Cifras sujetas a revisión."
         ),

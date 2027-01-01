@@ -33,6 +33,9 @@ _CON_HASTA = frozenset(
     }
 )
 _HASTA_OBLIGATORIO = frozenset({"xm", "comtrade"})
+# Without `desde` these answer only the latest observations, which can leave out the
+# cited period.
+_VENTANA_SIN_DESDE = frozenset({"get_bce_indicador_diario", "get_serie_internacional"})
 
 
 class CifraCitada(BaseModel):
@@ -74,6 +77,8 @@ class _Lectura:
 
 def _sin_hasta(herramienta: str, argumentos: dict[str, Any]) -> dict[str, Any] | None:
     if herramienta not in _CON_HASTA or not argumentos.get("hasta"):
+        return None
+    if herramienta in _VENTANA_SIN_DESDE and not argumentos.get("desde"):
         return None
     if argumentos.get("fuente") in _HASTA_OBLIGATORIO:
         return None

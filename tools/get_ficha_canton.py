@@ -125,8 +125,8 @@ def register_get_ficha_canton_tool(mcp: MCPServer) -> None:
           and a year before (`con_relacion_de_dependencia`), and all active
           affiliates, which add self-employed, voluntary and unpaid home work.
           Counted where the employer's branch is, not where people live.
-        - `recaudacion`: taxes collected by the SRI since January of the current
-          year, and in the latest month. Assigned to the taxpayer's fiscal
+        - `recaudacion`: taxes collected by the SRI since January of the latest
+          year it publishes (`periodo`), and in its latest month. Assigned to the taxpayer's fiscal
           address, so cantons with large head offices stand out.
         - `homicidios`: intentional homicides by year since 2014, by canton of
           occurrence (INEC's table of the Ministry of the Interior's registry).

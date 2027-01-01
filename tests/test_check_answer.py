@@ -662,3 +662,127 @@ async def test_the_live_smoke_chains_work_on_saved_answers(monkeypatch, cadena, 
 
     monkeypatch.setattr(smoke, "call_tool_reply", en_proceso)
     await cadena(None)
+
+
+# -- Regressions ------------------------------------------------------------------------
+
+TASA_SIN_UNIDAD = {"filas": [{"anio": 2025, "desempleo": 3.7}, {"anio": 2026, "desempleo": 2.8}]}
+
+
+def test_millimetres_are_not_millions():
+    assert escala("mm") == 1
+    assert escala("mm/día") == 1
+    assert escala("MM") == escala("USD mm") == 1e6
+    datos = {"filas": [{"anio": 2025, "precipitacion": 120}]}
+    assert _verificar(datos, "120", unidad="mm", periodo="2025").coincide_con
+
+
+def test_a_change_of_an_undeclared_rate_is_not_turned_into_a_percent_change():
+    cita = {"periodo": "2026", "base": "2025"}
+    v = _verificar(TASA_SIN_UNIDAD, "0,9", unidad="puntos porcentuales", **cita)
+    assert v.coincide_con
+    assert not v.problemas
+    v = _verificar(TASA_SIN_UNIDAD, "0,9", unidad="%", **cita)
+    assert not v.coincide_con
+    assert not v.problemas
+    v = _verificar(
+        "bce_inflacion",
+        "61",
+        unidad="puntos básicos",
+        serie="Anual",
+        periodo="2026-11",
+        base="2026-10",
+    )
+    assert v.coincide_con
+
+
+def test_a_minus_sign_on_a_rise_is_not_confirmed():
+    v = _verificar(TASA_SIN_UNIDAD, "-32,1", unidad="%", periodo="2025", base="2026")
+    assert _tipos(v) == ["valor"]
+
+
+def test_repeated_names_are_neither_confirmed_nor_corrected():
+    filas = [
+        {"anio": a, "canton": "Loja", "total": t} for a, t in ((2024, 5), (2025, 10), (2025, 12))
+    ]
+    for valor, extra in (("100", {"unidad": "%", "base": "2024"}), ("11", {})):
+        v = _verificar({"filas": filas}, valor, periodo="2025", serie="Loja|total", **extra)
+        assert v.motivo
+        assert not v.coincide_con
+        assert not v.problemas
+
+
+@pytest.mark.parametrize(
+    "marca",
+    [
+        {"truncado": True},
+        {"truncado_500": True},
+        {"metadatos": {"paginacion": {"hay_mas": True}}},
+        {"bloques": [{"truncada": True}]},
+    ],
+)
+def test_what_a_cut_result_lacks_is_not_an_error(marca):
+    datos = {**TASA_SIN_UNIDAD, **marca}
+    for cita in ({"periodo": "2026", "serie": "subempleo"}, {"periodo": "2020"}):
+        v = _verificar(datos, "5", **cita)
+        assert v.motivo
+        assert not v.problemas
+
+
+def _pdf(texto: str, **extra: Any) -> dict[str, Any]:
+    return {"pages": [{"page": 1, "text": texto}], **extra}
+
+
+@pytest.mark.parametrize(
+    ("texto", "valor", "unidad"),
+    [
+        ("La inversión fue de USD 41,3 millones.", "41,3", "%"),
+        ("La inversión fue de USD 41,3 millones.", "41,3", "USD"),
+        ("La inversión creció 2,8% en 2025.", "2,8", "dólares"),
+        ("La inversión tuvo una caída de 1,2% anual.", "-1,2", "%"),
+    ],
+)
+def test_a_pdf_figure_with_another_unit_or_sign_is_left_unchecked(texto, valor, unidad):
+    v = _verificar(_pdf(texto), valor, unidad=unidad, serie="inversión")
+    assert v.motivo
+    assert not v.coincide_con
+    assert not v.problemas
+
+
+def test_a_partial_pdf_does_not_correct():
+    datos = _pdf("El desempleo fue de 2,8% en noviembre.", pages_capped=True)
+    assert not _verificar(datos, "3,1", unidad="%", serie="desempleo").problemas
+
+
+def test_a_pdf_search_is_read_from_its_excerpts_not_its_counts():
+    datos = {
+        "total_pages": 13,
+        "pages_searched": 13,
+        "pages_without_text": 0,
+        "hits": [{"page": 5, "matches": 1, "excerpt": "El desempleo fue de 2,8% en 2026."}],
+    }
+    assert not _verificar(datos, "13", serie="pages searched").coincide_con
+    assert "p. 5" in _verificar(datos, "2,8", unidad="%", serie="desempleo").coincide_con
+
+
+def test_a_long_period_is_rejected_quickly():
+    assert leer("2026 1" + " -" * 100_000 + "x") is None
+
+
+@pytest.mark.parametrize(
+    ("herramienta", "argumentos", "abre"),
+    [
+        ("get_bce_indicador_diario", {"hasta": "2020-01-31"}, False),
+        ("get_serie_internacional", {"fuente": "imf", "hasta": "2020"}, False),
+        ("get_serie_internacional", {"desde": "2019", "hasta": "2020"}, True),
+        ("get_indicador_bce", {"hasta": "2020-01"}, True),
+    ],
+)
+def test_the_end_date_is_kept_when_dropping_it_moves_the_window(herramienta, argumentos, abre):
+    assert (modulo._sin_hasta(herramienta, argumentos) is not None) is abre
+
+
+@pytest.mark.parametrize("escrito", ["41-42", "2,3 a 2,5", "entre 2 y 3"])
+def test_a_range_is_not_checked_by_its_first_number(escrito):
+    with pytest.raises(ValueError, match="No se lee"):
+        Cita.de(escrito)

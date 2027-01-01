@@ -156,6 +156,11 @@ def _en_series(cita: Cita, resultado: Resultado) -> Veredicto:
     todas = resultado.observaciones
     comunes = set.intersection(*(set(o.etiquetas) for o in todas))
     elegidas = _filtrar(todas, cita.serie, comunes)
+    if not elegidas and resultado.recortado:
+        return v.no_verificada(
+            f"El resultado vino recortado y la parte leída no trae «{cita.serie}». Acota la "
+            "llamada y repite."
+        )
     if not elegidas:
         nombres = _lista(_nombre(o.etiquetas, comunes) for o in todas)
         return v.problema(
@@ -265,10 +270,13 @@ def _nivel(
     v: Veredicto,
 ) -> Veredicto:
     series = _por_serie(del_periodo)
-    formas = {
-        etiquetas: next((f for o in grupo if (f := _coincide(cita, o.valor, o.unidad))), "")
-        for etiquetas, grupo in series.items()
-    }
+    formas = {}
+    for etiquetas, grupo in series.items():
+        vistas = [_coincide(cita, o.valor, o.unidad) for o in grupo]
+        # A row that agrees wins over one that is a thousand times off.
+        formas[etiquetas] = next(
+            (f for f in vistas if f in _COINCIDENCIAS), next((f for f in vistas if f), "")
+        )
     buenas = [e for e, f in formas.items() if f in _COINCIDENCIAS]
     if buenas and len(buenas) < len(series):
         nombres = _lista(_nombre(e, comunes) for e in buenas)
@@ -308,6 +316,12 @@ def _nivel(
             f"La respuesta cita {que} y lo encontrado es otra clase de cifra: "
             f"{_lista(_con_nombre(g[0], comunes) for g in series.values())}. Cita en `serie` el "
             "nombre exacto de la cifra o, si es un cambio, usa `comparado_con`."
+        )
+    if len(series) == 1 and len({o.valor for o in next(iter(series.values()))}) > 1:
+        return v.no_verificada(
+            f"{cita.escrito} no es ninguna de las cifras que el resultado trae con el mismo nombre "
+            f"y período: {_lista(_publicado(o) for o in next(iter(series.values())))}. Filtra la "
+            "llamada."
         )
     if len(series) == 1:
         (etiquetas, grupo) = next(iter(series.items()))
@@ -467,7 +481,7 @@ def _del_anio(cita: Cita, grupo: list[Observacion]) -> str:
         f"el promedio de los {len(valores)} períodos del año": sum(valores.values()) / len(valores),
         f"el valor de {ultimo}": valores[ultimo],
     }
-    if es_porcentaje(unidad):
+    if _es_tasa(grupo[0]):
         del formas[next(iter(formas))]
     return next((f for f, valor in formas.items() if _coincide(cita, valor, unidad) == "igual"), "")
 
@@ -488,36 +502,56 @@ def _cambio(
         )
     etiquetas, grupo = next(iter(series.items()))
     actual = grupo[0]
-    base = next(
-        (o for o in con_periodo if o.periodo == cita.base and o.etiquetas == etiquetas), None
-    )
-    if base is None:
+    antes = [o for o in con_periodo if o.periodo == cita.base and o.etiquetas == etiquetas]
+    if not antes:
         return v.no_verificada(
             f"El resultado no trae {cita.base} para la misma serie: amplía la llamada."
         )
-    en_puntos = es_porcentaje(actual.unidad)
-    if es_porcentaje(cita.unidad) and not en_puntos:
+    if len({o.valor for o in grupo}) > 1 or len({o.valor for o in antes}) > 1:
+        return v.no_verificada(
+            "El resultado trae varias cifras con el mismo nombre y período: filtra la llamada."
+        )
+    base = antes[0]
+    en_puntos = _es_tasa(actual)
+    palabras = normalizar(cita.unidad).split()
+    pide_puntos = "pp" in palabras or (
+        "punto" in normalizar(cita.unidad) and es_porcentaje(cita.unidad)
+    )
+    diferencia = actual.valor - base.valor
+    if en_puntos and "basicos" in palabras:
+        cambio, unidad = 100 * diferencia, "puntos básicos"
+    elif es_porcentaje(cita.unidad) and not en_puntos and not pide_puntos:
         if base.valor == 0:
             return v.no_verificada(f"El valor de {cita.base} es 0: no hay variación porcentual.")
-        cambio, unidad = 100 * (actual.valor - base.valor) / abs(base.valor), "%"
+        cambio, unidad = 100 * diferencia / abs(base.valor), "%"
+        # Without a unit the series may be a rate, and the citation its difference.
+        if (
+            not actual.unidad
+            and not any(_coincide(cita, c, unidad) == "igual" for c in (cambio, -cambio))
+            and any(_coincide(cita, c, "") == "igual" for c in (diferencia, -diferencia))
+        ):
+            return v.no_verificada(
+                "La fuente no declara la unidad y el valor es la diferencia, no la variación "
+                "porcentual. Si la serie es una tasa, di «puntos porcentuales»."
+            )
     else:
-        cambio, unidad = actual.valor - base.valor, actual.unidad
+        cambio, unidad = diferencia, actual.unidad
     # "Cayó 1,2 %" cites the size of a fall; the words around it carry the sign.
-    sin_signo = _coincide(cita, -cambio, unidad) in ("igual", "sin_escala")
+    # A minus sign on a rise is an error.
+    sin_signo = cambio < 0 and _coincide(cita, -cambio, unidad) in ("igual", "sin_escala")
     if _coincide(cita, cambio, unidad) in ("igual", "sin_escala") or sin_signo:
         v.coincide_con = (
             f"{_nombre(etiquetas, comunes)}: de {_publicado(base)} en {base.periodo} a "
             f"{_publicado(actual)} en {actual.periodo}"
         )
-        if sin_signo and cambio:
-            v.avisos.append(
-                f"El cambio es {'una caída' if cambio < 0 else 'un aumento'}: "
-                "comprueba que la respuesta lo diga."
-            )
+        if sin_signo:
+            v.avisos.append("El cambio es una caída: comprueba que la respuesta lo diga.")
         if en_puntos and "punto" not in normalizar(cita.unidad):
             v.avisos.append("Es una diferencia entre porcentajes: di «puntos porcentuales».")
         return v
-    calculado = f"{escribir(cambio)} {'puntos porcentuales' if en_puntos else unidad}".strip()
+    if (en_puntos or pide_puntos) and unidad != "puntos básicos":
+        unidad = "puntos porcentuales"
+    calculado = f"{escribir(cambio)} {unidad}".strip()
     return v.problema(
         "valor",
         f"La respuesta dice {cita.escrito}; el cambio de {cita.base} a {cita.periodo} es "
@@ -531,6 +565,16 @@ def _cambio(
 
 def _cita_textual(m: Mencion) -> str:
     return f"«{m.frase}»" + (f" (p. {m.pagina})" if m.pagina else "")
+
+
+def _choca(cita: Cita, m: Mencion) -> bool:
+    """Whether the text states a unit the citation contradicts."""
+    if not m.unidad or not cita.unidad:
+        return False
+    if es_porcentaje(m.unidad):
+        return es_nivel(cita.unidad) or escala(cita.unidad) != 1.0
+    # "41,3 millones" in the text is neither 41,3 % nor 41,3 USD.
+    return es_porcentaje(cita.unidad) or escala(cita.unidad) != escala(m.unidad)
 
 
 def _en_texto(cita: Cita, resultado: Resultado) -> Veredicto:
@@ -548,7 +592,7 @@ def _en_texto(cita: Cita, resultado: Resultado) -> Veredicto:
     )
     if not cita.numeros:
         return v.no_verificada("Un texto no permite confirmar que una cifra no esté publicada.")
-    iguales = [
+    mismas = [
         m
         for m in resultado.menciones
         if any(
@@ -556,6 +600,21 @@ def _en_texto(cita: Cita, resultado: Resultado) -> Veredicto:
             for n in m.numeros
         )
     ]
+    iguales = [m for m in mismas if not _choca(cita, m)]
+    if mismas and not iguales:
+        return v.no_verificada(
+            f"{cita.escrito} aparece en el texto con otra unidad: "
+            f"{_lista(_cita_textual(m) for m in mismas[:3])}. Revisa la unidad."
+        )
+    # "Cayó 1,2 %" writes a fall without its sign.
+    if not iguales and any(
+        n.valor < 0 and any(igual(n, -x.valor) for m in de_la_serie for x in m.numeros)
+        for n in cita.numeros
+    ):
+        return v.no_verificada(
+            f"El texto trae {cita.escrito} sin el signo: "
+            f"{_lista(_cita_textual(m) for m in de_la_serie[:3])}. Comprueba si es una caída."
+        )
     atadas = [m for m in iguales if m in de_la_serie]
     if atadas:
         v.coincide_con = _cita_textual(atadas[0])
@@ -567,7 +626,7 @@ def _en_texto(cita: Cita, resultado: Resultado) -> Veredicto:
             f"{cita.escrito} aparece en el texto, pero no junto a «{cita.serie}»: "
             f"{_lista(_cita_textual(m) for m in iguales[:3])}. Lee el pasaje antes de citarlo."
         )
-    if de_la_serie:
+    if de_la_serie and not resultado.recortado:
         return v.problema(
             "valor",
             f"{cita.escrito} no aparece en las páginas leídas.",

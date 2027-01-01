@@ -230,9 +230,10 @@ def chart(
     def height(value: float) -> float:
         return (value - low) / span * 100
 
-    decimals = next(
-        d for d in range(4) if d == 3 or abs(marks[1] * 10**d - round(marks[1] * 10**d)) < 1e-6
-    )
+    # Of the step, not of one mark: the second mark can be zero and hide a half step.
+
+    step = marks[1] - marks[0]
+    decimals = next(d for d in range(4) if d == 3 or abs(step * 10**d - round(step * 10**d)) < 1e-6)
     grid = "".join(
         f'<p{" class=zero" if mark == 0 and low < 0 else ""} style="bottom:{height(mark):.2f}%">'
         f"{w.number(mark, decimals)}</p>"

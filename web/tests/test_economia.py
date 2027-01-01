@@ -125,6 +125,22 @@ def test_the_chart_table_has_every_figure_and_breaks_at_a_gap():
     assert "<td>sin dato</td>" in drawn
 
 
+def test_the_axis_keeps_the_decimal_of_a_half_step_that_starts_below_zero():
+    w = economia.Words("es")
+    line = economia.Line("x", {"2026-01": -0.4, "2026-02": 1.9})
+
+    html = economia.chart("t", [line], w, w.signed, columns=True)
+
+    assert re.findall(r">([^<]*)</p>", html) == [
+        f"{economia.MINUS}0,5",
+        "0,0",
+        "0,5",
+        "1,0",
+        "1,5",
+        "2,0",
+    ]
+
+
 def test_calendar_leaves_out_what_is_past_and_what_the_page_does_not_show():
     def release(day: str, name: str) -> dict:
         return {

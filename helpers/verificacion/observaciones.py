@@ -469,11 +469,28 @@ def menciones(texto: str, pagina: int | None = None) -> list[Mencion]:
 
 def leer_resultado(datos: dict[str, Any]) -> Resultado:
     lector = _Lector()
+    if "hits" in datos and "pages_searched" in datos:
+        # A read_pdf search: only the excerpts are the source, the counts are not.
+        for hit in datos["hits"]:
+            lector.menciones += menciones(str(hit.get("excerpt") or ""), hit.get("page"))
+        return Resultado([], lector.menciones, True)
     lector.leer(datos, _Ambito())
+    return Resultado(list(dict.fromkeys(lector.observaciones)), lector.menciones, _recortado(datos))
+
+
+def _recortado(datos: dict[str, Any]) -> bool:
+    """Whether the result says it left something out."""
     metadatos = datos.get("metadatos") or {}
-    recortado = any(datos.get(k) is True for k in ("truncada", "truncado", "truncated"))
-    return Resultado(
-        list(dict.fromkeys(lector.observaciones)),
-        lector.menciones,
-        recortado or bool(metadatos.get("truncado")),
+    # A list of IEM blocks or sheets says it per item.
+    partes = [datos, *(datos.get("bloques") or []), *(datos.get("hojas") or [])]
+    claves = ("trunc", "archivo_truncado", "pages_capped", "hay_mas")
+    return (
+        bool(metadatos.get("truncado"))
+        or (metadatos.get("paginacion") or {}).get("hay_mas") is True
+        or any(
+            v is True and k.startswith(claves)
+            for p in partes
+            if isinstance(p, dict)
+            for k, v in p.items()
+        )
     )

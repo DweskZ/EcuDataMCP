@@ -79,6 +79,9 @@ def leer(valor: Any, *, compacto: bool = False) -> Periodo | None:
     if isinstance(valor, float) and not valor.is_integer():
         return None
     texto = str(int(valor)) if isinstance(valor, (int, float)) else str(valor)
+    # No label of a period is long, and the patterns below backtrack on a long one.
+    if len(texto := " ".join(texto.split())) > 60:
+        return None
     texto = _MARCA.sub("", strip_accents(texto).strip())
     if re.fullmatch(_ANIO, texto):
         return Periodo(int(texto))

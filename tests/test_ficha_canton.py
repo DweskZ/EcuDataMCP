@@ -183,6 +183,8 @@ async def test_joins_the_five_sources_with_their_periods():
     assert s["recaudacion"]["recaudacion_usd"] == 3994979.47
     assert s["recaudacion"]["periodo"] == "2026-01 a 2026-02"
     assert s["recaudacion"]["version"].startswith("Versión 1_Noviembre 2026")
+    # In January the SRI still publishes the year before.
+    assert "año en curso" not in s["recaudacion"]["nota"]
     assert s["homicidios"]["por_anio"] == [
         {"anio": 2024, "meses": 12, "homicidios": 48},
         {"anio": 2025, "meses": 12, "homicidios": 48},
