@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.17.2 — 2026-12-31
+
 - **Canton profile** (2026-12-31)
   - New tool `get_ficha_canton`: population (2022 census), formal jobs (IESS), tax
     collection (SRI), homicides by year (INEC) and climate (NASA POWER) of one canton in a
