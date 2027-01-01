@@ -240,6 +240,22 @@ _DEGRADED_SOURCES = (
         "de inamhi: all connection attempts failed",
     ),
     (
+        # The same GeoServer from 2026-12-25 on: it accepts the connection and
+        # then sends nothing for 30 s. Every try of the scheduled runs of
+        # 12-25, 12-26 and 12-28 to 12-31 ended so; on 12-27 it answered.
+        # INAMHI's server being slow, not a changed catalog.
+        "inamhi_geoserver_unreachable",
+        "de inamhi: readtimeout",
+    ),
+    (
+        # Seen on the runner 2026-12-29, 12-30 and 12-31: eppetroecuador.ec
+        # never completes the TCP handshake, on both passes. It answered on
+        # 12-27 and 12-28, so this is not listed as a geo block. A page that
+        # loads but parses wrong still fails.
+        "petroecuador_connect_timeout",
+        "precios de combustibles: connecttimeout",
+    ),
+    (
         # Seen 2026-11-16 on the runner and from a local machine: both SGR
         # ArcGIS services (COE2 and SAT) answer HTTP 200 with
         # {"error": {"code": 500, "message": "9017$SITE_NOT_INITIALIZED"}},
