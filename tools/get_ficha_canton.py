@@ -8,7 +8,7 @@ from mcp.types import CallToolResult
 from helpers.format_out import render_structured
 from helpers.logging import log_tool
 from helpers.result_types import ResultadoFicha
-from helpers.sources import ficha_canton
+from helpers.sources import ficha_canton, luces_nocturnas
 from helpers.text_utils import strip_accents
 from helpers.tool_errors import tool_errors
 from helpers.tool_meta import READ_ONLY
@@ -26,6 +26,7 @@ _SECTIONS: dict[str, tuple[str, _Section]] = {
     "recaudacion": ("Recaudación de impuestos", ficha_canton.recaudacion),
     "homicidios": ("Homicidios intencionales", ficha_canton.homicidios),
     "clima": ("Clima", ficha_canton.clima),
+    "luces_nocturnas": ("Luces nocturnas", luces_nocturnas.luces_nocturnas),
 }
 _STATUS_LABELS = {"sin_dato": "Sin dato", "error": "No disponible"}
 
@@ -75,6 +76,12 @@ def _figures(section: str, data: dict[str, Any]) -> list[str]:
             partial = "" if row["meses"] == 12 else f" ({row['meses']} meses)"
             lines.append(f"{row['anio']}{partial}: {row['homicidios']:,}")
         return lines
+    if section == "luces_nocturnas":
+        return [
+            f"{row['anio']}: {row['suma']:,.0f} (sin quema de gas a 5 km: "
+            f"{row['sin_quema_5km']:,.0f}), puesto {row['puesto']} de {data['cantones_comparados']}"
+            for row in [data["por_anio"][0], *data["por_anio"][-4:]]
+        ] + [f"Unidad: {data['unidad']}"]
     return [
         f"{data['lluvia_mm']:,.0f} mm de lluvia en {data['meses']} meses",
         f"{data['temperatura_media_c']} °C de temperatura media, a "
@@ -99,24 +106,40 @@ def _to_text(payload: dict[str, Any]) -> str:
     return "\n".join(parts)
 
 
+def _ranking_text(data: dict[str, Any]) -> str:
+    lines = [f"Luces nocturnas por cantón, {data['periodo']} ({data['unidad']})", ""]
+    lines += [
+        f"{f['puesto']}. {f['nombre']} ({f['provincia']}): {f['suma']:,.0f}; "
+        f"sin quema de gas a 5 km: {f['sin_quema_5km']:,.0f}"
+        for f in data["ranking"][:25]
+    ]
+    lines += [
+        f"Primeros 25 de {len(data['ranking'])}; con format=json están todos.",
+        f"Nota: {data['nota']}",
+        f"Fuente: {data['fuente']}, {data['url_fuente']}",
+    ]
+    return "\n".join(lines)
+
+
 def register_get_ficha_canton_tool(mcp: MCPServer) -> None:
     @mcp.tool(
         title="Ver la ficha de un cantón",
         description=(
             "One canton across sources in a single call: population (2022 census), "
-            "formal jobs (IESS), SRI tax collection, homicides by year and climate. Each section gives "
-            "its period and source, or says why it has no figure."
+            "formal jobs (IESS), SRI taxes, homicides, climate and night lights, each with its "
+            "period and source. Without canton, ranks cantons by night lights."
         ),
         annotations=READ_ONLY,
     )
     @log_tool
     async def get_ficha_canton(
-        canton: str,
+        canton: str = "",
         provincia: str = "",
+        anio_ranking: int | None = None,
         format: Literal["text", "json"] = "text",
     ) -> Annotated[CallToolResult, ResultadoFicha]:
         """
-        Join what five official sources publish about one Ecuadorian canton.
+        Join what six sources publish about one Ecuadorian canton.
 
         Returns `canton` and, under `secciones`:
 
@@ -133,6 +156,13 @@ def register_get_ficha_canton_tool(mcp: MCPServer) -> None:
           It is published months late: `meses` says how many the last year has.
         - `clima`: rain and mean temperature of the last 12 months published by
           NASA POWER, for a grid cell of tens of kilometres, not a station.
+        - `luces_nocturnas`: annual night lights since 2012 (World Bank
+          Space2Stats, NASA Black Marble, CC BY 4.0): sum of radiance of the
+          canton's pixels, also excluding what lies within 5 and 10 km of a gas
+          flare, and its rank each year. A proxy for activity, not GDP.
+
+        With `canton` empty it returns instead `ranking`: every canton's night
+        lights in `anio_ranking`, brightest first.
 
         Each section has `estado`: `ok` (with its figures, `periodo`, `fuente`,
         `url_fuente` and a `nota` on how to read it), `sin_dato` (the source
@@ -146,9 +176,15 @@ def register_get_ficha_canton_tool(mcp: MCPServer) -> None:
 
         Args:
             canton: Canton name or 4-digit INEC code (e.g. "Pedernales", "1317").
+                Empty returns the night-lights ranking.
             provincia: Optional province, for the names two cantons share (Bolívar, Olmedo).
+            anio_ranking: Year of the night-lights ranking; latest by default.
             format: text | json
         """
+        if not canton.strip():
+            with tool_errors("Error al leer las luces nocturnas", raw=(ValueError,)):
+                ranking = await luces_nocturnas.ranking_luces(anio_ranking)
+            return render_structured(ranking, format, text_builder=_ranking_text)
         with tool_errors(raw=(ValueError,)):
             found = _find_canton(canton, provincia)
         sections = await asyncio.gather(

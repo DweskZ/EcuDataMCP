@@ -568,6 +568,18 @@ def _all_fuentes() -> dict:
                 "tools": ["search_archivos"],
             },
             {
+                "id": "snai",
+                "nombre": "SNAI (población penitenciaria)",
+                "base": "https://www.atencionintegral.gob.ec/estadisticas/",
+                "tools": ["search_archivos"],
+            },
+            {
+                "id": "luces_nocturnas",
+                "nombre": "Banco Mundial Space2Stats (luces nocturnas por cantón, NASA Black Marble)",
+                "base": "https://datacatalog.worldbank.org/search/dataset/0066940",
+                "tools": ["get_ficha_canton"],
+            },
+            {
                 "id": "cepalstat",
                 "nombre": "CEPALSTAT (indicadores de CEPAL filtrados a Ecuador)",
                 "base": "https://api-cepalstat.cepal.org/cepalstat/api/v1",

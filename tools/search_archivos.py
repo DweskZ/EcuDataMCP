@@ -42,6 +42,7 @@ from helpers.sources import (
     quito_como_vamos_client,
     salarios_sectoriales_client,
     senescyt_client,
+    snai_client,
     sni_client,
     sri_client,
     trabajo_boletin_anual_client,
@@ -82,6 +83,7 @@ Fuente = Literal[
     "epmmop",
     "eeq",
     "msp_datos",
+    "snai",
 ]
 
 # Clients that paginate themselves; the rest return every match and are
@@ -118,6 +120,7 @@ _UNPAGINATED: dict[str, Callable[..., Awaitable[dict[str, Any]]]] = {
     "epmmop": epmmop_client.search_archivos,
     "eeq": eeq_client.search_archivos,
     "msp_datos": msp_datos_client.search_archivos,
+    "snai": snai_client.search_archivos,
 }
 
 # Keys the clients use for the same three things, first match wins.
@@ -223,7 +226,7 @@ def register_search_archivos_tool(mcp: MCPServer) -> None:
             "File links from one institution's catalog, filtered by text: SRI, MEF, "
             "SENAE, Census 2022, MINEDEC, SENESCYT, MSP, CNIG, Trabajo, ARCOTEL and "
             "BCE, Turismo, FEDEXPOR, AEADE, ARCOTEL series, MSP drug prices and open data, MIT "
-            "roads, SNI evaluations, MEF public debt, Quito (IIC, Quito Cómo Vamos, EPMMOP, EEQ). "
+            "roads, SNI evaluations, SNAI prisons, MEF public debt, Quito (IIC, Quito Cómo Vamos, EPMMOP, EEQ). "
             "Links, not contents."
         ),
         annotations=READ_ONLY,
@@ -378,6 +381,10 @@ def register_search_archivos_tool(mcp: MCPServer) -> None:
           laboratory and imaging, surgery, nutrition and emergencies 2020;
           `tipo` datos or diccionario). Open the sheets with read_zip_member
           (member=''). Patient-level files are left out.
+        - snai: prison population (PPL) workbooks from the SNAI, 2017 on: one
+          per month of the current year, one per earlier year (sentenced and
+          remanded, men and women, installed capacity, overcrowding). XLSX:
+          open with read_zip_member, member=''. Sheets change across years.
 
         Args:
             fuente: Catalog to search; see the list above.

@@ -3,7 +3,7 @@
 Generado por `scripts/generate_catalog.py` desde `resources/catalog.py` y las
 descripciones de `tools/*.py`; no editar a mano.
 
-77 fuentes, 109 tools públicas.
+79 fuentes, 109 tools públicas.
 
 ## Datos Abiertos CKAN
 
@@ -67,7 +67,7 @@ descripciones de `tools/*.py`; no editar a mano.
 - Id: `sri`
 - Base: https://www.sri.gob.ec/datasets
 
-- `search_archivos`: File links from one institution's catalog, filtered by text: SRI, MEF, SENAE, Census 2022, MINEDEC, SENESCYT, MSP, CNIG, Trabajo, ARCOTEL and BCE, Turismo, FEDEXPOR, AEADE, ARCOTEL series, MSP drug prices and open data, MIT roads, SNI evaluations, MEF public debt, Quito (IIC, Quito Cómo Vamos, EPMMOP, EEQ). Links, not contents.
+- `search_archivos`: File links from one institution's catalog, filtered by text: SRI, MEF, SENAE, Census 2022, MINEDEC, SENESCYT, MSP, CNIG, Trabajo, ARCOTEL and BCE, Turismo, FEDEXPOR, AEADE, ARCOTEL series, MSP drug prices and open data, MIT roads, SNI evaluations, SNAI prisons, MEF public debt, Quito (IIC, Quito Cómo Vamos, EPMMOP, EEQ). Links, not contents.
 - `get_sri_ruc_info`: Public SRI record for one 13-digit RUC: name, status, type, activity, dates and registered establishments. No tax amounts.
 - `get_ficha_ruc`: One 13-digit RUC across sources in a single call: SRI record, Supercías registry and latest balance sheets. Each section reports its own status, so one source being down does not hide the others.
 - `search_sri_ruc`: Find SRI taxpayers by partial razón social or trade name (min 4 characters) when the RUC is unknown. SRI caps results at 100.
@@ -141,14 +141,14 @@ descripciones de `tools/*.py`; no editar a mano.
 - Id: `turismo`
 - Base: https://www.produccion.gob.ec/boletin-de-cifras-sector-turismo/
 
-- `search_archivos`: File links from one institution's catalog, filtered by text: SRI, MEF, SENAE, Census 2022, MINEDEC, SENESCYT, MSP, CNIG, Trabajo, ARCOTEL and BCE, Turismo, FEDEXPOR, AEADE, ARCOTEL series, MSP drug prices and open data, MIT roads, SNI evaluations, MEF public debt, Quito (IIC, Quito Cómo Vamos, EPMMOP, EEQ). Links, not contents.
+- `search_archivos`: File links from one institution's catalog, filtered by text: SRI, MEF, SENAE, Census 2022, MINEDEC, SENESCYT, MSP, CNIG, Trabajo, ARCOTEL and BCE, Turismo, FEDEXPOR, AEADE, ARCOTEL series, MSP drug prices and open data, MIT roads, SNI evaluations, SNAI prisons, MEF public debt, Quito (IIC, Quito Cómo Vamos, EPMMOP, EEQ). Links, not contents.
 
 ## SNI (Banco de evaluaciones de intervenciones públicas: 108 informes 2011-2026)
 
 - Id: `sni_evaluaciones`
 - Base: https://www.sni.gob.ec/informacion-para-la-planificacion/informacion-estadistica/banco-de-evaluaciones/
 
-- `search_archivos`: File links from one institution's catalog, filtered by text: SRI, MEF, SENAE, Census 2022, MINEDEC, SENESCYT, MSP, CNIG, Trabajo, ARCOTEL and BCE, Turismo, FEDEXPOR, AEADE, ARCOTEL series, MSP drug prices and open data, MIT roads, SNI evaluations, MEF public debt, Quito (IIC, Quito Cómo Vamos, EPMMOP, EEQ). Links, not contents.
+- `search_archivos`: File links from one institution's catalog, filtered by text: SRI, MEF, SENAE, Census 2022, MINEDEC, SENESCYT, MSP, CNIG, Trabajo, ARCOTEL and BCE, Turismo, FEDEXPOR, AEADE, ARCOTEL series, MSP drug prices and open data, MIT roads, SNI evaluations, SNAI prisons, MEF public debt, Quito (IIC, Quito Cómo Vamos, EPMMOP, EEQ). Links, not contents.
 
 ## DGAC / AIS Ecuador (AIP de aeródromos, METAR, NOTAM, SIGMET)
 
@@ -180,7 +180,7 @@ descripciones de `tools/*.py`; no editar a mano.
 - Id: `geo`
 
 - `lookup_ubicacion`: Look up Ecuador's provinces, cantons and parroquias (rural and urban) with INEC codes, region and population. For parroquias, filter by canton and/or provincia.
-- `get_ficha_canton`: One canton across sources in a single call: population (2022 census), formal jobs (IESS), SRI tax collection, homicides by year and climate. Each section gives its period and source, or says why it has no figure.
+- `get_ficha_canton`: One canton across sources in a single call: population (2022 census), formal jobs (IESS), SRI taxes, homicides, climate and night lights, each with its period and source. Without canton, ranks cantons by night lights.
 
 ## ANDA / INEC (encuestas, censos y microdatos)
 
@@ -225,7 +225,7 @@ descripciones de `tools/*.py`; no editar a mano.
 - Id: `inec-censo`
 - Base: https://www.censoecuador.gob.ec/
 
-- `search_archivos`: File links from one institution's catalog, filtered by text: SRI, MEF, SENAE, Census 2022, MINEDEC, SENESCYT, MSP, CNIG, Trabajo, ARCOTEL and BCE, Turismo, FEDEXPOR, AEADE, ARCOTEL series, MSP drug prices and open data, MIT roads, SNI evaluations, MEF public debt, Quito (IIC, Quito Cómo Vamos, EPMMOP, EEQ). Links, not contents.
+- `search_archivos`: File links from one institution's catalog, filtered by text: SRI, MEF, SENAE, Census 2022, MINEDEC, SENESCYT, MSP, CNIG, Trabajo, ARCOTEL and BCE, Turismo, FEDEXPOR, AEADE, ARCOTEL series, MSP drug prices and open data, MIT roads, SNI evaluations, SNAI prisons, MEF public debt, Quito (IIC, Quito Cómo Vamos, EPMMOP, EEQ). Links, not contents.
 
 ## Banco Central del Ecuador (BCEData, Información Estadística Mensual, indicadores diarios en línea y remesas de trabajadores)
 
@@ -420,7 +420,7 @@ descripciones de `tools/*.py`; no editar a mano.
 - Id: `gremios`
 - Base: https://www.fedexpor.com/inteligencia-comercial/reporte-expordata/
 
-- `search_archivos`: File links from one institution's catalog, filtered by text: SRI, MEF, SENAE, Census 2022, MINEDEC, SENESCYT, MSP, CNIG, Trabajo, ARCOTEL and BCE, Turismo, FEDEXPOR, AEADE, ARCOTEL series, MSP drug prices and open data, MIT roads, SNI evaluations, MEF public debt, Quito (IIC, Quito Cómo Vamos, EPMMOP, EEQ). Links, not contents.
+- `search_archivos`: File links from one institution's catalog, filtered by text: SRI, MEF, SENAE, Census 2022, MINEDEC, SENESCYT, MSP, CNIG, Trabajo, ARCOTEL and BCE, Turismo, FEDEXPOR, AEADE, ARCOTEL series, MSP drug prices and open data, MIT roads, SNI evaluations, SNAI prisons, MEF public debt, Quito (IIC, Quito Cómo Vamos, EPMMOP, EEQ). Links, not contents.
 
 ## Consejo de la Judicatura (Portal de Estadística Judicial: tableros Power BI en vivo de audiencias, mediación, notarial, productividad de jueces, SUPA)
 
@@ -436,14 +436,14 @@ descripciones de `tools/*.py`; no editar a mano.
 - Id: `arcotel`
 - Base: https://www.arcotel.gob.ec/
 
-- `search_archivos`: File links from one institution's catalog, filtered by text: SRI, MEF, SENAE, Census 2022, MINEDEC, SENESCYT, MSP, CNIG, Trabajo, ARCOTEL and BCE, Turismo, FEDEXPOR, AEADE, ARCOTEL series, MSP drug prices and open data, MIT roads, SNI evaluations, MEF public debt, Quito (IIC, Quito Cómo Vamos, EPMMOP, EEQ). Links, not contents.
+- `search_archivos`: File links from one institution's catalog, filtered by text: SRI, MEF, SENAE, Census 2022, MINEDEC, SENESCYT, MSP, CNIG, Trabajo, ARCOTEL and BCE, Turismo, FEDEXPOR, AEADE, ARCOTEL series, MSP drug prices and open data, MIT roads, SNI evaluations, SNAI prisons, MEF public debt, Quito (IIC, Quito Cómo Vamos, EPMMOP, EEQ). Links, not contents.
 
 ## Ministerio del Trabajo (salarios sectoriales y boletín estadístico anual)
 
 - Id: `trabajo`
 - Base: https://www.trabajo.gob.ec/
 
-- `search_archivos`: File links from one institution's catalog, filtered by text: SRI, MEF, SENAE, Census 2022, MINEDEC, SENESCYT, MSP, CNIG, Trabajo, ARCOTEL and BCE, Turismo, FEDEXPOR, AEADE, ARCOTEL series, MSP drug prices and open data, MIT roads, SNI evaluations, MEF public debt, Quito (IIC, Quito Cómo Vamos, EPMMOP, EEQ). Links, not contents.
+- `search_archivos`: File links from one institution's catalog, filtered by text: SRI, MEF, SENAE, Census 2022, MINEDEC, SENESCYT, MSP, CNIG, Trabajo, ARCOTEL and BCE, Turismo, FEDEXPOR, AEADE, ARCOTEL series, MSP drug prices and open data, MIT roads, SNI evaluations, SNAI prisons, MEF public debt, Quito (IIC, Quito Cómo Vamos, EPMMOP, EEQ). Links, not contents.
 
 ## IESS (afiliados activos por mes en Power BI en vivo, boletines y documentos estadísticos, certificado de cumplimiento patronal)
 
@@ -469,7 +469,7 @@ descripciones de `tools/*.py`; no editar a mano.
 - Id: `mef`
 - Base: https://www.economicoproductivo.gob.ec/
 
-- `search_archivos`: File links from one institution's catalog, filtered by text: SRI, MEF, SENAE, Census 2022, MINEDEC, SENESCYT, MSP, CNIG, Trabajo, ARCOTEL and BCE, Turismo, FEDEXPOR, AEADE, ARCOTEL series, MSP drug prices and open data, MIT roads, SNI evaluations, MEF public debt, Quito (IIC, Quito Cómo Vamos, EPMMOP, EEQ). Links, not contents.
+- `search_archivos`: File links from one institution's catalog, filtered by text: SRI, MEF, SENAE, Census 2022, MINEDEC, SENESCYT, MSP, CNIG, Trabajo, ARCOTEL and BCE, Turismo, FEDEXPOR, AEADE, ARCOTEL series, MSP drug prices and open data, MIT roads, SNI evaluations, SNAI prisons, MEF public debt, Quito (IIC, Quito Cómo Vamos, EPMMOP, EEQ). Links, not contents.
 - `get_proforma_pge`: Documents of the state budget proposal (proforma) sent to the Assembly for one year, 2012 on, with section (income, spending, investment plan, annexes) and direct link. It is the submitted proposal, not the approved or codified budget.
 
 ## SENESCYT / Educación Superior (estadísticas SIAU y Biblioteca)
@@ -477,7 +477,7 @@ descripciones de `tools/*.py`; no editar a mano.
 - Id: `senescyt`
 - Base: https://siau.senescyt.gob.ec/
 
-- `search_archivos`: File links from one institution's catalog, filtered by text: SRI, MEF, SENAE, Census 2022, MINEDEC, SENESCYT, MSP, CNIG, Trabajo, ARCOTEL and BCE, Turismo, FEDEXPOR, AEADE, ARCOTEL series, MSP drug prices and open data, MIT roads, SNI evaluations, MEF public debt, Quito (IIC, Quito Cómo Vamos, EPMMOP, EEQ). Links, not contents.
+- `search_archivos`: File links from one institution's catalog, filtered by text: SRI, MEF, SENAE, Census 2022, MINEDEC, SENESCYT, MSP, CNIG, Trabajo, ARCOTEL and BCE, Turismo, FEDEXPOR, AEADE, ARCOTEL series, MSP drug prices and open data, MIT roads, SNI evaluations, SNAI prisons, MEF public debt, Quito (IIC, Quito Cómo Vamos, EPMMOP, EEQ). Links, not contents.
 - `list_archivo_secciones`: List the sections of one institution's document archive (ARCSA, Superbancos, SEPS, INEVAL, SGR, Educación Superior, SIPA, Petroecuador, Energy Ministry, CNE, BVG, BVQ, CENACE, ARCONEL, EEASA). Next: get_archivo_seccion(fuente, seccion).
 - `get_archivo_seccion`: List the downloadable files (title, URL, format) in one section from list_archivo_secciones. Returns links, not file contents; download large files directly (preview/download tools cap at 5 MB).
 
@@ -486,7 +486,7 @@ descripciones de `tools/*.py`; no editar a mano.
 - Id: `minedec`
 - Base: https://educacion.gob.ec/datos-abiertos-minedec/
 
-- `search_archivos`: File links from one institution's catalog, filtered by text: SRI, MEF, SENAE, Census 2022, MINEDEC, SENESCYT, MSP, CNIG, Trabajo, ARCOTEL and BCE, Turismo, FEDEXPOR, AEADE, ARCOTEL series, MSP drug prices and open data, MIT roads, SNI evaluations, MEF public debt, Quito (IIC, Quito Cómo Vamos, EPMMOP, EEQ). Links, not contents.
+- `search_archivos`: File links from one institution's catalog, filtered by text: SRI, MEF, SENAE, Census 2022, MINEDEC, SENESCYT, MSP, CNIG, Trabajo, ARCOTEL and BCE, Turismo, FEDEXPOR, AEADE, ARCOTEL series, MSP drug prices and open data, MIT roads, SNI evaluations, SNAI prisons, MEF public debt, Quito (IIC, Quito Cómo Vamos, EPMMOP, EEQ). Links, not contents.
 
 ## INEVAL (resultados de evaluaciones educativas)
 
@@ -517,7 +517,7 @@ descripciones de `tools/*.py`; no editar a mano.
 - Id: `msp`
 - Base: https://www.salud.gob.ec/
 
-- `search_archivos`: File links from one institution's catalog, filtered by text: SRI, MEF, SENAE, Census 2022, MINEDEC, SENESCYT, MSP, CNIG, Trabajo, ARCOTEL and BCE, Turismo, FEDEXPOR, AEADE, ARCOTEL series, MSP drug prices and open data, MIT roads, SNI evaluations, MEF public debt, Quito (IIC, Quito Cómo Vamos, EPMMOP, EEQ). Links, not contents.
+- `search_archivos`: File links from one institution's catalog, filtered by text: SRI, MEF, SENAE, Census 2022, MINEDEC, SENESCYT, MSP, CNIG, Trabajo, ARCOTEL and BCE, Turismo, FEDEXPOR, AEADE, ARCOTEL series, MSP drug prices and open data, MIT roads, SNI evaluations, SNAI prisons, MEF public debt, Quito (IIC, Quito Cómo Vamos, EPMMOP, EEQ). Links, not contents.
 - `search_capas_geo`: Search layers of a geoportal: inamhi (rainfall, watersheds), mag (agro zoning, rural cadastre), igm (base cartography 1:1M to 1:25k), arconel (energy balance, billing, plants, grid), celec (plants, transmission), msp (health facilities, indicators), or a city: guayaquil, quito, ambato, riobamba (land use, hazards).
 - `get_capa_geo_datos`: Attributes of a layer from search_capas_geo. GeoServer (inamhi, mag, igm): a sample of up to 20 features. ArcGIS (the rest): up to 500 rows with a SQL filtro and offset, or server-side sums by group (sumar, agrupar), or shapes as GeoJSON (geometria). zona keeps only a box or a radius around a point.
 
@@ -526,14 +526,28 @@ descripciones de `tools/*.py`; no editar a mano.
 - Id: `mit`
 - Base: https://www.mit.gob.ec/
 
-- `search_archivos`: File links from one institution's catalog, filtered by text: SRI, MEF, SENAE, Census 2022, MINEDEC, SENESCYT, MSP, CNIG, Trabajo, ARCOTEL and BCE, Turismo, FEDEXPOR, AEADE, ARCOTEL series, MSP drug prices and open data, MIT roads, SNI evaluations, MEF public debt, Quito (IIC, Quito Cómo Vamos, EPMMOP, EEQ). Links, not contents.
+- `search_archivos`: File links from one institution's catalog, filtered by text: SRI, MEF, SENAE, Census 2022, MINEDEC, SENESCYT, MSP, CNIG, Trabajo, ARCOTEL and BCE, Turismo, FEDEXPOR, AEADE, ARCOTEL series, MSP drug prices and open data, MIT roads, SNI evaluations, SNAI prisons, MEF public debt, Quito (IIC, Quito Cómo Vamos, EPMMOP, EEQ). Links, not contents.
 
 ## CNIG (estadísticas de violencia de género y femicidios)
 
 - Id: `cnig`
 - Base: https://www.igualdadgenero.gob.ec/violencia/
 
-- `search_archivos`: File links from one institution's catalog, filtered by text: SRI, MEF, SENAE, Census 2022, MINEDEC, SENESCYT, MSP, CNIG, Trabajo, ARCOTEL and BCE, Turismo, FEDEXPOR, AEADE, ARCOTEL series, MSP drug prices and open data, MIT roads, SNI evaluations, MEF public debt, Quito (IIC, Quito Cómo Vamos, EPMMOP, EEQ). Links, not contents.
+- `search_archivos`: File links from one institution's catalog, filtered by text: SRI, MEF, SENAE, Census 2022, MINEDEC, SENESCYT, MSP, CNIG, Trabajo, ARCOTEL and BCE, Turismo, FEDEXPOR, AEADE, ARCOTEL series, MSP drug prices and open data, MIT roads, SNI evaluations, SNAI prisons, MEF public debt, Quito (IIC, Quito Cómo Vamos, EPMMOP, EEQ). Links, not contents.
+
+## SNAI (población penitenciaria)
+
+- Id: `snai`
+- Base: https://www.atencionintegral.gob.ec/estadisticas/
+
+- `search_archivos`: File links from one institution's catalog, filtered by text: SRI, MEF, SENAE, Census 2022, MINEDEC, SENESCYT, MSP, CNIG, Trabajo, ARCOTEL and BCE, Turismo, FEDEXPOR, AEADE, ARCOTEL series, MSP drug prices and open data, MIT roads, SNI evaluations, SNAI prisons, MEF public debt, Quito (IIC, Quito Cómo Vamos, EPMMOP, EEQ). Links, not contents.
+
+## Banco Mundial Space2Stats (luces nocturnas por cantón, NASA Black Marble)
+
+- Id: `luces_nocturnas`
+- Base: https://datacatalog.worldbank.org/search/dataset/0066940
+
+- `get_ficha_canton`: One canton across sources in a single call: population (2022 census), formal jobs (IESS), SRI taxes, homicides, climate and night lights, each with its period and source. Without canton, ranks cantons by night lights.
 
 ## CEPALSTAT (indicadores de CEPAL filtrados a Ecuador)
 
@@ -541,14 +555,14 @@ descripciones de `tools/*.py`; no editar a mano.
 - Base: https://api-cepalstat.cepal.org/cepalstat/api/v1
 
 - `search_cepalstat_indicadores`: Search CEPALSTAT's 2,059 regional indicators (demographic, economic, environmental, SDG). Next: get_cepalstat_indicador for Ecuador's values.
-- `get_cepalstat_indicador`: Observations of one CEPALSTAT indicator for one country (Ecuador by default), with dimension ids decoded to labels. Take indicator_id from search_cepalstat_indicadores.
+- `get_cepalstat_indicador`: Observations of one CEPALSTAT indicator for Ecuador (default) or pais="LATAM" / several countries to compare. Take indicator_id from search_cepalstat_indicadores (query="principales" for the main ones).
 
 ## Series internacionales con Ecuador: Banco Mundial (WDI, otras bases y PIP de pobreza y desigualdad), IRENA, Ember, XM Colombia, UN Comtrade, FMI, OMS, OIT, ACNUR, UNICEF, UNESCO UIS
 
 - Id: `series_internacionales`
 - Base: https://api.worldbank.org/v2
 
-- `get_serie_internacional`: International series for Ecuador via `fuente`: wdi (World Bank; `base` = its other databases), pip (poverty, Gini), irena, ember (power), xm (Colombia flows), comtrade (trade), imf, who (health), ilo (labour), unhcr (refugees), unicef (children), uis (education). Without indicador, wdi/who/imf/ilo/unicef/uis list their catalog (set query).
+- `get_serie_internacional`: International series for Ecuador via `fuente`: wdi (World Bank; pais=LATAM compares; query=principales), pip (poverty, Gini), irena, ember (power), xm (Colombia flows), comtrade (trade), imf, who (health), ilo, unhcr (refugees), unicef, uis (education). Without indicador, wdi/who/imf/ilo/unicef/uis list their catalog (set query).
 
 ## Municipio de Guayaquil (ArcGIS Online: uso de suelo, amenazas, equipamientos)
 
@@ -587,28 +601,28 @@ descripciones de `tools/*.py`; no editar a mano.
 - Id: `iic_quito`
 - Base: https://investigaciones.quito.gob.ec/
 
-- `search_archivos`: File links from one institution's catalog, filtered by text: SRI, MEF, SENAE, Census 2022, MINEDEC, SENESCYT, MSP, CNIG, Trabajo, ARCOTEL and BCE, Turismo, FEDEXPOR, AEADE, ARCOTEL series, MSP drug prices and open data, MIT roads, SNI evaluations, MEF public debt, Quito (IIC, Quito Cómo Vamos, EPMMOP, EEQ). Links, not contents.
+- `search_archivos`: File links from one institution's catalog, filtered by text: SRI, MEF, SENAE, Census 2022, MINEDEC, SENESCYT, MSP, CNIG, Trabajo, ARCOTEL and BCE, Turismo, FEDEXPOR, AEADE, ARCOTEL series, MSP drug prices and open data, MIT roads, SNI evaluations, SNAI prisons, MEF public debt, Quito (IIC, Quito Cómo Vamos, EPMMOP, EEQ). Links, not contents.
 
 ## Quito Cómo Vamos (sociedad civil: base por persona de la encuesta de percepción 2020-2024, informes de calidad de vida desde 2020 y fichas por tema)
 
 - Id: `quito_como_vamos`
 - Base: https://quitocomovamos.org/
 
-- `search_archivos`: File links from one institution's catalog, filtered by text: SRI, MEF, SENAE, Census 2022, MINEDEC, SENESCYT, MSP, CNIG, Trabajo, ARCOTEL and BCE, Turismo, FEDEXPOR, AEADE, ARCOTEL series, MSP drug prices and open data, MIT roads, SNI evaluations, MEF public debt, Quito (IIC, Quito Cómo Vamos, EPMMOP, EEQ). Links, not contents.
+- `search_archivos`: File links from one institution's catalog, filtered by text: SRI, MEF, SENAE, Census 2022, MINEDEC, SENESCYT, MSP, CNIG, Trabajo, ARCOTEL and BCE, Turismo, FEDEXPOR, AEADE, ARCOTEL series, MSP drug prices and open data, MIT roads, SNI evaluations, SNAI prisons, MEF public debt, Quito (IIC, Quito Cómo Vamos, EPMMOP, EEQ). Links, not contents.
 
 ## EPMMOP — Empresa Metropolitana de Movilidad y Obras Públicas de Quito (transparencia mensual desde 2011: presupuesto, contratación, metas, planes, convenios, auditorías y crédito; no responde desde algunas redes fuera de Ecuador)
 
 - Id: `epmmop`
 - Base: https://epmmop.quito.gob.ec/
 
-- `search_archivos`: File links from one institution's catalog, filtered by text: SRI, MEF, SENAE, Census 2022, MINEDEC, SENESCYT, MSP, CNIG, Trabajo, ARCOTEL and BCE, Turismo, FEDEXPOR, AEADE, ARCOTEL series, MSP drug prices and open data, MIT roads, SNI evaluations, MEF public debt, Quito (IIC, Quito Cómo Vamos, EPMMOP, EEQ). Links, not contents.
+- `search_archivos`: File links from one institution's catalog, filtered by text: SRI, MEF, SENAE, Census 2022, MINEDEC, SENESCYT, MSP, CNIG, Trabajo, ARCOTEL and BCE, Turismo, FEDEXPOR, AEADE, ARCOTEL series, MSP drug prices and open data, MIT roads, SNI evaluations, SNAI prisons, MEF public debt, Quito (IIC, Quito Cómo Vamos, EPMMOP, EEQ). Links, not contents.
 
 ## EEQ — Empresa Eléctrica Quito (rendición de cuentas 2013-2025; transparencia mensual 2015-2023: presupuesto, contratación, metas, planes, auditorías y crédito)
 
 - Id: `eeq`
 - Base: https://www.eeq.com.ec/
 
-- `search_archivos`: File links from one institution's catalog, filtered by text: SRI, MEF, SENAE, Census 2022, MINEDEC, SENESCYT, MSP, CNIG, Trabajo, ARCOTEL and BCE, Turismo, FEDEXPOR, AEADE, ARCOTEL series, MSP drug prices and open data, MIT roads, SNI evaluations, MEF public debt, Quito (IIC, Quito Cómo Vamos, EPMMOP, EEQ). Links, not contents.
+- `search_archivos`: File links from one institution's catalog, filtered by text: SRI, MEF, SENAE, Census 2022, MINEDEC, SENESCYT, MSP, CNIG, Trabajo, ARCOTEL and BCE, Turismo, FEDEXPOR, AEADE, ARCOTEL series, MSP drug prices and open data, MIT roads, SNI evaluations, SNAI prisons, MEF public debt, Quito (IIC, Quito Cómo Vamos, EPMMOP, EEQ). Links, not contents.
 
 ## Observatorio del Hábitat de Quito (vivienda, servicios, ingreso y expansión urbana del DMQ vs Ecuador, con error estándar)
 

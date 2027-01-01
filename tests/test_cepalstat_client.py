@@ -505,3 +505,45 @@ def test_text_cut_keeps_the_latest_years_before_the_projections():
 
     assert [r["valor"] for r in visibles] == list(range(1927, 2027))
     assert tool._filas_visibles(filas[:100]) == filas[:100]
+
+
+async def test_latam_compares_latest_year_and_cepals_average(httpx_mock):
+    members = [
+        {"name": "Ecuador", "id": 229},
+        {"name": "Perú", "id": 230},
+        {"name": "América Latina", "id": 900},
+        {"name": "España", "id": 300},
+    ]
+    country = {"id": 208, "name": "País__ESTANDAR", "members": members}
+    years = {
+        "id": 29117,
+        "name": "Años__ESTANDAR",
+        "members": [{"name": "2024", "id": 1}, {"name": "2025", "id": 2}],
+    }
+    httpx_mock.add_response(json={"body": {"dimensions": [country, years]}})
+    rows = [(229, 1, "3"), (229, 2, "4"), (230, 1, "5"), (900, 2, "6")]
+    httpx_mock.add_response(
+        json={
+            "body": {
+                "dimensions": [country, years],
+                "data": [{"dim_208": p, "dim_29117": y, "value": v} for p, y, v in rows],
+            }
+        }
+    )
+
+    result = await client.get_indicador(127, pais="LATAM")
+
+    assert httpx_mock.get_requests()[1].url.params["members"] == "229,230,900"
+    assert [(r["País"], r["Años"], r["valor"]) for r in result["registros"]] == [
+        ("América Latina", "2025", "6"),
+        ("Ecuador", "2025", "4"),
+        ("Perú", "2024", "5"),
+    ]
+    assert "puede diferir" in result["aviso_comparacion"]
+
+
+def test_country_lists_split_on_semicolons_or_iso_codes():
+    assert client._lista_paises("Ecuador;Perú") == ["Ecuador", "Perú"]
+    assert client._lista_paises("ECU, PER") == ["ECU", "PER"]
+    assert client._lista_paises("Bonaire, San Eustaquio y Saba") == []
+    assert client._lista_paises("Ecuador") == []

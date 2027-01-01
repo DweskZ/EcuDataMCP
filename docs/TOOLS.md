@@ -12,7 +12,7 @@ aceptan `format="json"` además de texto.
 | `search_ecuador` | Busca a la vez en datasets, orgs, trámites, regulaciones, contratos y riesgos. |
 | `lookup_ubicacion` | Provincias, cantones y parroquias (código INEC, región; población y viviendas del Censo 2022 por cantón). |
 | `check_answer` | Verifica las cifras de una respuesta antes de enviarla: repite las consultas que las dieron y dice cuáles no coinciden (valor, período, serie, escala o unidad), con su corrección, y cuáles no pudo comprobar. |
-| `get_ficha_canton` | Reúne en una consulta lo que publican cinco fuentes sobre un cantón: población (Censo 2022), empleo formal (IESS), recaudación (SRI), homicidios por año (INEC) y clima (NASA POWER), con el período y el estado de cada una. |
+| `get_ficha_canton` | Reúne en una consulta lo que publican seis fuentes sobre un cantón: población (Censo 2022), empleo formal (IESS), recaudación (SRI), homicidios por año (INEC) clima (NASA POWER) y luces nocturnas desde 2012 (Banco Mundial), con el período y el estado de cada una. Sin `canton`, ordena los cantones por luces nocturnas. |
 
 ## Datos Abiertos
 
@@ -284,6 +284,7 @@ Datos de sociedad civil: los mantiene la Fundación Ciudadanía y Desarrollo, no
 | `list_archivo_secciones` (`fuente="senescyt"`) | Categorías de la Biblioteca de Educación Superior (MINEDEC/SENESCYT). |
 | `get_archivo_seccion` (`fuente="senescyt"`) | Documentos de una categoría de la Biblioteca de Educación Superior. |
 | `search_archivos` (`fuente="msp"`) | Gacetas epidemiológicas semanales de enfermedades prevenibles por vacunación (MSP). |
+| `search_archivos` (`fuente="snai"`) | Libros XLSX de población penitenciaria del SNAI: uno por mes del año en curso y uno anual desde 2017. |
 | `get_observatorio_habitat` | 15 indicadores del Observatorio del Hábitat de Quito (vivienda, servicios básicos, ingreso, expansión urbana, parques) del DMQ frente a Ecuador, 2019-2025: la mayoría de la ENEMDU, con error estándar (`se_*`) y coeficiente de variación (`cv_*`); urbano y rural, sin parroquias. Sin `indicador` los lista con su ficha PDF; filtra por `anio_desde`, `anio_hasta` y `categoria`. |
 
 ## Fuentes internacionales
@@ -291,7 +292,7 @@ Datos de sociedad civil: los mantiene la Fundación Ciudadanía y Desarrollo, no
 | Tool | Descripción |
 |------|-------------|
 | `search_cepalstat_indicadores` | Busca un indicador en el catálogo regional de CEPALSTAT (CEPAL). |
-| `get_cepalstat_indicador` | Observaciones de un indicador de CEPALSTAT, filtradas a un país (Ecuador por defecto). |
+| `get_cepalstat_indicador` | Observaciones de un indicador de CEPALSTAT, filtradas a un país (Ecuador por defecto) o comparando con América Latina (`pais="LATAM"`). |
 | `get_clima_nasa_power` | Clima diario o mensual desde 1981 de un cantón (en el centroide de su polígono) o de unas coordenadas: lluvia, temperatura, humedad, viento y radiación solar de NASA POWER. Es una rejilla de satélite y modelo, no una estación. En la serie diaria, los días de lluvia que NASA aún no cierra salen marcados como provisionales y sumados aparte. |
 | `get_tiempo_inamhi` | Tiempo actual en un cantón (su centroide) o unas coordenadas, de la API del sitio del INAMHI: lluvia en las estaciones automáticas a menos de 15 km (últimos 15 minutos, intensidad, hora de la lectura; las estaciones sin dato reciente aparte), el pronóstico oficial del día para la localidad más cercana de las 30 que publica y las advertencias activas. Solo el momento actual, sin historia. |
 

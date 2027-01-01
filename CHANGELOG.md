@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- `get_ficha_canton`: annual night lights by canton, 2012-2024 (World Bank Space2Stats, NASA
+  Black Marble, CC BY 4.0), with and without gas flaring. Without `canton` it ranks the
+  cantons of one year (#250).
+- `search_archivos(fuente="snai")`: SNAI prison population workbooks, monthly for the current
+  year and yearly from 2017 (#249).
+- `get_serie_internacional(fuente="wdi")` and `get_cepalstat_indicador` compare Ecuador with
+  Latin America in one call (`pais="LATAM"` or a list), with the source's own regional
+  averages and each figure's year. `query="principales"` lists the main indicators (#262).
+
 ## 0.17.2 — 2026-12-31
 
 - **Canton profile** (2026-12-31)

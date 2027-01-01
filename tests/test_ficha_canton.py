@@ -1,4 +1,4 @@
-"""get_ficha_canton: one canton joined across five sources, each with its own state."""
+"""get_ficha_canton: one canton joined across six sources, each with its own state."""
 
 import asyncio
 import json
@@ -10,7 +10,7 @@ from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 
 from helpers.geo_data import list_cantones
-from helpers.sources import ficha_canton
+from helpers.sources import ficha_canton, luces_nocturnas
 from tools import get_ficha_canton
 from tools.get_ficha_canton import register_get_ficha_canton_tool
 
@@ -64,7 +64,12 @@ def _tabla_inec() -> dict[str, Any]:
 def fuentes(monkeypatch):
     """Every source stubbed with its real shape; tests replace the one they need."""
     ficha_canton._tablas.clear()
+    luces_nocturnas._cache.clear()
     lecturas: list[str] = []
+
+    async def leer_luces():
+        fila = {"anio": 2024, "suma": 10.0, "sin_quema_5km": 10.0}
+        return {"1317": [fila]}
 
     async def query_indicador(indicador, campos, filtros=None, limite=500, fuente="sut"):
         lecturas.append("iess")
@@ -152,6 +157,7 @@ def fuentes(monkeypatch):
     monkeypatch.setattr(ficha_canton, "list_zip_contents", list_zip_contents)
     monkeypatch.setattr(ficha_canton.inec_client, "get_publicacion_files", get_publicacion_files)
     monkeypatch.setattr(ficha_canton.nasa_power_client, "get_clima", get_clima)
+    monkeypatch.setattr(luces_nocturnas, "_leer", leer_luces)
     return lecturas
 
 
@@ -166,13 +172,14 @@ async def _json(**arguments) -> dict[str, Any]:
     return json.loads(result.content[0].text)
 
 
-async def test_joins_the_five_sources_with_their_periods():
+async def test_joins_the_six_sources_with_their_periods():
     ficha = await _json(canton="Pedernales")
     s = ficha["secciones"]
 
     assert ficha["canton"]["codigo"] == "1317"
     assert {name: section["estado"] for name, section in s.items()} == dict.fromkeys(
-        ("poblacion", "empleo_formal", "recaudacion", "homicidios", "clima"), "ok"
+        (*("poblacion", "empleo_formal", "recaudacion", "homicidios", "clima"), "luces_nocturnas"),
+        "ok",
     )
     assert s["poblacion"]["habitantes"] == _canton("1317")["poblacion"]
     assert s["empleo_formal"]["periodo"] == "2026-11"
@@ -282,7 +289,7 @@ def test_finds_a_canton_by_code_or_any_of_its_names(arguments, codigo):
     assert found["codigo"] == codigo
 
 
-@pytest.mark.parametrize("canton", ["Olmedo", "Atlantis", "", "()"])
+@pytest.mark.parametrize("canton", ["Olmedo", "Atlantis", "()"])
 async def test_an_unclear_canton_is_an_error(canton):
     with pytest.raises(ToolError, match="cant"):
         await _json(canton=canton)
