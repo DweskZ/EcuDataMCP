@@ -13,7 +13,9 @@ Every item (one series, one city, one distributor...) is fetched on its own.
 When a call fails, that item keeps its previous version, with its own
 ``consultado`` date, so the page never shows a number newer than what was
 really fetched. ``--previous`` defaults to the output file; the Pages
-workflow passes the copy published on the live site.
+workflow passes the copy published on the live site. An item that copy does not
+have yet comes from the one committed in the repository, so a new item is not
+blank if its source is down the first day.
 
 Exit code: 0 when at least one item was refreshed, 3 when none was.
 """
@@ -23,11 +25,15 @@ from __future__ import annotations
 import argparse
 import asyncio
 import json
+import subprocess
 import sys
 from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
+
+import snapshot_economia
+import snapshot_provincias
 
 WEB = Path(__file__).resolve().parents[1]
 ROOT = WEB.parent
@@ -44,8 +50,6 @@ Caller = Callable[..., Awaitable[dict]]
 BCE_SERIES = {
     "economia": [
         ("riesgo_pais", "datos_formulario.json", "1", 90),
-        ("reservas", "datos.json", "805", 24),
-        ("desempleo", "datos_tes.json", "val_var50", 24),
     ],
     "petroleo": [
         ("produccion", "datos_hid.json", "val_var5", 90),
@@ -226,7 +230,16 @@ def plan_items(call: Caller) -> dict[str, dict[str, Callable[[], Awaitable[dict]
         canton.lower(): (lambda c=canton, p=provincia: fetch_clima(call, c, p))
         for canton, provincia in CITIES
     }
+    cards["monitor"] = snapshot_economia.plan(call)
+    cards["provincias"] = snapshot_provincias.plan(call)
     return cards
+
+
+def goes_back(new: dict, old: dict | None) -> bool:
+    """A source that serves an old file must not replace newer figures."""
+    if not old or not new.get("puntos") or not old.get("puntos"):
+        return False
+    return new["puntos"][-1][0] < old["puntos"][-1][0]
 
 
 async def snapshot(call: Caller, previous: dict) -> tuple[dict, list[str], int]:
@@ -242,8 +255,10 @@ async def snapshot(call: Caller, previous: dict) -> tuple[dict, list[str], int]:
     refreshed = 0
     old_cards = previous.get("cards", {})
     for (card, item), result in zip(keys, results, strict=True):
+        old = old_cards.get(card, {}).get(item)
+        if not isinstance(result, BaseException) and goes_back(result, old):
+            result = ValueError(f"ends before the saved one ({result['puntos'][-1][0]})")
         if isinstance(result, BaseException):
-            old = old_cards.get(card, {}).get(item)
             if old is not None:
                 cards[card][item] = old
             warnings.append(f"{card}/{item}: {result}")
@@ -252,6 +267,22 @@ async def snapshot(call: Caller, previous: dict) -> tuple[dict, list[str], int]:
         refreshed += 1
 
     return {"generado": now_utc(), "cards": cards}, warnings, refreshed
+
+
+def committed() -> dict:
+    """The snapshot in the last commit: the workflow replaces the file itself."""
+    path = OUT_PATH.relative_to(ROOT).as_posix()
+    found = subprocess.run(
+        ["git", "show", f"HEAD:{path}"], cwd=ROOT, capture_output=True, check=False
+    )
+    return json.loads(found.stdout) if found.returncode == 0 else {}
+
+
+def with_new_items(previous: dict, saved: dict) -> dict:
+    """The previous snapshot, plus the saved items it does not have."""
+    old = previous.get("cards", {})
+    new = saved.get("cards", {})
+    return {"cards": {card: {**new.get(card, {}), **old.get(card, {})} for card in {*new, *old}}}
 
 
 def main(argv: list[str] | None = None, call: Caller | None = None) -> int:
@@ -264,6 +295,7 @@ def main(argv: list[str] | None = None, call: Caller | None = None) -> int:
     if args.previous.exists():
         previous = json.loads(args.previous.read_text(encoding="utf-8"))
 
+    previous = with_new_items(previous, committed())
     data, warnings, refreshed = asyncio.run(snapshot(call or make_caller(), previous))
     args.out.write_text(json.dumps(data, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
 

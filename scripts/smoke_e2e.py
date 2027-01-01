@@ -245,21 +245,30 @@ async def check_tool(
     elif assessment.status == "degraded":
         print(f"  DEGRADED {name} [{assessment.source}]: {assessment.detail[:160]}")
     else:
-        raise failure(reply.text, reply.is_error, assessment.detail)
+        raise failure(reply, assessment.detail)
     return assessment.status, assessment.source
 
 
 class TransientFailure(AssertionError):
-    """A check whose only fault is a timeout or dropped connection.
+    """A check that failed on a timeout, a dropped connection or an unread page.
 
     Still an AssertionError, so anything that catches that sees a failure; the
     smoke run holds these back for a second pass before counting them.
     """
 
 
-def failure(text: str, is_error: bool, detail: str) -> AssertionError:
-    """Choose the exception for a failed assertion, by the same test call_tool retries on."""
-    if is_error and is_transient_network_error(text):
+def failure(reply: ToolReply, detail: str) -> AssertionError:
+    """Choose the exception for a failed assertion, by the same test call_tool retries on.
+
+    A tool that reads several pages answers without an error when only some of
+    them fail, and lists those in `paginas_fallidas`. What the check looked for
+    may be on one of them (EEQ, 2026-12-30 and 12-31: no files after a 30 s
+    wait), so it also gets the second pass, and the message names the pages.
+    """
+    unread = reply.data.get("paginas_fallidas")
+    if unread:
+        return TransientFailure(f"pages not read: {', '.join(map(str, unread))}; {detail}")
+    if reply.is_error and is_transient_network_error(reply.text):
         return TransientFailure(detail)
     return AssertionError(detail)
 
@@ -287,11 +296,12 @@ def chain_step(
     as degraded. Routing both paths through `assess_response` keeps a real
     source change failing while a known outage only degrades.
     """
-    assessment = assess_reply(ToolReply(text, is_error, data or {}), required or [], rows)
+    reply = ToolReply(text, is_error, data or {})
+    assessment = assess_reply(reply, required or [], rows)
     if assessment.status == "degraded":
         raise DegradedChain(assessment.source or "unknown", assessment.detail)
     if assessment.status == "failed":
-        raise failure(text, is_error, assessment.detail)
+        raise failure(reply, assessment.detail)
     return text
 
 
@@ -361,7 +371,7 @@ def hold_back(
         print(f"  FAIL {label}: {exc}")
         return
     tally.timed_out.append(rerun)
-    print(f"  DEFER    {label}: timed out; trying again after the other checks")
+    print(f"  DEFER    {label}: timed out or incomplete; trying again after the other checks")
 
 
 def mark_recovered(tally: Tally, label: str) -> None:
@@ -671,6 +681,37 @@ CHECKS: list[tuple[str, dict, list[str], Rows]] = [
     ("get_proforma_pge", {"anio": 2027, "query": "por entidad"}, ["GASTOS"], "archivos"),
     ("get_precios_combustibles", {"query": "extra automotriz"}, ["USD/galón"], "precios"),
     ("get_salario_basico", {"anio": 2026}, ["482"], "salarios"),
+    ("ipc_ponderaciones", {"ciudad": "quito"}, ["01 Alimentos"], "filas"),
+    # The published rate of November 2026 (Boletín Técnico 11-2026-IPC).
+    (
+        "ipc_indice_personal",
+        {"gasto": {"01": 250, "041": 300}, "periodo": "2026-11"},
+        ["Inflación oficial: 2,00 %"],
+        "rubros",
+    ),
+    # 91,0 % is INEC's rate for 2000; the call reads the three CPI files.
+    (
+        "ipc_valores_reales",
+        {"montos": {"2000-01": 100, "2000-12": 100, "2026-11": 100}},
+        ["- 2026-11: 100,00 nominal = 100,00 real (IPC 101,64"],
+        "filas",
+    ),
+    (
+        "check_answer",
+        {
+            "cifras": [
+                {
+                    "valor": "482",
+                    "herramienta": "get_salario_basico",
+                    "argumentos": {"anio": 2026},
+                    "periodo": "2026",
+                    "unidad": "USD",
+                }
+            ]
+        },
+        ["1 confirmada(s)"],
+        "confirmadas",
+    ),
     (
         "get_bce_pagina_archivos",
         {"catalogo": "series", "pagina_id": "deuda-externa-total"},
@@ -749,7 +790,14 @@ CHECKS: list[tuple[str, dict, list[str], Rows]] = [
         [],
         "registros",
     ),
-    ("get_tiempo_inamhi", {"canton": "Quito", "format": "json"}, [], "tiempo_real.estaciones"),
+    # Stations near Quito can all be without a reading from the last 20 minutes
+    # (12-25 and 12-28); they are then in `estaciones_sin_dato`.
+    (
+        "get_tiempo_inamhi",
+        {"canton": "Quito", "format": "json"},
+        [],
+        ("tiempo_real.estaciones", "tiempo_real.estaciones_sin_dato"),
+    ),
     (
         "get_capa_geo_datos",
         {"fuente": "guayaquil", "capa": "cuarteles_bomberos", "count": 1, "format": "json"},
@@ -824,6 +872,13 @@ CHECKS: list[tuple[str, dict, list[str], Rows]] = [
     ),
     ("get_compania_info", {"ruc": FIXED_RUC, "format": "json"}, ["CORPORACION FAVORITA"], None),
     ("get_ficha_ruc", {"ruc": FIXED_RUC, "format": "json"}, ["CORPORACION FAVORITA"], None),
+    # The IESS, INEC and NASA figures must be there; the SRI does not answer every origin.
+    (
+        "get_ficha_canton",
+        {"canton": "1317", "format": "json"},
+        ["con_relacion_de_dependencia", "por_anio", "lluvia_mm"],
+        None,
+    ),
     (
         "get_financials",
         {"expediente_or_ruc": FIXED_RUC, "desde": 2023, "format": "json"},
@@ -877,6 +932,9 @@ async def main() -> int:
             ("bce: search -> indicador", chain_bce_indicador),
             ("bce: iem -> table", chain_bce_iem),
             ("bce: diarios -> indicador", chain_bce_diario),
+            ("check_answer: bce", chain_verificar_bce),
+            ("check_answer: banco mundial", chain_verificar_wdi),
+            ("check_answer: inec", chain_verificar_inec),
             ("bce: paginas -> archivos", chain_bce_paginas),
             ("cepalstat: search -> indicador", chain_cepalstat),
             ("sri: ventas -> aggregate_csv", chain_sri_ventas),
@@ -1153,6 +1211,81 @@ async def chain_bce_diario(client: httpx.AsyncClient) -> None:
         client,
         "get_bce_indicador_diario",
         {"archivo": serie["archivo"], "codigo": serie["codigo"], "ultimos_n": 3, "format": "json"},
+    )
+
+
+async def verificar_en_vivo(
+    client: httpx.AsyncClient, herramienta: str, argumentos: dict, valor: float, **cita: str
+) -> None:
+    """check_answer must confirm a figure just read from its source and refuse a wrong one."""
+    # One decimal comma and no thousands separator, so the text reads one way only.
+    escritos = [f"{v:.2f}".replace(".", ",") for v in (valor, valor * 1.1 + 1)]
+    cifras = [
+        {"valor": v, "herramienta": herramienta, "argumentos": argumentos, **cita} for v in escritos
+    ]
+    salida = json.loads(
+        await call_chain_step(client, "check_answer", {"cifras": cifras, "format": "json"})
+    )
+    confirmadas = [c["cifra"] for c in salida["confirmadas"]]
+    problemas = [(p["cifra"], p["tipo"]) for p in salida["problemas"]]
+    if confirmadas != [0] or problemas != [(1, "valor")]:
+        raise AssertionError(
+            f"check_answer on {herramienta} {escritos}: confirmadas={confirmadas}, "
+            f"problemas={problemas}, no_verificadas={salida['no_verificadas']}"
+        )
+
+
+async def chain_verificar_bce(client: httpx.AsyncClient) -> None:
+    args = {"archivo": "datos_ipc.json", "codigo": "val_var5", "ultimos_n": 3}
+    datos = json.loads(
+        await call_chain_step(
+            client, "get_bce_indicador_diario", {**args, "format": "json"}, rows="datos"
+        )
+    )
+    ultimo = datos["datos"][-1]
+    await verificar_en_vivo(
+        client,
+        "get_bce_indicador_diario",
+        args,
+        ultimo["valores"]["Anual"],
+        periodo=ultimo["fecha"][:7],
+        serie="Anual",
+        unidad="%",
+    )
+
+
+async def chain_verificar_wdi(client: httpx.AsyncClient) -> None:
+    args = {"fuente": "wdi", "indicador": "SP.DYN.LE00.IN", "desde": "2019"}
+    datos = json.loads(
+        await call_chain_step(
+            client, "get_serie_internacional", {**args, "format": "json"}, rows="serie"
+        )
+    )
+    ultimo = datos["serie"][-1]
+    await verificar_en_vivo(
+        client, "get_serie_internacional", args, ultimo["valor"], periodo=str(ultimo["anio"])
+    )
+
+
+async def chain_verificar_inec(client: httpx.AsyncClient) -> None:
+    # A spreadsheet, the usual form of an INEC result: row and column name the figure.
+    args = {
+        "url": "https://www.ecuadorencifras.gob.ec/documentos/web-inec/EMPLEO/2026/"
+        "Noviembre_2026/202611_Tabulados_Mercado_Laboral_EXCEL.XLSX",
+        "member": "",
+        "sheet": "1. Poblaciones",
+    }
+    datos = json.loads(
+        await call_chain_step(client, "read_zip_member", {**args, "format": "json"}, rows="rows")
+    )
+    fila = next(r for r in datos["rows"] if r[2] == "Empleo")
+    await verificar_en_vivo(
+        client,
+        "read_zip_member",
+        args,
+        float(fila[3]),
+        periodo=fila[1],
+        serie="Empleo|Total",
     )
 
 

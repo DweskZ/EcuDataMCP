@@ -19,6 +19,7 @@ from tools.arconel_reportes import (
 from tools.audit_bce_catalog import register_audit_bce_catalog_tool
 from tools.aviso_aeronautico import register_aviso_aeronautico_tool
 from tools.bce_paginas import register_bce_paginas_tools
+from tools.check_answer import register_check_answer_tool
 from tools.compare_bce_sources import register_compare_bce_sources_tool
 from tools.cortes import register_cortes_tools
 from tools.detect_series_pattern import register_detect_series_pattern_tool
@@ -46,6 +47,7 @@ from tools.get_contrato_info import register_get_contrato_info_tool
 from tools.get_dataset_info import register_get_dataset_info_tool
 from tools.get_download_script import register_get_download_script_tool
 from tools.get_estadistica_electrica import register_get_estadistica_electrica_tool
+from tools.get_ficha_canton import register_get_ficha_canton_tool
 from tools.get_ficha_ruc import register_get_ficha_ruc_tool
 from tools.get_financials import register_get_financials_tool
 from tools.get_iess_archivos import register_get_iess_archivos_tool
@@ -75,6 +77,7 @@ from tools.get_tiempo_inamhi import register_get_tiempo_inamhi_tool
 from tools.get_tramite_estadisticas import register_get_tramite_estadisticas_tool
 from tools.get_tramite_info import register_get_tramite_info_tool
 from tools.investigate_dataset import register_investigate_dataset_tool
+from tools.ipc import register_ipc_tools
 from tools.list_aip_aerodromos import register_list_aip_aerodromos_tool
 from tools.list_asambleistas import register_list_asambleistas_tool
 from tools.list_catalogo import register_list_catalogo_tool
@@ -184,6 +187,7 @@ def register_tools(mcp: MCPServer) -> None:
     register_get_category_info_tool(mcp)
     register_get_sri_ruc_info_tool(mcp)
     register_search_sri_ruc_tool(mcp)
+    register_get_ficha_canton_tool(mcp)
     register_get_ficha_ruc_tool(mcp)
     register_read_pdf_tool(mcp)
     register_list_zip_contents_tool(mcp)
@@ -211,6 +215,7 @@ def register_tools(mcp: MCPServer) -> None:
     register_get_inec_estadistica_files_tool(mcp)
     register_search_inec_publicaciones_tool(mcp)
     register_get_inec_publicacion_archivos_tool(mcp)
+    register_ipc_tools(mcp)
     register_search_biinec_extras_tool(mcp)
     register_search_siniestros_ant_tool(mcp)
     if not hide_geoblocked():
@@ -274,6 +279,7 @@ def register_tools(mcp: MCPServer) -> None:
     register_serie_internacional_tools(mcp)
     register_get_clima_nasa_power_tool(mcp)
     register_get_tiempo_inamhi_tool(mcp)
+    register_check_answer_tool(mcp)
 
     _remove_hidden_tools(mcp)
 

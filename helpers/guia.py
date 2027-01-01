@@ -73,6 +73,21 @@ _GUIA: tuple[tuple[str, str, str, str], ...] = (
         "El boletín del mes trae la inflación mensual, anual y acumulada.",
     ),
     (
+        "Inflación personal: cuánto subió el costo de lo que gasta una persona u hogar",
+        "inflacion propia ponderacion",
+        'ipc_indice_personal(gasto={"01": 250, "041": 300, "07": 80})',
+        (
+            "Pide el gasto por rubro; los códigos están en ipc_ponderaciones. Es una estimación, "
+            "no una estadística oficial."
+        ),
+    ),
+    (
+        "Valores reales: montos de varios años en dólares constantes, sin la inflación",
+        "real. reales. constante deflact ajustad poder. inflacion",
+        'ipc_valores_reales(montos={"2015": 354, "2025": 470})',
+        "Busca primero cada monto en su fuente; di de qué periodo son los precios.",
+    ),
+    (
         "Pobreza, pobreza extrema y desigualdad (Gini)",
         "pobreza pobre gini desigualdad",
         'search_inec_publicaciones(query="pobreza")',
@@ -86,6 +101,12 @@ _GUIA: tuple[tuple[str, str, str, str], ...] = (
             "Cifras del Censo 2022. Para parroquia, sexo, edad o área: "
             'search_archivos(fuente="censo", query="población").'
         ),
+    ),
+    (
+        "Ficha de un cantón: población, empleo formal, impuestos, homicidios y clima",
+        "ficha perfil resumen canton",
+        'get_ficha_canton(canton="...")',
+        "Una cifra por fuente, cada una con su período.",
     ),
     (
         "Hogares, vivienda, servicios básicos y otros temas del Censo 2022",
@@ -353,7 +374,7 @@ _GUIA: tuple[tuple[str, str, str, str], ...] = (
         "Homicidios, delitos y otros registros del Ministerio del Interior",
         "homicidio delito robo policia crimen seguridad muertes violentas",
         'search_datasets(query="homicidios")',
-        "",
+        'Homicidios de un cantón por año desde 2014: get_ficha_canton(canton="...").',
     ),
     (
         "Bancos: depósitos, créditos y cartera por cantón; boletines, morosidad y solvencia",

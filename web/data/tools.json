@@ -69,6 +69,50 @@
           }
         ],
         "long_description": "Consulta la geografía DPA de Ecuador: provincias, cantones y parroquias (códigos INEC). nivel='provincia' | 'canton' | 'parroquia' | 'auto'. Para parroquias, filtra con canton= y/o provincia= (recomendado)."
+      },
+      {
+        "name": "check_answer",
+        "description": "Verifica las cifras de una respuesta antes de enviarla y dice cuáles corregir.",
+        "params": [
+          {
+            "name": "cifras",
+            "type": "list[CifraCitada]",
+            "default": null,
+            "description": "Una lista con cada cifra de la respuesta, hasta 20: `valor` como está escrito, `herramienta` y `argumentos` de la consulta que la dio, y si aplica `periodo`, `serie`, `unidad` y `comparado_con` (cuando la cifra es un cambio desde otro período)."
+          },
+          {
+            "name": "format",
+            "type": "Literal['text', 'json']",
+            "default": "'text'",
+            "description": "Formato de salida: `text` (default) o `json`."
+          }
+        ],
+        "long_description": "Repite las consultas que dieron las cifras y busca cada una por período y serie. Devuelve los problemas con su corrección (otro valor, otro período, otra serie, escala o unidad), las cifras que no pudo comprobar, los avisos (hay un dato más reciente, es una proyección) y las confirmadas. Compara con la precisión escrita: 41,3 vale entre 41,25 y 41,35. En un PDF solo ata la cifra a las palabras que la acompañan y no lee gráficos. No juzga si la serie elegida es la que pide la pregunta."
+      },
+      {
+        "name": "get_ficha_canton",
+        "description": "Reúne en una consulta lo que publican cinco fuentes oficiales sobre un cantón: población, empleo formal, recaudación, homicidios y clima.",
+        "params": [
+          {
+            "name": "canton",
+            "type": "str",
+            "default": null,
+            "description": "Nombre del cantón o código INEC de 4 dígitos (p. ej. \"Pedernales\", \"1317\")"
+          },
+          {
+            "name": "provincia",
+            "type": "str",
+            "default": "''",
+            "description": "Provincia opcional, para los nombres que comparten dos cantones (Bolívar, Olmedo)"
+          },
+          {
+            "name": "format",
+            "type": "Literal['text', 'json']",
+            "default": "'text'",
+            "description": "text | json"
+          }
+        ],
+        "long_description": "Une lo que publican cinco fuentes oficiales sobre un cantón. `poblacion`: habitantes y viviendas del Censo 2022 (INEC). `empleo_formal`: trabajadores en relación de dependencia afiliados al IESS en el último mes y un año antes, y el total de afiliados activos, que suma independientes, voluntarios y trabajo no remunerado del hogar; se cuentan donde está la sucursal del empleador. `recaudacion`: impuestos recaudados por el SRI desde enero del año en curso, asignados al domicilio fiscal del contribuyente. `homicidios`: homicidios intencionales por año desde 2014 según el cantón donde ocurrieron (INEC), con meses de rezago. `clima`: lluvia y temperatura de los últimos 12 meses de NASA POWER, para una celda de decenas de kilómetros. Cada sección trae su período, su fuente y su `estado`: `ok`, `sin_dato` (la fuente respondió y no tiene ese cantón) o `error` (no se pudo leer). No calcula tasas por habitante."
       }
     ]
   },
@@ -1662,6 +1706,99 @@
           }
         ],
         "long_description": "Lista los enlaces directos a archivos (PDF/XLSX/CSV/ZIP) incrustados en una publicación del INEC encontrada vía search_inec_publicaciones."
+      },
+      {
+        "name": "ipc_ponderaciones",
+        "description": "Canasta del IPC del INEC por división o grupo: ponderación oficial, último índice y variación en 12 meses, nacional o en 9 ciudades.",
+        "params": [
+          {
+            "name": "ciudad",
+            "type": "Literal['nacional', 'costa', 'sierra', 'quito', 'guayaquil', 'cuenca', 'ambato', 'loja', 'esmeraldas', 'machala', 'manta', 'santo_domingo']",
+            "default": "'nacional'",
+            "description": "Una de las 9 ciudades, una región o nacional (default)."
+          },
+          {
+            "name": "nivel",
+            "type": "Literal['division', 'grupo']",
+            "default": "'division'",
+            "description": "division (13) o grupo (43, p. ej. 041 alquiler)."
+          },
+          {
+            "name": "format",
+            "type": "Literal['text', 'json']",
+            "default": "'text'",
+            "description": "text | json"
+          }
+        ],
+        "long_description": "Ponderaciones e índices de precios de la canasta del IPC (base julio 2025 - junio 2026 = 100). Las ponderaciones salen de la ENIGHUR 2024-2025, son porcentajes de la canasta del lugar elegido y están a precios del año base. La variación en 12 meses usa las series empalmadas del INEC antes de julio de 2026."
+      },
+      {
+        "name": "ipc_indice_personal",
+        "description": "Inflación personal: cuánto subió el costo de lo que gasta una persona, junto a la inflación oficial. Es una estimación, no una estadística oficial.",
+        "params": [
+          {
+            "name": "gasto",
+            "type": "dict[str, float] | None",
+            "default": "None",
+            "description": "Gasto por código del IPC a precios de hoy, todo mensual o todo en %, p. ej. {\"01\": 250, \"041\": 300, \"07\": 80}. División o grupo, no ambos de la misma."
+          },
+          {
+            "name": "ciudad",
+            "type": "Literal['nacional', 'costa', 'sierra', 'quito', 'guayaquil', 'cuenca', 'ambato', 'loja', 'esmeraldas', 'machala', 'manta', 'santo_domingo']",
+            "default": "'nacional'",
+            "description": "De dónde son los precios: una de las 9 ciudades, una región o nacional (default)."
+          },
+          {
+            "name": "periodo",
+            "type": "str",
+            "default": "''",
+            "description": "Último mes, AAAA-MM; por defecto, el último publicado."
+          },
+          {
+            "name": "desde",
+            "type": "str",
+            "default": "''",
+            "description": "Primer mes, AAAA-MM, desde 2025-07; por defecto, 12 meses antes de periodo."
+          },
+          {
+            "name": "format",
+            "type": "Literal['text', 'json']",
+            "default": "'text'",
+            "description": "text | json"
+          }
+        ],
+        "long_description": "Inflación de la canasta de una persona u hogar comparada con el IPC oficial, con el aporte de cada rubro. El gasto se convierte en cantidades a los precios del mes final y esa canasta fija se valora en los dos meses. Sin gasto usa la canasta del INEC, que reproduce el índice publicado desde julio de 2026. Si la comparación empieza antes, usa las series empalmadas del INEC, que no suman exacto, y la respuesta dice cuánto se aleja. No incluye ahorro ni pagos de préstamos."
+      },
+      {
+        "name": "ipc_valores_reales",
+        "description": "Valores reales: convierte montos en dólares de varios periodos a dólares constantes de uno, con el IPC del INEC, y separa el cambio real de la inflación.",
+        "params": [
+          {
+            "name": "montos",
+            "type": "dict[str, float]",
+            "default": null,
+            "description": "Monto nominal por periodo, p. ej. {\"2015\": 354, \"2025\": 470}. Los periodos son AAAA, AAAA-MM o un trimestre AAAA-T1."
+          },
+          {
+            "name": "precios_de",
+            "type": "str",
+            "default": "''",
+            "description": "Periodo cuyos precios se usan, o \"ultimo\" para el último mes publicado; por defecto, el último periodo de montos."
+          },
+          {
+            "name": "ciudad",
+            "type": "Literal['nacional', 'costa', 'sierra', 'quito', 'guayaquil', 'cuenca', 'ambato', 'loja', 'esmeraldas', 'machala', 'manta', 'santo_domingo']",
+            "default": "'nacional'",
+            "description": "De dónde son los precios: una de las 9 ciudades, una región o nacional (default)."
+          },
+          {
+            "name": "format",
+            "type": "Literal['text', 'json']",
+            "default": "'text'",
+            "description": "text | json"
+          }
+        ],
+        "long_description": "Lleva montos en dólares de distintos periodos a los precios de uno solo: monto real = monto nominal × IPC del periodo elegido / IPC del periodo del monto. El IPC de un año o trimestre es el promedio de sus meses, y todos deben estar publicados. Antes de julio de 2026 usa la serie empalmada del INEC, así que la comparación puede cruzar el cambio de base. El IPC nacional empieza en enero de 2000, con el dólar: los montos anteriores estaban en sucres y se rechazan. Las ciudades y regiones empiezan en 2005, y Santo Domingo en 2015. La herramienta no comprueba los montos que recibe."
       },
       {
         "name": "search_biinec_extras",

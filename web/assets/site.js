@@ -153,3 +153,36 @@ function copyCode(btn) {
     if (fuse) render(e.target.value.trim());
   });
 })();
+
+// ---- "Por provincia" on datos.html: one province at a time ---------------
+
+(function () {
+  var pick = document.getElementById("provincia");
+  if (!pick) return;
+  var panels = document.querySelectorAll(".prov-panel");
+
+  function show(id) {
+    panels.forEach(function (panel) {
+      panel.hidden = panel.id !== id;
+    });
+    pick.value = id;
+  }
+
+  // A link such as datos.html#provincia-loja opens that province.
+  function fromAddress() {
+    var id = location.hash.slice(1);
+    var panel = id.indexOf("provincia-") === 0 && document.getElementById(id);
+    if (!panel) return false;
+    show(id);
+    panel.scrollIntoView();
+    return true;
+  }
+
+  pick.addEventListener("change", function () {
+    show(pick.value);
+    history.replaceState(null, "", "#" + pick.value);
+  });
+  window.addEventListener("hashchange", fromAddress);
+  pick.parentElement.hidden = false;
+  if (!fromAddress()) show(pick.options[0].value);
+})();

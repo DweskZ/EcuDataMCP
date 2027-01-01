@@ -11,6 +11,8 @@ import json
 import sys
 from pathlib import Path
 
+import pytest
+
 WEB = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(WEB / "scripts"))
 
@@ -103,11 +105,18 @@ def fake_caller(failing: set[str] = frozenset()):
     return call
 
 
+@pytest.fixture(autouse=True)
+def without_the_monitor(monkeypatch):
+    """These items have their own tests, in test_economia.py and test_provincias.py."""
+    monkeypatch.setattr(sd.snapshot_economia, "plan", lambda call: {})
+    monkeypatch.setattr(sd.snapshot_provincias, "plan", lambda call: {})
+
+
 def test_every_item_is_fetched_with_its_call_and_source():
     data, warnings, refreshed = asyncio.run(sd.snapshot(fake_caller(), {}))
 
     assert warnings == []
-    assert refreshed == 14
+    assert refreshed == 12
     riesgo = data["cards"]["economia"]["riesgo_pais"]
     assert riesgo["puntos"] == [["2026-12-17", 565.63], ["2026-12-18", 549.26]]
     assert riesgo["llamada"] == {
@@ -128,7 +137,18 @@ def test_a_failed_item_keeps_its_previous_version():
 
     assert data["cards"]["sismos"]["ultimos_30_dias"] == old_quakes
     assert len(warnings) == 1 and warnings[0].startswith("sismos/ultimos_30_dias")
-    assert refreshed == 13
+    assert refreshed == 11
+
+
+def test_a_source_that_goes_back_keeps_the_newer_figures(monkeypatch):
+    previous, _, _ = asyncio.run(sd.snapshot(fake_caller(), {}))
+    old_file = {**BCE, "datos": BCE["datos"][:1]}
+    monkeypatch.setitem(RESULTS, "get_bce_indicador_diario", old_file)
+
+    data, warnings, _ = asyncio.run(sd.snapshot(fake_caller(), previous))
+
+    assert data["cards"]["economia"] == previous["cards"]["economia"]
+    assert any("ends before the saved one (2026-12-17)" in w for w in warnings)
 
 
 def test_a_forecast_without_a_temperature_keeps_the_previous_one(monkeypatch):
@@ -169,3 +189,12 @@ def test_main_writes_the_file_and_exits_3_when_nothing_refreshed(tmp_path):
     assert json.loads(out.read_text(encoding="utf-8"))["cards"]["economia"]
 
     assert sd.main(argv, call=fake_caller(set(RESULTS))) == 3
+
+
+def test_an_item_the_live_copy_lacks_comes_from_the_committed_one():
+    live = {"cards": {"sismos": {"ultimos_30_dias": {"total": 2}}}}
+    saved = {"cards": {"sismos": {"ultimos_30_dias": {"total": 1}}, "clima": {"x": {"fecha": "a"}}}}
+    found = sd.with_new_items(live, saved)["cards"]
+    assert found["sismos"]["ultimos_30_dias"]["total"] == 2
+    assert found["clima"] == {"x": {"fecha": "a"}}
+    assert {"monitor", "provincias"} <= set(sd.committed()["cards"])

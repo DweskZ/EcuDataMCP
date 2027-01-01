@@ -248,6 +248,27 @@
       "format": "text | json"
     }
   },
+  "check_answer": {
+    "file": "check_answer.py",
+    "params": [
+      {
+        "name": "cifras",
+        "type": "list[CifraCitada]",
+        "default": null
+      },
+      {
+        "name": "format",
+        "type": "Literal['text', 'json']",
+        "default": "'text'"
+      }
+    ],
+    "description": "Check a draft answer's figures against the source before replying: call it once with every figure and the tool call that gave it. It runs those calls again and reports wrong values, periods, series, scales and units, each with a fix, and what it could not check.",
+    "summary": "Check the figures of a draft answer against the source before replying. Each figure names the call that gave it (`herramienta` and `argumentos`). The call runs again and the figure is looked up by `periodo` and `serie`: - problemas: the published value differs, belongs to another period or series, misses a scale (miles, millones) or has the wrong unit. Correct the answer with `correccion`. - no_verificadas: the figure could not be tied to one published number. They are not confirmed; most only need a more precise `serie`. - avisos: newer data, projections, a yearly figure computed from months. - confirmadas: `coincide_con` is the published figure. Check that it is the one the question asks about. The number is compared at the precision written: 41,3 means 41,25 to 41,35. `comparado_con` recomputes a change: valor \"7,9\", unidad \"%\", periodo 2025 and comparado_con 2024 is the growth between those years. Limits. It compares with what the source publishes now, through the same cache as the other tools. It does not judge whether the series is the right one for the question, causes, or text without figures. In a PDF it only matches the figure with the words next to it, and does not read charts or scans. At most 20 figures and 10 different calls each time.",
+    "args_doc": {
+      "cifras": "Every figure the answer reports, up to 20.",
+      "format": "text | json"
+    }
+  },
   "search_cortes": {
     "file": "cortes.py",
     "params": [
@@ -1148,6 +1169,33 @@
       "format": "text | json"
     }
   },
+  "get_ficha_canton": {
+    "file": "get_ficha_canton.py",
+    "params": [
+      {
+        "name": "canton",
+        "type": "str",
+        "default": null
+      },
+      {
+        "name": "provincia",
+        "type": "str",
+        "default": "''"
+      },
+      {
+        "name": "format",
+        "type": "Literal['text', 'json']",
+        "default": "'text'"
+      }
+    ],
+    "description": "One canton across sources in a single call: population (2022 census), formal jobs (IESS), SRI tax collection, homicides by year and climate. Each section gives its period and source, or says why it has no figure.",
+    "summary": "Join what five official sources publish about one Ecuadorian canton. Returns `canton` and, under `secciones`: - `poblacion`: inhabitants and dwellings, 2022 census (INEC). - `empleo_formal`: employees affiliated to the IESS in the latest month and a year before (`con_relacion_de_dependencia`), and all active affiliates, which add self-employed, voluntary and unpaid home work. Counted where the employer's branch is, not where people live. - `recaudacion`: taxes collected by the SRI since January of the current year, and in the latest month. Assigned to the taxpayer's fiscal address, so cantons with large head offices stand out. - `homicidios`: intentional homicides by year since 2014, by canton of occurrence (INEC's table of the Ministry of the Interior's registry). It is published months late: `meses` says how many the last year has. - `clima`: rain and mean temperature of the last 12 months published by NASA POWER, for a grid cell of tens of kilometres, not a station. Each section has `estado`: `ok` (with its figures, `periodo`, `fuente`, `url_fuente` and a `nota` on how to read it), `sin_dato` (the source answered and does not list that canton) or `error` (it could not be read; `detalle` says why, and it does not mean there is no figure). The periods differ between sections: give each figure with its own. No rates per inhabitant are calculated. For more detail use query_sut_indicador(fuente=\"iess\"), get_clima_nasa_power, lookup_ubicacion or search_archivos(fuente=\"sri_recaudacion\").",
+    "args_doc": {
+      "canton": "Canton name or 4-digit INEC code (e.g. \"Pedernales\", \"1317\").",
+      "provincia": "Optional province, for the names two cantons share (Bolívar, Olmedo).",
+      "format": "text | json"
+    }
+  },
   "get_ficha_ruc": {
     "file": "get_ficha_ruc.py",
     "params": [
@@ -1892,6 +1940,105 @@
       "query": "Search keywords (e.g. \"empleo\", \"SRI recaudación\")",
       "source": "\"nacional\" (default), \"cuenca\" (Cuenca municipal portal), \"latacunga\" (Latacunga municipal portal), or \"iadb\" (IADB's open-data portal, data.iadb.org — NOT Ecuador-only, a regional/global catalog)",
       "preview_rows": "Data rows to preview from the chosen resource (default: 10, max: 50)",
+      "format": "text | json"
+    }
+  },
+  "ipc_ponderaciones": {
+    "file": "ipc.py",
+    "params": [
+      {
+        "name": "ciudad",
+        "type": "Ciudad",
+        "default": "'nacional'"
+      },
+      {
+        "name": "nivel",
+        "type": "Literal['division', 'grupo']",
+        "default": "'division'"
+      },
+      {
+        "name": "format",
+        "type": "Literal['text', 'json']",
+        "default": "'text'"
+      }
+    ],
+    "description": "Ecuador's CPI (IPC, INEC) basket by CCIF division or group: official weight, latest index and 12-month change, national or for 9 cities. Its codes are what ipc_indice_personal takes.",
+    "summary": "Weights and price indices of the CPI basket (base July 2025 - June 2026 = 100). Weights come from the ENIGHUR 2024-2025 household budget survey and are given as percentages of the chosen domain's basket. They are at the prices of the base year, not today's. The 12-month change uses INEC's spliced series before July 2026.",
+    "args_doc": {
+      "ciudad": "Domain; one of 9 cities, a region or nacional (default).",
+      "nivel": "division (13) or grupo (43, e.g. 041 rent).",
+      "format": "text | json"
+    }
+  },
+  "ipc_indice_personal": {
+    "file": "ipc.py",
+    "params": [
+      {
+        "name": "gasto",
+        "type": "dict[str, float] | None",
+        "default": "None"
+      },
+      {
+        "name": "ciudad",
+        "type": "Ciudad",
+        "default": "'nacional'"
+      },
+      {
+        "name": "periodo",
+        "type": "str",
+        "default": "''"
+      },
+      {
+        "name": "desde",
+        "type": "str",
+        "default": "''"
+      },
+      {
+        "name": "format",
+        "type": "Literal['text', 'json']",
+        "default": "'text'"
+      }
+    ],
+    "description": "Personal inflation in Ecuador: price change of a person's own spending by CPI category, beside INEC's official rate, with what each category adds. An estimate, not an official statistic. Codes from ipc_ponderaciones; the official CPI alone is in search_inec_publicaciones.",
+    "summary": "Inflation of one person's or household's basket, compared with the official CPI. The spending is turned into quantities at the prices of `periodo` and that fixed basket is priced in both months. Categories left out count as zero. With no `gasto` the basket is INEC's own, which gives back the published index from July 2026 on; do not pass INEC's weights as `gasto`, since they are at base-year prices. When the comparison starts before July 2026 it uses INEC's spliced series and does not add up exactly: `verificacion` gives the gap for the official basket. The divisions are 01 food, 02 alcohol and tobacco, 03 clothing, 04 housing, water, electricity and gas, 05 furniture and household goods, 06 health, 07 transport, 08 information and communication, 09 recreation, 10 education, 11 restaurants and hotels, 12 insurance and financial services, 13 personal care and other. Groups have three digits: 041 is rent. Leave out savings and loan payments.",
+    "args_doc": {
+      "gasto": "Spending by CCIF code at today's prices, all monthly or all in %, e.g. {\"01\": 250, \"041\": 300, \"07\": 80}. Division or group, not both of the same.",
+      "ciudad": "Whose prices to use; one of 9 cities, a region or nacional (default).",
+      "periodo": "Last month, AAAA-MM; default the latest published.",
+      "desde": "First month, AAAA-MM, from 2025-07; default 12 months before periodo.",
+      "format": "text | json"
+    }
+  },
+  "ipc_valores_reales": {
+    "file": "ipc.py",
+    "params": [
+      {
+        "name": "montos",
+        "type": "dict[str, float]",
+        "default": null
+      },
+      {
+        "name": "precios_de",
+        "type": "str",
+        "default": "''"
+      },
+      {
+        "name": "ciudad",
+        "type": "Ciudad",
+        "default": "'nacional'"
+      },
+      {
+        "name": "format",
+        "type": "Literal['text', 'json']",
+        "default": "'text'"
+      }
+    ],
+    "description": "Real values: dollar amounts of Ecuador (wages, sales, tax revenue) from several periods in constant dollars of one, with INEC's CPI, and the change before and after inflation. Get the amounts from their own tool first.",
+    "summary": "Dollar amounts of different periods at the prices of one period. real amount = nominal amount * CPI of `precios_de` / CPI of its own period. The CPI of a year or quarter is the average of its months, and all of them must be published: for the current year give months or quarters. Periods before July 2026 use INEC's spliced series, so a comparison may cross the change of base. The national index starts in January 2000, with the dollar: earlier amounts were in sucres and are refused. Cities and regions start in 2005, Santo Domingo in 2015. The amounts are the caller's: this tool does not check them. Any unit works (USD, millions of USD) if it is the same for all.",
+    "args_doc": {
+      "montos": "Nominal amount by period, e.g. {\"2015\": 354, \"2025\": 470}. Periods are AAAA, AAAA-MM or a quarter AAAA-T1.",
+      "precios_de": "Period whose prices to use, or \"ultimo\" for the last month published; default the last period of montos.",
+      "ciudad": "Whose prices to use; one of 9 cities, a region or nacional (default).",
       "format": "text | json"
     }
   },

@@ -184,7 +184,7 @@ def _all_fuentes() -> dict:
             {
                 "id": "geo",
                 "nombre": "DPA provincias, cantones y parroquias (referencia offline INEC)",
-                "tools": ["lookup_ubicacion"],
+                "tools": ["lookup_ubicacion", "get_ficha_canton"],
             },
             {
                 "id": "anda",
@@ -207,6 +207,9 @@ def _all_fuentes() -> dict:
                     "get_inec_estadistica_files",
                     "search_inec_publicaciones",
                     "get_inec_publicacion_archivos",
+                    "ipc_ponderaciones",
+                    "ipc_indice_personal",
+                    "ipc_valores_reales",
                 ],
             },
             {
@@ -688,6 +691,7 @@ def _all_fuentes() -> dict:
                     "read_zip_member",
                     "aggregate_csv",
                     "get_download_script",
+                    "check_answer",
                 ],
             },
         ]

@@ -69,6 +69,50 @@
           }
         ],
         "long_description": "Look up Ecuador DPA geography: provinces, cantons and parroquias (INEC codes). - nivel='provincia' | 'canton' | 'parroquia' | 'auto' - For parroquias, filter with canton= and/or provincia= (recommended)"
+      },
+      {
+        "name": "check_answer",
+        "description": "Checks the figures of an answer before it is sent and says which ones to correct.",
+        "params": [
+          {
+            "name": "cifras",
+            "type": "list[CifraCitada]",
+            "default": null,
+            "description": "A list with every figure in the answer, up to 20: `valor` as written, `herramienta` and `argumentos` of the call that gave it and, when they apply, `periodo`, `serie`, `unidad` and `comparado_con` (when the figure is a change since another period)."
+          },
+          {
+            "name": "format",
+            "type": "Literal['text', 'json']",
+            "default": "'text'",
+            "description": "Output format: `text` (default) or `json`."
+          }
+        ],
+        "long_description": "Runs the calls that gave the figures again and looks each one up by period and series. Returns the problems with their fix (another value, period, series, scale or unit), the figures it could not check, notices (newer data, a projection) and the confirmed ones. It compares at the precision written: 41.3 is anything from 41.25 to 41.35. In a PDF it only ties a figure to the words next to it and does not read charts. It does not judge whether the series is the one the question asks for."
+      },
+      {
+        "name": "get_ficha_canton",
+        "description": "Joins what five official sources publish about one canton: population, formal jobs, tax collection, homicides and climate.",
+        "params": [
+          {
+            "name": "canton",
+            "type": "str",
+            "default": null,
+            "description": "Canton name or 4-digit INEC code (e.g. \"Pedernales\", \"1317\")"
+          },
+          {
+            "name": "provincia",
+            "type": "str",
+            "default": "''",
+            "description": "Optional province, for the names two cantons share (Bolívar, Olmedo)"
+          },
+          {
+            "name": "format",
+            "type": "Literal['text', 'json']",
+            "default": "'text'",
+            "description": "text | json"
+          }
+        ],
+        "long_description": "Joins what five official sources publish about one canton. `poblacion`: inhabitants and dwellings, 2022 census (INEC). `empleo_formal`: employees affiliated to the IESS in the latest month and a year before, and all active affiliates, which add self-employed, voluntary and unpaid home work; counted where the employer's branch is. `recaudacion`: taxes collected by the SRI since January of the current year, assigned to the taxpayer's fiscal address. `homicidios`: intentional homicides by year since 2014, by canton of occurrence (INEC), published months late. `clima`: rain and temperature of the last 12 months from NASA POWER, for a grid cell of tens of kilometres. Each section gives its period, its source and its `estado`: `ok`, `sin_dato` (the source answered and does not list that canton) or `error` (it could not be read). No rates per inhabitant are calculated."
       }
     ]
   },
@@ -1662,6 +1706,99 @@
           }
         ],
         "long_description": "List the direct file links (PDF/XLSX/CSV/ZIP) embedded in one INEC publication found via search_inec_publicaciones."
+      },
+      {
+        "name": "ipc_ponderaciones",
+        "description": "INEC's CPI basket by division or group: official weight, latest index and 12-month change, national or for 9 cities.",
+        "params": [
+          {
+            "name": "ciudad",
+            "type": "Literal['nacional', 'costa', 'sierra', 'quito', 'guayaquil', 'cuenca', 'ambato', 'loja', 'esmeraldas', 'machala', 'manta', 'santo_domingo']",
+            "default": "'nacional'",
+            "description": "One of 9 cities, a region or nacional (default)."
+          },
+          {
+            "name": "nivel",
+            "type": "Literal['division', 'grupo']",
+            "default": "'division'",
+            "description": "division (13) or grupo (43, e.g. 041 rent)."
+          },
+          {
+            "name": "format",
+            "type": "Literal['text', 'json']",
+            "default": "'text'",
+            "description": "text | json"
+          }
+        ],
+        "long_description": "Weights and price indices of the CPI basket (base July 2025 - June 2026 = 100). Weights come from the ENIGHUR 2024-2025 survey, are percentages of the chosen place's basket and are at base-year prices. The 12-month change uses INEC's spliced series before July 2026."
+      },
+      {
+        "name": "ipc_indice_personal",
+        "description": "Personal inflation: how much the cost of a person's own spending rose, beside the official rate. An estimate, not an official statistic.",
+        "params": [
+          {
+            "name": "gasto",
+            "type": "dict[str, float] | None",
+            "default": "None",
+            "description": "Spending by CPI code at today's prices, all monthly or all in %, e.g. {\"01\": 250, \"041\": 300, \"07\": 80}. Division or group, not both of the same."
+          },
+          {
+            "name": "ciudad",
+            "type": "Literal['nacional', 'costa', 'sierra', 'quito', 'guayaquil', 'cuenca', 'ambato', 'loja', 'esmeraldas', 'machala', 'manta', 'santo_domingo']",
+            "default": "'nacional'",
+            "description": "Whose prices to use: one of 9 cities, a region or nacional (default)."
+          },
+          {
+            "name": "periodo",
+            "type": "str",
+            "default": "''",
+            "description": "Last month, AAAA-MM; default the latest published."
+          },
+          {
+            "name": "desde",
+            "type": "str",
+            "default": "''",
+            "description": "First month, AAAA-MM, from 2025-07; default 12 months before periodo."
+          },
+          {
+            "name": "format",
+            "type": "Literal['text', 'json']",
+            "default": "'text'",
+            "description": "text | json"
+          }
+        ],
+        "long_description": "Inflation of one person's or household's basket compared with the official CPI, with what each category adds. Spending is turned into quantities at the prices of the last month, and that fixed basket is priced in both months. With no spending given it uses INEC's basket, which gives back the published index from July 2026. A comparison that starts earlier uses INEC's spliced series, which do not add up exactly, and the answer states the gap. Savings and loan payments are not included."
+      },
+      {
+        "name": "ipc_valores_reales",
+        "description": "Real values: puts dollar amounts from several periods in constant dollars of one, with INEC's CPI, and separates the real change from inflation.",
+        "params": [
+          {
+            "name": "montos",
+            "type": "dict[str, float]",
+            "default": null,
+            "description": "Nominal amount by period, e.g. {\"2015\": 354, \"2025\": 470}. Periods are AAAA, AAAA-MM or a quarter AAAA-T1."
+          },
+          {
+            "name": "precios_de",
+            "type": "str",
+            "default": "''",
+            "description": "Period whose prices to use, or \"ultimo\" for the last month published; default the last period of montos."
+          },
+          {
+            "name": "ciudad",
+            "type": "Literal['nacional', 'costa', 'sierra', 'quito', 'guayaquil', 'cuenca', 'ambato', 'loja', 'esmeraldas', 'machala', 'manta', 'santo_domingo']",
+            "default": "'nacional'",
+            "description": "Whose prices to use: one of 9 cities, a region or nacional (default)."
+          },
+          {
+            "name": "format",
+            "type": "Literal['text', 'json']",
+            "default": "'text'",
+            "description": "text | json"
+          }
+        ],
+        "long_description": "Puts dollar amounts of different periods at the prices of one: real amount = nominal amount × CPI of the chosen period / CPI of the amount's own period. The CPI of a year or quarter is the average of its months, all of which must be published. Before July 2026 it uses INEC's spliced series, so a comparison can cross the change of base. The national CPI starts in January 2000, with the dollar: earlier amounts were in sucres and are refused. Cities and regions start in 2005, and Santo Domingo in 2015. The tool does not check the amounts it is given."
       },
       {
         "name": "search_biinec_extras",
