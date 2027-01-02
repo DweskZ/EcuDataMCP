@@ -1,5 +1,5 @@
 version = 1
-revision = 3
+revision = 5
 requires-python = ">=3.11"
 resolution-markers = [
     "python_full_version >= '3.15' and sys_platform == 'win32'",
@@ -450,8 +450,8 @@ name = "httpcore2"
 version = "2.12.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "h11", marker = "python_full_version < '3.12' or python_full_version >= '3.14' or sys_platform != 'emscripten'" },
-    { name = "truststore", marker = "python_full_version < '3.12' or python_full_version >= '3.14' or sys_platform != 'emscripten'" },
+    { name = "h11" },
+    { name = "truststore" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/be/ad/f4f0e57345f1870f3e8cb624e058d7eca6e5a27d33bcc3311d9b618734cd/httpcore2-2.12.0.tar.gz", hash = "sha256:9293522bba0aa7c4c8e9e3f040c16575bd8868e155a77fa30c7a9085a5eae648", size = 67548, upload-time = "2026-08-18T13:22:08.211Z" }
 wheels = [
@@ -1187,11 +1187,11 @@ wheels = [
 
 [[package]]
 name = "pyxlsb"
-version = "1.0.10"
+version = "1.0.11"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/3f/13/eebaeb7a40b062d1c6f7f91d09e73d30a69e33e4baa7cbe4b7658548b1cd/pyxlsb-1.0.10.tar.gz", hash = "sha256:8062d1ea8626d3f1980e8b1cfe91a4483747449242ecb61013bc2df85435f685", size = 22424, upload-time = "2022-10-14T19:17:47.308Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/24/05/d57b9a30dd6fad95cc243eda2bc5597e0b086cb6bc5739f00fc999199514/pyxlsb-1.0.11.tar.gz", hash = "sha256:e4779ac7f5bb91593d5f8ba4d59a32cbaffbbb9ed550360d9b9bce41eb955583", size = 23212, upload-time = "2026-12-29T01:54:04.961Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/7e/92/345823838ae367c59b63e03aef9c331f485370f9df6d049256a61a28f06d/pyxlsb-1.0.10-py2.py3-none-any.whl", hash = "sha256:87c122a9a622e35ca5e741d2e541201d28af00fb46bec492cfa9586890b120b4", size = 23849, upload-time = "2022-10-14T19:17:46.079Z" },
+    { url = "https://files.pythonhosted.org/packages/5f/3c/79e137a0371feadaf8077236231e415b3c2e2de8fd07be6eaa29bc1b280a/pyxlsb-1.0.11-py2.py3-none-any.whl", hash = "sha256:8a1f549a37aad0e94430646617eb7d6774b9008996966e278f8666ffb6d6ddd3", size = 24438, upload-time = "2026-12-29T01:54:04.057Z" },
 ]
 
 [[package]]
