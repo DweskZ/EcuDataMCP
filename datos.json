@@ -1,5 +1,5 @@
 {
- "generado": "2027-01-01T23:17:55+00:00",
+ "generado": "2027-01-02T17:12:42+00:00",
  "cards": {
   "economia": {
    "riesgo_pais": {
@@ -377,7 +377,7 @@
      }
     },
     "url": "https://contenido.bce.fin.ec/wp-content/uploads/ESTADISTICAS-ECONOMICAS/indicadores/datos_formulario.json",
-    "consultado": "2027-01-01T23:17:55+00:00"
+    "consultado": "2027-01-02T17:12:42+00:00"
    }
   },
   "petroleo": {
@@ -756,7 +756,7 @@
      }
     },
     "url": "https://contenido.bce.fin.ec/wp-content/uploads/ESTADISTICAS-ECONOMICAS/indicadores/datos_hid.json",
-    "consultado": "2027-01-01T23:17:55+00:00"
+    "consultado": "2027-01-02T17:12:42+00:00"
    },
    "wti": {
     "indicador": "Precio Petróleo (WTI)",
@@ -1133,7 +1133,7 @@
      }
     },
     "url": "https://contenido.bce.fin.ec/wp-content/uploads/ESTADISTICAS-ECONOMICAS/indicadores/datos_diarios.json",
-    "consultado": "2027-01-01T23:17:55+00:00"
+    "consultado": "2027-01-02T17:12:42+00:00"
    }
   },
   "electricidad": {
@@ -1152,7 +1152,7 @@
      }
     },
     "url": "https://www.cenace.gob.ec/info-operativa/InformacionOperativa.htm",
-    "consultado": "2027-01-01T23:17:55+00:00"
+    "consultado": "2027-01-02T17:12:42+00:00"
    },
    "anio": {
     "periodo": "2026 (hasta el día 30 de diciembre)",
@@ -1169,7 +1169,7 @@
      }
     },
     "url": "https://www.cenace.gob.ec/info-operativa/InformacionOperativa.htm",
-    "consultado": "2027-01-01T23:17:55+00:00"
+    "consultado": "2027-01-02T17:12:42+00:00"
    }
   },
   "cortes": {
@@ -1189,7 +1189,7 @@
      }
     },
     "url": "https://www.eeasa.com.ec/trabajos-programados/",
-    "consultado": "2027-01-01T23:17:55+00:00"
+    "consultado": "2027-01-02T17:12:42+00:00"
    },
    "emelnorte": {
     "avisos": [
@@ -1221,7 +1221,7 @@
      }
     },
     "url": "https://www.emelnorte.com/suspension-de-servicio-electrico-martes-29-de-diciembre-de-2026/",
-    "consultado": "2027-01-01T23:17:55+00:00"
+    "consultado": "2027-01-02T17:12:42+00:00"
    },
    "elecgalapagos": {
     "avisos": [
@@ -1248,7 +1248,7 @@
      }
     },
     "url": "https://www.elecgalapagos.com.ec/2026/12/15/mantenimientos-programados-isabela-16-de-diciembre-de-2026/",
-    "consultado": "2027-01-01T23:17:55+00:00"
+    "consultado": "2027-01-02T17:12:42+00:00"
    }
   },
   "sismos": {
@@ -1499,31 +1499,31 @@
      }
     },
     "url": "https://www.igepn.edu.ec/portal/eventos/www/events.csv",
-    "consultado": "2027-01-01T23:17:55+00:00"
+    "consultado": "2027-01-02T17:12:42+00:00"
    }
   },
   "clima": {
    "guayaquil": {
     "localidad": "Guayaquil",
-    "fecha": "2027-01-01",
-    "temp_min_c": 25.5,
-    "temp_max_c": 31.0,
+    "fecha": "2027-01-02",
+    "temp_min_c": 26.0,
+    "temp_max_c": 32.3,
     "periodos": [
      {
       "periodo": "Madrugada",
-      "condicion": "Llovizna ocasional noche"
+      "condicion": "Llovizna,nublado"
      },
      {
       "periodo": "Mañana",
-      "condicion": "Llovizna aislada dia"
-     },
-     {
-      "periodo": "Tarde",
       "condicion": "Parcial nublado dia"
      },
      {
+      "periodo": "Tarde",
+      "condicion": "Lluvia intermitente dia"
+     },
+     {
       "periodo": "Noche",
-      "condicion": "Chubasco débil"
+      "condicion": "Tormenta débil"
      }
     ],
     "llamada": {
@@ -1534,29 +1534,29 @@
      }
     },
     "url": "https://www.inamhi.gob.ec/",
-    "consultado": "2027-01-01T23:17:55+00:00"
+    "consultado": "2027-01-02T17:12:42+00:00"
    },
    "esmeraldas": {
     "localidad": "Esmeraldas",
-    "fecha": "2027-01-01",
-    "temp_min_c": 25.0,
-    "temp_max_c": 30.0,
+    "fecha": "2027-01-02",
+    "temp_min_c": 26.0,
+    "temp_max_c": 31.7,
     "periodos": [
      {
       "periodo": "Madrugada",
-      "condicion": "Chubasco débil"
+      "condicion": "Nublado con claros noche"
      },
      {
       "periodo": "Mañana",
-      "condicion": "Llovizna aislada dia"
+      "condicion": "Parcial nublado dia"
      },
      {
       "periodo": "Tarde",
-      "condicion": "Nublado con claros dia"
+      "condicion": "Lluvia, nublado"
      },
      {
       "periodo": "Noche",
-      "condicion": "Llovizna ocasional noche"
+      "condicion": "Lluvia, nublado"
      }
     ],
     "llamada": {
@@ -1567,21 +1567,21 @@
      }
     },
     "url": "https://www.inamhi.gob.ec/",
-    "consultado": "2027-01-01T23:17:55+00:00"
+    "consultado": "2027-01-02T17:12:42+00:00"
    },
    "santa cruz": {
     "localidad": "Santa Cruz",
-    "fecha": "2027-01-01",
-    "temp_min_c": 25.5,
+    "fecha": "2027-01-02",
+    "temp_min_c": 26.0,
     "temp_max_c": 33.0,
     "periodos": [
      {
       "periodo": "Madrugada",
-      "condicion": "Llovizna aislada noche"
+      "condicion": "Ocasional nublado"
      },
      {
       "periodo": "Mañana",
-      "condicion": "Nublado con claros dia"
+      "condicion": "Parcial nublado dia"
      },
      {
       "periodo": "Tarde",
@@ -1589,7 +1589,7 @@
      },
      {
       "periodo": "Noche",
-      "condicion": "Nublado con claros noche"
+      "condicion": "Mayormente nublado noche"
      }
     ],
     "llamada": {
@@ -1600,7 +1600,7 @@
      }
     },
     "url": "https://www.inamhi.gob.ec/",
-    "consultado": "2027-01-01T23:17:55+00:00"
+    "consultado": "2027-01-02T17:12:42+00:00"
    }
   },
   "monitor": {
@@ -1856,7 +1856,7 @@
      }
     },
     "url": "https://contenido.bce.fin.ec/wp-content/uploads/ESTADISTICAS-ECONOMICAS/indicadores/datos_cxt.json",
-    "consultado": "2027-01-01T23:17:55+00:00"
+    "consultado": "2027-01-02T17:12:42+00:00"
    },
    "saldo_comercial": {
     "puntos": [
@@ -2110,7 +2110,7 @@
      }
     },
     "url": "https://contenido.bce.fin.ec/wp-content/uploads/ESTADISTICAS-ECONOMICAS/indicadores/datos_cxt.json",
-    "consultado": "2027-01-01T23:17:55+00:00"
+    "consultado": "2027-01-02T17:12:42+00:00"
    },
    "saldo_no_petrolero": {
     "puntos": [
@@ -2220,7 +2220,7 @@
      }
     },
     "url": "https://contenido.bce.fin.ec/wp-content/uploads/ESTADISTICAS-ECONOMICAS/indicadores/datos_cxt.json",
-    "consultado": "2027-01-01T23:17:55+00:00"
+    "consultado": "2027-01-02T17:12:42+00:00"
    },
    "remesas": {
     "puntos": [
@@ -2330,7 +2330,7 @@
      }
     },
     "url": "https://contenido.bce.fin.ec/wp-content/uploads/ESTADISTICAS-ECONOMICAS/indicadores/datos_bpa.json",
-    "consultado": "2027-01-01T23:17:55+00:00"
+    "consultado": "2027-01-02T17:12:42+00:00"
    },
    "crudo": {
     "puntos": [
@@ -2536,7 +2536,7 @@
      }
     },
     "url": "https://contenido.bce.fin.ec/wp-content/uploads/ESTADISTICAS-ECONOMICAS/indicadores/datos_hid.json",
-    "consultado": "2027-01-01T23:17:55+00:00"
+    "consultado": "2027-01-02T17:12:42+00:00"
    },
    "reservas": {
     "puntos": [
@@ -2742,7 +2742,7 @@
      }
     },
     "url": "https://contenido.bce.fin.ec/wp-content/uploads/ESTADISTICAS-ECONOMICAS/indicadores/datos.json",
-    "consultado": "2027-01-01T23:17:55+00:00"
+    "consultado": "2027-01-02T17:12:42+00:00"
    },
    "credito": {
     "puntos": [
@@ -2996,7 +2996,7 @@
      }
     },
     "url": "https://contenido.bce.fin.ec/wp-content/uploads/ESTADISTICAS-ECONOMICAS/indicadores/datos.json",
-    "consultado": "2027-01-01T23:17:55+00:00"
+    "consultado": "2027-01-02T17:12:42+00:00"
    },
    "tasa_activa": {
     "puntos": [
@@ -3202,7 +3202,7 @@
      }
     },
     "url": "https://contenido.bce.fin.ec/wp-content/uploads/ESTADISTICAS-ECONOMICAS/indicadores/datos.json",
-    "consultado": "2027-01-01T23:17:55+00:00"
+    "consultado": "2027-01-02T17:12:42+00:00"
    },
    "tasa_pasiva": {
     "puntos": [
@@ -3408,7 +3408,7 @@
      }
     },
     "url": "https://contenido.bce.fin.ec/wp-content/uploads/ESTADISTICAS-ECONOMICAS/indicadores/datos.json",
-    "consultado": "2027-01-01T23:17:55+00:00"
+    "consultado": "2027-01-02T17:12:42+00:00"
    },
    "resultado_fiscal": {
     "puntos": [
@@ -3518,7 +3518,7 @@
      }
     },
     "url": "https://contenido.bce.fin.ec/wp-content/uploads/ESTADISTICAS-ECONOMICAS/indicadores/datos_fiscales.json",
-    "consultado": "2027-01-01T23:17:55+00:00"
+    "consultado": "2027-01-02T17:12:42+00:00"
    },
    "pib": {
     "puntos": [
@@ -4003,7 +4003,7 @@
       ]
      ]
     },
-    "consultado": "2027-01-01T23:17:55+00:00"
+    "consultado": "2027-01-02T17:12:42+00:00"
    },
    "actividad": {
     "puntos": [
@@ -4210,7 +4210,7 @@
      }
     },
     "url": "https://contenido.bce.fin.ec/documentos/PublicacionesNotas/Catalogo/IMAEc/IMAEc_202610.xlsx",
-    "consultado": "2027-01-01T23:17:55+00:00"
+    "consultado": "2027-01-02T17:12:42+00:00"
    },
    "inflacion": {
     "puntos": [
@@ -4610,7 +4610,7 @@
       0.16
      ]
     ],
-    "consultado": "2027-01-01T23:17:55+00:00"
+    "consultado": "2027-01-02T17:12:42+00:00"
    },
    "empleo": {
     "puntos": [
@@ -5193,7 +5193,7 @@
       2.769
      ]
     ],
-    "consultado": "2027-01-01T23:17:55+00:00"
+    "consultado": "2027-01-02T17:12:42+00:00"
    },
    "riesgo_pais": {
     "puntos": [
@@ -5396,7 +5396,7 @@
      }
     },
     "url": "https://contenido.bce.fin.ec/bcedata/",
-    "consultado": "2027-01-01T23:17:55+00:00"
+    "consultado": "2027-01-02T17:12:42+00:00"
    },
    "deuda_externa": {
     "puntos": [
@@ -5524,7 +5524,7 @@
       53055.9615
      ]
     ],
-    "consultado": "2027-01-01T23:17:55+00:00"
+    "consultado": "2027-01-02T17:12:42+00:00"
    },
    "calendario": {
     "hasta": "2026-12-31",
@@ -5537,7 +5537,7 @@
      }
     },
     "url": "https://contenido.bce.fin.ec/calendario-estadistico/",
-    "consultado": "2027-01-01T23:17:55+00:00"
+    "consultado": "2027-01-02T17:12:42+00:00"
    }
   },
   "provincias": {
@@ -6017,7 +6017,7 @@
     },
     "url": "https://contenido.bce.fin.ec/documentos/informacioneconomica/cuentasnacionales/regionales/VAB_PerCapita_CNRC_2018_2024p_publicación_val.xlsx",
     "provisional": true,
-    "consultado": "2027-01-01T23:17:55+00:00"
+    "consultado": "2027-01-02T17:12:42+00:00"
    },
    "empleo": {
     "puntos": [
@@ -6442,7 +6442,7 @@
      }
     },
     "url": "https://www.ecuadorencifras.gob.ec/documentos/web-inec/EMPLEO/2025/anual/ENEMDU_Tabulados_anual_2025-EXCEL.zip",
-    "consultado": "2027-01-01T23:17:55+00:00"
+    "consultado": "2027-01-02T17:12:42+00:00"
    },
    "pobreza": {
     "puntos": [
@@ -6657,7 +6657,7 @@
      }
     },
     "url": "https://www.ecuadorencifras.gob.ec/documentos/web-inec/EMPLEO/2025/anual/ENEMDU_Tabulados_anual_2025-EXCEL.zip",
-    "consultado": "2027-01-01T23:17:55+00:00"
+    "consultado": "2027-01-02T17:12:42+00:00"
    },
    "afiliados": {
     "puntos": [
@@ -6938,7 +6938,7 @@
      }
     },
     "url": "https://www.iess.gob.ec/visor-afiliados-activos/",
-    "consultado": "2027-01-01T23:17:55+00:00"
+    "consultado": "2027-01-02T17:12:42+00:00"
    },
    "impuestos": {
     "puntos": [
@@ -8151,7 +8151,7 @@
      }
     },
     "url": "https://www.sri.gob.ec/o/sri-portlet-biblioteca-alfresco-internet/descargar/a7203480-4b2f-4fcd-a94e-f2fc7b4e72d3/Recaudaci%c3%b3n%20por%20impuesto%20provincia%20y%20cant%c3%b3n_nov2026.xlsx",
-    "consultado": "2027-01-01T23:17:55+00:00"
+    "consultado": "2027-01-02T17:12:42+00:00"
    }
   }
  }
